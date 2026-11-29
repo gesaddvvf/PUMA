@@ -156,6 +156,12 @@
     table { font-family: 'Inter', sans-serif; border-collapse: collapse; width: 100%; font-size: 12px; }
     td, th { padding: 5px 7px; border: 1px solid #444; vertical-align: middle; }
     th { background: #2a2a2a; color: #ccc; font-weight: bold; text-align: center; font-size: 11.5px; }
+    th.ord { cursor: pointer; user-select: none; white-space: nowrap; }
+    th.ord:hover { background: #383838; color: #fff; }
+    th.ord .fr { opacity: .45; font-size: 10px; }
+    th.ord.on { color: #ffb74d; }
+    th.ord.on .fr { opacity: 1; }
+    @media print { th.ord .fr { display: none; } }
     tbody tr:nth-child(even) td { background-color: #242424; }
     tbody tr:nth-child(odd) td { background-color: #1f1f1f; }
     td.c { text-align: center; }
@@ -1309,7 +1315,7 @@ function valutaTipologia(att, r, c, y, con) {
 // Personale di un Comando (o della Direzione come ente): con il corso / senza corso
 function personaleEnte(k, c, y, tutti) {
   const schede = (PER_ENTE.get(k) || []).map(p => schedaPersona(p, c, y));
-  const ord = (a, b) => a.p.nome.localeCompare(b.p.nome, 'it');
+  const ord = ordinePersonale;
   const con = schede.filter(s => s.con).sort(ord);
   const senza = schede.filter(s => !s.con && s.attivo).sort(ord);
   const altri = tutti ? schede.filter(s => !s.con && !s.attivo).sort(ord) : [];
@@ -1412,7 +1418,8 @@ const state = {
   tutti: URLP.has('tutti'),
   dettaglio: URLP.has('dettaglio'),   // di default tutto compresso
   export: URLP.get('export') === 'ridotto' ? 'ridotto' : 'completo',   // contenuto di stampa e PDF
-  invertite: new Set()   // nominativi aperti/chiusi a mano, al contrario della casella
+  invertite: new Set(),   // nominativi aperti/chiusi a mano, al contrario della casella
+  ordina: { col: ['nome', 'qual', 'stato'].includes(URLP.get('ord')) ? URLP.get('ord') : 'nome', dir: URLP.get('dir') === 'desc' ? -1 : 1 }   // ordine delle tabelle del personale
 };
 tuttiChk.checked = state.tutti;
 const detChk = document.getElementById('det-chk');
@@ -1590,6 +1597,7 @@ function aggiornaUrl() {
   if (state.tutti) q.set('tutti', '1');
   if (state.dettaglio) q.set('dettaglio', '1');
   if (state.export === 'ridotto') q.set('export', 'ridotto');
+  if (state.ordina.col !== 'nome' || state.ordina.dir < 0) { q.set('ord', state.ordina.col); if (state.ordina.dir < 0) q.set('dir', 'desc'); }
   if (DEBUG) q.set('debug', '1');
   history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
 }
@@ -1767,14 +1775,30 @@ function legendaManovre(c) {
   if (!c.previste.length) return '';
   return `<details class="legman"${state.dettaglio ? ' open' : ''}><summary>Manovre previste di ${esc(c.tipologia)} (${c.previste.length})</summary><ul>${c.previste.map(m => `<li><b>${esc(codiceMan(m))}</b> ${esc(m.manovra)}</li>`).join('')}</ul></details>`;
 }
-const TESTA_TABELLA = `<thead><tr><th>#</th><th>Nominativo</th><th>Qualifica</th><th>Altri corsi del settore</th><th>Collettivi</th><th>Individuali</th><th>Interventi del settore</th><th>Ore svolte / richieste</th><th>di cui collettive</th><th>Manovre previste</th><th>OK%</th><th>Stato</th></tr></thead>`;
+// colonne ordinabili (Nominativo, Qualifica, Stato): un clic ordina, il secondo inverte
+const thOrd = (col, t) => {
+  const on = state.ordina.col === col, freccia = on ? (state.ordina.dir > 0 ? '▲' : '▼') : '⇅';
+  return `<th class="ord${on ? ' on' : ''}" data-ord="${col}" title="Ordina per ${t.toLowerCase()}" aria-sort="${on ? (state.ordina.dir > 0 ? 'ascending' : 'descending') : 'none'}">${t} <span class="fr">${freccia}</span></th>`;
+};
+const testaTabella = () => `<thead><tr><th>#</th>${thOrd('nome', 'Nominativo')}${thOrd('qual', 'Qualifica')}<th>Altri corsi del settore</th><th>Collettivi</th><th>Individuali</th><th>Interventi del settore</th><th>Ore svolte / richieste</th><th>di cui collettive</th><th>Manovre previste</th><th>OK%</th>${thOrd('stato', 'Stato')}</tr></thead>`;
+// qualifiche dalla piu' alta alla piu' bassa; quelle non in elenco dopo, in ordine alfabetico
+const GERARCHIA_QUAL = ['DGD', 'DG', 'DS', 'DV', 'D', 'DCS', 'DCE', 'IA', 'ISE', 'IE', 'CRE', 'CR', 'CSE', 'CS', 'CQE', 'VCSE', 'VC', 'VESC', 'VE', 'VFE', 'VFC', 'VF', 'VFP', 'VV'];
+const rangoQual = q => { const x = String(q || '').toUpperCase().replace(/[^A-Z]/g, ''); const i = GERARCHIA_QUAL.indexOf(x); return x ? (i < 0 ? GERARCHIA_QUAL.length : i) : GERARCHIA_QUAL.length + 1; };
+const rangoStato = s => { const i = [...ORDINE_STATI, 'na'].indexOf(s.stato); return i < 0 ? 99 : i; };
+function ordinePersonale(a, b) {
+  const nome = a.p.nome.localeCompare(b.p.nome, 'it');
+  const d = state.ordina.dir, col = state.ordina.col;
+  if (col === 'qual') return d * (rangoQual(a.p.qualifica) - rangoQual(b.p.qualifica) || String(a.p.qualifica || '').localeCompare(String(b.p.qualifica || ''), 'it')) || nome;
+  if (col === 'stato') return d * (rangoStato(a) - rangoStato(b) || (b.pct || 0) - (a.pct || 0)) || nome;
+  return d * nome;
+}
 const GRUPPI = [
   ['con', 'Personale con corso', 'il corso è tra quelli in possesso in Elenco_Filtrato'],
   ['senza', 'Personale senza corso', 'con attività di questa tipologia nel periodo'],
   ['altri', 'Altro personale senza corso', 'nessuna attività di questa tipologia']
 ];
 function tabellaPersonale(E, y, c) {
-  let h = `<div class="table-scroll"><table class="pers">${TESTA_TABELLA}<tbody>`, i = 0;
+  let h = `<div class="table-scroll"><table class="pers">${testaTabella()}<tbody>`, i = 0;
   GRUPPI.forEach(([k, titolo, nota]) => {
     const l = E[k];
     if (!l.length) return;
@@ -1848,6 +1872,12 @@ function disegna() {
   if (state.tipo === 'comando') html += disegnaComando(k, c, y);
   else html += disegnaDirezione(k, c, y);
   report.innerHTML = html;
+  report.querySelectorAll('table.pers th[data-ord]').forEach(th => th.addEventListener('click', () => {
+    const col = th.dataset.ord;
+    state.ordina = { col, dir: state.ordina.col === col ? -state.ordina.dir : 1 };
+    aggiornaUrl();
+    const x = scrollX, yy = scrollY; disegna(); scrollTo(x, yy);
+  }));
   report.querySelectorAll('tr.persona.apribile').forEach(tr => tr.addEventListener('click', ev => {
     if (ev.target.closest('a')) return;
     const k = tr.dataset.key;
