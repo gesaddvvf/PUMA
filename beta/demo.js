@@ -102,6 +102,7 @@
         pi.push({ codice: 'PDS-512', fonte: 'modulo', stato: 'INVIATO', comando: 'Comando Ravenna', squadra: 'ALFA', tipologia: 'SFA (Soccorso Fluviale Alluvionale)', inizio: p.giorno + 'T09:00', fine: p.giorno + 'T13:00', descrizione: 'Esempio da Modulo Google' });
         return { ok: true, piani: pi };
       }
+      if (p.a === 'profilo') { const pr = JSON.parse(localStorage.getItem('puma_beta_demo_prof') || '{}'); return { ok: true, profilo: pr[p.nome + '|' + p.comando] || null }; }
       if (p.a === 'persone') return { ok: true, comandi: [
         { comando: 'Comando Forlì-Cesena', persone: [['Bianchi Marco', 'CS'], ['Pelizza Andrea', 'VE'], ['Rossi Luca', 'VC'], ['Verdi Paolo', 'CSE']] },
         { comando: 'Comando Ravenna', persone: [['Neri Giulia', 'VF'], ['Gialli Sara', 'CS']] },
@@ -146,6 +147,7 @@
         scrivi(el); return { ok: true, id: b.id };
       }
       if (d.a === 'eliminaBozza') { scrivi(el.filter(b => b.id !== d.id)); return { ok: true }; }
+      if (d.a === 'salvaProfilo') { const pr = JSON.parse(localStorage.getItem('puma_beta_demo_prof') || '{}'); pr[d.nome + '|' + d.comando] = { turno: d.turno, salto: d.salto }; localStorage.setItem('puma_beta_demo_prof', JSON.stringify(pr)); return { ok: true }; }
       if (d.a === 'cambiaFunzione') {
         const ag = JSON.parse(localStorage.getItem('puma_beta_demo_reg') || '[]'), x = ag.find(y => y.nome === d.nome);
         if (x) x.funzione = d.funzione; else ag.push({ nome: d.nome, cf: '', qual: '', comando: 'Comando Forlì-Cesena', funzione: d.funzione });

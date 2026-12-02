@@ -344,7 +344,7 @@
         <div class="mini">
           <button class="mt" onclick="registrazioneIndividuale('addestramento')"><span class="ic">🏋️</span><b>Addestramento</b><small>Addestramento individuale</small></button>
           <button class="mt" onclick="registrazioneIndividuale('intervento')"><span class="ic">🚒</span><b>Intervento</b><small>Intervento di soccorso</small></button>
-          <a class="mt" id="t-rep-ind2" href="#"><span class="ic">📘</span><b>Il mio libretto</b><small>Le tue attività dell'anno</small></a>
+
         </div>
       </div>
   </section>
@@ -543,7 +543,10 @@ function disegnaLogin() {
   $('lg-persone').innerHTML = el.map(p => `<button data-n="${esc(p[0])}" data-q="${esc(p[1])}">${esc(p[0])}<small>${esc(p[1])}</small></button>`).join('') || '<div class="vuoto-el">Nessun nominativo trovato</div>';
   $('lg-persone').querySelectorAll('button').forEach(b => b.onclick = () => {
     UTENTE = { comando: lgCom.comando, nome: b.dataset.n, qual: b.dataset.q, nonvvf: lgNonVVF };
-    lsSet(LS.utente, UTENTE); toast('Ciao ' + UTENTE.nome.split(' ').slice(1).join(' ') + '!'); vaiHome();
+    lsSet(LS.utente, UTENTE);
+    if (!lgNonVVF) apiGet({ a: 'profilo', nome: UTENTE.nome, comando: UTENTE.comando }).then(j => {
+      if (j.profilo && UTENTE) { UTENTE.turno = j.profilo.turno; UTENTE.salto = j.profilo.salto; lsSet(LS.utente, UTENTE); if ($('v-home').classList.contains('on')) vaiHome(); }
+    }).catch(() => {}); toast('Ciao ' + UTENTE.nome.split(' ').slice(1).join(' ') + '!'); vaiHome();
   });
 }
 // Profilazione dall'accesso: alla fine dell'invio l'utente entra con i dati appena inseriti
@@ -551,20 +554,40 @@ async function registratiUtente() {
   try { await avviaWizard('profilazione', 'semplice', {}, null); W.nuovoUtente = true; disegnaPagina(); }
   catch (e) { toast('Errore: ' + e.message, 5000); }
 }
+function turnoDa(w) {
+  const v = re => { const it = tutteItems(w).find(i => re.test(i.id) && visibile(i, w)); return it ? (w.risposte[it.id] || '') : ''; };
+  const turno = v(/^x_turno/), salto = /^[ABCD]$/.test(turno) ? v(/^x_salto/) : '';
+  return turno ? { turno, salto } : {};
+}
 function utenteDaProfilazione(w) {
   const t = re => { const it = tutteItems(w).find(i => eDomanda(i) && re.test(i.titolo || '')); const v = it ? w.risposte[it.id] : ''; return vuota(v) ? '' : String([].concat(v)[0]).trim(); };
   let nome = t(/^\s*cognome e nome\s*$|^\s*nominativo\s*$|cognome nome/i);
   if (!nome) nome = [t(/^\s*cognome\s*$/i), t(/^\s*nome\s*$/i)].filter(Boolean).join(' ');
   nome = nome.split(' - ')[0].replace(/\s+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase());
   const comando = t(/appartenenza/i), qual = t(/qualifica/i);
-  return nome && comando ? { nome, comando, qual } : null;
+  return nome && comando ? Object.assign({ nome, comando, qual }, turnoDa(w)) : null;
 }
 function menuUtente() { apriPersonale(); }
 function apriPersonale() {
   W = null; mostra('v-pers'); $('sotto').textContent = 'Area personale';
   const ini = UTENTE.nome.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
-  $('pers-card').innerHTML = `<div class="av">${esc(ini)}</div><div><b>${esc((UTENTE.qual ? UTENTE.qual + ' ' : '') + UTENTE.nome)}</b><small>${esc(UTENTE.comando)}${UTENTE.nonvvf ? ' · personale non VVF' : ''}</small></div>`;
+  const ts = UTENTE.turno ? (/^[ABCD]$/.test(UTENTE.turno) ? `Turno ${UTENTE.turno}${UTENTE.salto ? ' · salto ' + UTENTE.salto : ''}` : UTENTE.turno) : '';
+  $('pers-card').innerHTML = `<div class="av">${esc(ini)}</div><div style="flex:1"><b>${esc((UTENTE.qual ? UTENTE.qual + ' ' : '') + UTENTE.nome)}</b><small>${esc(UTENTE.comando)}${UTENTE.nonvvf ? ' · personale non VVF' : ''}</small>
+    ${!UTENTE.nonvvf ? `<div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">${ts ? `<span class="badge b-test">🕐 ${esc(ts)}</span>` : '<span class="badge b-domani">Turno da impostare</span>'}<button class="btn grigio piccolo" style="min-height:28px;padding:3px 8px" onclick="modificaTurno()">✏️ Turno e salto</button></div><div id="turno-box"></div>` : ''}</div>`;
   $('pers-lib').href = '../reportindividuale.html?nome=' + encodeURIComponent(UTENTE.nome);
+}
+function modificaTurno() {
+  const box = $('turno-box');
+  box.innerHTML = `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+    <select id="mt-turno" style="flex:1;min-width:120px">${['A', 'B', 'C', 'D', 'Giornaliero (non turnista)'].map(t => `<option${t === UTENTE.turno ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <select id="mt-salto" style="width:110px">${SALTI.map(x => `<option value="${x.v}"${x.v === String(UTENTE.salto) ? ' selected' : ''}>salto ${x.v}</option>`).join('')}</select>
+    <button class="btn oro pieno piccolo" id="mt-ok">Salva</button></div>`;
+  const agg = () => { $('mt-salto').hidden = !/^[ABCD]$/.test($('mt-turno').value); }; $('mt-turno').onchange = agg; agg();
+  $('mt-ok').onclick = async () => {
+    const turno = $('mt-turno').value, salto = /^[ABCD]$/.test(turno) ? $('mt-salto').value : '';
+    try { attesa('Salvo…'); await apiPost({ a: 'salvaProfilo', nome: UTENTE.nome, comando: UTENTE.comando, turno, salto }); UTENTE.turno = turno; UTENTE.salto = salto; lsSet(LS.utente, UTENTE); attesa(); toast('Turno salvato ✓'); apriPersonale(); }
+    catch (e) { attesa(); toast('Non salvato: ' + e.message, 5000); }
+  };
 }
 function esci() { if (confirm('Uscire da P.U.M.A. su questo telefono?')) { lsDel(LS.utente); UTENTE = null; lsDel(LS.wip); mostraLogin(); } }
 function miePianificazioni() { apriElenco(true); }
@@ -620,8 +643,15 @@ async function apiPost(dati) {
   return j;
 }
 // Campi solo della beta che compaiono in base a una risposta (non vanno al Modulo Google: id "x_…")
+const SALTI = ['1', '2', '3', '4', '5', '6', '7', '8'].map(v => ({ v }));
 const EXTRA_CONDIZIONATI = [
-  { dopo: /^\s*[AB]\d{2}\s*-\s*sicurezza/i, items: [
+  // Profilazione: turno e salto per il personale VVF (appartenenza "Comando…" o "Direzione…")
+  { modulo: 'profilazione', dopo: /appartenenza/i, items: [
+    { id: 'x_turno', tipo: 'LIST', titolo: 'Turno', obbl: true, extra: true, aiuto: 'Solo personale VVF. Il turno di servizio (A, B, C, D) oppure giornaliero.',
+      scelte: ['A', 'B', 'C', 'D', 'Giornaliero (non turnista)'].map(v => ({ v })), cond: { padre: 'dopo', re: '^(comando|direzione)' } },
+    { id: 'x_salto', tipo: 'LIST', titolo: 'Salto turno', obbl: true, extra: true, aiuto: 'Il tuo salto (da 1 a 8).', scelte: SALTI, cond: { padre: 'x_turno', re: '^[ABCD]$' } }
+  ] },
+  { modulo: 'piano', dopo: /^\s*[AB]\d{2}\s*-\s*sicurezza/i, items: [
     { id: 'x_impervi', tipo: 'CHECKBOX', titolo: 'Luoghi impervi', obbl: false, extra: true,
       scelte: [{ v: 'Sì: l\'intervento è in luoghi impervi in cui le comunicazioni radio potrebbero essere assenti' }],
       cond: { padre: 'dopo', re: 'difficolt' } },
@@ -631,12 +661,11 @@ const EXTRA_CONDIZIONATI = [
   ] }
 ];
 function arricchisci(s) {   // inserisce i campi condizionati subito dopo la domanda indicata
-  if (s.modulo !== 'piano') return s;
-  EXTRA_CONDIZIONATI.forEach(g => s.pagine.forEach(p => {
+  EXTRA_CONDIZIONATI.filter(g => g.modulo === s.modulo).forEach(g => s.pagine.forEach(p => {
     const i = p.items.findIndex(it => g.dopo.test(it.titolo || ''));
     if (i < 0 || p.items.some(it => it.id === g.items[0].id + '_' + p.items[i].id)) return;
-    const nuovi = g.items.map(x => Object.assign({}, x, { id: x.id + '_' + p.items[i].id, cond: Object.assign({}, x.cond) }));
-    nuovi.forEach(x => { x.cond.padre = x.cond.padre === 'dopo' ? p.items[i].id : x.cond.padre + '_' + p.items[i].id; });
+    const nuovi = g.items.map(x => Object.assign({}, x, { id: x.id + '_' + p.items[i].id, cond: x.cond ? Object.assign({}, x.cond) : undefined }));
+    nuovi.forEach(x => { if (x.cond) x.cond.padre = x.cond.padre === 'dopo' ? p.items[i].id : x.cond.padre + '_' + p.items[i].id; });
     p.items.splice(i + 1, 0, ...nuovi);
   }));
   return s;
@@ -668,7 +697,7 @@ async function aggiornaModuli() {
 async function vaiHome() {
   if (!UTENTE) return mostraLogin();
   W = null; mostra('v-home');
-  $('t-rep-ind').href = $('t-rep-ind2').href = '../reportindividuale.html?nome=' + encodeURIComponent(UTENTE.nome);
+  $('t-rep-ind').href = '../reportindividuale.html?nome=' + encodeURIComponent(UTENTE.nome);
   $('t-rep-ind-p').textContent = 'Libretto di ' + UTENTE.nome;
   $('el-mio-com').textContent = UTENTE.comando;
   $('sotto').textContent = DEMO ? 'Modalità esempio · nessun dato inviato' : 'Versione di collaudo · senza Moduli Google';
@@ -679,6 +708,7 @@ async function vaiHome() {
   const wip = lsGet(LS.wip, null);
   if (wip && wip.risposte) av.push(`<div class="avviso giallo">✏️ Hai una compilazione non finita (${esc(nomeModo(wip.modo))}, ${new Date(wip.t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}).
      <div class="riga-btn" style="margin-top:8px"><button class="btn oro piccolo" onclick="riprendiWip()">Riprendi</button><button class="btn grigio piccolo" onclick="lsDel(LS.wip);vaiHome()">Scarta</button></div></div>`);
+  if (!UTENTE.nonvvf && !UTENTE.turno) av.push('<div class="avviso giallo">🕐 Indica il tuo <b>turno e salto</b>: <a href="#" onclick="apriPersonale();modificaTurno();return false">impostali ora</a>.</div>');
   $('home-avvisi').innerHTML = av.join('');
   $('info-ver').textContent = DEMO ? 'Modalità esempio' : 'Collegata a: ' + API.replace(/^https:\/\/script\.google\.com\/macros\/s\/(.{10}).*$/, 'Apps Script …$1…');
   try {
@@ -1324,7 +1354,12 @@ async function invia() {
       ${W.m === 'piano' ? `<p class="intro">${j.test ? 'È un piano di <b>Test</b>: il PDF arriva solo all\'indirizzo di test, come con il modulo Google.' : 'Il PDF del Piano parte con le regole di sempre (attesa dei registrati, IC, aggiornamenti).'}</p>` : ''}
       <div class="riga-btn"><button class="btn oro pieno" onclick="vaiHome()">🏠 Home</button>${W.m === 'piano' ? '<button class="btn grigio" onclick="pdfCorrente()">📄 PDF dal sito</button>' : ''}</div>`;
     W.cur = 'FINE';
-    if (W.m === 'profilazione' && UTENTE) { const u = utenteDaProfilazione(W); if (u) { UTENTE = Object.assign({}, UTENTE, u); lsSet(LS.utente, UTENTE); } }
+    if (W.m === 'profilazione') {
+      const ts = turnoDa(W);
+      const u = utenteDaProfilazione(W) || UTENTE;
+      if (u && ts.turno) { Object.assign(u, ts); apiPost(Object.assign({ a: 'salvaProfilo', nome: u.nome, comando: u.comando }, ts)).catch(e => toast('Turno non salvato: ' + e.message, 5000)); }
+    }
+    if (W.m === 'profilazione' && UTENTE) { const u = utenteDaProfilazione(W); if (u) { UTENTE = Object.assign({}, UTENTE, u, turnoDa(W)); lsSet(LS.utente, UTENTE); } }
     if (W.m === 'profilazione' && !UTENTE) {
       const u = utenteDaProfilazione(W);
       if (u) {

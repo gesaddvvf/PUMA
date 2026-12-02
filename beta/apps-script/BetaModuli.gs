@@ -59,6 +59,7 @@ function doGet(e) {
       case 'bozze':  return { bozze: betaElencoBozze_(p.stato || 'PIANIFICATO') };
       case 'bozza':  return { bozza: betaLeggiBozza_(p.id) };
       case 'persone': return betaPersone_();
+      case 'profilo': return { profilo: betaLeggiProfilo_(p.nome, p.comando) };
       case 'pianiGiorno': return { piani: betaPianiGiorno_(p.giorno) };
       case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String));
       case 'ping':   return { ok: true, soloTest: BETA_SOLO_TEST, ora: new Date().toISOString() };
@@ -75,6 +76,7 @@ function doPost(e) {
       case 'eliminaBozza': return betaEliminaBozza_(d.id);
       case 'invia':        return betaInvia_(d);
       case 'cambiaFunzione': return betaCambiaFunzione_(d);
+      case 'salvaProfilo': return betaSalvaProfilo_(d);
       default:             throw new Error('Azione non valida: ' + d.a);
     }
   });
@@ -468,6 +470,34 @@ function betaPersone_() {
   const out = { comandi: gruppi(per), nonvvf: gruppi(nv) };
   betaCacheScrivi_('persone', JSON.stringify(out));
   return out;
+}
+
+
+// ================= PROFILO PERSONALE: turno e salto (solo personale VVF) =================
+// Scheda BETA_Profili (creata da sola): Nome | Comando | Turno | Salto | Aggiornato
+const BETA_FOGLIO_PROFILI = 'BETA_Profili';
+function betaFoglioProfili_() {
+  const ss = SpreadsheetApp.openById(BETA_DB_ID);
+  let sh = ss.getSheetByName(BETA_FOGLIO_PROFILI);
+  if (!sh) { sh = ss.insertSheet(BETA_FOGLIO_PROFILI); sh.getRange(1, 1, 1, 5).setValues([['Nome', 'Comando', 'Turno', 'Salto', 'Aggiornato']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function betaLeggiProfilo_(nome, comando) {
+  const v = betaFoglioProfili_().getDataRange().getDisplayValues();
+  for (let r = v.length - 1; r >= 1; r--) if (v[r][0] === String(nome).trim() && v[r][1] === String(comando).trim()) return { turno: v[r][2], salto: v[r][3], aggiornato: v[r][4] };
+  return null;
+}
+function betaSalvaProfilo_(d) {
+  if (!d.nome || !d.comando) throw new Error('Nome e Comando obbligatori');
+  if (d.turno && !/^(A|B|C|D|Giornaliero.*)$/i.test(d.turno)) throw new Error('Turno non valido');
+  if (d.salto && !/^[1-8]$/.test(String(d.salto))) throw new Error('Salto non valido');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = betaFoglioProfili_(), v = sh.getDataRange().getValues();
+    const riga = [String(d.nome).trim(), String(d.comando).trim(), d.turno || '', d.salto || '', new Date()];
+    for (let r = 1; r < v.length; r++) if (v[r][0] === riga[0] && v[r][1] === riga[1]) { sh.getRange(r + 1, 1, 1, 5).setValues([riga]); return { aggiornato: true }; }
+    sh.appendRow(riga); return { aggiornato: false };
+  } finally { lock.releaseLock(); }
 }
 
 
