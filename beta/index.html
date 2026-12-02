@@ -27,7 +27,13 @@
 
   /* ---------- testata ---------- */
   header { position: sticky; top: 0; z-index: 50; background: var(--bg); border-bottom: 1px solid var(--bordo);
-           padding: calc(8px + env(safe-area-inset-top)) 14px 8px; display: flex; align-items: center; gap: 10px; }
+           padding: calc(8px + env(safe-area-inset-top)) 14px 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #nav { flex-basis: 100%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 2px; }
+  #nav button { background: #2a2a2a; color: var(--testo); border: 1px solid #444; border-top: 3px solid var(--c); border-radius: 7px; padding: 4px 2px 5px;
+                font-family: var(--ft); font-weight: 700; font-size: 11px; line-height: 1.15; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
+  #nav button span { font-size: 14px; }
+  #nav button.on { background: var(--c); color: #fff; border-color: var(--c); }
+  #nav button[data-n="rep"].on { color: #1e1e1e; }
   header img { width: 28px; height: 28px; border-radius: 5px; object-fit: cover; cursor: pointer; }
   header .tit { flex: 1; min-width: 0; }
   header h1 { margin: 0; font-size: 16px; color: var(--gold); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -207,7 +213,9 @@
   .disp { display: flex; gap: 8px; align-items: center; } .disp input { flex: 1; } .disp span { color: var(--tenue); font-size: 20px; }
 
   /* accesso */
-  #utente { background: #2a2a2a; color: var(--gold); border: 1px solid #666; border-radius: 18px; height: 32px; padding: 0 10px; font-family: var(--ft); font-weight: 700; font-size: 12px; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  #utente { background: #2a2a2a; color: var(--gold); border: 1px solid #666; border-radius: 10px; padding: 3px 10px; font-family: var(--ft); font-weight: 700; font-size: 12.5px; max-width: 48vw; cursor: pointer; text-align: right; line-height: 1.2; }
+  #utente b, #utente small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #utente small { color: var(--tenue); font-weight: 600; font-size: 11px; letter-spacing: .3px; font-family: ui-monospace, monospace; }
   .lista-scelta { background: var(--pan); border: 1px solid var(--bordo); border-radius: 10px; margin-top: 8px; max-height: 58vh; overflow-y: auto; }
   .lista-scelta button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #333; color: var(--testo); padding: 13px 14px; font-size: 15px; font-family: var(--ff); cursor: pointer; }
   .lista-scelta button:active { background: #3a1d1d; }
@@ -247,9 +255,15 @@
     <h1>P.U.M.A. <small>Moduli</small> <span class="badge b-beta">BETA</span> <span class="badge b-test" id="badge-test" hidden>TEST</span></h1>
     <div class="sotto" id="sotto">Versione di collaudo · senza Moduli Google</div>
   </div>
-  <button id="b-att" onclick="apriAttivita()" hidden>Attività</button>
-  <button id="utente" onclick="menuUtente()" hidden></button>
   <button class="icon-btn" id="b-home" onclick="vaiHome()" title="Home" hidden>🏠</button>
+  <button id="utente" onclick="menuUtente()" hidden></button>
+  <nav id="nav" hidden>
+    <button data-n="rt" style="--c:#43a047" onclick="apriArea('v-rt')"><span>🟢</span>Real Time</button>
+    <button data-n="att" style="--c:#e53935" onclick="apriAttivita()"><span>🔴</span>Attività</button>
+    <button data-n="doc" style="--c:#1e88e5" onclick="apriArea('v-doc')"><span>🔵</span>Didattica</button>
+    <button data-n="rep" style="--c:#fdd835" onclick="apriArea('v-rep')"><span>🟡</span>Report</button>
+    <button data-n="pers" style="--c:#9e9e9e" onclick="apriPersonale()"><span>👤</span>Personale</button>
+  </nav>
 </header>
 
 <main>
@@ -540,10 +554,11 @@ function mostra(id) {
   $('piede').classList.toggle('on', id === 'v-wiz');
   $('b-home').hidden = id === 'v-home' || id === 'v-config' || id === 'v-login';
   $('utente').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
-  $('b-att').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
-  $('b-att').classList.toggle('on', ['v-attivita', 'v-coll', 'v-ind'].includes(id));
-  $('utente').classList.toggle('on', id === 'v-pers');
-  if (UTENTE) $('utente').textContent = '👤 ' + UTENTE.nome.split(' ')[0];
+  $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
+  const sez = { 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-wiz': 'att', 'v-fine': 'att',
+                'v-doc': 'doc', 'v-rep': 'rep', 'v-pers': 'pers', 'v-dati': 'pers', 'v-admin': 'pers', 'v-pwd': 'pers' }[id];
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.n === sez));
+  if (UTENTE) { etichettaUtente(); caricaCF(); }
   window.scrollTo(0, 0);
 }
 function attesa(t) { $('attesa-txt').textContent = t || 'Attendere…'; $('attesa').classList.toggle('on', !!t); }
@@ -791,6 +806,26 @@ function utenteDaProfilazione(w) {
   return nome && comando ? Object.assign({ nome, comando, qual }, turnoDa(w)) : null;
 }
 function menuUtente() { apriPersonale(); }
+// In alto a destra: Cognome Nome e codice fiscale (completo solo con la password)
+function etichettaUtente(u) {
+  u = u || UTENTE; if (!u) return;
+  $('utente').innerHTML = `<b>👤 ${esc(u.nome)}</b><small>${esc(u.cf || (u.nonvvf ? 'personale non VVF' : u.comando))}</small>`;
+}
+let CF_IN_CORSO = false;
+async function caricaCF() {
+  if (!UTENTE || CF_IN_CORSO) return;
+  const chiave = UTENTE.nome + '|' + UTENTE.comando + '|' + (UTENTE.token ? 1 : 0);
+  if (UTENTE.cfDa === chiave) return;
+  CF_IN_CORSO = true;
+  try { const d = await apiPost({ a: 'mieiDati', nome: UTENTE.nome, comando: UTENTE.comando }); salvaCF(d, chiave); }
+  catch (e) { /* il CF non è indispensabile */ }
+  finally { CF_IN_CORSO = false; }
+}
+function salvaCF(d, chiave) {
+  if (!UTENTE || !d) return;
+  UTENTE.cf = d.trovato ? d.cf : ''; UTENTE.cfDa = chiave || (UTENTE.nome + '|' + UTENTE.comando + '|' + (UTENTE.token ? 1 : 0));
+  lsSet(LS.utente, UTENTE); etichettaUtente();
+}
 function apriPersonale() {
   W = null; mostra('v-pers'); $('sotto').textContent = 'Area personale';
   const ini = UTENTE.nome.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
@@ -826,7 +861,7 @@ async function aggiornaDati() {
   let d;
   try { d = await apiPost({ a: 'mieiDati', nome: UTENTE.nome, comando: UTENTE.comando }); }
   catch (e) { box.innerHTML = `<div class="avviso rosso">Dati non letti: ${esc(e.message)}</div>`; return; }
-  MIEI_DATI = d;
+  MIEI_DATI = d; salvaCF(d);
   if (!d.trovato) {
     box.innerHTML = `<div class="avviso giallo">Non risulti ancora nell'elenco del personale${UTENTE.nonvvf ? ' non VVF' : ' di ' + esc(UTENTE.comando)}. Compila la profilazione: dopo l'invio i tuoi dati compariranno qui.</div>
       <button class="btn oro pieno" onclick="compilaProfilazione()">📝 Compila la profilazione</button>`;
@@ -1808,7 +1843,7 @@ async function invia() {
         $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Benvenuto in P.U.M.A., ${esc(u.nome)}!</b><br>Profilazione inviata (${esc(u.comando)}).</div>
           <p class="intro">Sei già dentro con il tuo nome. Nei report e negli elenchi del personale comparirai appena il database ti avrà elaborato (di solito pochi minuti).</p>
           <button class="btn oro pieno" style="width:100%" onclick="vaiHome()">Entra in P.U.M.A. ›</button>`;
-        $('utente').hidden = false; $('utente').textContent = '👤 ' + u.nome.split(' ')[0];
+        $('utente').hidden = false; etichettaUtente(u);
       }
     }
   } catch (e) {
