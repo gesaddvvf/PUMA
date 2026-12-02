@@ -793,7 +793,7 @@ window.addEventListener('DOMContentLoaded', function avvio() {
   if (inv) { history.replaceState(null, '', location.pathname); return apriInvito(inv); }
   if (!UTENTE) return mostraLogin();
   if (!UTENTE.token) return entraConPassword();   // si entra solo con la password
-  vaiHome();
+  vaiHome(); aggiornaSessione();
 });
 
 // Senza password (utente ordinario): solo Home Page, Real Time e Didattica, in sola consultazione
@@ -943,6 +943,15 @@ async function contattaAdmin() {
   catch (e) { attesa(); toast(e.message, 6000); }
 }
 function entraOrdinario() { UTENTE.token = null; lsSet(LS.utente, UTENTE); toast('Accesso senza password: solo consultazione'); vaiHome(); }
+// all'avvio: il livello può essere cambiato (assegnazioni, ruoli, nuova scala): lo rilegge dallo script
+async function aggiornaSessione() {
+  if (DEMO || !UTENTE || !UTENTE.token) return;
+  try {
+    const j = await apiPost({ a: 'sessione' });
+    if (!j.sessione) { UTENTE.token = null; lsSet(LS.utente, UTENTE); toast('Sessione scaduta: rientra con la password'); return entraConPassword(); }
+    if (j.sessione.livello !== UTENTE.livello) { UTENTE.livello = j.sessione.livello; lsSet(LS.utente, UTENTE); RUOLI_TOKEN = ''; const v = document.querySelector('.vista.on'); if (v) mostra(v.id); }
+  } catch (e) {}
+}
 function sessioneOk(j) {
   Object.assign(UTENTE, { token: j.token, livello: j.livello, haPassword: true, richiesta: j.richiesta });
   delete UTENTE.invito;
