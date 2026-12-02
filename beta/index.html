@@ -116,6 +116,9 @@
   .strisce { display: flex; gap: 6px; margin: 12px 0 4px; } .strisce i { width: 34px; height: 5px; border-radius: 3px; background: var(--ac); }
   .hero-logo img { width: clamp(96px, 26vw, 200px); border-radius: 18px; border: 1px solid #444; box-shadow: 0 12px 40px rgba(0,0,0,.55); display: block; }
 
+  body.pagina-piena main { max-width: none; padding: 8px 0 0; }
+  body.pagina-piena .briciole { padding: 0 14px; }
+  #pag-frame { display: block; width: 100%; border: 0; background: var(--bg); }
   main { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
   .vista { display: none; } .vista.on { display: block; }
 
@@ -237,6 +240,8 @@
   .mt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; background: #1f1f1f; border: 1px solid #444; border-top: 3px solid var(--c);
         border-radius: 6px; padding: 11px 11px 12px; color: var(--testo); cursor: pointer; text-decoration: none; min-height: 104px; font-family: var(--ff); }
   .mt:active { transform: scale(.98); }
+  a.mt, button.mt { width: 100%; font-size: inherit; line-height: normal; box-sizing: border-box; }
+  .mt b { text-decoration: none; }
   .mt .ic { font-size: 26px; line-height: 1; margin-bottom: 4px; }
   .mt b { font-family: var(--ft); font-size: 15px; color: var(--cl); display: flex; gap: 6px; align-items: center; }
   .mt small { font-size: 12px; color: var(--tenue); line-height: 1.35; }
@@ -262,7 +267,11 @@
   .corsi { display: flex; flex-wrap: wrap; gap: 5px; } .corsi span { background: #333; border: 1px solid var(--bordo); border-radius: 999px; padding: 2px 9px; font-size: 13px; }
   .profilo { display: flex; gap: 14px; align-items: center; background: var(--pan); border: 1px solid var(--bordo); border-radius: 6px; padding: 14px; margin-bottom: 12px; }
   .profilo .av { width: 54px; height: 54px; border-radius: 50%; background: var(--gold); color: #1e1e1e; display: flex; align-items: center; justify-content: center; font-family: var(--ft); font-weight: 800; font-size: 20px; flex-shrink: 0; }
-  .profilo b { font-family: var(--ft); font-size: 17px; display: block; } .profilo small { color: var(--tenue); font-size: 13px; }
+  .profilo b { font-family: var(--ft); font-size: 17px; display: block; } .profilo small { color: var(--tenue); font-size: 13px; display: block; }
+  .profilo { align-items: flex-start; } .pc-info { flex: 1; min-width: 0; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; font-family: var(--ft); font-weight: 700; font-size: 12px; padding: 4px 9px; border-radius: 4px; border: 1px solid #666; color: #ddd; background: #2a2a2a; }
+  .pill.p-oro { border-color: var(--gold); color: var(--gold); } .pill.p-ara { border-color: var(--warn); color: #ffb74d; } .pill.p-blu { border-color: var(--info); color: #90caf9; }
 
   /* cicli, mezzi, anteprima mappa */
   .ciclo { border: 1px solid #4a4a4a; border-radius: 8px; margin: 6px 0; overflow: hidden; }
@@ -397,6 +406,11 @@
     <div id="adm-corpo"></div>
   </section>
 
+  <!-- ===== PAGINE DEL SITO APERTE DENTRO LA BETA ===== -->
+  <section class="vista" id="v-pag"><div class="briciole" id="pag-briciole"></div>
+    <iframe id="pag-frame" title="Pagina P.U.M.A."></iframe>
+  </section>
+
   <!-- ===== AREA COMANDO (in base al livello di accesso) ===== -->
   <section class="vista" id="v-com"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Area Comando</b></div>
     <div id="com-corpo"></div>
@@ -435,11 +449,12 @@
     <div class="sez-tit">Aree</div>
 
     <div class="scelta2">
-      <button class="grande-att" style="--c:#43a047;--cl:#81c784" onclick="apriArea('v-rt')">
-        <span class="ic">🟢</span><span><b>Real Time</b><small>Mappa Real Time, Presenze Odierne, Storico Inserimenti</small></span><span class="freccia">›</span>
-      </button>
+
       <button class="grande-att" onclick="apriAttivita()">
         <span class="ic">🔴</span><span><b>Attività</b><small>Collettive (pianifica, partecipa, compila) e individuali</small></span><span class="freccia">›</span>
+      </button>
+      <button class="grande-att" style="--c:#43a047;--cl:#81c784" onclick="apriArea('v-rt')">
+        <span class="ic">🟢</span><span><b>Real Time</b><small>Mappa Real Time, Presenze Odierne, Storico Inserimenti</small></span><span class="freccia">›</span>
       </button>
       <button class="grande-att" style="--c:#1e88e5;--cl:#90caf9" onclick="apriArea('v-doc')">
         <span class="ic">🔵</span><span><b>Didattica</b><small>Manuali P.U.M.A., manuali e circolari di settore, archivio</small></span><span class="freccia">›</span>
@@ -519,7 +534,6 @@
       <a class="mt" id="t-rep-ind" href="#"><span class="ic">📘</span><b>Il mio Report Individuale</b><small id="t-rep-ind-p">Libretto delle tue attività</small></a>
       <a class="mt" href="../reportindividuale.html"><span class="ic">🔎</span><b>Report Individuale</b><small>Di qualsiasi nominativo</small></a>
       <a class="mt" href="../sito/#collettivo"><span class="ic">📊</span><b>Report Collettivo</b><small>Area Comando (con password): ROP, ROR, Funzionario</small></a>
-      <a class="mt" href="../emiliaromagna/"><span class="ic">📒</span><b>Libretti Emilia-Romagna</b><small>Modelli della Direzione Regionale</small></a>
     </div></div>
   </section>
 
@@ -648,12 +662,14 @@ window.addEventListener('DOMContentLoaded', function avvio() {
 function mostra(id) {
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === id));
   $('piede').classList.toggle('on', id === 'v-wiz');
+  document.body.classList.toggle('pagina-piena', id === 'v-pag');
+  if (id !== 'v-pag' && $('pag-frame').getAttribute('src')) $('pag-frame').removeAttribute('src');
   const fuori = !UTENTE || id === 'v-login' || id === 'v-config';
   $('hamburger').hidden = fuori; if (fuori) apriMenu(false);
   $('utente').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-wiz': 'att', 'v-fine': 'att',
-                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
+                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
   const sb = livEff() >= 2; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
@@ -912,6 +928,37 @@ function utenteDaProfilazione(w) {
   return nome && comando ? Object.assign({ nome, comando, qual }, turnoDa(w)) : null;
 }
 function menuUtente() { apriPersonale(); }
+/* ---------- le pagine del sito si aprono qui dentro (niente reindirizzamenti) ---------- */
+let PAG_SEZ = 'home';
+const SEZ_VISTA = { 'v-home': 'home', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-rt': 'rt', 'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-pers': 'pers' };
+const NOME_SEZ = { home: ['Home', 'vaiHome()'], att: ['Attività', 'apriAttivita()'], rt: ['Real Time', "apriArea('v-rt')"], doc: ['Didattica', "apriArea('v-doc')"], rep: ['Reportistica', "apriArea('v-rep')"], com: ['Area Comando', 'apriComando()'], pers: ['Area personale', 'apriPersonale()'] };
+function apriPagina(url, titolo, sez) {
+  PAG_SEZ = sez || 'home'; W = null;
+  const ns = NOME_SEZ[PAG_SEZ] || NOME_SEZ.home;
+  $('pag-briciole').innerHTML = `<a href="#" onclick="vaiHome();return false">Home</a>${PAG_SEZ !== 'home' ? ` › <a href="#" onclick="${ns[1]};return false">${esc(ns[0])}</a>` : ''} › <b>${esc(titolo)}</b>`;
+  mostra('v-pag'); $('sotto').textContent = titolo;
+  const f = $('pag-frame');
+  const alto = () => { f.style.height = Math.max(320, window.innerHeight - $('page-header').offsetHeight - $('pag-briciole').offsetHeight - 22) + 'px'; };
+  alto(); window.onresize = alto;
+  f.onload = () => {
+    try {   // stessa origine: nascondo la navigazione della pagina ospitata (c'è già quella della beta)
+      const d = f.contentDocument, st = d.createElement('style');
+      st.textContent = '#nav-buttons,#hamburger,#menu,#velo,#turno-box{display:none!important}';
+      d.head.appendChild(st);
+      d.querySelectorAll('a[target="_blank"]').forEach(a => { if (new URL(a.href, d.baseURI).origin === location.origin) a.removeAttribute('target'); });
+    } catch (e) {}
+  };
+  f.src = url;
+}
+document.addEventListener('click', ev => {
+  const a = ev.target.closest && ev.target.closest('a[href]'); if (!a) return;
+  const h = a.getAttribute('href');
+  if (!/^\.\.\//.test(h)) return;
+  ev.preventDefault();
+  const b = a.querySelector('b'), tit = (b ? [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('') : a.textContent).replace(/[↗🌐]/g, '').trim() || 'P.U.M.A.';
+  const v = a.closest('.vista');
+  apriPagina(h, tit, a.dataset.sez || (v && SEZ_VISTA[v.id]) || PAG_SEZ);
+}, true);
 /* ---------- AREA COMANDO: si apre in base al livello di accesso ---------- */
 function disegnaComando() {
   const l = livEff();
@@ -969,7 +1016,8 @@ function costruisciMenu() {
     const b = el.querySelector('b'), sm = el.querySelector('small');
     if (!b || el.hidden || el.closest('[hidden]')) return '';
     const testo = [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() || b.textContent.trim();
-    const azione = el.tagName === 'A' ? `href="${esc(el.getAttribute('href'))}"${el.target ? ` target="${esc(el.target)}" rel="noopener"` : ''}` : `href="#" data-click="${esc(el.getAttribute('onclick') || '')}"`;
+    const sz = { att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', neu: 'pers' }[area] || 'home';
+    const azione = el.tagName === 'A' ? `href="${esc(el.getAttribute('href'))}" data-sez="${sz}"` : `href="#" data-click="${esc(el.getAttribute('onclick') || '')}"`;
     return `<a class="voce liv2 area-${area}" ${azione}><span>${esc(testo)}${sm && sm.textContent.trim() ? `<small>${esc(sm.textContent.trim())}</small>` : ''}</span></a>`;
   };
   const gruppo = (tit, area, sel) => `<div class="sotto-titolo area-${area}">${tit}</div>` + [...document.querySelectorAll(sel)].map(e => voce(e, area)).join('');
@@ -985,9 +1033,9 @@ function costruisciMenu() {
     ${livEff() >= 2 ? (disegnaComando(), gruppo('🏢 Area Comando', 'com', '#v-com .mt')) : `<div class="sotto-titolo area-com">🏢 Area Comando</div><a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>`}
     ${gruppo('👤 Area personale', 'neu', '#v-pers .mt')}
     <div class="sez-titolo">Link</div>
-    <a class="voce area-neu" href="../sito/" target="_blank" rel="noopener"><span>🌐 Sito P.U.M.A. ↗<small>gesaddvvf.github.io/PUMA</small></span></a>`;
+    <a class="voce area-neu" href="../sito/" data-sez="home"><span>🌐 Sito P.U.M.A.<small>gesaddvvf.github.io/PUMA</small></span></a>`;
   $('menu-corpo').querySelectorAll('[data-click]').forEach(a => a.onclick = ev => { ev.preventDefault(); apriMenu(false); try { (new Function(a.dataset.click))(); } catch (e) { toast(e.message); } });
-  $('menu-corpo').querySelectorAll('a[target]').forEach(a => a.addEventListener('click', () => apriMenu(false)));
+  $('menu-corpo').querySelectorAll('a[data-sez]').forEach(a => a.addEventListener('click', () => apriMenu(false)));
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') apriMenu(false); });
 /* ---------- turno e salto in servizio adesso (stessa sequenza del sito P.U.M.A. e di FireOps) ---------- */
@@ -1025,16 +1073,20 @@ function apriPersonale() {
   W = null; mostra('v-pers'); $('sotto').textContent = 'Area personale';
   const ini = UTENTE.nome.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
   const ts = UTENTE.turno ? (/^[ABCD]$/.test(UTENTE.turno) ? `Turno ${UTENTE.turno}${UTENTE.salto ? ' · salto ' + UTENTE.salto : ''}` : UTENTE.turno) : '';
-  $('pers-card').innerHTML = `<div class="av">${esc(ini)}</div><div style="flex:1"><b>${esc((UTENTE.qual ? UTENTE.qual + ' ' : '') + UTENTE.nome)}</b><small>${esc(UTENTE.comando)}${UTENTE.nonvvf ? ' · personale non VVF' : ''}</small>
-    ${!UTENTE.nonvvf ? `<div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">${ts ? `<span class="badge b-test">🕐 ${esc(ts)}</span>` : '<span class="badge b-domani">Turno da impostare</span>'}<button class="btn grigio piccolo" style="min-height:28px;padding:3px 8px" onclick="modificaTurno()">✏️ Turno e salto</button></div><div id="turno-box"></div>` : ''}</div>`;
+  const liv = `<span class="pill ${livEff() >= 2 ? 'p-oro' : livEff() ? 'p-ara' : ''}">${UTENTE.token ? '🔓' : '🔒'} ${esc(LIVELLI[livEff()])}</span>`;
+  const tur = UTENTE.nonvvf ? '<span class="pill">Personale non VVF</span>' : `<span class="pill ${ts ? 'p-blu' : 'p-ara'}">🕐 ${esc(ts || 'Turno da impostare')}</span>`;
+  $('pers-card').innerHTML = `<div class="av">${esc(ini)}</div><div class="pc-info">
+      <b>${esc(UTENTE.nome)}</b><small>${esc([UTENTE.qual, UTENTE.comando, UTENTE.cf].filter(Boolean).join(' · '))}</small>
+      <div class="pills">${liv}${tur}</div>
+      ${!UTENTE.nonvvf ? '<button class="btn grigio piccolo" style="margin-top:8px" onclick="modificaTurno()">✏️ Turno e salto</button><div id="turno-mod"></div>' : ''}
+    </div>`;
   $('pers-lib').href = '../reportindividuale.html?nome=' + encodeURIComponent(UTENTE.nome);
-  $('pers-card').insertAdjacentHTML('beforeend', `<span class="badge ${livEff() >= 2 ? 'b-oggi' : livEff() ? 'b-domani' : 'b-pass'}" style="align-self:flex-start">${esc(LIVELLI[livEff()])}${UTENTE.token ? ' 🔓' : ''}</span>`);
   $('pers-pwd-p').textContent = UTENTE.token ? 'Cambia la password' : UTENTE.haPassword ? 'Accedi con la password' : 'Crea la password';
   $('pers-liv-p').textContent = UTENTE.richiesta ? 'Richiesta in attesa: ' + LIVELLI[UTENTE.richiesta.livello] : (UTENTE.livello > 0 && !UTENTE.token ? LIVELLI[UTENTE.livello] + ' (serve la password)' : 'Richiedi un accesso superiore');
   $('liv-box').innerHTML = '';
 }
 function modificaTurno() {
-  const box = $('turno-box');
+  const box = $('turno-mod');
   box.innerHTML = `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
     <select id="mt-turno" style="flex:1;min-width:120px">${['A', 'B', 'C', 'D', 'Giornaliero (non turnista)'].map(t => `<option${t === UTENTE.turno ? ' selected' : ''}>${t}</option>`).join('')}</select>
     <select id="mt-salto" style="width:110px">${SALTI.map(x => `<option value="${x.v}"${x.v === String(UTENTE.salto) ? ' selected' : ''}>salto ${x.v}</option>`).join('')}</select>
