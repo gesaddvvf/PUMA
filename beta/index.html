@@ -176,10 +176,14 @@
   .dom .err { color: #ff8a80; font-size: 12.5px; margin-top: 6px; display: none; }
   .dom.errore .err { display: block; }
   .tag-extra { font-size: 10px; color: #90caf9; border: 1px solid #1e88e5; border-radius: 3px; padding: 1px 5px; margin-left: 6px; font-family: var(--ft); font-weight: 700; vertical-align: middle; }
-  input[type=text], input[type=email], input[type=tel], input[type=number], input[type=date], input[type=datetime-local], input[type=time], textarea, select, input[type=search] {
-    width: 100%; background: #1a1a1a; color: var(--testo); border: 1px solid #555; border-radius: 4px; padding: 11px 12px; font-size: 16px; font-family: var(--ff); }
+  input[type=text], input[type=email], input[type=tel], input[type=number], input[type=date], input[type=datetime-local], input[type=time], textarea, select, input[type=search], input[type=password] {
+    width: 100%; box-sizing: border-box; background: #1a1a1a; color: var(--testo); border: 1px solid #555; border-radius: 4px; padding: 11px 12px; font-size: 16px; font-family: var(--ff); }
   input:focus, textarea:focus, select:focus { outline: none; border-color: var(--acl); }
   textarea { min-height: 90px; resize: vertical; }
+  .pw-wrap { position: relative; display: block; width: 100%; } .pw-wrap input { padding-right: 48px !important; }
+  .pw-wrap input[type=password] { letter-spacing: .18em; } .pw-wrap input[type=password]::placeholder { letter-spacing: normal; }
+  .pw-occhio { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 36px; border: 0; background: none; color: #bbb; font-size: 18px; cursor: pointer; border-radius: 4px; }
+  .pw-occhio:hover { background: #2a2a2a; color: #fff; }
   .opz { display: flex; flex-direction: column; gap: 6px; }
   .opz label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 11px; border: 1px solid #4a4a4a; border-radius: 4px; background: #1f1f1f; cursor: pointer; line-height: 1.35; font-size: 14.5px; }
   .opz label:has(input:checked) { border-color: var(--acl); background: #3a1d1d; }
@@ -1429,6 +1433,19 @@ function costruisciMenu() {
   $('menu-corpo').querySelectorAll('a[data-sez]').forEach(a => a.addEventListener('click', () => apriMenu(false)));
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') apriMenu(false); });
+// ogni campo password ha l'occhio per mostrare/nascondere quello che si scrive
+function occhiPassword(root) {
+  (root || document).querySelectorAll('input[type=password]:not([data-occhio])').forEach(inp => {
+    inp.dataset.occhio = '1';
+    const w = document.createElement('span'); w.className = 'pw-wrap'; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    if (inp.style.flex) { w.style.flex = inp.style.flex; w.style.minWidth = '0'; inp.style.flex = ''; }
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-occhio'; b.title = 'Mostra la password'; b.textContent = '👁';
+    b.onclick = () => { const vis = inp.type === 'password'; inp.type = vis ? 'text' : 'password'; b.textContent = vis ? '🙈' : '👁'; b.title = vis ? 'Nascondi la password' : 'Mostra la password'; inp.focus(); };
+    w.appendChild(b);
+  });
+}
+new MutationObserver(() => occhiPassword()).observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener('DOMContentLoaded', () => occhiPassword());
 /* ---------- turno e salto in servizio adesso (stessa sequenza del sito P.U.M.A. e di FireOps) ---------- */
 const SEQUENZA_TURNI = ["A4","C4","B4","B4","D4","C4","C4","A5","D4","D4","B5","A5","A5","C5","B5","B5","D5","C5","C5","A6","D5","D5","B6","A6","A6","C6","B6","B6","D6","C6","C6","A7","D6","D6","B7","A7","A7","C7","B7","B7","D7","C7","C7","A8","D7","D7","B8","A8","A8","C8","B8","B8","D8","C8","C8","A1","D8","D8","B1","A1","A1","C1","B1","B1","D1","C1","C1","A2","D1","D1","B2","A2","A2","C2","B2","B2","D2","C2","C2","A3","D2","D2","B3","A3","A3","C3","B3","B3","D3","C3","C3","A4","D3","D3","B4","A4"];
 function aggiornaTurno() {
