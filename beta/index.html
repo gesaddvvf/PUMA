@@ -247,7 +247,11 @@
       <input type="search" id="lg-pers-cerca" placeholder="Cerca cognome…" oninput="disegnaLogin()">
       <div class="lista-scelta" id="lg-persone"></div>
     </div>
-    <div class="avviso blu" style="margin-top:16px">Non sei in elenco? Prima fai la <a href="#" onclick="nuovo('profilazione','semplice');return false"><b>Profilazione individuale</b></a> (una volta sola): dopo qualche minuto comparirai qui.</div>
+    <div class="conf-nomi" style="margin-top:18px;border-color:var(--info)">
+      <b style="font-family:var(--ft);color:#90caf9">🆕 Non sei in elenco?</b>
+      <p style="margin:6px 0 10px;font-size:13.5px;color:#cfcfcf">Registrati a P.U.M.A. con la Profilazione individuale (una volta sola). Al termine entri subito con il tuo nome.</p>
+      <button class="btn blu pieno" style="width:100%" onclick="registratiUtente()">Registrati a P.U.M.A.</button>
+    </div>
   </section>
 
   <!-- ===== HOME ===== -->
@@ -496,6 +500,19 @@ function disegnaLogin() {
     UTENTE = { comando: lgCom.comando, nome: b.dataset.n, qual: b.dataset.q };
     lsSet(LS.utente, UTENTE); toast('Ciao ' + UTENTE.nome.split(' ').slice(1).join(' ') + '!'); vaiHome();
   });
+}
+// Profilazione dall'accesso: alla fine dell'invio l'utente entra con i dati appena inseriti
+async function registratiUtente() {
+  try { await avviaWizard('profilazione', 'semplice', {}, null); W.nuovoUtente = true; disegnaPagina(); }
+  catch (e) { toast('Errore: ' + e.message, 5000); }
+}
+function utenteDaProfilazione(w) {
+  const t = re => { const it = tutteItems(w).find(i => eDomanda(i) && re.test(i.titolo || '')); const v = it ? w.risposte[it.id] : ''; return vuota(v) ? '' : String([].concat(v)[0]).trim(); };
+  let nome = t(/^\s*cognome e nome\s*$|^\s*nominativo\s*$|cognome nome/i);
+  if (!nome) nome = [t(/^\s*cognome\s*$/i), t(/^\s*nome\s*$/i)].filter(Boolean).join(' ');
+  nome = nome.split(' - ')[0].replace(/\s+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase());
+  const comando = t(/appartenenza/i), qual = t(/qualifica/i);
+  return nome && comando ? { nome, comando, qual } : null;
 }
 function menuUtente() {
   if (confirm(`Sei collegato come ${UTENTE.qual} ${UTENTE.nome} (${UTENTE.comando}).\n\nVuoi cambiare utente?`)) { lsDel(LS.utente); UTENTE = null; lsDel(LS.wip); mostraLogin(); }
@@ -882,7 +899,7 @@ function disegnaPagina() {
   const modi = {
     pianifica: '📅 <b>Pianificazione</b> — matrice di rischio e meteo si compilano alla conclusione',
     concludi: '✅ <b>Conclusione</b> — sei sulle domande da completare. <a href="#" onclick="rivediTutto();return false">Rivedi tutto dall\'inizio</a>',
-    completo: '⚡ Piano completo', semplice: ''
+    completo: '⚡ Piano completo', semplice: w.m === 'profilazione' && !UTENTE ? '🆕 <b>Registrazione a P.U.M.A.</b> — compila i tuoi dati una volta sola' : ''
   };
   $('wiz-modo').innerHTML = modi[w.modo] || '';
   const its = itemsVisibili(i);
@@ -1246,6 +1263,16 @@ async function invia() {
       ${W.m === 'piano' ? `<p class="intro">${j.test ? 'È un piano di <b>Test</b>: il PDF arriva solo all\'indirizzo di test, come con il modulo Google.' : 'Il PDF del Piano parte con le regole di sempre (attesa dei registrati, IC, aggiornamenti).'}</p>` : ''}
       <div class="riga-btn"><button class="btn oro pieno" onclick="vaiHome()">🏠 Home</button>${W.m === 'piano' ? '<button class="btn grigio" onclick="pdfCorrente()">📄 PDF dal sito</button>' : ''}</div>`;
     W.cur = 'FINE';
+    if (W.m === 'profilazione' && !UTENTE) {
+      const u = utenteDaProfilazione(W);
+      if (u) {
+        UTENTE = u; lsSet(LS.utente, u); PERSONE = null;
+        $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Benvenuto in P.U.M.A., ${esc(u.nome)}!</b><br>Profilazione inviata (${esc(u.comando)}).</div>
+          <p class="intro">Sei già dentro con il tuo nome. Nei report e negli elenchi del personale comparirai appena il database ti avrà elaborato (di solito pochi minuti).</p>
+          <button class="btn oro pieno" style="width:100%" onclick="vaiHome()">Entra in P.U.M.A. ›</button>`;
+        $('utente').hidden = false; $('utente').textContent = '👤 ' + u.nome.split(' ')[0];
+      }
+    }
   } catch (e) {
     attesa(); if (b) b.disabled = false;
     toast('Invio non riuscito: ' + e.message, 8000);

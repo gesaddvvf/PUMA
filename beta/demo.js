@@ -81,7 +81,8 @@
   const SCHEMA_PROF = {
     modulo: 'profilazione', titoloModulo: 'Profilazione individuale', titolo: 'Profilazione (ESEMPIO)', bozze: false, soloTest: false,
     pagine: [{ id: 'f0', titolo: 'Profilazione individuale', descr: 'Esempio semplificato.', dopo: null, items: [
-      TX('f1', 'Cognome e Nome', true), LI('f2', 'Comando/Direzione APPARTENENZA', COMANDI), TX('f3', 'Numero di telefono', false), TX('f4', 'Indirizzo e-mail', true)
+      TX('f1', 'Cognome e Nome', true), LI('f2', 'Comando/Direzione APPARTENENZA', COMANDI), LI('f5', 'Qualifica', ['VF', 'VE', 'VC', 'CS', 'CSE', 'CR', 'DVD']),
+      TX('f3', 'Numero di telefono', false), TX('f4', 'Indirizzo e-mail', true)
     ] }]
   };
   const SCHEMI = { piano: SCHEMA_PIANO, registrazione: SCHEMA_REG, profilazione: SCHEMA_PROF };
