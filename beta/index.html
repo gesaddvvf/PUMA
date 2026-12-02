@@ -446,6 +446,7 @@
       <button class="btn pieno" onclick="salvaConfig()">Collega</button>
       <button class="btn grigio" onclick="avviaDemo()">Prova con dati di esempio</button>
     </div>
+    <div class="riga-btn" style="margin-top:10px"><button class="btn grigio" onclick="aggiornaModuli()">🔄 Rileggi moduli</button><button class="btn grigio" id="cfg-torna" onclick="vaiHome()">‹ Torna alla Home</button></div>
     <div class="avviso blu" style="margin-top:16px">In <b>modalità esempio</b> la pagina usa un modulo simulato e salva solo sul telefono: niente DB, niente mail.</div>
   </section>
 
@@ -591,7 +592,6 @@
 
     <div class="sez-tit">Strumenti</div>
     <div class="riga-btn strumenti">
-      <button class="btn grigio piccolo blocca-pwd" onclick="sbloccato() && aggiornaModuli()">🔄 Rileggi moduli</button>
       <button class="btn grigio piccolo blocca-pwd" onclick="sbloccato() && mostraConfig()">⚙️ Collegamento</button>
       <button class="btn grigio piccolo" onclick="apriGrazie()">🙏 Ringraziamenti</button>
     </div>
@@ -1797,7 +1797,7 @@ function salvaConfig() {
 function avviaDemo() { lsSet(LS.api, 'demo'); API = 'demo'; DEMO = true; PERSONE = null; UTENTE ? vaiHome() : mostraLogin(); }
 // strumenti bloccati finché non si rientra con la password
 function sbloccato() { if (UTENTE && !UTENTE.token) { toast('🔒 Reinserisci la password per usarlo'); entraConPassword(); return false; } return true; }
-function mostraConfig() { if (UTENTE && !UTENTE.token && API && !DEMO) return sbloccato(); $('cfg-url').value = DEMO ? '' : API; mostra('v-config'); }
+function mostraConfig() { if (UTENTE && !UTENTE.token && API && !DEMO) return sbloccato(); $('cfg-torna').hidden = !UTENTE; $('cfg-url').value = DEMO ? '' : API; mostra('v-config'); }
 
 /* ---------------- API ---------------- */
 async function apiGet(par) {
