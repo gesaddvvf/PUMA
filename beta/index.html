@@ -776,7 +776,10 @@ async function pwTemporanea(u) {
 async function assegnaNuovo() {
   if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) { return toast(e.message); } }
   const tutti = PERSONE.concat(PERSONE_NV), max = livEff() >= 4 ? 3 : livEff() - 1;
-  const mio = livEff() === 2 ? tutti.filter(c => c.comando === UTENTE.comando) : tutti;
+  // Referente Comando: solo il suo Comando · Referente Direzione: tutti i Comandi della Direzione del suo Comando
+  const miaDir = (PERSONE.find(c => c.comando === UTENTE.comando) || {}).direzione || (/^direzione/i.test(UTENTE.comando) ? UTENTE.comando : '');
+  const mio = livEff() === 2 ? tutti.filter(c => c.comando === UTENTE.comando)
+            : livEff() === 3 ? PERSONE.filter(c => miaDir && c.direzione === miaDir) : tutti;
   $('adm-nuovo').innerHTML = `<div class="conf-nomi" style="margin-top:10px">
     <select id="an-com">${mio.map(c => `<option${c.comando === UTENTE.comando ? ' selected' : ''}>${esc(c.comando)}</option>`).join('')}</select>
     <input type="search" id="an-cerca" placeholder="Cerca cognome…" style="margin:6px 0"><select id="an-nome" size="5" style="height:auto"></select>

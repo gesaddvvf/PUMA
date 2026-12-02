@@ -121,9 +121,9 @@
       if (p.a === 'canali') return { ok: true, vhfComando: { 'Comando Forlì-Cesena': '34', 'Comando Ravenna': '28', 'Comando Rimini': '76' }[p.comando] || '', vhfUsati: ['34', '76', '28', '102', '116'], uhfUsati: ['Dir 15 aST', 'Dir 1 aST', 'Dir 7 aST', 'Rip 24'] };
       if (p.a === 'invito') { const m = /^inv\|(.+)\|(.+)$/.exec(p.t || ''); if (!m) throw new Error('link non valido'); return Object.assign({ ok: true, nome: m[1], comando: m[2] }, stato(m[1], m[2])); }
       if (p.a === 'persone') return { ok: true, comandi: [
-        { comando: 'Comando Forlì-Cesena', persone: [['Bianchi Marco', 'CS'], ['Pelizza Andrea', 'VE'], ['Rossi Luca', 'VC'], ['Verdi Paolo', 'CSE']] },
-        { comando: 'Comando Ravenna', persone: [['Neri Giulia', 'VF'], ['Gialli Sara', 'CS']] },
-        { comando: 'Comando Rimini', persone: [['Blu Franco', 'CR']] } ],
+        { comando: 'Comando Forlì-Cesena', direzione: 'Direzione Emilia-Romagna', persone: [['Bianchi Marco', 'CS'], ['Pelizza Andrea', 'VE'], ['Rossi Luca', 'VC'], ['Verdi Paolo', 'CSE']] },
+        { comando: 'Comando Ravenna', direzione: 'Direzione Emilia-Romagna', persone: [['Neri Giulia', 'VF'], ['Gialli Sara', 'CS']] },
+        { comando: 'Comando Rimini', direzione: 'Direzione Emilia-Romagna', persone: [['Blu Franco', 'CR']] } ],
         nonvvf: [{ comando: 'Volontariato Croce Rossa Italiana', persone: [['Sarti Gianmarco', '']] }, { comando: 'In Quiescenza', persone: [['Ceccagnoli Francesco', '']] }] };
       if (p.a === 'datiPdf') return { ok: true,
         comando: { 'Indirizzo': 'Via Guido Martin, 2, 47121, Forlì, FC', 'Telefono SO': '0543 000000', 'PEC Comando': 'com.forlicesena@cert.vigilfuoco.it', 'PEC SO': 'com.salaop.forlicesena@cert.vigilfuoco.it' },

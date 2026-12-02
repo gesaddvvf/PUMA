@@ -465,7 +465,7 @@ function betaData_(s) {
 // ================= ACCESSO: Comando di appartenenza e nominativo =================
 // Da Elenco_Filtrato: per ogni Comando i nominativi con qualifica (niente CF, e-mail, cellulare).
 function betaPersone_() {
-  const c = betaCacheLeggi_('persone');
+  const c = betaCacheLeggi_('persone2');
   if (c) return JSON.parse(c);
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   const el = ss.getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues();
@@ -476,8 +476,14 @@ function betaPersone_() {
     if (!nome || !com) return;
     (per[com] = per[com] || {})[nome] = { nome, qual: r[3] || '', o: ord[String(r[3]).trim()] || 99 };
   });
+  // Direzione regionale di ogni Comando (per l'ambito dei Referenti di Direzione)
+  const dirDi = {};
+  try {
+    const tab = ss.getRangeByName('COMANDI_TABELLA').getDisplayValues(), h = tab[0].map(x => String(x).trim()), k = h.indexOf('Direzione VVF');
+    ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().forEach((r, i) => { const d = k >= 0 && tab[i] ? String(tab[i][k]).trim() : ''; if (/^direzione/i.test(d)) dirDi[String(r[0]).trim()] = d; });
+  } catch (e) { Logger.log('Direzioni non lette: ' + e); }
   const gruppi = m => Object.keys(m).sort((a, b) => a.localeCompare(b, 'it'))
-    .map(cm => ({ comando: cm, persone: Object.values(m[cm]).sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(p => [p.nome, p.qual]) }));
+    .map(cm => ({ comando: cm, direzione: /^direzione/i.test(cm) ? cm : (dirDi[cm] || ''), persone: Object.values(m[cm]).sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(p => [p.nome, p.qual]) }));
   // Personale non VVF: raggruppato per ente (ultima colonna), altrimenti per appartenenza
   const nv = {};
   const shN = ss.getSheetByName('Elenco_Filtrato_NONVVF');
@@ -487,7 +493,7 @@ function betaPersone_() {
     (nv[ente] = nv[ente] || {})[nome] = { nome, qual: /^-+$/.test(r[3]) ? '' : (r[3] || '') };
   });
   const out = { comandi: gruppi(per), nonvvf: gruppi(nv) };
-  betaCacheScrivi_('persone', JSON.stringify(out));
+  betaCacheScrivi_('persone2', JSON.stringify(out));
   return out;
 }
 
@@ -799,13 +805,14 @@ function betaDirezione_(comando) {
     const tab = ss.getRangeByName('COMANDI_TABELLA').getDisplayValues(), h = tab[0].map(x => String(x).trim());
     const sg = ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().map(r => String(r[0]).trim());
     const i = sg.indexOf(String(comando).trim()), k = h.indexOf('Direzione VVF');
-    return i >= 0 && k >= 0 ? tab[i][k] : '';
+    const d = i >= 0 && k >= 0 ? String(tab[i][k]).trim() : '';
+    return /^direzione/i.test(d) ? d : '';
   } catch (e) { return ''; }
 }
 function betaPuoGestire_(admin, nome, comando, livello) {   // può decidere su quell'utente e quel livello?
   if (admin.livello >= 4) return livello <= 3;
-  if (admin.livello === 3) return livello <= 2 && betaDirezione_(comando) === betaDirezione_(admin.comando);
-  if (admin.livello === 2) return livello <= 1 && String(comando).trim() === String(admin.comando).trim();
+  if (admin.livello === 3) { const d = betaDirezione_(admin.comando); return livello <= 2 && !!d && betaDirezione_(comando) === d; }   // tutti i Comandi della sua Direzione
+  if (admin.livello === 2) return livello <= 1 && String(comando).trim() === String(admin.comando).trim();   // solo il suo Comando
   return false;
 }
 
