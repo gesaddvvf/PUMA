@@ -1307,11 +1307,13 @@ async function apriRuoli() {
 }
 async function caricaRuoli() {
   const amb = ambitiGestibili(), box = $('ruoli-corpo'), dirs = amb.filter(x => x.livello === 'direzione'), coms = amb.filter(x => x.livello === 'comando');
-  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Per ogni settore: <b>Funzionario di Settore</b>, <b>ROP</b> e <b>Staff</b> (fino a 3 persone) del Comando; il <b>ROR</b> si nomina scegliendo la <b>Direzione</b>.</p>
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Per ogni settore: nel <b>Comando</b> 1 Funzionario di Settore, 1 ROP e lo Staff (fino a 3); nella <b>Direzione</b> 1 Funzionario di Settore, 1 ROR e lo Staff (fino a 3).</p>
     ${amb.length > 1 ? `<select id="ruoli-com" style="width:100%;margin-bottom:10px">${dirs.length ? `<optgroup label="Direzioni (ROR)">${dirs.map(x => `<option${x.ambito === RUOLI_COM ? ' selected' : ''}>${esc(x.ambito)}</option>`).join('')}</optgroup>` : ''}<optgroup label="Comandi">${coms.map(x => `<option${x.ambito === RUOLI_COM ? ' selected' : ''}>${esc(x.ambito)}</option>`).join('')}</optgroup></select>` : `<p style="font-family:var(--ft);font-weight:700">🏢 ${esc(RUOLI_COM)}</p>`}
     <div id="ruoli-lista"><p class="nota">Carico i ruoli…</p></div>`;
   if ($('ruoli-com')) $('ruoli-com').onchange = e => { RUOLI_COM = e.target.value; caricaRuoli(); };
-  try { const j = await apiPost({ a: 'ruoli', comando: RUOLI_COM }); RUOLI = j.ruoli; RUOLI_DIR = !!j.direzione; }
+  // Comando: Funzionario, ROP, Staff · Direzione: Funzionario, ROR, Staff
+  try { const j = await apiPost({ a: 'ruoli', comando: RUOLI_COM }); RUOLI_DIR = !!j.direzione;
+    RUOLI = j.ruoli.filter(r => r.ruolo !== (RUOLI_DIR ? 'Responsabile Operativo Provinciale' : 'Responsabile Operativo Regionale')); }
   catch (e) { $('ruoli-lista').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   disegnaRuoli();
 }
