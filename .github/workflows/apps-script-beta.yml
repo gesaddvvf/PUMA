@@ -29,8 +29,17 @@ jobs:
             echo "::warning::Manca il secret CLASPRC_JSON: lo script NON è stato aggiornato (vedi beta/LEGGIMI.md)."
             echo "ok=no" >> "$GITHUB_OUTPUT"
           else
-            printf '%s' "$CLASPRC" > "$HOME/.clasprc.json"
-            echo "ok=si" >> "$GITHUB_OUTPUT"
+            # tollera gli a capo aggiunti dal copia-incolla del terminale e il formato base64 (base64 -w0 ~/.clasprc.json)
+            printf '%s' "$CLASPRC" | tr -d '\r\n' > "$HOME/.clasprc.json"
+            if ! node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'))" "$HOME/.clasprc.json" 2>/dev/null; then
+              printf '%s' "$CLASPRC" | tr -d '\r\n ' | base64 -d > "$HOME/.clasprc.json" 2>/dev/null || true
+            fi
+            if node -e "const o=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')); if(!o.tokens&&!o.token) process.exit(2)" "$HOME/.clasprc.json"; then
+              echo "ok=si" >> "$GITHUB_OUTPUT"
+            else
+              echo "::error::Il secret CLASPRC_JSON non è un file .clasprc.json valido: ricopialo con  base64 -w0 ~/.clasprc.json  (una riga sola)"
+              exit 1
+            fi
           fi
 
       - uses: actions/setup-node@v4
