@@ -71,6 +71,9 @@
     pagine: [{ id: 'r0', titolo: 'Registrazione attività', descr: 'Esempio semplificato.', dopo: null, items: [
       LI('r1', 'Comando/Direzione APPARTENENZA', COMANDI), TX('r2', 'Personale partecipante', true),
       MC('r3', 'Che cosa vuoi fare?', ['2a - REGISTRAZIONE addestramento COLLETTIVO', '2b - REGISTRAZIONE addestramenti e interventi INDIVIDUALI']),
+      LI('r6', 'Comando/Direzione ORGANIZZATORE', COMANDI, false), LI('r7', 'Team', ['ALFA', 'BRAVO', 'CHARLIE', 'DELTA', 'Giornaliero'], false),
+      LI('r8', 'Incident Command System', ['⚪Funzione Comando (Responsabile Addestramento - IC)', '⚪Funzione Comando (Responsabile Tecnico Manovre)', '🔴Funzione Operazioni (per la maggioranza del personale presente agli  addestramenti)', '🟡Funzione Logistica'], false),
+      { id: 'r9', tipo: 'DATE', titolo: 'Data Addestramento Collettivo', obbl: false },
       { id: 'r4', tipo: 'DATETIME', titolo: 'Giorno ed Ora Inizio', obbl: true }, { id: 'r5', tipo: 'DATETIME', titolo: 'Giorno ed Ora Fine', obbl: true }
     ] }]
   };
@@ -91,6 +94,12 @@
       await pausa(150);
       if (p.a === 'schema') return { ok: true, schema: JSON.parse(JSON.stringify(SCHEMI[p.m])) };
       if (p.a === 'bozze') return { ok: true, bozze: leggi().filter(b => b.stato === 'PIANIFICATO').map(b => Object.assign({}, b, { risposte: undefined })) };
+      if (p.a === 'pianiGiorno') {
+        const pi = leggi().filter(b => ['PIANIFICATO', 'CONCLUSO'].includes(b.stato) && String(b.inizio).slice(0, 10) === p.giorno)
+          .map(b => ({ codice: b.id, fonte: 'beta', stato: b.stato, comando: b.comando, squadra: b.squadra, tipologia: b.tipologia, inizio: b.inizio, descrizione: b.descrizione, risposte: b.risposte }));
+        pi.push({ codice: 'PDS-512', fonte: 'modulo', stato: 'INVIATO', comando: 'Comando Ravenna', squadra: 'ALFA', tipologia: 'SFA (Soccorso Fluviale Alluvionale)', inizio: p.giorno + 'T09:00', fine: p.giorno + 'T13:00', descrizione: 'Esempio da Modulo Google' });
+        return { ok: true, piani: pi };
+      }
       if (p.a === 'persone') return { ok: true, comandi: [
         { comando: 'Comando Forlì-Cesena', persone: [['Bianchi Marco', 'CS'], ['Pelizza Andrea', 'VE'], ['Rossi Luca', 'VC'], ['Verdi Paolo', 'CSE']] },
         { comando: 'Comando Ravenna', persone: [['Neri Giulia', 'VF'], ['Gialli Sara', 'CS']] },
@@ -119,7 +128,7 @@
       const el = leggi();
       if (d.a === 'salvaBozza') {
         let b = d.id && el.find(b => b.id === d.id);
-        if (!b) { b = { id: Math.random().toString(36).slice(2, 10).toUpperCase(), creata: new Date().toISOString(), modulo: d.m }; el.push(b); }
+        if (!b) { const g = String((d.meta || {}).inizio || '').slice(5, 10).split('-').reverse().join(''); b = { id: (g || '0000') + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(), creata: new Date().toISOString(), modulo: d.m }; el.push(b); }
         Object.assign(b, d.meta || {}, { stato: 'PIANIFICATO', aggiornata: new Date().toISOString(), risposte: d.risposte, pagina: d.pagina });
         scrivi(el); return { ok: true, id: b.id };
       }

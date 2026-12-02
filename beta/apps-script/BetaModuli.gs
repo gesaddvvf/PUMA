@@ -59,6 +59,7 @@ function doGet(e) {
       case 'bozze':  return { bozze: betaElencoBozze_(p.stato || 'PIANIFICATO') };
       case 'bozza':  return { bozza: betaLeggiBozza_(p.id) };
       case 'persone': return betaPersone_();
+      case 'pianiGiorno': return { piani: betaPianiGiorno_(p.giorno) };
       case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String));
       case 'ping':   return { ok: true, soloTest: BETA_SOLO_TEST, ora: new Date().toISOString() };
       default:       throw new Error('Azione non valida: ' + p.a);
@@ -257,6 +258,50 @@ function betaSalvaBozza_(d) {
   finally { lock.releaseLock(); }
 }
 
+// Codice addestramento leggibile: GGMM-XXX (giorno e mese dell'inizio + 3 caratteri senza 0/O/1/I)
+function betaNuovoCodice_(inizio, righe) {
+  const m = String(inizio || '').match(/^\d{4}-(\d{2})-(\d{2})/);
+  const pre = m ? m[2] + m[1] : Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'ddMM');
+  const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', usati = {};
+  righe.forEach(x => usati[x.r[0]] = 1);
+  for (let t = 0; t < 200; t++) {
+    let c = pre + '-'; for (let i = 0; i < 3; i++) c += ch[Math.floor(Math.random() * ch.length)];
+    if (!usati[c]) return c;
+  }
+  return pre + '-' + Utilities.getUuid().slice(0, 6).toUpperCase();
+}
+
+// Piani di un giorno (per la Registrazione): pianificazioni/invii della beta + piani inviati col Modulo Google
+function betaPianiGiorno_(giorno) {
+  const tz = Session.getScriptTimeZone();
+  giorno = giorno || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const out = [], chiavi = {};
+  const k = (c, s, i) => [String(c).trim(), String(s).trim(), String(i).slice(0, 16)].join('|');
+  betaRigheBozze_().righe.forEach(x => {
+    const b = betaOggettoBozza_(x.r, true);
+    if (!['PIANIFICATO', 'CONCLUSO'].includes(b.stato) || String(b.inizio).slice(0, 10) !== giorno) return;
+    // le risposte servono alla pagina per ricavare orario di fine e area (le legge con lo schema del modulo)
+    out.push({ codice: b.id, fonte: 'beta', stato: b.stato, comando: b.comando, squadra: b.squadra, tipologia: b.tipologia, inizio: b.inizio, descrizione: b.descrizione, autore: b.note, risposte: b.risposte });
+    chiavi[k(b.comando, b.squadra, b.inizio)] = 1;
+  });
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Piano_Di_Sicurezza');
+  const v = sh.getDataRange().getValues(), h = v[0].map(String);
+  const c = n => h.indexOf(n);
+  const iC = c('Comando Organizzatore'), iS = c('Squadra'), iT = c('Tipologia addestramento'), iI = c('Giorno ed Ora Inizio'), iF = c('Giorno ed Ora Fine'),
+        iD = c('Descrizione Manovre/Attività'), iA = c('Area di Addestramento'), iComp = c('Compilazione');
+  for (let r = v.length - 1; r >= 1; r--) {
+    const x = v[r];
+    if (!(x[iI] instanceof Date) || Utilities.formatDate(x[iI], tz, 'yyyy-MM-dd') !== giorno) continue;
+    const ini = Utilities.formatDate(x[iI], tz, "yyyy-MM-dd'T'HH:mm");
+    if (chiavi[k(x[iC], x[iS], ini)]) continue;
+    chiavi[k(x[iC], x[iS], ini)] = 1;
+    out.push({ codice: 'PDS-' + (r + 1), fonte: 'modulo', stato: 'INVIATO', test: String(x[iComp]) === 'Test',
+               comando: x[iC], squadra: x[iS], tipologia: x[iT], inizio: ini,
+               fine: x[iF] instanceof Date ? Utilities.formatDate(x[iF], tz, "yyyy-MM-dd'T'HH:mm") : '', descrizione: x[iD], area: x[iA] });
+  }
+  return out.sort((a, b) => String(a.inizio).localeCompare(String(b.inizio)));
+}
+
 function betaSoloExtra_(r) {
   const o = {}; Object.keys(r || {}).filter(k => /^x_/.test(k)).forEach(k => o[k] = r[k]); return o;
 }
@@ -267,7 +312,7 @@ function betaSalvaBozzaSenzaLock_(d, stato) {
     const ora = new Date(), m = d.meta || {};
     let x = d.id ? righe.find(x => x.r[0] === d.id) : null;
     if (x && x.r[3] === 'CONCLUSO') throw new Error('Questa pianificazione è già stata conclusa e inviata');
-    const id = x ? x.r[0] : Utilities.getUuid().slice(0, 8).toUpperCase();
+    const id = x ? x.r[0] : betaNuovoCodice_(m.inizio, righe);
     const riga = [id, x ? x.r[1] : ora, ora, stato, d.m || 'piano',
                   m.comando || '', m.squadra || '', m.tipologia || '', m.inizio || '', m.descrizione || '',
                   d.pagina || '', JSON.stringify(d.risposte || {}), x ? x.r[12] : '', m.note || '',
