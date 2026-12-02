@@ -91,6 +91,16 @@
   const scrivi = b => localStorage.setItem(K, JSON.stringify(b));
   const pausa = ms => new Promise(r => setTimeout(r, ms));
 
+  // ---- accessi simulati (solo in modalità esempio) ----
+  const KU = 'puma_beta_demo_utenti', SUPER = ['Pelizza Andrea', 'Franz Francesco'];
+  const U = () => JSON.parse(localStorage.getItem(KU) || '{}'), salvaU = x => localStorage.setItem(KU, JSON.stringify(x));
+  const kk = (n, c) => n + '|' + c;
+  const liv = (n, c) => SUPER.includes(n) ? 4 : ((U()[kk(n, c)] || {}).livello || 0);
+  const stato = (n, c) => { const u = U()[kk(n, c)] || {}; return { livello: liv(n, c), haPassword: !!u.pw, email: n[0].toLowerCase() + '*****@vigilfuoco.it', richiesta: u.richiesta ? { livello: u.richiesta } : null }; };
+  const sess = t => { const m = /^demo\|(.+)\|(.+)$/.exec(t || ''); return m ? { nome: m[1], comando: m[2], livello: liv(m[1], m[2]) } : null; };
+  const serve = (t, min) => { const x = sess(t); if (!x) throw new Error('🔒 questa azione richiede l\'accesso con password'); if (x.livello < min) throw new Error('🔒 livello insufficiente'); return x; };
+  const ok = (n, c) => Object.assign({ ok: true, token: 'demo|' + n + '|' + c }, stato(n, c));
+
   window.DemoAPI = {
     async get(p) {
       await pausa(150);
@@ -102,7 +112,8 @@
         pi.push({ codice: 'PDS-512', fonte: 'modulo', stato: 'INVIATO', comando: 'Comando Ravenna', squadra: 'ALFA', tipologia: 'SFA (Soccorso Fluviale Alluvionale)', inizio: p.giorno + 'T09:00', fine: p.giorno + 'T13:00', descrizione: 'Esempio da Modulo Google' });
         return { ok: true, piani: pi };
       }
-      if (p.a === 'profilo') { const pr = JSON.parse(localStorage.getItem('puma_beta_demo_prof') || '{}'); return { ok: true, profilo: pr[p.nome + '|' + p.comando] || null }; }
+      if (p.a === 'profilo') { const pr = JSON.parse(localStorage.getItem('puma_beta_demo_prof') || '{}'); return { ok: true, profilo: pr[p.nome + '|' + p.comando] || null, accesso: stato(p.nome, p.comando) }; }
+      if (p.a === 'invito') { const m = /^inv\|(.+)\|(.+)$/.exec(p.t || ''); if (!m) throw new Error('link non valido'); return Object.assign({ ok: true, nome: m[1], comando: m[2] }, stato(m[1], m[2])); }
       if (p.a === 'persone') return { ok: true, comandi: [
         { comando: 'Comando Forlì-Cesena', persone: [['Bianchi Marco', 'CS'], ['Pelizza Andrea', 'VE'], ['Rossi Luca', 'VC'], ['Verdi Paolo', 'CSE']] },
         { comando: 'Comando Ravenna', persone: [['Neri Giulia', 'VF'], ['Gialli Sara', 'CS']] },
@@ -135,6 +146,7 @@
     },
     async post(d) {
       await pausa(300);
+      if (['salvaBozza', 'eliminaBozza', 'cambiaFunzione'].includes(d.a) || (d.a === 'invia' && (d.m === 'piano' || d.perAltri))) serve(d.token, 1);
       const el = leggi();
       if (d.a === 'salvaBozza') {
         let b = d.id && el.find(b => b.id === d.id);
@@ -147,6 +159,24 @@
         scrivi(el); return { ok: true, id: b.id };
       }
       if (d.a === 'eliminaBozza') { scrivi(el.filter(b => b.id !== d.id)); return { ok: true }; }
+      if (d.a === 'codice') return { ok: true, email: d.nome[0].toLowerCase() + '*****@vigilfuoco.it', demo: '123456' };
+      if (d.a === 'impostaPassword') {
+        let n = d.nome, c = d.comando;
+        if (d.invito) { const m = /^inv\|(.+)\|(.+)$/.exec(d.invito); if (!m) throw new Error('link non valido'); n = m[1]; c = m[2]; }
+        else if (d.codice !== '123456') throw new Error('Codice errato (in esempio è 123456)');
+        if (String(d.password).length < 8) throw new Error('La password deve avere almeno 8 caratteri');
+        const x = U(); x[kk(n, c)] = Object.assign(x[kk(n, c)] || {}, { pw: d.password }); salvaU(x); return ok(n, c);
+      }
+      if (d.a === 'accedi') { const u = U()[kk(d.nome, d.comando)] || {}; if (!u.pw) throw new Error('Password non ancora impostata'); if (u.pw !== d.password) throw new Error('Password errata'); return ok(d.nome, d.comando); }
+      if (d.a === 'richiediLivello') { const x = U(); x[kk(d.nome, d.comando)] = Object.assign(x[kk(d.nome, d.comando)] || {}, { richiesta: d.livello, motivo: d.motivo, nome: d.nome, comando: d.comando }); salvaU(x); return { ok: true }; }
+      if (d.a === 'utenti') { const a = serve(d.token, 2); const x = U();
+        SUPER.forEach(n => { if (!Object.values(x).some(u => u.nome === n)) x[kk(n, 'Comando Forlì-Cesena')] = Object.assign({ nome: n, comando: 'Comando Forlì-Cesena' }, x[kk(n, 'Comando Forlì-Cesena')]); });
+        return { ok: true, utenti: Object.entries(x).map(([k, u]) => { const [n, c] = k.split('|'); return { nome: n, comando: c, livello: liv(n, c), richiesta: u.richiesta ?? null, motivo: u.motivo || '', haPassword: !!u.pw }; })
+          .filter(u => a.livello >= 4 || u.comando === a.comando) }; }
+      if (d.a === 'decidi') { const a = serve(d.token, 2); const x = U(), k = kk(d.nome, d.comando); x[k] = Object.assign(x[k] || {}, { nome: d.nome, comando: d.comando });
+        if (!d.rifiuta) x[k].livello = d.livello; delete x[k].richiesta; salvaU(x); return { ok: true, livello: x[k].livello || 0, invito: !d.rifiuta && d.livello > 0 && !x[k].pw ? d.nome[0].toLowerCase() + '*****@vigilfuoco.it' : '' }; }
+      if (d.a === 'invita') { serve(d.token, 2); return { ok: true, email: d.nome[0].toLowerCase() + '*****@vigilfuoco.it', demo: location.pathname + '?demo=1&invito=' + encodeURIComponent('inv|' + d.nome + '|' + d.comando) }; }
+      if (d.a === 'passwordTemporanea') { serve(d.token, 2); const x = U(), k = kk(d.nome, d.comando), pw = 'temp' + Math.random().toString(36).slice(2, 8); x[k] = Object.assign(x[k] || {}, { pw, nome: d.nome, comando: d.comando }); salvaU(x); return { ok: true, password: pw }; }
       if (d.a === 'salvaProfilo') { const pr = JSON.parse(localStorage.getItem('puma_beta_demo_prof') || '{}'); pr[d.nome + '|' + d.comando] = { turno: d.turno, salto: d.salto }; localStorage.setItem('puma_beta_demo_prof', JSON.stringify(pr)); return { ok: true }; }
       if (d.a === 'cambiaFunzione') {
         const ag = JSON.parse(localStorage.getItem('puma_beta_demo_reg') || '[]'), x = ag.find(y => y.nome === d.nome);

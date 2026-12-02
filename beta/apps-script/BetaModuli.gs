@@ -59,7 +59,8 @@ function doGet(e) {
       case 'bozze':  return { bozze: betaElencoBozze_(p.stato || 'PIANIFICATO') };
       case 'bozza':  return { bozza: betaLeggiBozza_(p.id) };
       case 'persone': return betaPersone_();
-      case 'profilo': return { profilo: betaLeggiProfilo_(p.nome, p.comando) };
+      case 'invito': return betaLeggiInvito_(p.t);
+      case 'profilo': return { profilo: betaLeggiProfilo_(p.nome, p.comando), accesso: betaStatoUtente_(p.nome, p.comando) };
       case 'pianiGiorno': return { piani: betaPianiGiorno_(p.giorno) };
       case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String));
       case 'ping':   return { ok: true, soloTest: BETA_SOLO_TEST, ora: new Date().toISOString() };
@@ -72,11 +73,20 @@ function doPost(e) {
   return betaRisposta_(() => {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     switch (d.a) {
-      case 'salvaBozza':   return betaSalvaBozza_(d);
-      case 'eliminaBozza': return betaEliminaBozza_(d.id);
-      case 'invia':        return betaInvia_(d);
-      case 'cambiaFunzione': return betaCambiaFunzione_(d);
+      case 'salvaBozza':   betaRichiedi_(d.token, 1); return betaSalvaBozza_(d);
+      case 'eliminaBozza': betaRichiedi_(d.token, 1); return betaEliminaBozza_(d.id);
+      case 'invia':        if (d.m === 'piano' || d.perAltri) betaRichiedi_(d.token, 1); return betaInvia_(d);
+      case 'cambiaFunzione': betaRichiedi_(d.token, 1); return betaCambiaFunzione_(d);
       case 'salvaProfilo': return betaSalvaProfilo_(d);
+      case 'accedi': return betaAccedi_(d);
+      case 'codice': return betaInviaCodice_(d);
+      case 'impostaPassword': return betaImpostaPassword_(d);
+      case 'richiediLivello': return betaRichiediLivello_(d);
+      case 'utenti': return betaUtenti_(d);
+      case 'decidi': return betaDecidi_(d);
+      case 'passwordTemporanea': return betaPasswordTemporanea_(d);
+      case 'invita': { const a = betaRichiedi_(d.token, 2); if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito'); return betaInvita_(d.nome, d.comando, a.nome); }
+      case 'sessione': { const x = betaSessione_(d.token); return { sessione: x ? Object.assign(x, { nomeLivello: BETA_LIVELLI[x.livello] }) : null }; }
       default:             throw new Error('Azione non valida: ' + d.a);
     }
   });
@@ -608,4 +618,237 @@ function betaProvaSchema() {
     } catch (e) { Logger.log(`❌ ${m}: ${e}`); }
   });
   Logger.log('Scheda bozze: ' + betaFoglioBozze_().getName() + ' · SOLO_TEST = ' + BETA_SOLO_TEST);
+}
+
+
+// =====================================================================
+// LIVELLI DI ACCESSO E PASSWORD
+// ---------------------------------------------------------------------
+// Livelli: 0 Utente ordinario · 1 Pianificatore · 2 Referente di Comando
+//          3 Referente di Direzione · 4 Super amministratore
+// - Le azioni da livello 1 in su (pianificare, inviare il Piano, gestire i
+//   partecipanti) e la gestione degli accessi richiedono l'accesso con password.
+// - La password si imposta con un codice inviato all'e-mail di Elenco_Filtrato
+//   (o Elenco_Filtrato_NONVVF); per chi non ha e-mail la imposta un referente.
+// - Nel foglio si salvano solo "sale" e impronta della password, mai il testo.
+// =====================================================================
+const BETA_SUPER_ADMIN = ['Pelizza Andrea', 'Franz Francesco'];   // nome come in Elenco_Filtrato
+const BETA_PROTEGGI = true;    // false = nessun controllo (solo per prove)
+const BETA_LIVELLI = ['Utente ordinario', 'Pianificatore', 'Referente di Comando', 'Referente di Direzione', 'Super amministratore'];
+const BETA_FOGLIO_UTENTI = 'BETA_Utenti';
+const BETA_COL_UTENTI = ['Nome', 'Comando', 'Livello', 'Richiesta', 'Motivo', 'Data richiesta', 'Deciso da', 'Data decisione', 'Sale', 'Impronta', 'Codice', 'Scadenza codice', 'Tentativi'];
+const BETA_SESSIONE_GIORNI = 30;
+const BETA_URL_PAGINA = 'https://gesaddvvf.github.io/PUMA/beta/';   // pagina a cui porta il link di invito
+const BETA_INVITO_ORE = 72;
+
+function betaFoglioUtenti_() {
+  const ss = SpreadsheetApp.openById(BETA_DB_ID);
+  let sh = ss.getSheetByName(BETA_FOGLIO_UTENTI);
+  if (!sh) { sh = ss.insertSheet(BETA_FOGLIO_UTENTI); sh.getRange(1, 1, 1, BETA_COL_UTENTI.length).setValues([BETA_COL_UTENTI]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function betaTrovaUtente_(nome, comando, crea) {
+  const sh = betaFoglioUtenti_(), v = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), BETA_COL_UTENTI.length).getValues();
+  for (let r = 1; r < v.length; r++) if (String(v[r][0]).trim() === String(nome).trim() && String(v[r][1]).trim() === String(comando).trim()) return { sh, riga: r + 1, r: v[r] };
+  if (!crea) return { sh, riga: 0, r: null };
+  const nuova = [String(nome).trim(), String(comando).trim(), 0, '', '', '', '', '', '', '', '', '', 0];
+  sh.appendRow(nuova);
+  return { sh, riga: sh.getLastRow(), r: nuova };
+}
+const betaSuper_ = nome => BETA_SUPER_ADMIN.some(n => n.toLowerCase() === String(nome).trim().toLowerCase());
+function betaLivello_(nome, comando) {
+  if (betaSuper_(nome)) return 4;
+  const u = betaTrovaUtente_(nome, comando, false);
+  return u.r ? Number(u.r[2]) || 0 : 0;
+}
+function betaImpronta_(sale, pw) {
+  let h = sale + '|' + pw;
+  for (let i = 0; i < 300; i++) h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + sale, Utilities.Charset.UTF_8));
+  return h;
+}
+function betaSegreto_() {
+  const p = PropertiesService.getScriptProperties();
+  let s = p.getProperty('BETA_SEGRETO');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); p.setProperty('BETA_SEGRETO', s); }
+  return s;
+}
+const b64u = x => Utilities.base64EncodeWebSafe(x).replace(/=+$/, '');
+function betaFirma_(nome, comando) {
+  const dati = b64u(JSON.stringify({ n: nome, c: comando, e: Date.now() + BETA_SESSIONE_GIORNI * 86400000 }));
+  return dati + '.' + b64u(Utilities.computeHmacSha256Signature(dati, betaSegreto_()));
+}
+function betaSessione_(token) {   // { nome, comando, livello } oppure null
+  if (!token) return null;
+  const [dati, firma] = String(token).split('.');
+  if (!dati || !firma || b64u(Utilities.computeHmacSha256Signature(dati, betaSegreto_())) !== firma) return null;
+  let o; try { o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(dati)).getDataAsString()); } catch (e) { return null; }
+  if (!o || o.e < Date.now()) return null;
+  return { nome: o.n, comando: o.c, livello: betaLivello_(o.n, o.c) };
+}
+function betaRichiedi_(token, minimo) {
+  if (!BETA_PROTEGGI) return betaSessione_(token) || { nome: '', comando: '', livello: 4 };
+  const s = betaSessione_(token);
+  if (!s) throw new Error('ACCESSO: questa azione richiede l\'accesso con password');
+  if (s.livello < minimo) throw new Error('ACCESSO: serve il livello "' + BETA_LIVELLI[minimo] + '" (tu: ' + BETA_LIVELLI[s.livello] + ')');
+  return s;
+}
+
+// e-mail della persona (Elenco_Filtrato o Elenco_Filtrato_NONVVF), per il codice
+function betaEmail_(nome, comando) {
+  const ss = SpreadsheetApp.openById(BETA_DB_ID);
+  for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
+    const sh = ss.getSheetByName(f); if (!sh) continue;
+    const v = sh.getDataRange().getDisplayValues();
+    for (let r = v.length - 1; r >= 1; r--) {
+      if (String(v[r][1]).split(' - ')[0].trim() !== String(nome).trim()) continue;
+      if (f === 'Elenco_Filtrato' && String(v[r][2]).trim() !== String(comando).trim()) continue;
+      const m = String(v[r][4] || '').trim();
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return m;
+    }
+  }
+  return '';
+}
+const betaMaschera_ = m => m.replace(/^(.)(.*)(@.*)$/, (x, a, b, c) => a + '*'.repeat(Math.min(6, b.length)) + c);
+
+// Direzione regionale di un Comando (per i Referenti di Direzione)
+function betaDirezione_(comando) {
+  if (/^direzione/i.test(comando)) return String(comando).trim();
+  try {
+    const ss = SpreadsheetApp.openById(BETA_DB_ID);
+    const tab = ss.getRangeByName('COMANDI_TABELLA').getDisplayValues(), h = tab[0].map(x => String(x).trim());
+    const sg = ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().map(r => String(r[0]).trim());
+    const i = sg.indexOf(String(comando).trim()), k = h.indexOf('Direzione VVF');
+    return i >= 0 && k >= 0 ? tab[i][k] : '';
+  } catch (e) { return ''; }
+}
+function betaPuoGestire_(admin, nome, comando, livello) {   // può decidere su quell'utente e quel livello?
+  if (admin.livello >= 4) return livello <= 3;
+  if (admin.livello === 3) return livello <= 2 && betaDirezione_(comando) === betaDirezione_(admin.comando);
+  if (admin.livello === 2) return livello <= 1 && String(comando).trim() === String(admin.comando).trim();
+  return false;
+}
+
+// ---- stato di un utente all'accesso
+function betaStatoUtente_(nome, comando) {
+  const u = betaTrovaUtente_(nome, comando, false);
+  const livello = betaLivello_(nome, comando);
+  return { livello, nomeLivello: BETA_LIVELLI[livello], haPassword: !!(u.r && u.r[9]),
+           richiesta: u.r && u.r[3] !== '' ? { livello: Number(u.r[3]), motivo: u.r[4], data: u.r[5] } : null,
+           email: betaMaschera_(betaEmail_(nome, comando) || '') };
+}
+// ---- accesso con password
+function betaAccedi_(d) {
+  const u = betaTrovaUtente_(d.nome, d.comando, false);
+  if (!u.r || !u.r[9]) throw new Error('Password non ancora impostata: usa "Crea / recupera password"');
+  if (Number(u.r[12]) >= 8) throw new Error('Troppi tentativi: recupera la password con il codice via e-mail');
+  if (betaImpronta_(u.r[8], String(d.password || '')) !== u.r[9]) {
+    u.sh.getRange(u.riga, 13).setValue(Number(u.r[12] || 0) + 1);
+    throw new Error('Password errata');
+  }
+  u.sh.getRange(u.riga, 13).setValue(0);
+  return Object.assign({ token: betaFirma_(d.nome, d.comando) }, betaStatoUtente_(d.nome, d.comando));
+}
+// ---- codice via e-mail (crea o recupera password)
+function betaInviaCodice_(d) {
+  const mail = betaEmail_(d.nome, d.comando);
+  if (!mail) throw new Error('Nessuna e-mail valida in archivio: chiedi al Referente del tuo Comando una password temporanea, oppure aggiorna i tuoi dati');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const u = betaTrovaUtente_(d.nome, d.comando, true);
+    if (u.r[11] && new Date(u.r[11]).getTime() - 14 * 60000 > Date.now()) throw new Error('Codice appena inviato: attendi un minuto');
+    const codice = String(Math.floor(100000 + Math.random() * 900000));
+    u.sh.getRange(u.riga, 11, 1, 3).setValues([[betaImpronta_('codice', codice), new Date(Date.now() + 15 * 60000), 0]]);
+    MailApp.sendEmail(mail, 'P.U.M.A. - codice di accesso ' + codice,
+      'Ciao ' + d.nome + ',\n\nil tuo codice per impostare la password di P.U.M.A. è:\n\n    ' + codice + '\n\nVale 15 minuti. Se non l\'hai richiesto tu, ignora questo messaggio.\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti');
+    return { email: betaMaschera_(mail) };
+  } finally { lock.releaseLock(); }
+}
+function betaImpostaPassword_(d) {
+  const pw = String(d.password || '');
+  if (pw.length < 8) throw new Error('La password deve avere almeno 8 caratteri');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (d.invito) { const x = betaLeggiInvito_(d.invito); d.nome = x.nome; d.comando = x.comando; }
+    const u = betaTrovaUtente_(d.nome, d.comando, false);
+    if (!u.r || !u.r[10]) throw new Error('Richiedi prima il codice');
+    if (new Date(u.r[11]).getTime() < Date.now()) throw new Error('Codice o invito scaduto: richiedine un altro');
+    if (Number(u.r[12]) >= 5) throw new Error('Troppi tentativi: richiedi un nuovo codice');
+    const atteso = d.invito ? betaImpronta_('invito', betaInvitoChiave_(d.invito)) : betaImpronta_('codice', String(d.codice || '').trim());
+    if (atteso !== u.r[10]) { u.sh.getRange(u.riga, 13).setValue(Number(u.r[12] || 0) + 1); throw new Error(d.invito ? 'Invito già usato o sostituito da uno più recente' : 'Codice errato'); }
+    const sale = Utilities.getUuid();
+    u.sh.getRange(u.riga, 9, 1, 5).setValues([[sale, betaImpronta_(sale, pw), '', '', 0]]);
+  } finally { lock.releaseLock(); }
+  return Object.assign({ token: betaFirma_(d.nome, d.comando) }, betaStatoUtente_(d.nome, d.comando));
+}
+// ---- richiesta di livello superiore (anche senza password: si decide dopo)
+function betaRichiediLivello_(d) {
+  const liv = Number(d.livello);
+  if (!(liv >= 1 && liv <= 3)) throw new Error('Livello non valido');
+  const u = betaTrovaUtente_(d.nome, d.comando, true);
+  u.sh.getRange(u.riga, 4, 1, 3).setValues([[liv, String(d.motivo || '').slice(0, 300), new Date()]]);
+  return { richiesta: liv };
+}
+// ---- gestione (Referenti e Super amministratori)
+function betaUtenti_(d) {
+  const a = betaRichiedi_(d.token, 2);
+  const v = betaFoglioUtenti_().getDataRange().getValues().slice(1);
+  const visibili = v.filter(r => r[0] && (a.livello >= 4 || betaPuoGestire_(a, r[0], r[1], 1)));
+  return { admin: { livello: a.livello }, utenti: visibili.map(r => ({
+    nome: r[0], comando: r[1], livello: betaSuper_(r[0]) ? 4 : Number(r[2]) || 0, richiesta: r[3] === '' ? null : Number(r[3]), motivo: r[4],
+    dataRichiesta: r[5] instanceof Date ? r[5].toISOString() : r[5], decisoDa: r[6], haPassword: !!r[9] })) };
+}
+function betaDecidi_(d) {
+  const a = betaRichiedi_(d.token, 2);
+  const liv = Number(d.livello);
+  if (!betaPuoGestire_(a, d.nome, d.comando, isNaN(liv) ? 0 : liv)) throw new Error('Non puoi assegnare questo livello a questo utente');
+  if (betaSuper_(d.nome)) throw new Error('I Super amministratori non si modificano da qui');
+  const u = betaTrovaUtente_(d.nome, d.comando, true);
+  // d.livello = nuovo livello (accetta); d.rifiuta = true (respinge la richiesta e lascia il livello)
+  const nuovo = d.rifiuta ? (Number(u.r[2]) || 0) : liv;
+  u.sh.getRange(u.riga, 3, 1, 6).setValues([[nuovo, '', '', '', a.nome, new Date()]]);
+  let invito = '';
+  if (!d.rifiuta && nuovo > 0 && !u.r[9]) { try { invito = betaInvita_(d.nome, d.comando, a.nome).email; } catch (e) { invito = ''; Logger.log('Invito non inviato: ' + e); } }
+  return { livello: nuovo, invito };
+}
+// ---- invito via mail: link firmato, valido 72 ore, usabile una volta (l'ultimo inviato annulla i precedenti)
+function betaInvita_(nome, comando, da) {
+  const mail = betaEmail_(nome, comando);
+  if (!mail) throw new Error('Nessuna e-mail valida in archivio per ' + nome + ': usa la password temporanea');
+  const chiave = Utilities.getUuid();
+  const dati = b64u(JSON.stringify({ n: nome, c: comando, k: chiave, i: 1, e: Date.now() + BETA_INVITO_ORE * 3600000 }));
+  const t = dati + '.' + b64u(Utilities.computeHmacSha256Signature(dati, betaSegreto_()));
+  const u = betaTrovaUtente_(nome, comando, true);
+  u.sh.getRange(u.riga, 11, 1, 3).setValues([[betaImpronta_('invito', chiave), new Date(Date.now() + BETA_INVITO_ORE * 3600000), 0]]);
+  let api = ''; try { api = ScriptApp.getService().getUrl(); } catch (e) {}
+  const link = BETA_URL_PAGINA + '?invito=' + encodeURIComponent(t) + (api ? '&api=' + encodeURIComponent(api) : '');
+  const liv = BETA_LIVELLI[betaLivello_(nome, comando)];
+  MailApp.sendEmail({ to: mail, subject: 'P.U.M.A. - invito: imposta la tua password',
+    htmlBody: '<p>Ciao <b>' + nome + '</b>,</p><p>' + (da ? da + ' ti ha' : 'Ti è stato') + ' abilitato in <b>P.U.M.A.</b> con il livello <b>' + liv + '</b>.</p>' +
+      '<p>Per impostare la tua password apri questo link dal telefono:</p><p style="margin:18px 0"><a href="' + link + '" style="background:#c62828;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Imposta la password</a></p>' +
+      '<p style="color:#666;font-size:12px">Il link vale ' + BETA_INVITO_ORE + ' ore e si può usare una volta sola. Se non ti aspettavi questo messaggio, ignoralo.</p><p style="color:#666;font-size:12px">P.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti</p>' });
+  return { email: betaMaschera_(mail) };
+}
+function betaInvitoChiave_(t) {
+  const [dati, firma] = String(t || '').split('.');
+  if (!dati || !firma || b64u(Utilities.computeHmacSha256Signature(dati, betaSegreto_())) !== firma) throw new Error('link non valido');
+  const o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(dati)).getDataAsString());
+  if (!o.i || o.e < Date.now()) throw new Error('link scaduto: chiedi un nuovo invito');
+  return o.k;
+}
+function betaLeggiInvito_(t) {
+  betaInvitoChiave_(t);
+  const o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(String(t).split('.')[0])).getDataAsString());
+  const u = betaTrovaUtente_(o.n, o.c, false);
+  if (!u.r || u.r[10] !== betaImpronta_('invito', o.k)) throw new Error('link già usato o sostituito da uno più recente');
+  return Object.assign({ nome: o.n, comando: o.c }, betaStatoUtente_(o.n, o.c));
+}
+function betaPasswordTemporanea_(d) {
+  const a = betaRichiedi_(d.token, 2);
+  if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito');
+  const ch = 'abcdefghjkmnpqrstuvwxyz23456789'; let pw = '';
+  for (let i = 0; i < 10; i++) pw += ch[Math.floor(Math.random() * ch.length)];
+  const u = betaTrovaUtente_(d.nome, d.comando, true), sale = Utilities.getUuid();
+  u.sh.getRange(u.riga, 9, 1, 5).setValues([[sale, betaImpronta_(sale, pw), '', '', 0]]);
+  Logger.log('Password temporanea per ' + d.nome + ' impostata da ' + a.nome);
+  return { password: pw };
 }

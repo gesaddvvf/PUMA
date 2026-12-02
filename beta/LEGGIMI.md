@@ -19,3 +19,11 @@ Pagina: https://gesaddvvf.github.io/PUMA/beta/  ·  prova senza collegamento: ht
 5. Apri la pagina beta, incolla l'URL `/exec` (oppure apri `…/beta/?api=URL_EXEC`).
 
 Fine collaudo: `BETA_SOLO_TEST = false` e **Gestisci deployment → Modifica → Nuova versione**.
+
+## Livelli di accesso e password
+Livelli: 0 Utente ordinario · 1 Pianificatore · 2 Referente di Comando · 3 Referente di Direzione · 4 Super amministratore (Pelizza Andrea, Franz Francesco: costante `BETA_SUPER_ADMIN`).
+- Pianificare, inviare il Piano, aggiungere partecipanti e cambiare funzioni ICS richiedono livello ≥ 1 **con password**; la gestione accessi livello ≥ 2.
+- Referente di Comando: assegna fino a Pianificatore nel proprio Comando. Referente di Direzione: fino a Referente di Comando nella propria Direzione. Super amministratore: tutto.
+- Password: codice di 6 cifre via e-mail, oppure **link di invito** (72 ore, monouso) inviato in automatico quando si approva un livello o dal pulsante "Invito password". Chi non ha e-mail: password temporanea dal referente.
+- Scheda `BETA_Utenti` (creata da sola): solo sale e impronta, mai la password in chiaro. `BETA_PROTEGGI = false` disattiva i controlli (solo prove).
+- Dopo l'aggiornamento: rilancia l'autorizzazione (serve il permesso di inviare e-mail).
