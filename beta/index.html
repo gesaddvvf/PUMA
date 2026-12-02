@@ -725,7 +725,7 @@ function utenteDaProfilazione(w) {
   let nome = t(/^\s*cognome e nome\s*$|^\s*nominativo\s*$|cognome nome/i);
   if (!nome) nome = [t(/^\s*cognome\s*$/i), t(/^\s*nome\s*$/i)].filter(Boolean).join(' ');
   nome = nome.split(' - ')[0].replace(/\s+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase());
-  const comando = t(/appartenenza/i), qual = t(/qualifica/i);
+  const comando = t(/direzione\s*\/\s*comando appartenenza|comando\s*\/\s*direzione appartenenza/i) || t(/appartenenza/i), qual = t(/qualifica/i);
   return nome && comando ? Object.assign({ nome, comando, qual }, turnoDa(w)) : null;
 }
 function menuUtente() { apriPersonale(); }
@@ -774,9 +774,10 @@ function precompila(w) {
     if (!vuota(w.risposte[it.id]) || !eDomanda(it)) return;
     const t = it.titolo || '';
     let v;
-    if (/appartenenza/i.test(t)) v = scelta(it, c => c.trim().toLowerCase() === UTENTE.comando.trim().toLowerCase());
+    if (/appartenenza/i.test(t) && !/amministrazione|ente\b|associazione/i.test(t)) v = scelta(it, c => c.trim().toLowerCase() === UTENTE.comando.trim().toLowerCase());
     else if (w.m === 'piano' && RE.comando.test(t)) v = scelta(it, c => c.trim().toLowerCase() === UTENTE.comando.trim().toLowerCase());
-    else if (/personale partecipante|^\s*nominativo\s*$|cognome e nome/i.test(t)) {
+    else if (/personale partecipante|^\s*nominativo\s*$|cognome e nome|^\s*elenco personale/i.test(t)) {
+      if (/^\s*elenco personale/i.test(t) && !t.toLowerCase().includes(UTENTE.comando.toLowerCase().replace(/^comando\s+|^direzione\s+/, ''))) return;
       v = it.scelte ? scelta(it, c => c.toLowerCase().startsWith(UTENTE.nome.toLowerCase() + ' - ') || c.toLowerCase() === UTENTE.nome.toLowerCase())
                     : (it.tipo === 'TEXT' ? UTENTE.nome : undefined);
       if (v && it.tipo === 'CHECKBOX') v = [v];
@@ -813,7 +814,7 @@ async function apiPost(dati) {
 const SALTI = ['1', '2', '3', '4', '5', '6', '7', '8'].map(v => ({ v }));
 const EXTRA_CONDIZIONATI = [
   // Profilazione: turno e salto per il personale VVF (appartenenza "Comando…" o "Direzione…")
-  { modulo: 'profilazione', dopo: /appartenenza/i, items: [
+  { modulo: 'profilazione', dopo: /direzione\s*\/\s*comando appartenenza|comando\s*\/\s*direzione appartenenza/i, items: [
     { id: 'x_turno', tipo: 'LIST', titolo: 'Turno', obbl: true, extra: true, aiuto: 'Solo personale VVF. Il turno di servizio (A, B, C, D) oppure giornaliero.',
       scelte: ['A', 'B', 'C', 'D', 'Giornaliero (non turnista)'].map(v => ({ v })), cond: { padre: 'dopo', re: '^(comando|direzione)' } },
     { id: 'x_salto', tipo: 'LIST', titolo: 'Salto turno', obbl: true, extra: true, aiuto: 'Il tuo salto (da 1 a 8).', scelte: SALTI, cond: { padre: 'x_turno', re: '^[ABCD]$' } }

@@ -29,7 +29,8 @@ const BETA_SOLO_TEST    = true;
 // risposte del DB a cui è collegato il Modulo Google.
 const BETA_MODULI = {
   piano:         { foglio: 'Piano_Di_Sicurezza',                  titolo: 'Piano di Sicurezza',     bozze: true  },
-  registrazione: { foglio: 'Registrazione_Attivita_Semplificata', titolo: 'Registrazione attività', bozze: false },
+  // il modulo scrive in Registrazione_Attivita; Registrazione_Attivita_Semplificata la riempie lo script esistente
+  registrazione: { foglio: 'Registrazione_Attivita', titolo: 'Registrazione attività', bozze: false },
   profilazione:  { foglio: 'Profilazione',                        titolo: 'Profilazione individuale', bozze: false }
 };
 
