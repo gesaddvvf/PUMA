@@ -48,6 +48,7 @@
   .badge-prova.giallo { background: #fdd835; color: #1e1e1e; }
   #hamburger { background: #2a2a2a; color: #f0f0f0; border: 1px solid #9e9e9e; border-radius: 4px; width: 40px; height: 36px; font-size: 20px; line-height: 1; cursor: pointer; flex-shrink: 0; }
   #hamburger:hover { background: #f0f0f0; color: var(--bg); }
+  #destra { display: flex; gap: 8px; align-items: center; }
   #turno-box { display: flex; align-items: baseline; gap: 6px; padding: 5px 12px; border: 1px solid #555; border-radius: 6px; background: #262626; white-space: nowrap; cursor: help; }
   #turno-box .t-lbl { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: .05em; }
   #turno-box b { font-family: var(--ft); font-size: 18px; color: #f0f0f0; margin-right: 6px; }
@@ -61,13 +62,23 @@
              font-family: var(--ft); font-weight: 700; font-size: 12.5px; white-space: nowrap; text-decoration: none; transition: background-color .15s, color .15s; cursor: pointer; }
   .nav-btn:hover, .nav-btn.attivo { background: var(--ac, var(--gold)); color: var(--acf, var(--bg)); }
   .nav-btn.attivo { box-shadow: 0 0 0 2px #1e1e1e, 0 0 0 3px var(--ac); }
+  .nav-btn.area-com.sbloccato { background: #3a3a3a; color: #f5f5f5; }
+  .nav-btn.area-com.sbloccato.attivo, .nav-btn.area-com.sbloccato:hover { background: #f5f5f5; color: #1e1e1e; }
+  .area-esci { --ac: #c62828; --acl: #ef9a9a; --acf: #fff; }
+  .tab-livelli { width: 100%; border-collapse: collapse; background: #262626; border: 1px solid #3a3a3a; border-radius: 6px; overflow: hidden; margin: 6px 0 14px; font-size: 13px; }
+  .tab-livelli th, .tab-livelli td { padding: 8px 10px; border-bottom: 1px solid #333; text-align: left; vertical-align: top; }
+  .tab-livelli th { color: #999; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; background: #232323; }
+  .tab-livelli tr.mio td { background: #2f2a12; } .tab-livelli td b { font-family: var(--ft); }
   @media (max-width: 760px) {
     #page-header { gap: 6px; padding: calc(8px + env(safe-area-inset-top)) 10px 6px; }
     #titolo { gap: 8px; } #hamburger { width: 38px; height: 34px; }
     #page-header h2 { font-size: 10.5px; }
-    #turno-box { display: none; }
-    #utente { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 10px; max-width: 40vw; padding: 3px 8px; font-size: 12px; }
-    #titolo { padding-right: calc(40vw + 8px); width: 100%; }
+    #destra { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 10px; display: flex; gap: 5px; align-items: stretch; }
+    #turno-box { padding: 3px 6px; display: grid; grid-template-rows: auto auto; grid-auto-flow: column; column-gap: 7px; justify-items: center; align-items: center; }
+    #turno-box .t-lbl { font-size: 8px; line-height: 1; } #turno-box b { font-size: 15px; margin: 0; line-height: 1.1; }
+    #utente { max-width: 34vw; padding: 3px 7px; font-size: 11.5px; } #utente small { font-size: 10px; }
+    #titolo { padding-right: calc(34vw + 64px); width: 100%; }
+    #page-header h2 { display: none; }
     #page-header h1 { font-size: 15px; gap: 5px; }
     #badge-beta { display: none; }
     #nav { flex-wrap: nowrap; overflow-x: auto; padding: 3px 2px 4px; scrollbar-width: none; }
@@ -311,15 +322,19 @@
       <h2>Piattaforma Unificata Monitoraggio Addestramenti</h2>
     </div>
   </div>
-  <div id="turno-box" title="Turno in servizio adesso"><span class="t-lbl">Turno</span><b id="turno-lettera">–</b><span class="t-lbl">Salto</span><b id="turno-salto">–</b></div>
-  <button id="utente" onclick="menuUtente()" title="Area personale" hidden></button>
+  <div id="destra">
+    <div id="turno-box" title="Turno in servizio adesso"><span class="t-lbl">Turno</span><b id="turno-lettera">–</b><span class="t-lbl">Salto</span><b id="turno-salto">–</b></div>
+    <button id="utente" onclick="menuUtente()" title="Area personale" hidden></button>
+  </div>
   <nav id="nav" hidden>
     <a href="#" class="nav-btn area-neu" data-n="home" onclick="vaiHome();return false">Home Page</a>
     <a href="#" class="nav-btn area-att" data-n="att" onclick="apriAttivita();return false">Attività</a>
     <a href="#" class="nav-btn area-rt" data-n="rt" onclick="apriArea('v-rt');return false">Real Time</a>
     <a href="#" class="nav-btn area-doc" data-n="doc" onclick="apriArea('v-doc');return false">Didattica</a>
     <a href="#" class="nav-btn area-rep" data-n="rep" onclick="apriArea('v-rep');return false">Reportistica</a>
-    <a href="#" class="nav-btn area-com" data-n="pers" onclick="apriPersonale();return false">👤 Area personale</a>
+    <a href="#" class="nav-btn area-com" data-n="com" id="nav-com" onclick="apriComando();return false">🔒 Area Comando</a>
+    <a href="#" class="nav-btn area-neu" data-n="pers" onclick="apriPersonale();return false">👤 Area personale</a>
+    <a href="#" class="nav-btn area-esci" onclick="esci();return false">⏻ Esci</a>
   </nav>
 </header>
 <div id="velo" onclick="apriMenu(false)"></div>
@@ -376,9 +391,15 @@
 
   <!-- ===== GESTIONE ACCESSI ===== -->
   <section class="vista" id="v-admin">
-    <div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Gestione accessi</b></div>
-    <h2 style="color:var(--gold);font-size:19px;margin:4px 0 8px">🛡️ Gestione accessi</h2>
+    <div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Livelli di accesso</b></div>
+    <h2 style="color:#f5f5f5;font-size:19px;margin:4px 0 8px">🛡️ Gestione dei livelli di accesso</h2>
+    <div id="adm-livelli"></div>
     <div id="adm-corpo"></div>
+  </section>
+
+  <!-- ===== AREA COMANDO (in base al livello di accesso) ===== -->
+  <section class="vista" id="v-com"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Area Comando</b></div>
+    <div id="com-corpo"></div>
   </section>
 
   <!-- ===== AREA PERSONALE ===== -->
@@ -391,7 +412,6 @@
       <button class="mt" onclick="aggiornaDati()"><span class="ic">✏️</span><b>I miei dati</b><small>I tuoi dati dall'elenco del personale</small></button>
       <button class="mt" onclick="apriPassword(UTENTE.token ? 'codice' : (UTENTE.haPassword ? 'accedi' : 'codice'))"><span class="ic">🔑</span><b>Password</b><small id="pers-pwd-p">Crea o cambia la password</small></button>
       <button class="mt" onclick="richiestaLivello()"><span class="ic">⬆️</span><b>Livello di accesso</b><small id="pers-liv-p">Richiedi un accesso superiore</small></button>
-      <button class="mt" id="pers-adm" onclick="apriAdmin()" hidden><span class="ic">🛡️</span><b>Gestione accessi</b><small>Richieste e livelli degli utenti</small></button>
       <button class="mt" onclick="esci()"><span class="ic">🚪</span><b>Esci</b><small>Cambia utente su questo telefono</small></button>
     </div></div>
     <div id="liv-box"></div>
@@ -429,7 +449,10 @@
       </button>
     </div>
 
-    <button class="grande-att" style="--c:#9e9e9e;--cl:#e0e0e0;margin-top:10px" onclick="apriPersonale()">
+    <button class="grande-att" style="--c:#f5f5f5;--cl:#f5f5f5;margin-top:10px" onclick="apriComando()">
+      <span class="ic">🏢</span><span><b id="home-com-t">Area Comando</b><small>Livelli di accesso, archivio Direzioni e Comandi · in base al tuo livello</small></span><span class="freccia">›</span>
+    </button>
+    <button class="grande-att" style="--c:#9e9e9e;--cl:#e0e0e0" onclick="apriPersonale()">
       <span class="ic">👤</span><span><b>Area personale</b><small>Il tuo libretto, le tue pianificazioni, i tuoi dati</small></span><span class="freccia">›</span>
     </button>
 
@@ -489,7 +512,6 @@
       <a class="mt" href="../sito/#doc-puma"><span class="ic">📗</span><b>Manuali P.U.M.A.</b><small>Manuale operatore e gestione Comando</small></a>
       <a class="mt" href="../sito/#doc-manuali"><span class="ic">📚</span><b>Manuali di settore</b><small>SAF, SFA, TPSS, normative…</small></a>
       <a class="mt" href="../sito/#doc-circolari"><span class="ic">📄</span><b>Circolari di settore</b><small>Circolari e sicurezza nelle operazioni</small></a>
-      <a class="mt" href="../sito/#archivio"><span class="ic">🗂️</span><b>Archivio</b><small>Direzioni e Comandi</small></a>
     </div></div>
   </section>
   <section class="vista" id="v-rep"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Reportistica</b></div>
@@ -615,6 +637,8 @@ window.addEventListener('DOMContentLoaded', function avvio() {
   if (API === 'demo') DEMO = true;
 
   UTENTE = lsGet(LS.utente, null);
+  { const t = Number(localStorage.getItem(LS_ATT) || 0); if (UTENTE && t && Date.now() - t > INATTIVITA_MIN * 60000) { lsDel(LS.utente); UTENTE = null; setTimeout(() => toast('⏱️ Disconnesso dopo ' + INATTIVITA_MIN + ' minuti di inattività', 7000), 300); } }
+  ultimaScrittura = 0; segnaAttivita();
   const inv = new URLSearchParams(location.search).get('invito') || q.get('invito');
   if (inv) { history.replaceState(null, '', location.pathname); return apriInvito(inv); }
   if (!UTENTE) return mostraLogin();
@@ -629,9 +653,10 @@ function mostra(id) {
   $('utente').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-wiz': 'att', 'v-fine': 'att',
-                'v-doc': 'doc', 'v-rep': 'rep', 'v-pers': 'pers', 'v-dati': 'pers', 'v-admin': 'pers', 'v-pwd': 'pers' }[id];
+                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
-  $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', pers: 'com' }[sez] || 'neu');
+  $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
+  const sb = livEff() >= 2; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
   const att = document.querySelector('#nav .attivo'); if (att && att.scrollIntoView) att.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (UTENTE) { etichettaUtente(); caricaCF(); }
   apriMenu(false);
@@ -800,7 +825,9 @@ async function inviaRichiesta() {
 }
 let UTENTI = [], ASSISTENZA = [];
 async function apriAdmin() {
-  mostra('v-admin'); $('sotto').textContent = 'Gestione accessi';
+  if (livEff() < 2) return apriComando();
+  mostra('v-admin'); $('sotto').textContent = 'Livelli di accesso';
+  disegnaLegendaLivelli();
   $('adm-corpo').innerHTML = '<div class="vuoto-el">Carico…</div>';
   try { const j = await apiPost({ a: 'utenti' }); UTENTI = j.utenti || []; ASSISTENZA = j.assistenza || []; disegnaAdmin(); }
   catch (e) { $('adm-corpo').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; }
@@ -885,6 +912,51 @@ function utenteDaProfilazione(w) {
   return nome && comando ? Object.assign({ nome, comando, qual }, turnoDa(w)) : null;
 }
 function menuUtente() { apriPersonale(); }
+/* ---------- AREA COMANDO: si apre in base al livello di accesso ---------- */
+function disegnaComando() {
+  const l = livEff();
+  if (l < 2) {
+    $('com-corpo').innerHTML = `<div class="area-pan" style="--c:#f5f5f5;--cl:#f5f5f5"><div class="area-testa">🔒 Area Comando</div><div style="padding:14px">
+      <p style="margin:0 0 10px;font-size:14px;line-height:1.5">Riservata ai <b>Referenti di Comando</b>, ai <b>Referenti di Direzione</b> e agli <b>amministratori</b>.</p>
+      <p style="margin:0 0 12px;color:var(--tenue);font-size:13px">Il tuo livello: <b>${esc(LIVELLI[l])}</b>${UTENTE.livello >= 2 && !UTENTE.token ? ' — hai un livello superiore: entra con la password per usarlo' : ''}.</p>
+      <div class="riga-btn">${UTENTE.livello >= 2 && !UTENTE.token ? `<button class="btn oro pieno" onclick="apriPassword(UTENTE.haPassword?'accedi':'codice')">🔑 Accedi con la password</button>` : `<button class="btn grigio" onclick="apriPersonale();richiestaLivello()">⬆️ Richiedi un livello superiore</button>`}</div></div></div>`;
+    return;
+  }
+  const amb = l >= 4 ? 'tutti i Comandi e le Direzioni' : l === 3 ? 'i Comandi della tua Direzione' : esc(UTENTE.comando);
+  $('com-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🔓 <b>${esc(LIVELLI[l])}</b> · ambito: ${amb}</p>
+    <div class="area-pan" style="--c:#f5f5f5;--cl:#f5f5f5"><div class="area-testa">🏢 Area Comando</div><div class="mini">
+      <button class="mt" onclick="apriAdmin()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">🛡️</span><b>Livelli di accesso</b><small>Richieste, assegnazioni, inviti e password</small></button>
+      <a class="mt" href="../sito/#archivio" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">🗂️</span><b>Archivio</b><small>Direzioni e Comandi</small></a>
+      <a class="mt" href="../sito/#collettivo" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">📊</span><b>Report Collettivo</b><small>ROP, ROR, Funzionario di settore</small></a>
+    </div></div>`;
+}
+function apriComando() { W = null; disegnaComando(); mostra('v-com'); $('sotto').textContent = 'Area Comando'; }
+function disegnaLegendaLivelli() {
+  const l = livEff();
+  const righe = [
+    ['Utente ordinario', 'Partecipa agli addestramenti, registra le proprie attività, area personale', '—'],
+    ['Pianificatore', 'In più: pianifica e conclude i Piani di Sicurezza, registra altri partecipanti', '—'],
+    ['Referente di Comando', 'In più: Area Comando, assegna fino a Pianificatore', 'Il proprio Comando'],
+    ['Referente di Direzione', 'In più: assegna fino a Referente di Comando', 'Tutti i Comandi della Direzione del proprio Comando'],
+    ['Super amministratore', 'Tutto; assegna fino a Referente di Direzione', 'Tutti']
+  ];
+  $('adm-livelli').innerHTML = `<table class="tab-livelli"><tr><th>Livello</th><th>Cosa può fare</th><th>Ambito</th></tr>${righe.map((r, i) => `<tr${i === l ? ' class="mio"' : ''}><td><b>${i} · ${r[0]}</b>${i === l ? '<br><small style="color:var(--gold)">← tu</small>' : ''}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>`;
+}
+/* ---------- disconnessione automatica dopo 40 minuti di inattività ---------- */
+const INATTIVITA_MIN = 40, LS_ATT = 'puma_beta_attivita';
+let ultimaScrittura = 0;
+function segnaAttivita() { const t = Date.now(); if (t - ultimaScrittura > 15000) { ultimaScrittura = t; try { localStorage.setItem(LS_ATT, String(t)); } catch (e) {} } }
+function controllaInattivita() {
+  if (!UTENTE) return;
+  const t = Number(localStorage.getItem(LS_ATT) || 0);
+  if (t && Date.now() - t > INATTIVITA_MIN * 60000) {
+    lsDel(LS.utente); UTENTE = null; W = null; apriMenu(false);
+    mostraLogin(); toast('⏱️ Disconnesso dopo ' + INATTIVITA_MIN + ' minuti di inattività', 7000);
+  }
+}
+['click', 'keydown', 'touchstart', 'scroll', 'input'].forEach(ev => document.addEventListener(ev, segnaAttivita, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) controllaInattivita(); });
+setInterval(controllaInattivita, 30000);
 /* ---------- menu laterale (come il sito P.U.M.A.): costruito dalle voci delle aree ---------- */
 function apriMenu(si) {
   document.body.classList.toggle('menu-aperto', !!si);
@@ -910,7 +982,8 @@ function costruisciMenu() {
     ${gruppo('🟢 Real Time', 'rt', '#v-rt .mt')}
     ${gruppo('🔵 Didattica', 'doc', '#v-doc .mt')}
     ${gruppo('🟡 Reportistica', 'rep', '#v-rep .mt')}
-    ${gruppo('👤 Area personale', 'com', '#v-pers .mt')}
+    ${livEff() >= 2 ? (disegnaComando(), gruppo('🏢 Area Comando', 'com', '#v-com .mt')) : `<div class="sotto-titolo area-com">🏢 Area Comando</div><a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>`}
+    ${gruppo('👤 Area personale', 'neu', '#v-pers .mt')}
     <div class="sez-titolo">Link</div>
     <a class="voce area-neu" href="../sito/" target="_blank" rel="noopener"><span>🌐 Sito P.U.M.A. ↗<small>gesaddvvf.github.io/PUMA</small></span></a>`;
   $('menu-corpo').querySelectorAll('[data-click]').forEach(a => a.onclick = ev => { ev.preventDefault(); apriMenu(false); try { (new Function(a.dataset.click))(); } catch (e) { toast(e.message); } });
@@ -956,7 +1029,6 @@ function apriPersonale() {
     ${!UTENTE.nonvvf ? `<div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">${ts ? `<span class="badge b-test">🕐 ${esc(ts)}</span>` : '<span class="badge b-domani">Turno da impostare</span>'}<button class="btn grigio piccolo" style="min-height:28px;padding:3px 8px" onclick="modificaTurno()">✏️ Turno e salto</button></div><div id="turno-box"></div>` : ''}</div>`;
   $('pers-lib').href = '../reportindividuale.html?nome=' + encodeURIComponent(UTENTE.nome);
   $('pers-card').insertAdjacentHTML('beforeend', `<span class="badge ${livEff() >= 2 ? 'b-oggi' : livEff() ? 'b-domani' : 'b-pass'}" style="align-self:flex-start">${esc(LIVELLI[livEff()])}${UTENTE.token ? ' 🔓' : ''}</span>`);
-  $('pers-adm').hidden = livEff() < 2;
   $('pers-pwd-p').textContent = UTENTE.token ? 'Cambia la password' : UTENTE.haPassword ? 'Accedi con la password' : 'Crea la password';
   $('pers-liv-p').textContent = UTENTE.richiesta ? 'Richiesta in attesa: ' + LIVELLI[UTENTE.richiesta.livello] : (UTENTE.livello > 0 && !UTENTE.token ? LIVELLI[UTENTE.livello] + ' (serve la password)' : 'Richiedi un accesso superiore');
   $('liv-box').innerHTML = '';
@@ -997,7 +1069,7 @@ async function aggiornaDati() {
       ${riga('Corsi in possesso', d.corsi.length ? '<div class="corsi">' + d.corsi.map(c => `<span>${esc(c)}</span>`).join('') + '</div>' : '<i>nessuno</i>')}
       ${riga('Categoria collettivo', esc(d.categoria))}${riga('Ultima profilazione', esc(d.aggiornato))}
     </table>
-    ${d.completo ? '' : `<div class="avviso giallo">🔒 Codice fiscale, e-mail e cellulare sono nascosti: <a href="#" onclick="apriPassword(UTENTE.haPassword ? 'accedi' : 'codice');return false">accedi con la password</a> per vederli e per ritrovarli già compilati nella profilazione.</div>`}
+    ${d.completo ? '' : `<div class="avviso giallo">🔒 Sei entrato <b>senza password</b> (solo scegliendo il nome), quindi codice fiscale, e-mail e cellulare restano nascosti: chiunque potrebbe scegliere il tuo nome. <a href="#" onclick="apriPassword(UTENTE.haPassword ? 'accedi' : 'codice');return false">${UTENTE.haPassword ? 'Accedi con la password' : 'Crea la password'}</a> per vederli e ritrovarli già compilati nella profilazione.</div>`}
     <button class="btn oro pieno" onclick="compilaProfilazione()">✏️ Aggiorna i miei dati</button>
     <p class="nota">I dati arrivano dall'elenco del personale (Elenco_Filtrato), che si aggiorna con le profilazioni inviate.</p>`;
 }
