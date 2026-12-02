@@ -1,0 +1,59 @@
+# Aggiorna da solo lo script "PUMA Moduli" (beta) quando cambia beta/apps-script/:
+# carica il codice (clasp push) e pubblica una nuova versione sullo STESSO deployment (stesso URL /exec).
+# Serve una sola volta il secret CLASPRC_JSON (credenziali di clasp dell'account proprietario dello script).
+name: Aggiorna Apps Script beta
+
+on:
+  push:
+    branches: [main]
+    paths: ['beta/apps-script/**']
+  workflow_dispatch:
+
+concurrency: apps-script-beta
+
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: beta/apps-script
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Controllo credenziali
+        id: cred
+        env:
+          CLASPRC: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC" ]; then
+            echo "::warning::Manca il secret CLASPRC_JSON: lo script NON è stato aggiornato (vedi beta/LEGGIMI.md)."
+            echo "ok=no" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s' "$CLASPRC" > "$HOME/.clasprc.json"
+            echo "ok=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.cred.outputs.ok == 'si'
+        with:
+          node-version: 20
+
+      - name: Installa clasp
+        if: steps.cred.outputs.ok == 'si'
+        run: npm install -g @google/clasp@3
+
+      - name: Carica il codice
+        if: steps.cred.outputs.ok == 'si'
+        run: clasp push --force
+
+      - name: Pubblica la nuova versione (stesso URL)
+        if: steps.cred.outputs.ok == 'si'
+        env:
+          DEPLOYMENT_ID: ${{ vars.BETA_DEPLOYMENT_ID }}
+        run: |
+          clasp list-deployments | tee /tmp/dep.txt
+          DEP="$DEPLOYMENT_ID"
+          if [ -z "$DEP" ]; then DEP=$(grep -v '@HEAD' /tmp/dep.txt | grep -o 'AKfy[A-Za-z0-9_-]*' | head -1); fi
+          if [ -z "$DEP" ]; then echo "::error::Nessun deployment trovato"; exit 1; fi
+          clasp update-deployment "$DEP" -d "Automatico ${GITHUB_SHA::7}"
+          echo "Pubblicato su https://script.google.com/macros/s/$DEP/exec"
