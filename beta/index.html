@@ -2716,9 +2716,11 @@ async function creaPDF(w) {
       const f = meteo.fasce, dd = d => d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
       const icone = f.map(x => iconaMeteo(x.c));
       doc.autoTable({ startY: y + 1, margin: { left: L0, right: 210 - R0 }, theme: 'grid',
-        styles: { fontSize: 8.5, halign: 'center', cellPadding: 1.4, lineColor: 120, lineWidth: 0.2, textColor: 20 },
-        columnStyles: { 0: { halign: 'left', fontStyle: 'bold', cellWidth: 46 } },
-        didParseCell: d => { if (d.section === 'body' && d.row.index === 7) d.cell.styles.minCellHeight = 13; },
+        styles: { fontSize: 8.5, halign: 'center', valign: 'middle', cellPadding: 1.4, lineColor: 120, lineWidth: 0.2, textColor: 20, overflow: 'linebreak' },
+        tableWidth: R0 - L0,
+        columnStyles: Object.assign({ 0: { halign: 'left', fontStyle: 'bold', cellWidth: 46 } },   // colonne delle fasce tutte larghe uguali
+          Object.fromEntries(f.map((x, i) => [i + 1, { cellWidth: (R0 - L0 - 46) / f.length }]))),
+        didParseCell: d => { if (d.section === 'body' && d.row.index === 7) d.cell.styles.minCellHeight = 13; if (d.section === 'body' && d.row.index === 6 && d.column.index) d.cell.styles.fontSize = 7.5; },
         didDrawCell: d => {
           if (d.section !== 'body' || d.column.index === 0) return;
           if (d.row.index === 7) { const ic = icone[d.column.index - 1]; if (ic) doc.addImage(ic, 'PNG', d.cell.x + d.cell.width / 2 - 5.5, d.cell.y + 1, 11, 11); }
