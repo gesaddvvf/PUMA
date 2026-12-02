@@ -78,7 +78,7 @@ function doPost(e) {
     switch (d.a) {
       case 'salvaBozza':   betaRichiedi_(d.token, 1); return betaSalvaBozza_(d);
       case 'eliminaBozza': betaRichiedi_(d.token, 1); return betaEliminaBozza_(d.id);
-      case 'invia':        if (d.m === 'piano' || d.perAltri) betaRichiedi_(d.token, 1); return betaInvia_(d);
+      case 'invia':        if (d.m === 'piano' || d.perAltri) betaRichiedi_(d.token, 1); else if (d.m !== 'profilazione') betaRichiedi_(d.token, 0); return betaInvia_(d);
       case 'cambiaFunzione': betaRichiedi_(d.token, 1); return betaCambiaFunzione_(d);
       case 'salvaProfilo': return betaSalvaProfilo_(d);
       case 'accedi': return betaAccedi_(d);

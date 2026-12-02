@@ -305,6 +305,7 @@
   .safe-el:hover { border-color: #1e88e5; } .safe-el b { font-family: var(--ft); font-size: 14px; display: block; } .safe-el small { color: var(--tenue); font-size: 12px; display: block; margin-top: 2px; }
   .safe-el .tag { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 3px; padding: 1px 6px; margin-right: 4px; color: #fff; }
   .grazie p { font-size: 14.5px; line-height: 1.65; color: #ddd; } .grazie h3 { font-family: var(--ft); color: var(--gold); font-size: 16px; margin: 18px 0 6px; }
+  body.sola-lettura .riservato { display: none !important; }
   .spi-nota { font-size: 12.5px; color: #cfcfcf; margin: 6px 0 2px; }
   .spi-chk { display: flex; align-items: center; gap: 4px; font-family: var(--ft); font-weight: 800; font-size: 11px; color: #ef9a9a; border: 1px solid #555; border-radius: 4px; padding: 3px 6px; cursor: pointer; flex-shrink: 0; }
   .spi-chk:has(input:checked) { border-color: var(--ac); background: #3a1d1d; color: #fff; }
@@ -393,12 +394,12 @@
   </div>
   <nav id="nav" hidden>
     <a href="#" class="nav-btn area-neu" data-n="home" onclick="vaiHome();return false">Home Page</a>
-    <a href="#" class="nav-btn area-att" data-n="att" onclick="apriAttivita();return false">Attività</a>
+    <a href="#" class="nav-btn area-att riservato" data-n="att" onclick="apriAttivita();return false">Attività</a>
     <a href="#" class="nav-btn area-rt" data-n="rt" onclick="apriArea('v-rt');return false">Real Time</a>
     <a href="#" class="nav-btn area-doc" data-n="doc" onclick="apriArea('v-doc');return false">Didattica</a>
-    <a href="#" class="nav-btn area-rep" data-n="rep" onclick="apriArea('v-rep');return false">Reportistica</a>
-    <a href="#" class="nav-btn area-com" data-n="com" id="nav-com" onclick="apriComando();return false">🔒 Area Comando</a>
-    <a href="#" class="nav-btn area-neu" data-n="pers" onclick="apriPersonale();return false">👤 Area personale</a>
+    <a href="#" class="nav-btn area-rep riservato" data-n="rep" onclick="apriArea('v-rep');return false">Reportistica</a>
+    <a href="#" class="nav-btn area-com riservato" data-n="com" id="nav-com" onclick="apriComando();return false">🔒 Area Comando</a>
+    <a href="#" class="nav-btn area-neu riservato" data-n="pers" onclick="apriPersonale();return false">👤 Area personale</a>
     <a href="#" class="nav-btn area-esci" onclick="esci();return false">⏻ Esci</a>
   </nav>
 </header>
@@ -527,11 +528,12 @@
     </div>
     <p class="intro hero-intro">PUMA è una piattaforma unificata per la gestione completa degli addestramenti del personale.</p>
     <p class="intro hero-intro">Centralizza il monitoraggio delle competenze, il tracciamento delle attività formative e la pianificazione degli aggiornamenti, garantendo visibilità, qualità e continuità al percorso di crescita professionale.</p>
+    <div class="avviso giallo" id="banner-lettura" hidden>👁️ Sei entrato <b>senza password</b>: puoi consultare <b>Home</b>, <b>Real Time</b> e <b>Didattica</b>. Per registrare attività, vedere la reportistica e la tua area personale <a href="#" onclick="entraConPassword();return false"><b>accedi con la password</b></a>.</div>
     <div class="sez-tit">Aree</div>
 
     <div class="scelta2">
 
-      <button class="grande-att" onclick="apriAttivita()">
+      <button class="grande-att riservato" onclick="apriAttivita()">
         <span class="ic">📝</span><span><b>Attività</b><small>Collettive (pianifica, partecipa, compila) e individuali</small></span><span class="freccia">›</span>
       </button>
       <button class="grande-att" style="--c:#43a047;--cl:#81c784" onclick="apriArea('v-rt')">
@@ -540,13 +542,13 @@
       <button class="grande-att" style="--c:#1e88e5;--cl:#90caf9" onclick="apriArea('v-doc')">
         <span class="ic">📚</span><span><b>Didattica</b><small>Manuali P.U.M.A., manuali e circolari di settore, archivio</small></span><span class="freccia">›</span>
       </button>
-      <button class="grande-att" style="--c:#fdd835;--cl:#fff176" onclick="apriArea('v-rep')">
+      <button class="grande-att riservato" style="--c:#fdd835;--cl:#fff176" onclick="apriArea('v-rep')">
         <span class="ic">📊</span><span><b>Reportistica</b><small>Il tuo Report Individuale; report collettivi dall'Area Comando</small></span><span class="freccia">›</span>
       </button>
-    <button class="grande-att" style="--c:#f5f5f5;--cl:#f5f5f5" onclick="apriComando()">
+    <button class="grande-att riservato" style="--c:#f5f5f5;--cl:#f5f5f5" onclick="apriComando()">
       <span class="ic">🏢</span><span><b id="home-com-t">Area Comando</b><small>Livelli di accesso, archivio Direzioni e Comandi · in base al tuo livello</small></span><span class="freccia">›</span>
     </button>
-    <button class="grande-att" style="--c:#9e9e9e;--cl:#e0e0e0" onclick="apriPersonale()">
+    <button class="grande-att riservato" style="--c:#9e9e9e;--cl:#e0e0e0" onclick="apriPersonale()">
       <span class="ic">👤</span><span><b>Area personale</b><small>Il tuo libretto, le tue pianificazioni, i tuoi dati</small></span><span class="freccia">›</span>
     </button>
     </div>
@@ -743,7 +745,16 @@ window.addEventListener('DOMContentLoaded', function avvio() {
   vaiHome();
 });
 
+// Senza password (utente ordinario): solo Home Page, Real Time e Didattica, in sola consultazione
+const soloLettura = () => !!UTENTE && !UTENTE.token;
+const VISTE_LIBERE = ['v-home', 'v-rt', 'v-doc', 'v-safe', 'v-grazie', 'v-login', 'v-config', 'v-pwd'];
+function entraConPassword() { if (!UTENTE) return mostraLogin(); apriPassword(UTENTE.haPassword ? 'accedi' : 'codice'); }
 function mostra(id) {
+  if (soloLettura() && !VISTE_LIBERE.includes(id) && !(id === 'v-pag' && ['rt', 'doc', 'home'].includes(PAG_SEZ))) {
+    W = null; toast('🔒 Per questa sezione accedi con la password', 4000); id = 'v-home';
+  }
+  document.body.classList.toggle('sola-lettura', soloLettura());
+  if ($('banner-lettura')) $('banner-lettura').hidden = !soloLettura();
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === id));
   $('piede').classList.toggle('on', id === 'v-wiz');
   document.body.classList.toggle('pagina-piena', id === 'v-pag');
@@ -829,7 +840,7 @@ async function entraCome(u) {
 function apriPassword(modo) {
   mostra('v-pwd'); $('sotto').textContent = 'Password';
   $('pwd-chi').innerHTML = `<div class="av">🔑</div><div><b>${esc((UTENTE.qual ? UTENTE.qual + ' ' : '') + UTENTE.nome)}</b><small>${esc(UTENTE.comando)} · ${esc(LIVELLI[UTENTE.livello || 0])}</small></div>`;
-  const ospite = `<button class="btn grigio" style="width:100%;margin-top:10px" onclick="entraOrdinario()">Entra senza password (utente ordinario)</button>`;
+  const ospite = `<button class="btn grigio" style="width:100%;margin-top:10px" onclick="entraOrdinario()">Entra senza password (solo consultazione)</button>`;
   let h = '';
   if (modo === 'accedi') h = `<div class="passo">Password</div>
     <input type="password" id="pw-1" autocomplete="current-password" placeholder="La tua password" onkeydown="if(event.key==='Enter')accediPwd()">
@@ -877,7 +888,7 @@ async function contattaAdmin() {
       <button class="btn grigio" style="width:100%;margin-top:10px" onclick="entraOrdinario()">Intanto entra come utente ordinario</button>`; }
   catch (e) { attesa(); toast(e.message, 6000); }
 }
-function entraOrdinario() { UTENTE.token = null; lsSet(LS.utente, UTENTE); toast('Accesso come utente ordinario'); vaiHome(); }
+function entraOrdinario() { UTENTE.token = null; lsSet(LS.utente, UTENTE); toast('Accesso senza password: solo consultazione'); vaiHome(); }
 function sessioneOk(j) {
   Object.assign(UTENTE, { token: j.token, livello: j.livello, haPassword: true, richiesta: j.richiesta });
   delete UTENTE.invito;
@@ -1039,7 +1050,7 @@ function utenteDaProfilazione(w) {
   const comando = t(/direzione\s*\/\s*comando appartenenza|comando\s*\/\s*direzione appartenenza/i) || t(/appartenenza/i), qual = t(/qualifica/i);
   return nome && comando ? Object.assign({ nome, comando, qual }, turnoDa(w)) : null;
 }
-function menuUtente() { apriPersonale(); }
+function menuUtente() { soloLettura() ? entraConPassword() : apriPersonale(); }
 /* ---------- le pagine del sito si aprono qui dentro (niente reindirizzamenti) ---------- */
 let PAG_SEZ = 'home';
 const SEZ_VISTA = { 'v-home': 'home', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-rt': 'rt', 'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-pers': 'pers' };
@@ -1419,13 +1430,12 @@ function costruisciMenu() {
     <div class="menu-utente"><b>👤 ${esc(u.nome)}</b><small>${esc(u.cf || '')}${u.cf ? ' · ' : ''}${esc(u.comando)}</small><small>${esc(LIVELLI[livEff()] || '')}${u.turno ? ' · turno ' + esc(u.turno) + (u.salto ? ' salto ' + esc(u.salto) : '') : ''}</small></div>
     <div class="sez-titolo">Navigazione</div>
     <a class="voce area-neu" href="#" data-click="vaiHome()"><span>🏠 Home Page</span></a>
-    ${gruppo('Attività collettive', 'att', '#v-coll .mt')}
-    ${gruppo('Attività individuali', 'att', '#v-ind .mt')}
+    ${soloLettura() ? '' : gruppo('Attività collettive', 'att', '#v-coll .mt') + gruppo('Attività individuali', 'att', '#v-ind .mt')}
     ${gruppo('Real Time', 'rt', '#v-rt .mt')}
     ${gruppo('Didattica', 'doc', '#v-doc .mt')}
-    ${gruppo('Reportistica', 'rep', '#v-rep .mt')}
-    ${livEff() >= 2 ? (disegnaComando(), gruppo('Area Comando', 'com', '#v-com .mt')) : `<div class="sotto-titolo area-com">Area Comando</div><a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>`}
-    ${gruppo('Area personale', 'neu', '#v-pers .mt')}
+    ${soloLettura() ? '' : gruppo('Reportistica', 'rep', '#v-rep .mt')}
+    ${soloLettura() ? `<div class="sez-titolo">Accesso</div><a class="voce area-neu" href="#" data-click="entraConPassword()"><span>🔑 Accedi con la password<small>Per attività, reportistica e area personale</small></span></a>` : livEff() >= 2 ? (disegnaComando(), gruppo('Area Comando', 'com', '#v-com .mt')) : `<div class="sotto-titolo area-com">Area Comando</div><a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>`}
+    ${soloLettura() ? '' : gruppo('Area personale', 'neu', '#v-pers .mt')}
     <div class="sez-titolo">Link</div>
     <a class="voce area-neu" href="../sito/" data-sez="home"><span>🌐 Sito P.U.M.A.<small>gesaddvvf.github.io/PUMA</small></span></a>
     <a class="voce area-neu" href="#" data-click="apriGrazie()"><span>🙏 Ringraziamenti</span></a>`;
