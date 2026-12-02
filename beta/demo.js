@@ -128,7 +128,11 @@
       const el = leggi();
       if (d.a === 'salvaBozza') {
         let b = d.id && el.find(b => b.id === d.id);
-        if (!b) { const g = String((d.meta || {}).inizio || '').slice(5, 10).split('-').reverse().join(''); b = { id: (g || '0000') + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(), creata: new Date().toISOString(), modulo: d.m }; el.push(b); }
+        const mt = d.meta || {}, SIG = { 'SAF (Speleo Alpino Fluviale) BASICO': 'BAS', 'SAF (Speleo Alpino Fluviale) AVANZATO': 'AVA', 'SFA (Soccorso Fluviale Alluvionale)': 'SFA', 'TPSS': 'TPSS', 'LIFM': 'LIFM', 'Cinofili': 'CIN', 'Corso di Formazione': 'COR' };
+        const PRV = { 'Comando Forlì-Cesena': 'EMIFC', 'Comando Ravenna': 'EMIRA', 'Comando Rimini': 'EMIRN', 'Direzione Emilia-Romagna': 'EMIDR' };
+        const codice = (mt.test ? 'TEST_' : '') + String(mt.inizio || '').slice(0, 10).replace(/-/g, '') + '_' + (PRV[mt.comando] || 'XXX') + '_' + String(mt.squadra || '').slice(0, 3) + '_' + (SIG[mt.tipologia] || '');
+        if (b && b.id !== codice && !el.some(x => x.id === codice)) b.id = codice;
+        if (!b) { b = { id: el.some(x => x.id === codice) ? codice + '_2' : codice, creata: new Date().toISOString(), modulo: d.m }; el.push(b); }
         Object.assign(b, d.meta || {}, { stato: 'PIANIFICATO', aggiornata: new Date().toISOString(), risposte: d.risposte, pagina: d.pagina });
         scrivi(el); return { ok: true, id: b.id };
       }

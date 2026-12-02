@@ -931,7 +931,8 @@ function testoRisposta(it, v) {
 function metaBozza(w = W) {
   return { comando: valore(RE.comando, w) || '', squadra: valore(RE.squadra, w) || '', tipologia: valore(RE.tipologia, w) || '',
            inizio: valore(RE.inizio, w) || '', descrizione: valore(RE.descrizione, w) || '',
-           note: UTENTE ? ((UTENTE.qual ? UTENTE.qual + ' ' : '') + UTENTE.nome) : '' };
+           note: UTENTE ? ((UTENTE.qual ? UTENTE.qual + ' ' : '') + UTENTE.nome) : '',
+           test: /test/i.test(valore(RE.compilazione, w) || '') };
 }
 function mostraFine() {
   mostra('v-fine');
@@ -1467,11 +1468,11 @@ async function creaPDF(w) {
     doc.text(['Da consegnare', p.consegna], R0, 276, { align: 'right' });
     doc.text(`Pagina ${String(i + 1).padStart(2, '0')} di ${String(N).padStart(2, '0')}`, R0, 288, { align: 'right' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6); doc.setTextColor(150);
-    doc.text('P.U.M.A. BETA · generato dal sito il ' + new Date().toLocaleString('it-IT') + (w.bozzaId ? ' · codice ' + w.bozzaId : ''), 105, 293, { align: 'center' });
+    doc.text((w.bozzaId ? 'ID: ' + w.bozzaId + ' · ' : '') + 'P.U.M.A. BETA · generato dal sito il ' + new Date().toLocaleString('it-IT'), 105, 293, { align: 'center' });
     doc.setTextColor(20);
   });
   const dataNome = (meta.inizio || '').slice(0, 10).replace(/-/g, '');
-  const nome = ((test ? 'TEST_' : '') + (pian ? 'PIANIFICATO_' : '') + dataNome + '_' + sigla(nomeCom) + '_' + (meta.squadra || '').slice(0, 3).toUpperCase() + '_' + tip.replace(/\(.*\)/, '').trim().slice(0, 12)).replace(/[^\w\-]+/g, '_') + '.pdf';
+  const nome = (pian ? 'PIANIFICATO_' : '') + (w.bozzaId || ((test ? 'TEST_' : '') + dataNome + '_' + (meta.squadra || '').slice(0, 3))).replace(/[^\w\-]+/g, '_') + '.pdf';
   doc.save(nome);
 }
 </script>

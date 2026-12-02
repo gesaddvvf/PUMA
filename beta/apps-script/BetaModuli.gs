@@ -258,17 +258,36 @@ function betaSalvaBozza_(d) {
   finally { lock.releaseLock(); }
 }
 
-// Codice addestramento leggibile: GGMM-XXX (giorno e mese dell'inizio + 3 caratteri senza 0/O/1/I)
-function betaNuovoCodice_(inizio, righe) {
-  const m = String(inizio || '').match(/^\d{4}-(\d{2})-(\d{2})/);
-  const pre = m ? m[2] + m[1] : Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'ddMM');
-  const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', usati = {};
-  righe.forEach(x => usati[x.r[0]] = 1);
-  for (let t = 0; t < 200; t++) {
-    let c = pre + '-'; for (let i = 0; i < 3; i++) c += ch[Math.floor(Math.random() * ch.length)];
-    if (!usati[c]) return c;
-  }
-  return pre + '-' + Utilities.getUuid().slice(0, 6).toUpperCase();
+// Codice addestramento come PRINT_CODE (Stampante_SUA!B21):
+//   [TEST_] + aaaammgg + "_" + 3 lettere Regione + sigla Provincia ("DR" per le Direzioni)
+//   + "_" + 3 lettere squadra + "_" + sigla della tipologia (Formazione, colonna "Sigla")
+// es. 20261202_LIGSP_ALF_SFA. La data è quella di inizio dell'addestramento.
+// Se il codice è già usato da un'altra pianificazione si aggiunge _2, _3…
+let BETA_MEMO_ = {};   // tabelle lette una volta sola per esecuzione
+function betaCodiceAddestramento_(m, righe, idAttuale) {
+  const ss = SpreadsheetApp.openById(BETA_DB_ID);
+  const leggi = nome => BETA_MEMO_[nome] || (BETA_MEMO_[nome] = ss.getRangeByName(nome).getDisplayValues());
+  const intest = nome => { const h = leggi(nome)[0].map(x => String(x).trim()); return t => h.indexOf(t); };
+  let reg = '', prov = '', sig = '';
+  try {
+    const tab = leggi('COMANDI_TABELLA'), col = intest('COMANDI_INTESTAZIONI');
+    const sg = leggi('COMANDI_SIGLA').map(r => String(r[0]).trim());
+    const i = sg.indexOf(String(m.comando || '').trim());
+    if (i >= 0) { reg = tab[i][col('Regione')] || ''; prov = /^dir/i.test(m.comando) ? 'DR' : (tab[i][col('Provincia')] || ''); }
+  } catch (e) { Logger.log('Codice: Comando non trovato ' + e); }
+  try {
+    const ft = leggi('FOR_TABELLA'), col = intest('FOR_INTESTAZIONI');
+    const tp = leggi('FOR_TIPOLOGIA').map(r => String(r[0]).trim());
+    const i = tp.indexOf(String(m.tipologia || '').trim());
+    if (i >= 0) sig = ft[i][col('Sigla')] || '';
+  } catch (e) { Logger.log('Codice: tipologia non trovata ' + e); }
+  const d = String(m.inizio || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const data = d ? d[1] + d[2] + d[3] : Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd');
+  const base = (m.test ? 'TEST_' : '') + data + '_' + String(reg).slice(0, 3).toUpperCase() + prov + '_' + String(m.squadra || '').slice(0, 3) + '_' + String(sig).toUpperCase();
+  const usati = {}; righe.forEach(x => { if (x.r[0] !== idAttuale && x.r[3] !== 'ELIMINATO') usati[x.r[0]] = 1; });
+  if (!usati[base]) return base;
+  for (let n = 2; n < 100; n++) if (!usati[base + '_' + n]) return base + '_' + n;
+  return base + '_' + Utilities.getUuid().slice(0, 4);
 }
 
 // Piani di un giorno (per la Registrazione): pianificazioni/invii della beta + piani inviati col Modulo Google
@@ -295,7 +314,9 @@ function betaPianiGiorno_(giorno) {
     const ini = Utilities.formatDate(x[iI], tz, "yyyy-MM-dd'T'HH:mm");
     if (chiavi[k(x[iC], x[iS], ini)]) continue;
     chiavi[k(x[iC], x[iS], ini)] = 1;
-    out.push({ codice: 'PDS-' + (r + 1), fonte: 'modulo', stato: 'INVIATO', test: String(x[iComp]) === 'Test',
+    const cod = betaCodiceAddestramento_({ comando: x[iC], squadra: x[iS], tipologia: x[iT], test: String(x[iComp]) === 'Test',
+                                          inizio: x[0] instanceof Date ? Utilities.formatDate(x[0], tz, 'yyyy-MM-dd') : ini }, [], null);
+    out.push({ codice: cod, riga: r + 1, fonte: 'modulo', stato: 'INVIATO', test: String(x[iComp]) === 'Test',
                comando: x[iC], squadra: x[iS], tipologia: x[iT], inizio: ini,
                fine: x[iF] instanceof Date ? Utilities.formatDate(x[iF], tz, "yyyy-MM-dd'T'HH:mm") : '', descrizione: x[iD], area: x[iA] });
   }
@@ -312,7 +333,8 @@ function betaSalvaBozzaSenzaLock_(d, stato) {
     const ora = new Date(), m = d.meta || {};
     let x = d.id ? righe.find(x => x.r[0] === d.id) : null;
     if (x && x.r[3] === 'CONCLUSO') throw new Error('Questa pianificazione è già stata conclusa e inviata');
-    const id = x ? x.r[0] : betaNuovoCodice_(m.inizio, righe);
+    // il codice segue i dati: se cambiano data, squadra o tipologia prima dell'invio, si aggiorna
+    const id = (x && x.r[3] === 'CONCLUSO') ? x.r[0] : betaCodiceAddestramento_(m, righe, x ? x.r[0] : null);
     const riga = [id, x ? x.r[1] : ora, ora, stato, d.m || 'piano',
                   m.comando || '', m.squadra || '', m.tipologia || '', m.inizio || '', m.descrizione || '',
                   d.pagina || '', JSON.stringify(d.risposte || {}), x ? x.r[12] : '', m.note || '',
