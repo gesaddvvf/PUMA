@@ -27,3 +27,23 @@ Livelli: 0 Utente ordinario · 1 Pianificatore · 2 Referente di Comando · 3 Re
 - Password: codice di 6 cifre via e-mail, oppure **link di invito** (72 ore, monouso) inviato in automatico quando si approva un livello o dal pulsante "Invito password". Chi non ha e-mail: password temporanea dal referente.
 - Scheda `BETA_Utenti` (creata da sola): solo sale e impronta, mai la password in chiaro. `BETA_PROTEGGI = false` disattiva i controlli (solo prove).
 - Dopo l'aggiornamento: rilancia l'autorizzazione (serve il permesso di inviare e-mail).
+
+## Aggiornamento automatico dello script (senza PC)
+
+Ogni modifica a `beta/apps-script/` pubblicata sul repository aggiorna da sola lo script "PUMA Moduli"
+e ne pubblica una nuova versione sullo stesso deployment (stesso URL /exec), tramite GitHub Actions
+(`.github/workflows/apps-script-beta.yml`, con `clasp`). Si può anche lanciare a mano: GitHub → Actions →
+"Aggiorna Apps Script beta" → Run workflow.
+
+Da fare UNA volta, con l'account Google proprietario dello script:
+1. https://script.google.com/home/usersettings → "API Google Apps Script": **attiva**.
+2. Credenziali di clasp: in un Codespace del repository (github.com/codespaces → New codespace → gesaddvvf/PUMA)
+   o su un PC con Node: `npx @google/clasp@3 login --no-localhost`, apri il link, accedi e consenti;
+   la pagina "localhost" che non si apre va bene: copia l'indirizzo intero e incollalo nel terminale.
+   Poi `cat ~/.clasprc.json` e copia tutto il testo.
+3. GitHub → repository PUMA → Settings → Secrets and variables → Actions → New repository secret:
+   nome `CLASPRC_JSON`, valore = il testo copiato. (Facoltativo: variabile `BETA_DEPLOYMENT_ID` con l'ID del deployment.)
+4. Se lo script chiede nuovi permessi (es. Drive per i PDF dei documenti d'impianto), il proprietario li concede
+   una volta: nell'editor ▶ Esegui `betaAutorizzaDrive` e accetta.
+
+Le credenziali si revocano da https://myaccount.google.com/permissions (voce "clasp").
