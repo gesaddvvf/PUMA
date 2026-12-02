@@ -479,7 +479,33 @@ async function apiPost(dati) {
   if (!j.ok) throw new Error(j.errore || 'Errore del server');
   return j;
 }
+// Campi solo della beta che compaiono in base a una risposta (non vanno al Modulo Google: id "x_…")
+const EXTRA_CONDIZIONATI = [
+  { dopo: /^\s*[AB]\d{2}\s*-\s*sicurezza/i, items: [
+    { id: 'x_impervi', tipo: 'CHECKBOX', titolo: 'Luoghi impervi', obbl: false, extra: true,
+      scelte: [{ v: 'Sì: l\'intervento è in luoghi impervi in cui le comunicazioni radio potrebbero essere assenti' }],
+      cond: { padre: 'dopo', re: 'difficolt' } },
+    { id: 'x_orario_contatto', tipo: 'TIME', titolo: 'Orario di contatto con la Sala Operativa (uscita dalle operazioni)', obbl: true, extra: true,
+      aiuto: 'Orario di allarme: se entro quest\'ora la squadra non ha contattato la Sala Operativa, partono le squadre di soccorso.',
+      cond: { padre: 'x_impervi', re: '.' } }
+  ] }
+];
+function arricchisci(s) {   // inserisce i campi condizionati subito dopo la domanda indicata
+  if (s.modulo !== 'piano') return s;
+  EXTRA_CONDIZIONATI.forEach(g => s.pagine.forEach(p => {
+    const i = p.items.findIndex(it => g.dopo.test(it.titolo || ''));
+    if (i < 0 || p.items.some(it => it.id === g.items[0].id + '_' + p.items[i].id)) return;
+    const nuovi = g.items.map(x => Object.assign({}, x, { id: x.id + '_' + p.items[i].id, cond: Object.assign({}, x.cond) }));
+    nuovi.forEach(x => { x.cond.padre = x.cond.padre === 'dopo' ? p.items[i].id : x.cond.padre + '_' + p.items[i].id; });
+    p.items.splice(i + 1, 0, ...nuovi);
+  }));
+  return s;
+}
 async function schema(m, forza) {
+  const r = await schemaGrezzo(m, forza);
+  return arricchisci(r);
+}
+async function schemaGrezzo(m, forza) {
   if (SCHEMI[m] && !forza) return SCHEMI[m];
   const c = lsGet(LS.schema + m, null);
   if (c && !forza && (Date.now() - c.t) < CACHE_SCHEMA_MIN * 60000 && !DEMO) return (SCHEMI[m] = c.s);
@@ -686,13 +712,14 @@ const valore = (re, w = W) => { const i = trovaItem(re, w); return i ? w.rispost
 const eDomanda = it => !['SECTION_HEADER', 'IMAGE', 'VIDEO', 'PAGE_BREAK'].includes(it.tipo);
 const eChiusura = it => W && W.m === 'piano' && eDomanda(it) && RE_CHIUSURA.some(r => r.test(it.titolo || ''));
 function visibile(it, w = W) {
+  if (it.cond) { const v = w.risposte[it.cond.padre]; if (vuota(v) || !new RegExp(it.cond.re, 'i').test([].concat(v).join(' '))) return false; }
   if (w.m === 'piano' && w.modo === 'pianifica' && eDomandaChiusura(it, w)) return false;
   return true;
 }
 function eDomandaChiusura(it, w) { return w.m === 'piano' && eDomanda(it) && RE_CHIUSURA.some(r => r.test(it.titolo || '')); }
 const itemsVisibili = (i, w = W) => w.s.pagine[i].items.filter(it => visibile(it, w));
 function paginaSaltata(i, w = W) {   // pagina fatta solo di domande "di conclusione" → in pianificazione si salta
-  const p = w.s.pagine[i], dom = p.items.filter(eDomanda);
+  const p = w.s.pagine[i], dom = p.items.filter(it => eDomanda(it) && !it.cond);   // i campi condizionati seguono la domanda da cui dipendono
   return w.modo === 'pianifica' && w.m === 'piano' && dom.length > 0 && dom.every(it => eDomandaChiusura(it, w));
 }
 function vuota(v) { return v == null || v === '' || (Array.isArray(v) && (!v.length || v.every(x => x == null || x === '' || (Array.isArray(x) && !x.length)))); }
@@ -910,6 +937,7 @@ function leggiCampo(id) {
   if (vuota(v)) delete W.risposte[id]; else W.risposte[id] = v;
   if (RE.mailTest.test(it.titolo) && v) lsSet(LS.mailTest, v);
   if (codiceVoce(it)) aggiornaRischio();
+  if (tutteItems().some(x => x.cond && x.cond.padre === id)) { const y = window.scrollY; disegnaPagina(); window.scrollTo(0, y); return; }
   const d = $('d' + id); if (d) d.classList.remove('errore');
   // se cambia una risposta con salti, aggiorno il testo del pulsante
   const fine = successiva(W.cur) === 'FINE';
@@ -968,7 +996,11 @@ function mostraFine() {
       <b>matrice di rischio e meteo</b>${mancano.length ? ` (${mancano.length} domande)` : ''}, poi lo invii.</div>`;
   } else if (W.s.soloTest) h += '<div class="avviso giallo">🧪 Collaudo: invio come <b>Test</b>. Il PDF del Piano arriva solo all\'indirizzo di test.</div>';
   const st = W.m === 'piano' ? statoRischio() : null;
-  if (st && st.fatte) h += `<div class="avviso" style="border-color:${coloreEsito(st.esito)};background:#1b1b1b">⚖️ Valutazione del rischio (matrice ${st.mat}): <b style="font-size:17px">${st.tot}</b> punti — <b style="color:${coloreEsito(st.esito)}">${esc(st.esito)}</b>${st.fatte < st.n ? ` · ${st.n - st.fatte} voci senza punteggio` : ''}</div>`;
+  if (st && st.fatte) {
+    const vr = valutaRischio(W, MATRICI);
+    h += `<div class="avviso" style="border-color:${coloreEsito(st.esito)};background:#1b1b1b">⚖️ Valutazione del rischio (matrice ${st.mat}): <b style="font-size:17px">${st.tot}</b> punti — <b style="color:${coloreEsito(st.esito)}">${esc(st.esito)}</b>${st.fatte < st.n ? ` · ${st.n - st.fatte} voci senza punteggio` : ''}
+      ${vr ? `<img src="${graficoMatrice(vr)}" alt="Grafico della matrice di rischio" style="display:block;width:100%;max-width:420px;margin:10px auto 0;border-radius:8px">` : ''}</div>`;
+  }
   h += W.storia.map(i => {
     const p = W.s.pagine[i], its = itemsVisibili(i).filter(eDomanda);
     if (!its.length) return '';
@@ -1013,7 +1045,10 @@ async function invia() {
     attesa('Invio in corso… (può servire qualche secondo)');
     const risposte = risposteDelPercorso();
     // i campi in più (punti di ritrovo) viaggiano con le risposte: lo script li toglie dal modulo e li salva a parte
-    Object.keys(W.risposte).filter(k => /^x_/.test(k)).forEach(k => risposte[k] = W.risposte[k]);
+    Object.keys(W.risposte).filter(k => /^x_/.test(k)).forEach(k => {
+      const it = tutteItems().find(x => x.id === k);
+      if (!it || !it.cond || visibile(it)) risposte[k] = W.risposte[k];
+    });
     const j = await apiPost({ a: 'invia', m: W.m, risposte, bozzaId: W.bozzaId, meta: metaBozza() });
     attesa(); lsDel(LS.wip);
     const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
@@ -1344,6 +1379,51 @@ async function meteoPdf(ll, d0, d1) {   // fasce di 3 ore, come la scheda meteo 
   const dg = j.daily || {};
   return { fasce, alba: dg.sunrise ? new Date(dg.sunrise[0]) : null, tramonto: dg.sunset ? new Date(dg.sunset[0]) : null };
 }
+/* Icone meteo disegnate su canvas (sole, nuvole, pioggia, neve, temporale, nebbia) */
+function iconaMeteo(c) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 120; const g = cv.getContext('2d');
+  const sole = (x, y, r) => {
+    g.save(); g.strokeStyle = '#f9a825'; g.lineWidth = 5; g.lineCap = 'round';
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(x + Math.cos(a) * (r + 6), y + Math.sin(a) * (r + 6)); g.lineTo(x + Math.cos(a) * (r + 15), y + Math.sin(a) * (r + 15)); g.stroke(); }
+    g.fillStyle = '#fbc02d'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
+  };
+  const nuvola = (x, y, k, col) => {
+    g.save(); g.fillStyle = col; g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.beginPath();
+    g.arc(x - 22 * k, y + 4 * k, 15 * k, Math.PI * 0.5, Math.PI * 1.5); g.arc(x - 5 * k, y - 10 * k, 20 * k, Math.PI, Math.PI * 1.85);
+    g.arc(x + 18 * k, y - 2 * k, 16 * k, Math.PI * 1.3, Math.PI * 0.5); g.closePath(); g.fill(); g.stroke(); g.restore();
+  };
+  const gocce = col => { g.strokeStyle = col; g.lineWidth = 5; g.lineCap = 'round'; [[40, 84], [60, 92], [80, 84]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y + 14); g.stroke(); }); };
+  const fiocchi = () => { g.strokeStyle = '#4fc3f7'; g.lineWidth = 3; [[40, 92], [62, 100], [84, 92]].forEach(([x, y]) => { for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; g.beginPath(); g.moveTo(x - Math.cos(a) * 8, y - Math.sin(a) * 8); g.lineTo(x + Math.cos(a) * 8, y + Math.sin(a) * 8); g.stroke(); } }); };
+  const fulmine = () => { g.fillStyle = '#fdd835'; g.strokeStyle = '#f57f17'; g.lineWidth = 2; g.beginPath(); g.moveTo(64, 72); g.lineTo(48, 98); g.lineTo(60, 98); g.lineTo(52, 118); g.lineTo(76, 90); g.lineTo(63, 90); g.lineTo(72, 72); g.closePath(); g.fill(); g.stroke(); };
+  if (c === 0) sole(60, 60, 24);
+  else if (c <= 2) { sole(44, 44, 18); nuvola(68, 76, c === 1 ? 0.8 : 1, '#eceff1'); }
+  else if (c === 3) { nuvola(52, 52, 0.85, '#b0bec5'); nuvola(66, 70, 1.05, '#90a4ae'); }
+  else if (c <= 48) { nuvola(60, 48, 1, '#b0bec5'); g.strokeStyle = '#90a4ae'; g.lineWidth = 5; g.lineCap = 'round'; [74, 88, 102].forEach((y, k) => { g.beginPath(); g.moveTo(26 + k * 6, y); g.lineTo(96 - k * 6, y); g.stroke(); }); }
+  else if (c <= 67 || (c >= 80 && c <= 82)) { if (c >= 80) sole(84, 30, 14); nuvola(60, 56, 1.05, '#90a4ae'); gocce('#1e88e5'); }
+  else if (c <= 77 || c === 85 || c === 86) { nuvola(60, 56, 1.05, '#b0bec5'); fiocchi(); }
+  else { nuvola(60, 50, 1.1, '#607d8b'); fulmine(); }
+  return cv.toDataURL('image/png');
+}
+/* Grafico a radar della matrice: ogni voce normalizzata a 9, con il massimo tratteggiato */
+function graficoMatrice(vr, lato = 640) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = lato; const g = cv.getContext('2d');
+  const n = vr.righe.length, cx = lato / 2, cy = lato / 2 + 6, R = lato * 0.36;
+  const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v / 9, cy + Math.sin(a) * R * v / 9]; };
+  g.fillStyle = '#fff'; g.fillRect(0, 0, lato, lato);
+  g.strokeStyle = '#ccc'; g.lineWidth = 1;
+  [3, 6, 9].forEach(l => { g.beginPath(); for (let i = 0; i <= n; i++) { const [x, y] = pt(i % n, l); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); });
+  for (let i = 0; i < n; i++) { const [x, y] = pt(i, 9); g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); }
+  g.fillStyle = '#999'; g.font = '13px Arial'; [3, 6, 9].forEach(l => g.fillText(l, cx + 4, cy - R * l / 9 + 4));
+  const col = /ALTO/.test(vr.esito) ? [198, 40, 40] : /MEDIO/.test(vr.esito) ? [239, 108, 0] : [46, 125, 50];
+  g.setLineDash([7, 5]); g.strokeStyle = '#555'; g.lineWidth = 2; g.beginPath();
+  vr.righe.forEach((r, i) => { const [x, y] = pt(i, r.max ? 9 : 0); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke(); g.setLineDash([]);
+  g.beginPath(); vr.righe.forEach((r, i) => { const v = r.max ? Math.min(9, (r.punti || 0) / r.max * 9) : 0; const [x, y] = pt(i, v); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath();
+  g.fillStyle = `rgba(${col.join(',')},.35)`; g.fill(); g.strokeStyle = `rgb(${col.join(',')})`; g.lineWidth = 3; g.stroke();
+  vr.righe.forEach((r, i) => { const v = r.max ? Math.min(9, (r.punti || 0) / r.max * 9) : 0; const [x, y] = pt(i, v); g.fillStyle = `rgb(${col.join(',')})`; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); });
+  g.fillStyle = '#222'; g.font = 'bold 15px Arial'; g.textBaseline = 'middle';
+  vr.righe.forEach((r, i) => { const [x, y] = pt(i, 10.4); g.textAlign = Math.abs(x - cx) < 10 ? 'center' : x > cx ? 'left' : 'right'; g.fillText(r.cod + ' (' + (r.punti ?? '?') + ')', x, y); });
+  return cv.toDataURL('image/png');
+}
 const DIR = g => { const n = ['N ↑', 'NE ↗', 'E →', 'SE ↘', 'S ↓', 'SW ↙', 'W ←', 'NW ↖']; return n[Math.round(((g % 360) + 360) % 360 / 45) % 8]; };
 const fDT = s => { const d = new Date(s); return isNaN(d) ? (s || '') : d.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(',', '').replace(/:/g, '.'); };
 const fH = d => d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
@@ -1354,7 +1434,8 @@ function valutaRischio(w, dati) {   // punteggi da VDR_Matrici, soglie come nel 
     const m = (it.titolo || '').match(/^\s*([AB]\d{2})\s*-\s*(.*)$/); if (!m) return;
     const v = w.risposte[it.id]; if (vuota(v)) return;
     const r = (dati.matrici || []).find(x => x.cod === m[1] && x.risposta.trim().toLowerCase() === String(v).trim().toLowerCase());
-    righe.push({ cod: m[1], voce: m[2], risposta: String(v), punti: r ? r.punti : null });
+    const opz = (dati.matrici || []).filter(x => x.cod === m[1]).map(x => x.punti);
+    righe.push({ cod: m[1], voce: m[2], risposta: String(v), punti: r ? r.punti : null, max: r && r.max ? r.max : (opz.length ? Math.max(...opz.filter(p => p < 100)) || 9 : 9) });
   });
   if (!righe.length) return null;
   const mat = righe[0].cod[0], tot = righe.reduce((s, r) => s + (r.punti || 0), 0);
@@ -1378,6 +1459,8 @@ async function creaPDF(w) {
   const respAdd = resp(/responsabile addestramento/i), respMan = resp(/responsabile tecnico manovre/i);
   const v = re => { const x = valore(re, w); return vuota(x) ? '' : Array.isArray(x) ? x.join(', ') : String(x); };
   const tip = meta.tipologia || '', disp = v(/disposizione di riferimento/i);
+  const itC = tutteItems(w).find(x => x.cond && /orario di contatto/i.test(x.titolo) && visibile(x, w));
+  const contatto = itC && !vuota(w.risposte[itC.id]) ? String(w.risposte[itC.id]).replace(':', '.') : '';
   let emblema = null; try { const i = await caricaImg('../images/emblema_italia.png'); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); emblema = c.toDataURL('image/png'); } catch (e) {}
 
   const L0 = 15, R0 = 195, LW = R0 - L0;
@@ -1414,6 +1497,7 @@ async function creaPDF(w) {
       ['Automezzi e Natanti', v(/targhe|automezz/i), 'Coordinate (Lat. Lon.)', area ? fmtCoord(area.ll[0], area.ll[1]) : v(RE.coordinate)],
       ['Ritrovo Ambulanza', v(/ambulanza/i), 'Ritrovo Elicottero', v(/elicottero/i)]
     ];
+    if (contatto) coppie.push(['Comunicazioni', 'Luoghi impervi: radio potenzialmente assenti', 'ORARIO DI CONTATTO CON LA S.O.', contatto + ' (in assenza di contatto: soccorso)']);
     coppie.forEach(([a, va, b, vb]) => {
       etichetta(a, col[0], y); etichetta(b, col[1], y);
       const h = Math.max(valoreTxt(va, col[0], y + 4.3, cw), valoreTxt(vb, col[1], y + 4.3, cw));
@@ -1444,16 +1528,39 @@ async function creaPDF(w) {
     const amb = v(/ambulanza/i), eli = v(/elicottero/i);
     if (amb || eli) { doc.setFont('helvetica', 'bold'); doc.text('Ritrovo 118:', L0, y); doc.setFont('helvetica', 'normal'); doc.text([amb && 'Ambulanza ' + amb, eli && 'Elicottero ' + eli].filter(Boolean).join('   ·   '), L0 + 24, y); y += 5; }
     y += 3;
+    if (contatto) {
+      doc.setDrawColor(198, 40, 40); doc.setFillColor(253, 236, 234); doc.setLineWidth(0.6); doc.rect(L0, y - 1, LW, 17, 'FD'); doc.setLineWidth(0.2);
+      doc.setTextColor(198, 40, 40); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5);
+      doc.text('COMUNICAZIONI - ORARIO DI CONTATTO CON LA SALA OPERATIVA: ' + contatto, L0 + 3, y + 4.5);
+      doc.setTextColor(20); doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+      doc.text(doc.splitTextToSize('L’intervento si svolge in luoghi impervi in cui le comunicazioni radio potrebbero essere assenti. Se entro l’orario indicato la squadra non contatta la Sala Operativa per l’uscita dalle operazioni, si attivano le squadre di soccorso.', LW - 6), L0 + 3, y + 9.5);
+      y += 21;
+    }
     doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('METEO', L0, y); y += 2;
     if (meteo && meteo.fasce && meteo.fasce.length) {
       const f = meteo.fasce, dd = d => d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
+      const icone = f.map(x => iconaMeteo(x.c));
       doc.autoTable({ startY: y + 1, margin: { left: L0, right: 210 - R0 }, theme: 'grid',
         styles: { fontSize: 8.5, halign: 'center', cellPadding: 1.4, lineColor: 120, lineWidth: 0.2, textColor: 20 },
         columnStyles: { 0: { halign: 'left', fontStyle: 'bold', cellWidth: 46 } },
+        didParseCell: d => { if (d.section === 'body' && d.row.index === 7) d.cell.styles.minCellHeight = 13; },
+        didDrawCell: d => {
+          if (d.section !== 'body' || d.column.index === 0) return;
+          if (d.row.index === 7) { const ic = icone[d.column.index - 1]; if (ic) doc.addImage(ic, 'PNG', d.cell.x + d.cell.width / 2 - 5.5, d.cell.y + 1, 11, 11); }
+          if (d.row.index === 8) {   // freccia del vento disegnata (il font del PDF non ha le frecce)
+            const dir = f[d.column.index - 1].dir; if (dir === '') return;
+            doc.setFontSize(8.5); const tw = doc.getTextWidth(String(d.cell.raw || ''));
+            const a = dir * Math.PI / 180, cx = d.cell.x + d.cell.width / 2 + tw / 2 + 3.2, cy = d.cell.y + d.cell.height / 2, L = 2;
+            const dx = Math.sin(a) * L, dy = -Math.cos(a) * L;
+            doc.setDrawColor(30); doc.setLineWidth(0.35); doc.line(cx - dx, cy - dy, cx + dx, cy + dy);
+            const px = -dy * 0.5, py = dx * 0.5;
+            doc.setFillColor(30); doc.triangle(cx + dx * 1.35, cy + dy * 1.35, cx + dx * 0.6 + px, cy + dy * 0.6 + py, cx + dx * 0.6 - px, cy + dy * 0.6 - py, 'F'); doc.setLineWidth(0.2);
+          }
+        },
         body: [
           ['Data', ...f.map(x => dd(x.da))], ['dalle', ...f.map(x => fH(x.da))], ['alle', ...f.map(x => fH(x.a))],
           ['Temperatura [° C]', ...f.map(x => x.t)], ['Percepita [° C]', ...f.map(x => x.p)], ['Umidità [%]', ...f.map(x => x.u)],
-          ['Condizioni Generali', ...f.map(x => WMO[x.c] || '')], ['Direzione del Vento [°]', ...f.map(x => x.dir === '' ? '' : DIR(x.dir))], ['Nuvolosità [%]', ...f.map(x => x.n)],
+          ['Condizioni Generali', ...f.map(x => WMO[x.c] || '')], ['Simbolo', ...f.map(() => '')], ['Direzione del Vento [°]', ...f.map(x => x.dir === '' ? '' : DIR(x.dir).split(' ')[0])], ['Nuvolosità [%]', ...f.map(x => x.n)],
           ['Velocità del Vento [km/h]', ...f.map(x => x.v)], ['Visibilità [m]', ...f.map(x => x.vis)], ['Probabilità [%]', ...f.map(x => x.pp)]
         ] });
       y = doc.lastAutoTable.finalY + 4;
@@ -1481,6 +1588,15 @@ async function creaPDF(w) {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('TOTALE: ' + vr.tot, R0, y, { align: 'right' });
     doc.setFillColor(...colore); doc.rect(R0 - 70, y + 3, 70, 10, 'F'); doc.setTextColor(255); doc.text(vr.esito || '—', R0 - 35, y + 9.5, { align: 'center' }); doc.setTextColor(20);
     if (vr.mancanti) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(198, 40, 40); doc.text(vr.mancanti + ' risposte senza punteggio in VDR_Matrici (testo diverso dal modulo).', L0, y + 20); doc.setTextColor(20); }
+    // grafico: accanto al totale se c'è spazio, altrimenti nella pagina successiva
+    const lato = 92;
+    if (vr.righe.length <= 13) doc.addImage(graficoMatrice(vr), 'PNG', L0, y - 4, lato, lato);
+  } });
+  if (vr && vr.righe.length > 13) pagine.push({ consegna: 'Alla Sala Operativa', disegna: () => {
+    let y = testata() + 4;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('Valutazione del Rischio - grafico', L0, y);
+    doc.addImage(graficoMatrice(vr, 800), 'PNG', 25, y + 6, 160, 160);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(`Valori normalizzati a 9 · tratteggio = valore massimo per voce · TOTALE ${vr.tot} - ${vr.esito}`, 105, y + 172, { align: 'center' });
   } });
 
   // ---- schema ICS ----
