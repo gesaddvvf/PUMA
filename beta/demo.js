@@ -107,7 +107,7 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
   const KU = 'puma_beta_demo_utenti', SUPER = ['Pelizza Andrea', 'Franz Francesco'];
   const U = () => JSON.parse(localStorage.getItem(KU) || '{}'), salvaU = x => localStorage.setItem(KU, JSON.stringify(x));
   const kk = (n, c) => n + '|' + c;
-  const liv = (n, c) => SUPER.includes(n) ? 4 : ((U()[kk(n, c)] || {}).livello || 0);
+  const liv = (n, c) => SUPER.includes(n) ? 6 : ((U()[kk(n, c)] || {}).livello || 0);
   const stato = (n, c) => { const u = U()[kk(n, c)] || {}; return { livello: liv(n, c), haPassword: !!u.pw, email: n[0].toLowerCase() + '*****@vigilfuoco.it', richiesta: u.richiesta ? { livello: u.richiesta } : null }; };
   const sess = t => { const m = /^demo\|(.+)\|(.+)$/.exec(t || ''); return m ? { nome: m[1], comando: m[2], livello: liv(m[1], m[2]) } : null; };
   const serve = (t, min) => { const x = sess(t); if (!x) throw new Error('🔒 questa azione richiede l\'accesso con password'); if (x.livello < min) throw new Error('🔒 livello insufficiente'); return x; };
@@ -222,7 +222,7 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
       if (d.a === 'utenti') { const a = serve(d.token, 2); const x = U();
         SUPER.forEach(n => { if (!Object.values(x).some(u => u.nome === n)) x[kk(n, 'Comando Forlì-Cesena')] = Object.assign({ nome: n, comando: 'Comando Forlì-Cesena' }, x[kk(n, 'Comando Forlì-Cesena')]); });
         return { ok: true, assistenza: JSON.parse(localStorage.getItem('puma_beta_demo_ass') || '[]'), utenti: Object.entries(x).map(([k, u]) => { const [n, c] = k.split('|'); return { nome: n, comando: c, livello: liv(n, c), richiesta: u.richiesta ?? null, motivo: u.motivo || '', haPassword: !!u.pw }; })
-          .filter(u => a.livello >= 4 || u.comando === a.comando) }; }
+          .filter(u => a.livello >= 5 || u.comando === a.comando) }; }
       if (d.a === 'decidi') { const a = serve(d.token, 2); const x = U(), k = kk(d.nome, d.comando); x[k] = Object.assign(x[k] || {}, { nome: d.nome, comando: d.comando });
         if (!d.rifiuta) x[k].livello = d.livello; delete x[k].richiesta; salvaU(x); return { ok: true, livello: x[k].livello || 0, invito: !d.rifiuta && d.livello > 0 && !x[k].pw ? d.nome[0].toLowerCase() + '*****@vigilfuoco.it' : '' }; }
       if (d.a === 'invita') { serve(d.token, 2); return { ok: true, email: d.nome[0].toLowerCase() + '*****@vigilfuoco.it', demo: location.pathname + '?demo=1&invito=' + encodeURIComponent('inv|' + d.nome + '|' + d.comando) }; }

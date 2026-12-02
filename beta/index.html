@@ -594,7 +594,7 @@
 
     <div class="sez-tit">Strumenti</div>
     <div class="riga-btn strumenti">
-      <button class="btn grigio piccolo blocca-pwd" onclick="sbloccato() && mostraConfig()">⚙️ Collegamento</button>
+      <button class="btn grigio piccolo blocca-pwd" id="b-collega" onclick="sbloccato() && mostraConfig()">⚙️ Collegamento</button>
       <button class="btn grigio piccolo" onclick="apriGrazie()">🙏 Ringraziamenti</button>
     </div>
     <p style="color:#777;font-size:11.5px;margin-top:14px" id="info-ver"></p>
@@ -760,8 +760,18 @@ const SCHEMI = {};
 let W = null;               // compilazione in corso
 let BOZZE = [];
 let UTENTE = null;        // { comando, nome, qual, livello, token, haPassword, … }
-// il livello 1 (ex Pianificatore) non esiste più: vale come Utente ordinario
-const LIVELLI = ['Utente ordinario', 'Utente ordinario', 'Referente di Comando', 'Referente di Direzione', 'Super amministratore'];
+// Livelli: 1 e 3 vengono anche dai ruoli (ROP/Funzionario di Settore; ROR/Funzionario regionale)
+const LIVELLI = ['Utente ordinario', 'ROP / Funzionario di Settore', 'Referente di Comando', 'ROR / Funzionario di Settore regionale', 'Referente di Direzione', 'Referente Generale', 'Super amministratore'];
+const L_DIR = 4, L_GEN = 5, L_SUPER = 6;
+// fino a che livello si può assegnare (come betaPuoGestire_ nello script)
+const maxAssegnabile = () => { const l = livEff(); return l >= L_SUPER ? L_GEN : l >= L_GEN ? L_DIR : l === L_DIR ? 3 : l >= 2 ? 1 : -1; };
+// nome del livello: per 1 e 3 dice il ruolo vero (ROP o Funzionario, ROR o Funzionario regionale)
+function nomeLivello(l) {
+  const r = (typeof MIEI_RUOLI !== 'undefined' ? MIEI_RUOLI : []).filter(x => x.ruolo !== 'Staff');
+  if (l === 1 && r.length) return r.some(x => x.ruolo === 'Funzionario di Settore') ? 'Funzionario di Settore' : 'ROP';
+  if (l === 3 && r.some(x => x.regionale)) return r.some(x => x.regionale && x.ruolo === 'Responsabile Operativo Regionale') ? 'ROR' : 'Funzionario di Settore regionale';
+  return LIVELLI[l] || '';
+}
 // i livelli superiori valgono solo con la password; con il tastino accanto al nome si può vedere il sito come un livello inferiore
 const livVista = () => { try { const v = sessionStorage.getItem('puma_beta_vista'); return v == null ? 99 : +v; } catch (e) { return 99; } };
 const livEff = () => UTENTE && UTENTE.token ? Math.min(UTENTE.livello || 0, livVista()) : 0;
@@ -806,6 +816,7 @@ function mostra(id) {
   $('utente').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   $('utente').title = 'Area personale'; $('utente').classList.toggle('attivo', ['v-pers', 'v-dati', 'v-pwd'].includes(id));
   aggiornaLivRapido(id);
+  if ($('b-collega')) $('b-collega').hidden = !!UTENTE && !!API && !DEMO && !soloLettura() && livEff() < L_SUPER;
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-wiz': 'att', 'v-fine': 'att',
                 'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-ruoli': 'com', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
@@ -992,10 +1003,10 @@ function richiestaLivello() {
     <b style="font-family:var(--ft);color:var(--gold)">⬆️ Livello di accesso</b>
     <p style="font-size:13.5px;margin:6px 0">Ora: <b>${esc(LIVELLI[att])}</b>${att > 0 && !UTENTE.token ? ' (attivo solo con la password)' : ''}.${UTENTE.richiesta ? ' Richiesta in attesa: <b>' + esc(LIVELLI[UTENTE.richiesta.livello]) + '</b>.' : ''}</p>
     <div class="passo">Chiedi</div>
-    <select id="rl-liv">${[2, 3].filter(l => l > att).map(l => `<option value="${l}">${LIVELLI[l]}</option>`).join('')}</select>
+    <select id="rl-liv">${[2, 4].filter(l => l > att).map(l => `<option value="${l}">${LIVELLI[l]}</option>`).join('')}</select>
     <div class="passo">Motivo (ruolo, incarico, disposizione…)</div><input type="text" id="rl-mot" placeholder="es. Istruttore SAF, ROP del Comando…">
     <button class="btn oro pieno" style="width:100%;margin-top:10px" onclick="inviaRichiesta()">Invia la richiesta</button>
-    <div style="font-size:12px;color:var(--tenue);margin-top:6px">Decide il Referente della tua Direzione o un Super amministratore. All'approvazione ricevi una mail con il link per impostare la password.</div></div>`;
+    <div style="font-size:12px;color:var(--tenue);margin-top:6px">Decide il Referente del tuo Comando (livello 1), il Referente della Direzione, il Referente Generale o un Super amministratore. ROP, ROR e Funzionari di Settore prendono il livello in automatico dalla Gestione ruoli. All'approvazione ricevi una mail con il link per impostare la password.</div></div>`;
   if (att >= 3) box.innerHTML = '<div class="avviso blu">Hai già il livello più alto assegnabile.</div>';
   box.scrollIntoView({ behavior: 'smooth' });
 }
@@ -1015,15 +1026,15 @@ async function apriAdmin() {
   catch (e) { $('adm-corpo').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; }
 }
 function disegnaAdmin() {
-  const max = livEff() >= 4 ? 3 : livEff() - 1;
-  const sel = (u, i) => `<select data-adm-liv="${i}" style="flex:1;min-width:150px">${LIVELLI.slice(0, max + 1).map((l, k) => k === 1 ? '' : `<option value="${k}"${k === (u.richiesta ?? u.livello) || (k === 0 && (u.richiesta ?? u.livello) === 1) ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  const max = maxAssegnabile();
+  const sel = (u, i) => `<select data-adm-liv="${i}" style="flex:1;min-width:150px">${LIVELLI.slice(0, max + 1).map((l, k) => `<option value="${k}"${k === (u.richiesta ?? u.livello) ? ' selected' : ''}>${k} · ${l}</option>`).join('')}</select>`;
   const rich = UTENTI.filter(u => u.richiesta != null), altri = UTENTI.filter(u => u.richiesta == null);
   const riga = (u, i, r) => `<div class="scheda">
     <div class="t"><h4>${esc(u.nome)}</h4><span class="badge ${u.livello >= 2 ? 'b-oggi' : u.livello ? 'b-domani' : 'b-pass'}">${esc(LIVELLI[u.livello])}</span>${u.haPassword ? '<span class="badge b-fut">🔑 password</span>' : ''}</div>
     <div class="m">${esc(u.comando)}${r ? `<br>⬆️ chiede <b>${esc(LIVELLI[u.richiesta])}</b>${u.motivo ? ' — ' + esc(u.motivo) : ''}` : ''}</div>
-    ${u.livello >= 4 ? '' : `<div class="riga-btn">${sel(u, i)}<button class="btn verde pieno piccolo" data-adm-ok="${i}">${r ? 'Approva' : 'Assegna'}</button>${r ? `<button class="btn grigio piccolo" data-adm-no="${i}">Rifiuta</button>` : ''}</div>
+    ${u.livello > max ? '' : `<div class="riga-btn">${sel(u, i)}<button class="btn verde pieno piccolo" data-adm-ok="${i}">${r ? 'Approva' : 'Assegna'}</button>${r ? `<button class="btn grigio piccolo" data-adm-no="${i}">Rifiuta</button>` : ''}</div>
       <div class="riga-btn" style="margin-top:6px"><button class="btn blu piccolo" data-adm-inv="${i}">📧 Invito password</button><button class="btn grigio piccolo" data-adm-pw="${i}">🔑 Password temporanea</button></div>`}</div>`;
-  $('adm-corpo').innerHTML = `<p class="intro" style="font-size:13px">Sei <b>${esc(LIVELLI[livEff()])}</b>: puoi assegnare fino a <b>${esc(LIVELLI[max])}</b>${livEff() === 2 ? ' nel tuo Comando' : livEff() === 3 ? ' nella tua Direzione' : ''}. Approvando un livello superiore, se l'utente non ha ancora la password, gli arriva in automatico la mail di invito.</p>
+  $('adm-corpo').innerHTML = `<p class="intro" style="font-size:13px">Sei <b>${esc(LIVELLI[livEff()])}</b>: puoi assegnare fino a <b>${esc(LIVELLI[max])}</b>${livEff() < L_DIR ? ' nel tuo Comando' : livEff() === L_DIR ? ' nella tua Direzione' : ''}. Approvando un livello superiore, se l'utente non ha ancora la password, gli arriva in automatico la mail di invito.</p>
     ${ASSISTENZA.length ? `<div class="sez-tit" style="color:#ff8a80">🆘 Problemi di accesso (${ASSISTENZA.length})</div>` + ASSISTENZA.map((a, i) => `<div class="scheda" style="border-color:var(--ac)">
       <div class="t"><h4>${esc(a.nome)}</h4><span class="badge b-oggi">APERTA</span></div>
       <div class="m">${esc(a.comando)} · ${esc(new Date(a.data).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }))}<br>💬 ${esc(a.messaggio)}${a.contatto ? '<br>📞 ' + esc(a.contatto) : ''}</div>
@@ -1060,15 +1071,15 @@ async function pwTemporanea(u) {
 }
 async function assegnaNuovo() {
   if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) { return toast(e.message); } }
-  const tutti = PERSONE.concat(PERSONE_NV), max = livEff() >= 4 ? 3 : livEff() - 1;
+  const tutti = PERSONE.concat(PERSONE_NV), max = maxAssegnabile();
   // Referente Comando: solo il suo Comando · Referente Direzione: tutti i Comandi della Direzione del suo Comando
   const miaDir = (PERSONE.find(c => c.comando === UTENTE.comando) || {}).direzione || (/^direzione/i.test(UTENTE.comando) ? UTENTE.comando : '');
-  const mio = livEff() === 2 ? tutti.filter(c => c.comando === UTENTE.comando)
-            : livEff() === 3 ? PERSONE.filter(c => miaDir && c.direzione === miaDir) : tutti;
+  const mio = livEff() < L_DIR ? tutti.filter(c => c.comando === UTENTE.comando)
+            : livEff() === L_DIR ? PERSONE.filter(c => miaDir && (c.direzione === miaDir || c.comando === miaDir)) : tutti;
   $('adm-nuovo').innerHTML = `<div class="conf-nomi" style="margin-top:10px">
     <select id="an-com">${mio.map(c => `<option${c.comando === UTENTE.comando ? ' selected' : ''}>${esc(c.comando)}</option>`).join('')}</select>
     <input type="search" id="an-cerca" placeholder="Cerca cognome…" style="margin:6px 0"><select id="an-nome" size="5" style="height:auto"></select>
-    <div class="riga-btn" style="margin-top:8px"><select id="an-liv" style="flex:1">${LIVELLI.slice(2, max + 1).map((l, k) => `<option value="${k + 2}">${l}</option>`).join('') || '<option value="0">Utente ordinario</option>'}</select>
+    <div class="riga-btn" style="margin-top:8px"><select id="an-liv" style="flex:1">${LIVELLI.slice(1, max + 1).map((l, k) => `<option value="${k + 1}">${k + 1} · ${l}</option>`).join('') || '<option value="0">Utente ordinario</option>'}</select>
     <button class="btn verde pieno" id="an-ok">Assegna</button></div></div>`;
   const nomi = () => { const c = tutti.find(x => x.comando === $('an-com').value), q = $('an-cerca').value.toLowerCase(); $('an-nome').innerHTML = (c ? c.persone : []).filter(x => !q || x[0].toLowerCase().includes(q)).map(x => `<option>${esc(x[0])}</option>`).join(''); };
   $('an-com').onchange = nomi; $('an-cerca').oninput = nomi; nomi();
@@ -1217,8 +1228,8 @@ function apriGrazie() {
 async function entiAmbito() {
   if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
   const l = livEff();
-  if (l >= 4) return null;   // nessun filtro
-  if (l === 3) { const dir = ambitiGestibili().filter(x => x.livello === 'direzione').map(x => x.ambito); return [...dir, ...ambitiGestibili().filter(x => x.livello === 'comando').map(x => x.ambito)]; }
+  if (l >= L_GEN) return null;   // nessun filtro
+  if (l === L_DIR) { const dir = ambitiGestibili().filter(x => x.livello === 'direzione').map(x => x.ambito); return [...dir, ...ambitiGestibili().filter(x => x.livello === 'comando').map(x => x.ambito)]; }
   return [UTENTE.comando];
 }
 let ARCH_DATI = null;
@@ -1254,10 +1265,19 @@ async function apriArchivio() {
 function scopoReport() {
   if (!UTENTE || !UTENTE.token) return null;
   const l = livEff();
-  if (l >= 2) return { descr: l >= 4 ? 'Di qualsiasi nominativo' : l === 3 ? 'Personale della tua Direzione' : 'Personale del tuo Comando',
-                       descrColl: l >= 4 ? 'Tutti i Comandi e le Direzioni, per settore o tutti' : l === 3 ? 'La tua Direzione e i suoi Comandi, per settore o tutti' : 'Il tuo Comando, per settore o tutti' };
-  if (MIEI_RUOLI.some(r => r.ruolo === 'Funzionario di Settore')) return { limite: [UTENTE.comando], descr: 'Personale del tuo Comando (Funzionario di Settore)', descrColl: 'Il tuo Comando, tutti i settori' };
-  const rop = MIEI_RUOLI.filter(r => r.ruolo === 'Responsabile Operativo Provinciale').map(r => r.settore);
+  if (l >= L_DIR) return { descr: l >= L_GEN ? 'Di qualsiasi nominativo' : 'Personale della tua Direzione',
+                       descrColl: l >= L_GEN ? 'Tutti i Comandi e le Direzioni, per settore o tutti' : 'La tua Direzione e i suoi Comandi, per settore o tutti' };
+  // ROR / Funzionario di Settore regionale: la Direzione (ROR solo i suoi settori)
+  const reg = MIEI_RUOLI.filter(r => r.regionale && r.ruolo !== 'Staff');
+  if (l >= 3 && reg.length) {
+    const dir = reg[0].ambito, coms = (PERSONE || []).filter(c => c.direzione === dir).map(c => c.comando), lim = [dir, ...coms];
+    if (reg.some(r => r.ruolo === 'Funzionario di Settore')) return { limite: lim, ente: dir, descr: 'Personale della tua Direzione (Funzionario regionale)', descrColl: 'La tua Direzione, tutti i settori' };
+    const st = [...new Set(reg.map(r => r.settore))];
+    return { limite: lim, ente: dir, settori: st, descr: 'Personale della Direzione del tuo settore (ROR)', descrColl: 'La tua Direzione, settore ' + st.map(x => x.split(' (')[0]).join(', ') };
+  }
+  if (l >= 2) return { descr: 'Personale del tuo Comando', descrColl: 'Il tuo Comando, per settore o tutti' };
+  if (MIEI_RUOLI.some(r => !r.regionale && r.ruolo === 'Funzionario di Settore')) return { limite: [UTENTE.comando], descr: 'Personale del tuo Comando (Funzionario di Settore)', descrColl: 'Il tuo Comando, tutti i settori' };
+  const rop = MIEI_RUOLI.filter(r => !r.regionale && r.ruolo === 'Responsabile Operativo Provinciale').map(r => r.settore);
   if (rop.length) return { limite: [UTENTE.comando], settori: rop, descr: 'Personale del tuo settore (ROP)', descrColl: 'Il tuo Comando, settore ' + rop.map(x => x.split(' (')[0]).join(', ') };
   return null;
 }
@@ -1274,13 +1294,14 @@ async function apriReportComando() {
   await caricaMieiRuoli();
   const sc = scopoReport();
   if (!sc) { toast('🔒 Riservato a Referenti, Funzionari di Settore e ROP'); return; }
-  if (livEff() < 2) {
-    const q = new URLSearchParams({ limite: UTENTE.comando, ente: UTENTE.comando });
+  if (sc.limite) {
+    const q = new URLSearchParams({ limite: sc.limite.join(','), ente: sc.ente || UTENTE.comando });
+    if (/^direzione/i.test(q.get('ente'))) q.set('tipo', 'direzione');
     if (sc.settori) q.set('settori', sc.settori.join('|'));
     return apriPagina('../reportcollettivo.html?' + q, 'Report Collettivo', 'rep');
   }
   const ok = await entiAmbito(), q = new URLSearchParams();
-  if (ok) { q.set('limite', ok.join(',')); q.set('ente', livEff() === 3 && ok[0] ? ok[0] : UTENTE.comando); if (/^direzione/i.test(q.get('ente'))) q.set('tipo', 'direzione'); }
+  if (ok) { q.set('limite', ok.join(',')); q.set('ente', livEff() === L_DIR && ok[0] ? ok[0] : UTENTE.comando); if (/^direzione/i.test(q.get('ente'))) q.set('tipo', 'direzione'); }
   else q.set('ente', UTENTE.comando);
   apriPagina('../reportcollettivo.html?' + q, 'Report Collettivo', 'com');
 }
@@ -1395,9 +1416,9 @@ function ambitiGestibili() {
   const tutti = (PERSONE || []).map(c => ({ comando: c.comando, direzione: c.direzione || '' }));
   const miaDir = /^direzione/i.test(UTENTE.comando) ? UTENTE.comando : ((tutti.find(c => c.comando === UTENTE.comando) || {}).direzione || '');
   const dirs = [...new Set(tutti.map(c => c.direzione).filter(Boolean))].sort();
-  if (l >= 4) { dirs.forEach(d => out.push({ livello: 'direzione', ambito: d })); tutti.filter(c => !/^direzione/i.test(c.comando)).forEach(c => out.push({ livello: 'comando', ambito: c.comando })); }
-  else if (l === 3) { if (miaDir) out.push({ livello: 'direzione', ambito: miaDir }); tutti.filter(c => miaDir && c.direzione === miaDir && !/^direzione/i.test(c.comando)).forEach(c => out.push({ livello: 'comando', ambito: c.comando })); }
-  else if (l === 2) out.push({ livello: 'comando', ambito: UTENTE.comando });
+  if (l >= L_GEN) { dirs.forEach(d => out.push({ livello: 'direzione', ambito: d })); tutti.filter(c => !/^direzione/i.test(c.comando)).forEach(c => out.push({ livello: 'comando', ambito: c.comando })); }
+  else if (l === L_DIR) { if (miaDir) out.push({ livello: 'direzione', ambito: miaDir }); tutti.filter(c => miaDir && c.direzione === miaDir && !/^direzione/i.test(c.comando)).forEach(c => out.push({ livello: 'comando', ambito: c.comando })); }
+  else if (l >= 2) out.push({ livello: 'comando', ambito: UTENTE.comando });
   const visti = new Set(); return out.filter(x => { const k = x.livello + x.ambito; if (visti.has(k)) return false; visti.add(k); return true; });
 }
 async function apriImpianti() {
@@ -1583,25 +1604,28 @@ function disegnaComando() {
       <div class="riga-btn">${UTENTE.livello >= 2 && !UTENTE.token ? `<button class="btn oro pieno" onclick="apriPassword(UTENTE.haPassword?'accedi':'codice')">🔑 Accedi con la password</button>` : `<button class="btn grigio" onclick="apriPersonale();richiestaLivello()">⬆️ Richiedi un livello superiore</button>`}</div></div></div>`;
     return;
   }
-  const amb = l >= 4 ? 'tutti i Comandi e le Direzioni' : l === 3 ? 'i Comandi della tua Direzione' : esc(UTENTE.comando);
+  const amb = l >= L_GEN ? 'tutti i Comandi e le Direzioni' : l === L_DIR ? 'i Comandi della tua Direzione' : esc(UTENTE.comando);
   $('com-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🔓 <b>${esc(LIVELLI[l])}</b> · ambito: ${amb}</p>
     <div class="area-pan" style="--c:#f5f5f5;--cl:#f5f5f5"><div class="area-testa">🏢 Area Comando</div><div class="mini">
       <button class="mt" onclick="apriAdmin()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">🛡️</span><b>Livelli di accesso</b><small>Richieste, assegnazioni, inviti e password</small></button>
       <button class="mt" onclick="apriRuoli()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff</small></button>
-      <button class="mt" onclick="apriArchivio()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">🗂️</span><b>Archivio</b><small>${l >= 4 ? 'Tutte le Direzioni e i Comandi' : l === 3 ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
-      <button class="mt" onclick="apriReportComando()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">📊</span><b>Report Collettivo</b><small>${l >= 4 ? 'Tutti i Comandi e le Direzioni' : l === 3 ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
+      <button class="mt" onclick="apriArchivio()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">🗂️</span><b>Archivio</b><small>${l >= L_GEN ? 'Tutte le Direzioni e i Comandi' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
+      <button class="mt" onclick="apriReportComando()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">📊</span><b>Report Collettivo</b><small>${l >= L_GEN ? 'Tutti i Comandi e le Direzioni' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
     </div></div>`;
 }
 function apriComando() { W = null; disegnaComando(); mostra('v-com'); $('sotto').textContent = 'Area Comando'; }
 function disegnaLegendaLivelli() {
   const l = livEff();
   const righe = [
-    ['Utente ordinario', 'Partecipa, pianifica e conclude gli addestramenti, registra le attività, area personale', '—'],
-    ['Referente di Comando', 'In più: Area Comando (ruoli, archivio, report collettivo)', 'Il proprio Comando'],
-    ['Referente di Direzione', 'In più: assegna fino a Referente di Comando', 'Tutti i Comandi della Direzione del proprio Comando'],
-    ['Super amministratore', 'Tutto; assegna fino a Referente di Direzione', 'Tutti']
+    ['Utente ordinario', 'Partecipa, pianifica e conclude gli addestramenti, registra le attività, il proprio libretto', '—'],
+    ['ROP / Funzionario di Settore', 'Dalla Gestione ruoli. Report individuali e collettivi (ROP: solo il suo settore), documenti d\'impianto del settore', 'Il proprio Comando'],
+    ['Referente di Comando', 'Area Comando: ruoli, archivio, report collettivo, documenti d\'impianto; assegna fino al livello 1', 'Il proprio Comando'],
+    ['ROR / Funzionario di Settore regionale', 'Dalla Gestione ruoli della Direzione. Report della Direzione (ROR: solo il suo settore)', 'La Direzione del proprio Comando'],
+    ['Referente di Direzione', 'In più: ROR e ruoli regionali; assegna fino al livello 3', 'Tutti i Comandi della Direzione'],
+    ['Referente Generale', 'Tutte le Direzioni e i Comandi; assegna fino al livello 4', 'Tutti'],
+    ['Super amministratore', 'Tutto, anche il Collegamento; assegna fino al livello 5', 'Tutti']
   ];
-  $('adm-livelli').innerHTML = `<table class="tab-livelli"><tr><th>Livello</th><th>Cosa può fare</th><th>Ambito</th></tr>${righe.map((r, k) => { const i = [0, 2, 3, 4][k], mio = i === l || (l === 1 && i === 0); return `<tr${mio ? ' class="mio"' : ''}><td><b>${i} · ${r[0]}</b>${mio ? '<br><small style="color:var(--gold)">← tu</small>' : ''}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`; }).join('')}</table>`;
+  $('adm-livelli').innerHTML = `<table class="tab-livelli"><tr><th>Livello</th><th>Cosa può fare</th><th>Ambito</th></tr>${righe.map((r, i) => { const mio = i === l; return `<tr${mio ? ' class="mio"' : ''}><td><b>${i} · ${r[0]}</b>${mio ? '<br><small style="color:var(--gold)">← tu</small>' : ''}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`; }).join('')}</table>`;
 }
 /* ---------- disconnessione automatica dopo 40 minuti di inattività ---------- */
 const INATTIVITA_MIN = 40, LS_ATT = 'puma_beta_attivita';
@@ -1700,7 +1724,7 @@ function apriLivRapido(ev) {
   if (!UTENTE.token) return entraConPassword();
   const vero = UTENTE.livello || 0, l = livEff();
   pop.innerHTML = `<div class="tit">${esc(UTENTE.comando)} · vedi il sito come</div>` +
-    LIVELLI.slice(0, vero + 1).map((n, i) => i === 1 ? '' : `<button class="${i === l ? 'on' : ''}" data-l="${i}">${i} · ${esc(n)}${i === vero ? ' (il tuo)' : ''}</button>`).join('') +
+    LIVELLI.slice(0, vero + 1).map((n, i) => `<button class="${i === l ? 'on' : ''}" data-l="${i}">${i} · ${esc(i === vero ? nomeLivello(i) : n)}${i === vero ? ' (il tuo)' : ''}</button>`).join('') +
     (vero === 0 ? '<div class="tit" style="text-transform:none">Hai il livello base: per un livello superiore chiedilo dall\'Area personale.</div>' : '');
   const r = $('liv-rapido').getBoundingClientRect();
   pop.hidden = false; pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = Math.max(8, Math.min(r.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + 'px';
@@ -1735,7 +1759,7 @@ function apriPersonale() {
   W = null; mostra('v-pers'); $('sotto').textContent = 'Area personale';
   const ini = UTENTE.nome.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
   const ts = UTENTE.turno ? (/^[ABCD]$/.test(UTENTE.turno) ? `Turno ${UTENTE.turno}${UTENTE.salto ? ' · salto ' + UTENTE.salto : ''}` : UTENTE.turno) : '';
-  const liv = `<span class="pill ${livEff() >= 2 ? 'p-oro' : livEff() ? 'p-ara' : ''}">${UTENTE.token ? '🔓' : '🔒'} ${esc(LIVELLI[livEff()])}</span>`;
+  const liv = `<span class="pill ${livEff() >= 2 ? 'p-oro' : livEff() ? 'p-ara' : ''}">${UTENTE.token ? '🔓' : '🔒'} ${esc(nomeLivello(livEff()))}</span>`;
   const tur = UTENTE.nonvvf ? '<span class="pill">Personale non VVF</span>' : `<span class="pill ${ts ? 'p-blu' : 'p-ara'}">🕐 ${esc(ts || 'Turno da impostare')}</span>`;
   $('pers-card').innerHTML = `<div class="av">${esc(ini)}</div><div class="pc-info">
       <b>${esc(UTENTE.nome)}</b><small>${esc([UTENTE.qual, UTENTE.comando, UTENTE.cf].filter(Boolean).join(' · '))}</small>
@@ -1859,7 +1883,7 @@ function salvaConfig() {
 function avviaDemo() { lsSet(LS.api, 'demo'); API = 'demo'; DEMO = true; PERSONE = null; UTENTE ? vaiHome() : mostraLogin(); }
 // strumenti bloccati finché non si rientra con la password
 function sbloccato() { if (UTENTE && !UTENTE.token) { toast('🔒 Reinserisci la password per usarlo'); entraConPassword(); return false; } return true; }
-function mostraConfig() { if (UTENTE && !UTENTE.token && API && !DEMO) return sbloccato(); $('cfg-torna').hidden = !UTENTE; $('cfg-url').value = DEMO ? '' : API; mostra('v-config'); }
+function mostraConfig() { if (UTENTE && API && !DEMO && livEff() < L_SUPER) { if (!UTENTE.token) return sbloccato(); return toast('🔒 Il Collegamento è riservato ai Super amministratori'); } $('cfg-torna').hidden = !UTENTE; $('cfg-url').value = DEMO ? '' : API; mostra('v-config'); }
 
 /* ---------------- API ---------------- */
 async function apiGet(par) {

@@ -1,4 +1,4 @@
-/** [beta 2026-12-03 a]
+/** [beta 2026-12-03 b]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -700,8 +700,10 @@ function betaProvaSchema() {
 // =====================================================================
 // LIVELLI DI ACCESSO E PASSWORD
 // ---------------------------------------------------------------------
-// Livelli: 0 Utente ordinario · 1 Pianificatore · 2 Referente di Comando
-//          3 Referente di Direzione · 4 Super amministratore
+// Livelli: 0 Utente ordinario · 1 ROP / Funzionario di Settore · 2 Referente di Comando
+//          3 ROR / Funzionario di Settore regionale · 4 Referente di Direzione
+//          5 Referente Generale · 6 Super amministratore (anche il Collegamento)
+// I livelli 1 e 3 vengono anche dai ruoli nella tabella dei responsabili (Gestione ruoli).
 // - Le azioni da livello 1 in su (pianificare, inviare il Piano, gestire i
 //   partecipanti) e la gestione degli accessi richiedono l'accesso con password.
 // - La password si imposta con un codice inviato all'e-mail di Elenco_Filtrato
@@ -710,7 +712,8 @@ function betaProvaSchema() {
 // =====================================================================
 const BETA_SUPER_ADMIN = ['Pelizza Andrea', 'Franz Francesco'];   // nome come in Elenco_Filtrato
 const BETA_PROTEGGI = true;    // false = nessun controllo (solo per prove)
-const BETA_LIVELLI = ['Utente ordinario', 'Utente ordinario', 'Referente di Comando', 'Referente di Direzione', 'Super amministratore'];
+const BETA_LIVELLI = ['Utente ordinario', 'ROP / Funzionario di Settore', 'Referente di Comando', 'ROR / Funzionario di Settore regionale', 'Referente di Direzione', 'Referente Generale', 'Super amministratore'];
+const BETA_SUPER = 6, BETA_GEN = 5, BETA_DIR = 4;
 const BETA_FOGLIO_UTENTI = 'BETA_Utenti';
 const BETA_COL_UTENTI = ['Nome', 'Comando', 'Livello', 'Richiesta', 'Motivo', 'Data richiesta', 'Deciso da', 'Data decisione', 'Sale', 'Impronta', 'Codice', 'Scadenza codice', 'Tentativi', 'E-mail corretta', 'Tentativi verifica'];
 const BETA_SESSIONE_GIORNI = 30;
@@ -722,6 +725,7 @@ function betaFoglioUtenti_() {
   let sh = ss.getSheetByName(BETA_FOGLIO_UTENTI);
   if (!sh) { sh = ss.insertSheet(BETA_FOGLIO_UTENTI); sh.getRange(1, 1, 1, BETA_COL_UTENTI.length).setValues([BETA_COL_UTENTI]).setFontWeight('bold'); sh.setFrozenRows(1); }
   else if (sh.getLastColumn() < BETA_COL_UTENTI.length) sh.getRange(1, 1, 1, BETA_COL_UTENTI.length).setValues([BETA_COL_UTENTI]).setFontWeight('bold');   // colonne nuove
+  betaMigraLivelli_(sh);
   return sh;
 }
 function betaTrovaUtente_(nome, comando, crea) {
@@ -732,11 +736,30 @@ function betaTrovaUtente_(nome, comando, crea) {
   sh.appendRow(nuova);
   return { sh, riga: sh.getLastRow(), r: nuova };
 }
+// una volta sola: vecchia scala (1 Pianificatore, 3 Direzione, 4 Super) -> nuova (0, 4, 6)
+function betaMigraLivelli_(sh) {
+  const pr = PropertiesService.getScriptProperties();
+  if (pr.getProperty('BETA_SCALA_LIVELLI') === '2') return;
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (pr.getProperty('BETA_SCALA_LIVELLI') === '2') return;
+    const n = sh.getLastRow() - 1;
+    if (n > 0) {
+      const mappa = x => x === '' || x === null ? x : ({ 0: 0, 1: 0, 2: 2, 3: 4, 4: 6 }[Number(x)] ?? x);
+      const r = sh.getRange(2, 3, n, 2), v = r.getValues().map(([a, b]) => [mappa(a), mappa(b)]);
+      r.setValues(v);
+    }
+    pr.setProperty('BETA_SCALA_LIVELLI', '2');
+  } finally { lock.releaseLock(); }
+}
 const betaSuper_ = nome => BETA_SUPER_ADMIN.some(n => n.toLowerCase() === String(nome).trim().toLowerCase());
 function betaLivello_(nome, comando) {
-  if (betaSuper_(nome)) return 4;
-  const u = betaTrovaUtente_(nome, comando, false);
-  return u.r ? Number(u.r[2]) || 0 : 0;
+  if (betaSuper_(nome)) return BETA_SUPER;
+  const u = betaTrovaUtente_(nome, comando, false), dato = u.r ? Number(u.r[2]) || 0 : 0;
+  let daRuolo = 0;
+  try { const r = betaRuoliUtente_({ nome, comando }).filter(x => x.ruolo !== 'Staff');
+        daRuolo = r.some(x => x.regionale) ? 3 : r.length ? 1 : 0; } catch (e) {}
+  return Math.max(dato, daRuolo);
 }
 function betaImpronta_(sale, pw) {
   let h = sale + '|' + pw;
@@ -771,7 +794,7 @@ function betaRiparaNomi_(n, c) {   // "Comando Forl?-Cesena" -> "Comando Forlì-
   return r ? { n: String(r[0]), c: String(r[1]) } : { n, c };
 }
 function betaRichiedi_(token, minimo) {
-  if (!BETA_PROTEGGI) return betaSessione_(token) || { nome: '', comando: '', livello: 4 };
+  if (!BETA_PROTEGGI) return betaSessione_(token) || { nome: '', comando: '', livello: BETA_SUPER };
   const s = betaSessione_(token);
   if (!s) throw new Error('ACCESSO: questa azione richiede l\'accesso con password');
   if (s.livello < minimo) throw new Error('ACCESSO: serve il livello "' + BETA_LIVELLI[minimo] + '" (tu: ' + BETA_LIVELLI[s.livello] + ')');
@@ -826,9 +849,10 @@ function betaDirezione_(comando) {
   } catch (e) { return ''; }
 }
 function betaPuoGestire_(admin, nome, comando, livello) {   // può decidere su quell'utente e quel livello?
-  if (admin.livello >= 4) return livello <= 3;
-  if (admin.livello === 3) { const d = betaDirezione_(admin.comando); return livello <= 2 && !!d && betaDirezione_(comando) === d; }   // tutti i Comandi della sua Direzione
-  if (admin.livello === 2) return livello <= 1 && String(comando).trim() === String(admin.comando).trim();   // solo il suo Comando
+  if (admin.livello >= BETA_SUPER) return livello <= BETA_GEN;
+  if (admin.livello >= BETA_GEN) return livello <= BETA_DIR;
+  if (admin.livello === BETA_DIR) { const d = betaDirezione_(admin.comando); return livello <= 3 && !!d && (betaDirezione_(comando) === d || comando === d); }   // tutti i Comandi della sua Direzione
+  if (admin.livello >= 2) return livello <= 1 && String(comando).trim() === String(admin.comando).trim();   // solo il suo Comando
   return false;
 }
 
@@ -887,7 +911,7 @@ function betaImpostaPassword_(d) {
 // ---- richiesta di livello superiore (anche senza password: si decide dopo)
 function betaRichiediLivello_(d) {
   const liv = Number(d.livello);
-  if (!(liv >= 1 && liv <= 3)) throw new Error('Livello non valido');
+  if (!(liv >= 1 && liv <= BETA_GEN)) throw new Error('Livello non valido');
   const u = betaTrovaUtente_(d.nome, d.comando, true);
   u.sh.getRange(u.riga, 4, 1, 3).setValues([[liv, String(d.motivo || '').slice(0, 300), new Date()]]);
   return { richiesta: liv };
@@ -896,9 +920,9 @@ function betaRichiediLivello_(d) {
 function betaUtenti_(d) {
   const a = betaRichiedi_(d.token, 2);
   const v = betaFoglioUtenti_().getDataRange().getValues().slice(1);
-  const visibili = v.filter(r => r[0] && (a.livello >= 4 || betaPuoGestire_(a, r[0], r[1], 1)));
+  const visibili = v.filter(r => r[0] && (a.livello >= BETA_GEN || betaPuoGestire_(a, r[0], r[1], 1)));
   return { admin: { livello: a.livello }, assistenza: betaElencoAssistenza_(a), utenti: visibili.map(r => ({
-    nome: r[0], comando: r[1], livello: betaSuper_(r[0]) ? 4 : Number(r[2]) || 0, richiesta: r[3] === '' ? null : Number(r[3]), motivo: r[4],
+    nome: r[0], comando: r[1], livello: betaSuper_(r[0]) ? BETA_SUPER : Number(r[2]) || 0, richiesta: r[3] === '' ? null : Number(r[3]), motivo: r[4],
     dataRichiesta: r[5] instanceof Date ? r[5].toISOString() : r[5], decisoDa: r[6], haPassword: !!r[9] })) };
 }
 function betaDecidi_(d) {
@@ -1005,7 +1029,7 @@ function betaDestinatariAdmin_(nome, comando) {
   const dir = betaDirezione_(comando);
   betaFoglioUtenti_().getDataRange().getValues().slice(1).forEach(r => {
     const liv = Number(r[2]) || 0;
-    if ((liv === 2 && String(r[1]).trim() === String(comando).trim()) || (liv === 3 && dir && betaDirezione_(r[1]) === dir)) { const m = betaEmail_(r[0], r[1]); if (m) out.add(m); }
+    if (((liv === 2 || liv === 3) && String(r[1]).trim() === String(comando).trim()) || (liv === BETA_DIR && dir && betaDirezione_(r[1]) === dir)) { const m = betaEmail_(r[0], r[1]); if (m) out.add(m); }
   });
   return [...out];
 }
@@ -1034,13 +1058,13 @@ function betaElencoAssistenza_(a) {
   const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName(BETA_FOGLIO_ASSISTENZA);
   if (!sh) return [];
   return sh.getDataRange().getValues().map((r, i) => ({ r, riga: i + 1 })).slice(1)
-    .filter(x => x.r[5] === 'APERTA' && (a.livello >= 4 || betaPuoGestire_(a, x.r[1], x.r[2], 0)))
+    .filter(x => x.r[5] === 'APERTA' && (a.livello >= BETA_GEN || betaPuoGestire_(a, x.r[1], x.r[2], 0)))
     .map(x => ({ riga: x.riga, data: x.r[0] instanceof Date ? x.r[0].toISOString() : x.r[0], nome: x.r[1], comando: x.r[2], messaggio: x.r[3], contatto: x.r[4] }));
 }
 function betaChiudiAssistenza_(d) {
   const a = betaRichiedi_(d.token, 2), sh = betaFoglioAssistenza_();
   const r = sh.getRange(Number(d.riga), 1, 1, 8).getValues()[0];
-  if (!(a.livello >= 4 || betaPuoGestire_(a, r[1], r[2], 0))) throw new Error('Richiesta fuori dal tuo ambito');
+  if (!(a.livello >= BETA_GEN || betaPuoGestire_(a, r[1], r[2], 0))) throw new Error('Richiesta fuori dal tuo ambito');
   sh.getRange(Number(d.riga), 6, 1, 3).setValues([['CHIUSA', a.nome, new Date()]]);
   return { chiusa: true };
 }
@@ -1103,14 +1127,14 @@ function betaImpianti_(comando) {
   }).sort((a, b) => String(a.titolo).localeCompare(String(b.titolo), 'it'));
 }
 function betaPuoModificareImpianto_(a, livello, ambito, settore) {
-  if (a.livello >= 4) return true;
+  if (a.livello >= BETA_GEN) return true;
   if (a.livello < 2) {   // Funzionario di Settore / ROP: solo il proprio Comando e i propri settori
     if (livello === 'direzione' || String(ambito).trim() !== String(a.comando).trim()) return false;
     return betaRuoliUtente_(a).some(r => r.ruolo !== 'Staff' && (!settore || r.settore === settore));
   }
   const dirA = /^direzione/i.test(a.comando) ? a.comando : betaDirezione_(a.comando);
-  if (livello === 'direzione') return a.livello >= 3 && !!dirA && ambito === dirA;
-  if (a.livello >= 3) return !!dirA && (betaDirezione_(ambito) === dirA || ambito === dirA);
+  if (livello === 'direzione') return (a.livello >= BETA_DIR || (a.livello === 3 && betaRuoliUtente_(a).some(r => r.regionale && (!settore || r.settore === settore)))) && !!dirA && ambito === dirA;
+  if (a.livello >= BETA_DIR) return !!dirA && (betaDirezione_(ambito) === dirA || ambito === dirA);
   return a.livello >= 2 && String(ambito).trim() === String(a.comando).trim();
 }
 function betaSalvaImpianto_(d) {
@@ -1216,10 +1240,10 @@ function betaAccediVVF_(d) {
 // le formule della matrice prendono, per Comando + Settore + Ruolo, la nomina più recente.
 const BETA_DB_COMANDI_ID = '1IcfJqAYx9866RIwH4QVNQim4S-jdhoYI1g8fmvC4_Mc';
 function betaPuoRuoli_(a, ente) {
-  if (a.livello >= 4) return true;
+  if (a.livello >= BETA_GEN) return true;
   const dirA = /^direzione/i.test(a.comando) ? a.comando : betaDirezione_(a.comando);
-  if (/^direzione/i.test(ente)) return a.livello >= 3 && !!dirA && ente === dirA;
-  if (a.livello >= 3) return !!dirA && betaDirezione_(ente) === dirA;
+  if (/^direzione/i.test(ente)) return a.livello >= BETA_DIR && !!dirA && ente === dirA;
+  if (a.livello >= BETA_DIR) return !!dirA && betaDirezione_(ente) === dirA;
   return a.livello >= 2 && String(ente).trim() === String(a.comando).trim();
 }
 const BETA_STAFF_MAX = 3;
@@ -1306,9 +1330,15 @@ function betaMatriceRuoli_() {
   return v;
 }
 function betaRuoliUtente_(a) {
-  const v = betaMatriceRuoli_(), col = v[0].findIndex(x => String(x).trim() === String(a.comando).trim());
-  if (col < 2) return [];
-  return v.slice(1).filter(r => r[0] && r[1] && String(r[col]).split(/\n|,(?=\s*[A-Z])/).some(n => n.split(' - ')[0].trim() === String(a.nome).trim()))
-    .map(r => ({ ruolo: r[0], settore: r[1] }));
+  const v = betaMatriceRuoli_(), com = String(a.comando).trim(), dir = /^direzione/i.test(com) ? com : betaDirezione_(com);
+  const io = cella => String(cella || '').split(/\n|,(?=\s*[A-Z])/).some(n => n.split(' - ')[0].trim() === String(a.nome).trim());
+  const out = [], cC = v[0].findIndex(x => String(x).trim() === com), cD = dir ? v[0].findIndex(x => String(x).trim() === dir) : -1;
+  v.slice(1).forEach(r => {
+    if (!r[0] || !r[1]) return;
+    const reg = r[0] === 'Responsabile Operativo Regionale';
+    if (cD >= 2 && io(r[cD])) out.push({ ruolo: r[0], settore: r[1], regionale: true, ambito: dir });   // ruoli di Direzione (ROR, Funzionario regionale…)
+    else if (cC >= 2 && cC !== cD && io(r[cC])) out.push({ ruolo: r[0], settore: r[1], regionale: reg, ambito: reg ? dir : com });
+  });
+  return out;
 }
 function betaSettori_() { return [...new Set(betaMatriceRuoli_().slice(1).map(r => r[1]).filter(Boolean))]; }
