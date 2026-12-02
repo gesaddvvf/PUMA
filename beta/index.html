@@ -319,6 +319,8 @@
   img.emo { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; }
   .arch-ente { background: #262626; border: 1px solid #3a3a3a; border-radius: 6px; margin-bottom: 8px; overflow: hidden; }
   .arch-ente > summary { padding: 11px 12px; cursor: pointer; font-family: var(--ft); font-weight: 700; font-size: 14px; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .arch-gruppo { margin-bottom: 14px; } .arch-ente > summary .btn { white-space: nowrap; flex-shrink: 0; } .arch-ente.dir { border: 1px solid var(--gold); border-left: 5px solid var(--gold); background: #2c2818; }
+  .arch-ente.dir > summary { color: var(--gold); font-size: 15px; } .arch-ente.sub { margin-left: 14px; }
   .arch-ente > summary::-webkit-details-marker { display: none; } .arch-ente iframe { width: 100%; height: 420px; border: 0; background: #fff; display: block; }
   .ruoli-set { background: #262626; border: 1px solid #3a3a3a; border-radius: 6px; margin-bottom: 8px; overflow: hidden; }
   .ruoli-set > summary { padding: 10px 12px; cursor: pointer; font-family: var(--ft); font-weight: 700; font-size: 14px; list-style: none; display: flex; justify-content: space-between; gap: 8px; }
@@ -1234,9 +1236,11 @@ async function apriArchivio() {
   const tot = gruppi.reduce((n, g) => n + g.comandi.length, 0);
   box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Cartelle d'archivio di ${ok ? esc(ok.length === 1 ? ok[0] : ok[0] + ' e dei suoi Comandi') : 'tutte le Direzioni e i Comandi'}. Tocca un ente per vederne i file.</p>
     ${tot > 6 ? '<input type="search" id="arch-cerca" placeholder="🔎 Cerca Comando o Direzione…" style="width:100%;margin-bottom:10px">' : ''}
-    <div id="arch-lista">${gruppi.map(g => `${gruppi.length > 1 ? `<div class="sotto-titolo" style="margin:12px 0 6px" data-dir="${esc(g.direzione)}">${esc(g.direzione)}</div>` : ''}` +
-      g.comandi.map(c => `<details class="arch-ente" data-n="${esc((c.nome + ' ' + g.direzione).toLowerCase())}"${tot === 1 ? ' open' : ''}><summary><span>🗂️ ${esc(c.nome)}</span><a class="btn grigio piccolo" href="https://drive.google.com/drive/folders/${esc(c.id)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Apri in Drive ↗</a></summary><div data-id="${esc(c.id)}"></div></details>`).join('')).join('')
-      || '<div class="avviso giallo">Nessuna cartella d\'archivio per il tuo ambito.</div>'}</div>`;
+    <div id="arch-lista">${gruppi.map(g => {
+      const dir = g.comandi.find(c => /^direzione/i.test(c.nome)), com = g.comandi.filter(c => c !== dir);
+      const voce = (c, cls, ic) => `<details class="arch-ente${cls}" data-n="${esc((c.nome + ' ' + g.direzione).toLowerCase())}"${tot === 1 ? ' open' : ''}><summary><span>${ic} ${esc(c.nome)}</span><a class="btn grigio piccolo" href="https://drive.google.com/drive/folders/${esc(c.id)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Apri in Drive ↗</a></summary><div data-id="${esc(c.id)}"></div></details>`;
+      return `<div class="arch-gruppo">${dir ? voce(dir, ' dir', '🏛️') : (gruppi.length > 1 ? `<div class="sotto-titolo" style="margin:12px 0 6px">${esc(g.direzione)}</div>` : '')}${com.map(c => voce(c, dir ? ' sub' : '', '🗂️')).join('')}</div>`;
+    }).join('') || '<div class="avviso giallo">Nessuna cartella d\'archivio per il tuo ambito.</div>'}</div>`;
   const carica = d => { const x = d.querySelector('[data-id]'); if (d.open && !x.firstChild) x.innerHTML = `<iframe src="https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(x.dataset.id)}#list" loading="lazy"></iframe>`; };
   box.querySelectorAll('.arch-ente').forEach(d => { d.ontoggle = () => carica(d); carica(d); });
   if ($('arch-cerca')) $('arch-cerca').oninput = e => { const q = e.target.value.toLowerCase().trim();
