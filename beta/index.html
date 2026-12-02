@@ -105,7 +105,6 @@
   .voce small { display: block; color: #999; font-size: 11px; margin-top: 2px; }
   .voce:hover, .voce.attivo { background: #2e2e2e; border-left-color: var(--ac, #9e9e9e); }
   .voce.liv2 { padding-left: 38px; font-size: 13px; color: var(--acl, #eee); border-left-color: color-mix(in srgb, var(--ac, #9e9e9e) 40%, transparent); }
-  .voce.liv2::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ac, #9e9e9e); flex-shrink: 0; }
   .menu-piede { border-top: 1px solid #444; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
   .menu-piede button { width: 100%; background: #2a2a2a; color: #ef9a9a; border: 1px solid #c62828; border-radius: 4px; padding: 9px; font-family: var(--ft); font-weight: 700; font-size: 12.5px; cursor: pointer; }
   /* home: presentazione come il sito */
@@ -451,16 +450,16 @@
     <div class="scelta2">
 
       <button class="grande-att" onclick="apriAttivita()">
-        <span class="ic">🔴</span><span><b>Attività</b><small>Collettive (pianifica, partecipa, compila) e individuali</small></span><span class="freccia">›</span>
+        <span class="ic">📝</span><span><b>Attività</b><small>Collettive (pianifica, partecipa, compila) e individuali</small></span><span class="freccia">›</span>
       </button>
       <button class="grande-att" style="--c:#43a047;--cl:#81c784" onclick="apriArea('v-rt')">
-        <span class="ic">🟢</span><span><b>Real Time</b><small>Mappa Real Time, Presenze Odierne, Storico Inserimenti</small></span><span class="freccia">›</span>
+        <span class="ic">📡</span><span><b>Real Time</b><small>Mappa Real Time, Presenze Odierne, Storico Inserimenti</small></span><span class="freccia">›</span>
       </button>
       <button class="grande-att" style="--c:#1e88e5;--cl:#90caf9" onclick="apriArea('v-doc')">
-        <span class="ic">🔵</span><span><b>Didattica</b><small>Manuali P.U.M.A., manuali e circolari di settore, archivio</small></span><span class="freccia">›</span>
+        <span class="ic">📚</span><span><b>Didattica</b><small>Manuali P.U.M.A., manuali e circolari di settore, archivio</small></span><span class="freccia">›</span>
       </button>
       <button class="grande-att" style="--c:#fdd835;--cl:#fff176" onclick="apriArea('v-rep')">
-        <span class="ic">🟡</span><span><b>Reportistica</b><small>Il tuo Report Individuale; report collettivi dall'Area Comando</small></span><span class="freccia">›</span>
+        <span class="ic">📊</span><span><b>Reportistica</b><small>Il tuo Report Individuale; report collettivi dall'Area Comando</small></span><span class="freccia">›</span>
       </button>
     </div>
 
@@ -515,7 +514,7 @@
   </section>
 
   <section class="vista" id="v-rt"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Real Time</b></div>
-    <div class="area-pan" style="--c:#43a047;--cl:#81c784"><div class="area-testa">🟢 Real Time</div><div class="mini">
+    <div class="area-pan" style="--c:#43a047;--cl:#81c784"><div class="area-testa">📡 Real Time</div><div class="mini">
       <a class="mt" href="../trainingmaprealtime.html"><span class="ic">🗺️</span><b>Mappa Real Time</b><small>Addestramenti in corso sulla mappa</small></a>
       <a class="mt" href="../personaleodierno.html"><span class="ic">👥</span><b>Presenze Odierne</b><small>Chi è in addestramento oggi</small></a>
       <a class="mt" href="../mappariepilogocollettivi.html"><span class="ic">📍</span><b>Storico Inserimenti</b><small>Addestramenti collettivi per Comando</small></a>
@@ -523,14 +522,14 @@
     </div></div>
   </section>
   <section class="vista" id="v-doc"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Didattica</b></div>
-    <div class="area-pan" style="--c:#1e88e5;--cl:#90caf9"><div class="area-testa">🔵 Didattica</div><div class="mini">
+    <div class="area-pan" style="--c:#1e88e5;--cl:#90caf9"><div class="area-testa">📚 Didattica</div><div class="mini">
       <a class="mt" href="../sito/#doc-puma"><span class="ic">📗</span><b>Manuali P.U.M.A.</b><small>Manuale operatore e gestione Comando</small></a>
       <a class="mt" href="../sito/#doc-manuali"><span class="ic">📚</span><b>Manuali di settore</b><small>SAF, SFA, TPSS, normative…</small></a>
       <a class="mt" href="../sito/#doc-circolari"><span class="ic">📄</span><b>Circolari di settore</b><small>Circolari e sicurezza nelle operazioni</small></a>
     </div></div>
   </section>
   <section class="vista" id="v-rep"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Reportistica</b></div>
-    <div class="area-pan" style="--c:#fdd835;--cl:#fff176"><div class="area-testa" style="color:#1e1e1e">🟡 Reportistica</div><div class="mini">
+    <div class="area-pan" style="--c:#fdd835;--cl:#fff176"><div class="area-testa" style="color:#1e1e1e">📊 Reportistica</div><div class="mini">
       <a class="mt" id="t-rep-ind" href="#"><span class="ic">📘</span><b>Il mio Report Individuale</b><small id="t-rep-ind-p">Libretto delle tue attività</small></a>
       <a class="mt" href="../reportindividuale.html"><span class="ic">🔎</span><b>Report Individuale</b><small>Di qualsiasi nominativo</small></a>
       <a class="mt" href="../sito/#collettivo"><span class="ic">📊</span><b>Report Collettivo</b><small>Area Comando (con password): ROP, ROR, Funzionario</small></a>
@@ -1025,13 +1024,13 @@ function costruisciMenu() {
     <div class="menu-utente"><b>👤 ${esc(u.nome)}</b><small>${esc(u.cf || '')}${u.cf ? ' · ' : ''}${esc(u.comando)}</small><small>${esc(LIVELLI[livEff()] || '')}${u.turno ? ' · turno ' + esc(u.turno) + (u.salto ? ' salto ' + esc(u.salto) : '') : ''}</small></div>
     <div class="sez-titolo">Navigazione</div>
     <a class="voce area-neu" href="#" data-click="vaiHome()"><span>🏠 Home Page</span></a>
-    ${gruppo('🔴 Attività collettive', 'att', '#v-coll .mt')}
-    ${gruppo('🔴 Attività individuali', 'att', '#v-ind .mt')}
-    ${gruppo('🟢 Real Time', 'rt', '#v-rt .mt')}
-    ${gruppo('🔵 Didattica', 'doc', '#v-doc .mt')}
-    ${gruppo('🟡 Reportistica', 'rep', '#v-rep .mt')}
-    ${livEff() >= 2 ? (disegnaComando(), gruppo('🏢 Area Comando', 'com', '#v-com .mt')) : `<div class="sotto-titolo area-com">🏢 Area Comando</div><a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>`}
-    ${gruppo('👤 Area personale', 'neu', '#v-pers .mt')}
+    ${gruppo('Attività collettive', 'att', '#v-coll .mt')}
+    ${gruppo('Attività individuali', 'att', '#v-ind .mt')}
+    ${gruppo('Real Time', 'rt', '#v-rt .mt')}
+    ${gruppo('Didattica', 'doc', '#v-doc .mt')}
+    ${gruppo('Reportistica', 'rep', '#v-rep .mt')}
+    ${livEff() >= 2 ? (disegnaComando(), gruppo('Area Comando', 'com', '#v-com .mt')) : `<div class="sotto-titolo area-com">Area Comando</div><a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>`}
+    ${gruppo('Area personale', 'neu', '#v-pers .mt')}
     <div class="sez-titolo">Link</div>
     <a class="voce area-neu" href="../sito/" data-sez="home"><span>🌐 Sito P.U.M.A.<small>gesaddvvf.github.io/PUMA</small></span></a>`;
   $('menu-corpo').querySelectorAll('[data-click]').forEach(a => a.onclick = ev => { ev.preventDefault(); apriMenu(false); try { (new Function(a.dataset.click))(); } catch (e) { toast(e.message); } });
