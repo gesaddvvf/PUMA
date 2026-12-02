@@ -165,6 +165,17 @@
   .mt b { font-family: var(--ft); font-size: 15px; color: var(--cl); display: flex; gap: 6px; align-items: center; }
   .mt small { font-size: 12px; color: var(--tenue); line-height: 1.35; }
 
+  .grande-att { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--pan); border: 1px solid var(--c, var(--ac)); border-left: 6px solid var(--c, var(--ac));
+                border-radius: 12px; padding: 16px; color: var(--testo); cursor: pointer; margin: 6px 0; font-family: var(--ff); }
+  .grande-att .ic { font-size: 34px; } .grande-att b { display: block; font-family: var(--ft); font-size: 19px; color: var(--cl, var(--acl)); }
+  .grande-att small { color: var(--tenue); font-size: 13px; line-height: 1.4; } .grande-att .freccia { margin-left: auto; font-size: 28px; color: var(--tenue); }
+  .scelta2 { display: grid; gap: 10px; } @media (min-width: 700px) { .scelta2 { grid-template-columns: 1fr 1fr; } }
+  .briciole { font-size: 13px; color: var(--tenue); margin: 2px 0 10px; } .briciole a { color: var(--tenue); }
+  #b-att { background: #2a2a2a; color: var(--acl); border: 1px solid var(--ac); border-radius: 6px; height: 36px; padding: 0 10px; font-family: var(--ft); font-weight: 800; font-size: 13px; cursor: pointer; }
+  #b-att.on { background: var(--ac); color: #fff; }
+  .conf-nomi { background: var(--pan); border: 1px solid var(--bordo); border-radius: 10px; padding: 12px; margin: 10px 0; }
+  .conf-nomi ol { margin: 6px 0 8px; padding-left: 22px; } .conf-nomi li { margin: 3px 0; font-size: 14px; } .conf-nomi li small { color: var(--tenue); display: block; font-size: 11.5px; }
+
   /* accesso */
   #utente { background: #2a2a2a; color: var(--gold); border: 1px solid #666; border-radius: 18px; height: 32px; padding: 0 10px; font-family: var(--ft); font-weight: 700; font-size: 12px; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   .lista-scelta { background: var(--pan); border: 1px solid var(--bordo); border-radius: 10px; margin-top: 8px; max-height: 58vh; overflow-y: auto; }
@@ -206,6 +217,7 @@
     <h1>P.U.M.A. <small>Moduli</small> <span class="badge b-beta">BETA</span> <span class="badge b-test" id="badge-test" hidden>TEST</span></h1>
     <div class="sotto" id="sotto">Versione di collaudo · senza Moduli Google</div>
   </div>
+  <button id="b-att" onclick="apriAttivita()" hidden>Attività</button>
   <button id="utente" onclick="menuUtente()" hidden></button>
   <button class="icon-btn" id="b-home" onclick="vaiHome()" title="Home" hidden>🏠</button>
 </header>
@@ -243,26 +255,9 @@
     <div id="home-avvisi"></div>
     <p class="intro" style="margin-bottom:8px">Moduli P.U.M.A. per il telefono, collegati allo stesso database.</p>
 
-    <div class="aree">
-      <div class="area-pan" style="--c:var(--ac);--cl:var(--acl)">
-        <div class="area-testa">👥 Attività collettive</div>
-        <div class="mini">
-          <button class="mt" onclick="nuovo('piano','pianifica')"><span class="ic">📅</span><b>Pianifica</b><small>Prepara il piano, anche per oggi</small></button>
-          <button class="mt" onclick="apriScelta()"><span class="ic">✋</span><b>Partecipa</b><small>Registrati con il piano o il codice</small></button>
-          <button class="mt" onclick="apriElenco()"><span class="ic">✅</span><b>Compila <span class="badge b-oggi" id="n-oggi" hidden></span></b><small>Matrice, meteo e invio del piano</small></button>
-          <a class="mt" id="t-rep-col" href="#"><span class="ic">📊</span><b>Report Comando</b><small id="t-rep-col-p">Personale del Comando</small></a>
-        </div>
-      </div>
-      <div class="area-pan" style="--c:var(--info);--cl:#90caf9">
-        <div class="area-testa">🧑‍🚒 Attività individuali</div>
-        <div class="mini">
-          <button class="mt" onclick="registrazioneIndividuale('addestramento')"><span class="ic">🏋️</span><b>Addestramento</b><small>Addestramento individuale</small></button>
-          <button class="mt" onclick="registrazioneIndividuale('intervento')"><span class="ic">🚒</span><b>Intervento</b><small>Intervento di soccorso</small></button>
-          <a class="mt" id="t-rep-ind" href="#"><span class="ic">📘</span><b>Il mio libretto</b><small id="t-rep-ind-p">Report individuale</small></a>
-          <a class="mt" href="../personaleodierno.html"><span class="ic">🟢</span><b>Presenze oggi</b><small>Chi è in addestramento</small></a>
-        </div>
-      </div>
-    </div>
+    <button class="grande-att" onclick="apriAttivita()">
+      <span class="ic">🔴</span><span><b>Attività</b><small>Addestramenti collettivi e individuali, interventi, Piani di Sicurezza</small></span><span class="freccia">›</span>
+    </button>
 
     <div class="sez-tit">Strumenti</div>
     <div class="riga-btn">
@@ -272,6 +267,41 @@
       <a class="btn grigio piccolo" href="../sito/">↩ Sito P.U.M.A.</a>
     </div>
     <p style="color:#777;font-size:11.5px;margin-top:14px" id="info-ver"></p>
+  </section>
+
+  <!-- ===== ATTIVITÀ: scelta tra le due aree ===== -->
+  <section class="vista" id="v-attivita">
+    <h2 style="color:var(--acl);font-size:20px;margin:6px 0 12px">Attività</h2>
+    <div class="scelta2">
+      <button class="grande-att" style="--c:var(--ac);--cl:var(--acl)" onclick="apriArea('v-coll')">
+        <span class="ic">👥</span><span><b>Attività collettive</b><small>Pianifica, partecipa, compila il Piano di Sicurezza</small></span><span class="freccia">›</span>
+      </button>
+      <button class="grande-att" style="--c:var(--info);--cl:#90caf9" onclick="apriArea('v-ind')">
+        <span class="ic">🧑‍🚒</span><span><b>Attività individuali</b><small>Addestramenti individuali e interventi di soccorso</small></span><span class="freccia">›</span>
+      </button>
+    </div>
+  </section>
+  <section class="vista" id="v-coll"><div class="briciole"><a href="#" onclick="apriAttivita();return false">Attività</a> › <b>Collettive</b></div>
+      <div class="area-pan" style="--c:var(--ac);--cl:var(--acl)">
+        <div class="area-testa">👥 Attività collettive</div>
+        <div class="mini">
+          <button class="mt" onclick="nuovo('piano','pianifica')"><span class="ic">📅</span><b>Pianifica</b><small>Prepara il piano, anche per oggi</small></button>
+          <button class="mt" onclick="apriScelta()"><span class="ic">✋</span><b>Partecipa</b><small>Registrati con il piano o il codice</small></button>
+          <button class="mt" onclick="apriElenco()"><span class="ic">✅</span><b>Compila <span class="badge b-oggi" id="n-oggi" hidden></span></b><small>Matrice, meteo e invio del piano</small></button>
+          <a class="mt" id="t-rep-col" href="#"><span class="ic">📊</span><b>Report Comando</b><small id="t-rep-col-p">Personale del Comando</small></a>
+        </div>
+      </div>
+  </section>
+  <section class="vista" id="v-ind"><div class="briciole"><a href="#" onclick="apriAttivita();return false">Attività</a> › <b>Individuali</b></div>
+      <div class="area-pan" style="--c:var(--info);--cl:#90caf9">
+        <div class="area-testa">🧑‍🚒 Attività individuali</div>
+        <div class="mini">
+          <button class="mt" onclick="registrazioneIndividuale('addestramento')"><span class="ic">🏋️</span><b>Addestramento</b><small>Addestramento individuale</small></button>
+          <button class="mt" onclick="registrazioneIndividuale('intervento')"><span class="ic">🚒</span><b>Intervento</b><small>Intervento di soccorso</small></button>
+          <a class="mt" id="t-rep-ind" href="#"><span class="ic">📘</span><b>Il mio libretto</b><small id="t-rep-ind-p">Report individuale</small></a>
+          <a class="mt" href="../personaleodierno.html"><span class="ic">🟢</span><b>Presenze oggi</b><small>Chi è in addestramento</small></a>
+        </div>
+      </div>
   </section>
 
   <!-- ===== ELENCO PIANIFICATI ===== -->
@@ -393,7 +423,9 @@ function mostra(id) {
   $('piede').classList.toggle('on', id === 'v-wiz');
   $('b-home').hidden = id === 'v-home' || id === 'v-config' || id === 'v-login';
   $('utente').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
-  if (UTENTE) $('utente').textContent = '👤 ' + (UTENTE.qual ? UTENTE.qual + ' ' : '') + UTENTE.nome;
+  $('b-att').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
+  $('b-att').classList.toggle('on', ['v-attivita', 'v-coll', 'v-ind'].includes(id));
+  if (UTENTE) $('utente').textContent = '👤 ' + UTENTE.nome.split(' ')[0];
   window.scrollTo(0, 0);
 }
 function attesa(t) { $('attesa-txt').textContent = t || 'Attendere…'; $('attesa').classList.toggle('on', !!t); }
@@ -547,6 +579,9 @@ async function vaiHome() {
   } catch (e) { /* elenco non disponibile: pazienza */ }
 }
 function nomeModo(m) { return { pianifica: 'Pianificazione', concludi: 'Conclusione', completo: 'Piano completo', semplice: 'Modulo' }[m] || m; }
+
+function apriAttivita() { W = null; mostra('v-attivita'); $('sotto').textContent = 'Attività'; }
+function apriArea(id) { W = null; mostra(id); $('sotto').textContent = id === 'v-coll' ? 'Attività collettive' : 'Attività individuali'; }
 
 /* ---------------- ELENCO PIANIFICATI ---------------- */
 function quando(s) {
@@ -1042,13 +1077,33 @@ function mostraFine() {
     return `<div class="riep-pag"><h4><span>${esc(p.titolo || 'Sezione ' + (i + 1))}</span><button class="btn grigio piccolo" onclick="vaiA(${i})">Modifica</button></h4><dl>${
       its.map(it => { const t = testoRisposta(it, W.risposte[it.id]); return `<dt>${esc(it.titolo)}</dt><dd class="${t ? '' : 'vuoto'}">${t ? esc(t) : 'non compilato'}</dd>`; }).join('')}</dl></div>`;
   }).join('');
+  if (W.m === 'piano' && !pian) h += '<div id="conf-nomi" class="conf-nomi">Carico i nominativi registrati…</div>';
   h += `<div class="riga-btn" style="margin:16px 0 6px">${pian
       ? '<button class="btn blu pieno" style="flex:1" onclick="salvaBozza(true)">💾 Salva pianificazione</button>'
-      : '<button class="btn pieno" style="flex:1" id="b-invia" onclick="invia()">📨 Invia ' + esc(W.s.titoloModulo) + '</button>'}
+      : '<button class="btn pieno" style="flex:1" id="b-invia" onclick="invia()"' + (W.m === 'piano' ? ' disabled' : '') + '>📨 Invia ' + esc(W.s.titoloModulo) + '</button>'}
       ${W.m === 'piano' ? '<button class="btn grigio" onclick="pdfCorrente()">📄 PDF</button>' : ''}</div>
       <button class="btn grigio piccolo" onclick="indietroDaFine()">‹ Torna all'ultima sezione</button>`;
+
   $('fine-corpo').innerHTML = h;
   salvaWip();
+  if (W.m === 'piano' && !pian) caricaNominativi();
+}
+// Conferma dei nominativi prima dell'invio: chi si è registrato al piano (stessa regola del registro presenze)
+async function caricaNominativi() {
+  const box = $('conf-nomi'); if (!box) return;
+  box.innerHTML = 'Carico i nominativi registrati…';
+  const d = await datiPdf(W), pers = d.personale || [];
+  const fun = f => String(f || '').replace(/^[^\p{L}]+/u, '').replace(/\s*\(per la maggioranza.*\)$/i, '').trim();
+  box.innerHTML = `<b style="font-family:var(--ft)">👥 Nominativi registrati: ${pers.length}</b>
+    ${pers.length ? `<ol>${pers.map(p => `<li>${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small>${esc(fun(p.funzione) || 'nessuna funzione ICS')} · ${esc(p.comando || '')}</small></li>`).join('')}</ol>`
+      : '<div class="avviso giallo" style="margin:8px 0">Nessuno si è ancora registrato a questo addestramento. Il Piano può partire lo stesso: le regole di invio aspettano i registrati e mandano gli aggiornamenti.</div>'}
+    ${pers.length && !pers.some(p => /responsabile addestramento/i.test(p.funzione)) ? '<div class="avviso giallo" style="margin:4px 0 8px">⚠️ Manca il Responsabile Addestramento (IC).</div>' : ''}
+    <div class="riga-btn" style="align-items:center">
+      <label style="display:flex;gap:8px;align-items:center;flex:1;font-weight:600"><input type="checkbox" id="conf-ok" style="width:22px;height:22px;accent-color:var(--ok)"> Confermo i nominativi</label>
+      <button class="btn grigio piccolo" onclick="caricaNominativi()">🔄 Aggiorna</button>
+    </div>`;
+  $('conf-ok').onchange = () => { const b = $('b-invia'); if (b) b.disabled = !$('conf-ok').checked; };
+  const b = $('b-invia'); if (b) b.disabled = true;
 }
 function indietroDaFine() { W.cur = W.storia.pop(); W.autoSalta = false; disegnaPagina(); }
 
@@ -1075,6 +1130,7 @@ async function salvaBozza(finale) {
 }
 
 async function invia() {
+  if (W.m === 'piano' && !($('conf-ok') && $('conf-ok').checked)) return toast('Prima conferma i nominativi');
   const b = $('b-invia'); if (b) b.disabled = true;
   try {
     attesa('Invio in corso… (può servire qualche secondo)');
