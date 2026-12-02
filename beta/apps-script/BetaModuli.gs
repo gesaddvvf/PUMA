@@ -91,8 +91,7 @@ function doPost(e) {
       case 'verificaIdentita': return betaVerificaIdentita_(d);
       case 'mieiDati': return betaMieiDati_(d);
       case 'salvaImpianto': return betaSalvaImpianto_(d);
-      case 'mailVVF': return betaMailVVF_(d);
-      case 'entraMail': return betaEntraMail_(d);
+      case 'accediVVF': return betaAccediVVF_(d);
       case 'archiviaImpianto': return betaArchiviaImpianto_(d);
       case 'presaVisione': return betaPresaVisione_(d);
       case 'assistenza': return betaAssistenza_(d);
@@ -1157,16 +1156,17 @@ function betaAutorizzaDrive() {
 }
 
 
-// ================= ACCESSO CON LA MAIL @vigilfuoco.it =================
-// Come in PUMA DIPVVF si entra con l'account dipartimentale, ma senza server IMAP/WAUC (non raggiungibili
-// da Google): chi possiede la casella @vigilfuoco.it riceve un codice di 6 cifre e con quello entra.
-// La persona si trova dall'e-mail registrata (Elenco_Filtrato, oppure e-mail corretta in BETA_Utenti).
-const BETA_DOMINI_VVF = /@(vigilfuoco\.it|cert\.vigilfuoco\.it|dipvvf\.it)$/i;
+// ================= ACCESSO CON LE CREDENZIALI DIPARTIMENTALI (PREVISTO) =================
+// Nome utente "nome.cognome" (la pagina toglie @vigilfuoco.it / @dipvvf.it; qui si ricompone l'indirizzo).
+// La password la verifica un servizio dipartimentale (es. PUMA DIPVVF sulla rete VVF), da indicare in
+// BETA_VERIFICA_VVF_URL: riceve {utente, email, password} e risponde {ok: true} se le credenziali sono giuste.
+// Finché è vuoto l'accesso non è attivo.
+const BETA_VERIFICA_VVF_URL = '';
 function betaPersonaDaMail_(email) {
   const m = String(email || '').trim().toLowerCase();
-  const ss = SpreadsheetApp.openById(BETA_DB_ID);
   const uv = betaFoglioUtenti_().getDataRange().getValues();
   for (let i = uv.length - 1; i >= 1; i--) if (String(uv[i][13] || '').trim().toLowerCase() === m) return { nome: uv[i][0], comando: uv[i][1] };
+  const ss = SpreadsheetApp.openById(BETA_DB_ID);
   for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
     const sh = ss.getSheetByName(f); if (!sh) continue;
     const v = sh.getDataRange().getDisplayValues();
@@ -1175,35 +1175,19 @@ function betaPersonaDaMail_(email) {
   }
   return null;
 }
-function betaMailVVF_(d) {
-  const email = String(d.email || '').trim().toLowerCase();
-  if (!BETA_DOMINI_VVF.test(email)) throw new Error('Usa la tua e-mail @vigilfuoco.it');
+function betaAccediVVF_(d) {
+  const utente = String(d.utente || '').trim().toLowerCase().replace(/@(vigilfuoco\.it|dipvvf\.it)$/, '');
+  if (!/^[^\s@.]+(\.[^\s@.]+)+$/.test(utente)) throw new Error('Nome utente non valido: scrivi nome.cognome');
+  if (!BETA_VERIFICA_VVF_URL) throw new Error('L\'accesso con le credenziali dipartimentali non è ancora attivo: accedi con il tuo nome e la password di P.U.M.A.');
+  const email = utente + '@vigilfuoco.it';
+  const r = UrlFetchApp.fetch(BETA_VERIFICA_VVF_URL, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ utente, email, password: String(d.password || '') }) });
+  let j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+  if (r.getResponseCode() !== 200 || !j.ok) throw new Error('Credenziali dipartimentali errate');
   const p = betaPersonaDaMail_(email);
-  if (!p) throw new Error('Questa e-mail non risulta nell\'elenco del personale di P.U.M.A.: registrati con la Profilazione oppure accedi scegliendo il Comando e il nome');
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
-    const u = betaTrovaUtente_(p.nome, p.comando, true);
-    if (u.r[11] && new Date(u.r[11]).getTime() - 14 * 60000 > Date.now()) throw new Error('Codice appena inviato: attendi un minuto');
-    const codice = String(Math.floor(100000 + Math.random() * 900000));
-    u.sh.getRange(u.riga, 11, 1, 3).setValues([[betaImpronta_('codice', codice), new Date(Date.now() + 15 * 60000), 0]]);
-    MailApp.sendEmail(email, 'P.U.M.A. - codice di accesso ' + codice,
-      'Ciao ' + p.nome + ',\n\nil tuo codice per entrare in P.U.M.A. con la mail @vigilfuoco.it è:\n\n    ' + codice + '\n\nVale 15 minuti. Se non l\'hai richiesto tu, ignora questo messaggio.\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti');
-    return { nome: p.nome, comando: p.comando, email: betaMaschera_(email) };
-  } finally { lock.releaseLock(); }
-}
-function betaEntraMail_(d) {
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
-    const u = betaTrovaUtente_(d.nome, d.comando, false);
-    if (!u.r || !u.r[10]) throw new Error('Richiedi prima il codice');
-    if (new Date(u.r[11]).getTime() < Date.now()) throw new Error('Codice scaduto: richiedine un altro');
-    if (Number(u.r[12]) >= 5) throw new Error('Troppi tentativi: richiedi un nuovo codice');
-    if (betaImpronta_('codice', String(d.codice || '').trim()) !== u.r[10]) { u.sh.getRange(u.riga, 13).setValue(Number(u.r[12] || 0) + 1); throw new Error('Codice errato'); }
-    u.sh.getRange(u.riga, 11, 1, 3).setValues([['', '', 0]]);   // codice usato
-  } finally { lock.releaseLock(); }
-  const stato = betaStatoUtente_(d.nome, d.comando);
-  let qual = '';
-  try { const r = betaRigaArchivio_(d.nome, d.comando); qual = r ? (/^-+$/.test(r[3]) ? '' : String(r[3] || '').trim()) : ''; } catch (e) {}
-  let profilo = null; try { profilo = betaLeggiProfilo_(d.nome, d.comando); } catch (e) {}
-  return Object.assign({ token: betaFirma_(d.nome, d.comando), nome: d.nome, comando: d.comando, qual, profilo }, stato);
+  if (!p) throw new Error('Credenziali giuste, ma ' + email + ' non risulta nell\'elenco del personale di P.U.M.A.: registrati con la Profilazione');
+  let qual = '', profilo = null;
+  try { const a = betaRigaArchivio_(p.nome, p.comando); qual = a ? (/^-+$/.test(a[3]) ? '' : String(a[3] || '').trim()) : ''; } catch (e) {}
+  try { profilo = betaLeggiProfilo_(p.nome, p.comando); } catch (e) {}
+  return Object.assign({ token: betaFirma_(p.nome, p.comando), nome: p.nome, comando: p.comando, qual, profilo }, betaStatoUtente_(p.nome, p.comando));
 }

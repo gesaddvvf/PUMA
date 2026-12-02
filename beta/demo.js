@@ -197,12 +197,11 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
       if (d.a === 'verificaIdentita') { if (!/1234567$/.test(String(d.cellulare).replace(/\D/g, ''))) throw new Error('I dati non coincidono con quelli registrati in P.U.M.A. (in esempio: cellulare che finisce con 1234567)'); return { ok: true, email: d.nuovaEmail.replace(/^(.)[^@]*/, '$1*****'), demo: '123456' }; }
       if (d.a === 'assistenza') { if (String(d.messaggio || '').trim().length < 5) throw new Error('Descrivi il problema'); const as = JSON.parse(localStorage.getItem('puma_beta_demo_ass') || '[]'); as.push({ riga: as.length + 2, data: new Date().toISOString(), nome: d.nome, comando: d.comando, messaggio: d.messaggio, contatto: d.contatto }); localStorage.setItem('puma_beta_demo_ass', JSON.stringify(as)); return { ok: true, avvisati: 2 }; }
       if (d.a === 'chiudiAssistenza') { serve(d.token, 2); localStorage.setItem('puma_beta_demo_ass', JSON.stringify(JSON.parse(localStorage.getItem('puma_beta_demo_ass') || '[]').filter(x => x.riga !== d.riga))); return { ok: true }; }
-      if (d.a === 'mailVVF') {
-        if (!/@vigilfuoco\.it$/i.test(d.email || '')) throw new Error('Usa la tua e-mail @vigilfuoco.it');
-        const loc = String(d.email).split('@')[0].split('.'), cap = x => x ? x[0].toUpperCase() + x.slice(1) : '';
-        return { ok: true, nome: cap(loc[1]) + ' ' + cap(loc[0]), comando: 'Comando Forlì-Cesena', email: d.email[0] + '*****@vigilfuoco.it', demo: '123456' };
+      if (d.a === 'accediVVF') {
+        if (d.password !== 'vvf12345') throw new Error('Credenziali errate (in esempio la password è vvf12345)');
+        const [n, c] = d.utente.split('.'), cap = x => x ? x[0].toUpperCase() + x.slice(1) : '';
+        return Object.assign(ok(cap(c) + ' ' + cap(n), 'Comando Forlì-Cesena'), { nome: cap(c) + ' ' + cap(n), comando: 'Comando Forlì-Cesena', qual: 'VE', email: d.utente + '@vigilfuoco.it' });
       }
-      if (d.a === 'entraMail') { if (d.codice !== '123456') throw new Error('Codice errato (in esempio è 123456)'); return Object.assign(ok(d.nome, d.comando), { nome: d.nome, comando: d.comando, qual: 'VE' }); }
       if (d.a === 'codice') return { ok: true, email: d.nome[0].toLowerCase() + '*****@vigilfuoco.it', demo: '123456' };
       if (d.a === 'impostaPassword') {
         let n = d.nome, c = d.comando;

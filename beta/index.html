@@ -424,14 +424,15 @@
     <div class="seg-tab"><button id="tab-accedi" class="on" onclick="tabLogin('accedi')">Accedi</button><button id="tab-reg" onclick="tabLogin('reg')">Registrati</button></div>
 
     <div id="pan-accedi">
-      <div class="mail-vvf" id="mv-box">
-        <b>✉️ Accedi con la mail @vigilfuoco.it</b>
-        <p>Ti mandiamo un codice di 6 cifre alla tua casella dipartimentale: con quello entri, anche senza password.</p>
-        <div id="mv-passo1" style="display:flex;gap:6px"><input type="email" id="mv-mail" placeholder="nome.cognome@vigilfuoco.it" autocomplete="email" onkeydown="if(event.key==='Enter')mailVVF()" style="flex:1;min-width:0"><button class="btn oro" onclick="mailVVF()">Codice</button></div>
-        <div id="mv-passo2" hidden><div id="mv-info" style="font-size:13px;margin:2px 0 6px"></div><div style="display:flex;gap:6px"><input type="text" id="mv-cod" inputmode="numeric" maxlength="6" placeholder="Codice di 6 cifre" onkeydown="if(event.key==='Enter')entraMail()" style="flex:1;min-width:0"><button class="btn oro" onclick="entraMail()">Entra</button></div>
-          <a href="#" style="font-size:12.5px" onclick="$('mv-passo1').hidden=false;$('mv-passo2').hidden=true;return false">Cambia e-mail</a></div>
+      <!-- Accesso con le credenziali dipartimentali: PREVISTO, non ancora attivo (ACCESSO_VVF = false; anteprima con ?vvf=1) -->
+      <div class="mail-vvf" id="mv-box" hidden>
+        <b>🔐 Accedi con le credenziali dipartimentali</b>
+        <p>Nome utente della posta VVF (<i>nome.cognome</i>) e password.</p>
+        <input type="text" id="mv-utente" placeholder="nome.cognome" autocomplete="username" autocapitalize="none" spellcheck="false" style="width:100%;margin-bottom:6px" oninput="anteprimaUtenteVVF()">
+        <div id="mv-anteprima" style="font-size:12px;color:var(--tenue);margin:-2px 0 6px"></div>
+        <div style="display:flex;gap:6px"><input type="password" id="mv-pw" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')accediVVF()" style="flex:1;min-width:0"><button class="btn oro" onclick="accediVVF()">Accedi</button></div>
       </div>
-      <div class="oppure"><span>oppure</span></div>
+      <div class="oppure" id="mv-oppure" hidden><span>oppure</span></div>
       <p class="intro" style="margin:8px 0 4px">Scegli il tuo ente e il tuo nominativo: moduli, pianificazioni e report si compilano con i tuoi dati.</p>
       <div class="seg-tab piccolo" style="margin-top:10px"><button id="tp-vvf" class="on" onclick="tipoPers(false)">🚒 Personale VVF</button><button id="tp-nv" onclick="tipoPers(true)">🤝 Personale non VVF</button></div>
       <div class="passo" id="lg-passo1">1 · Comando / Direzione di appartenenza</div>
@@ -776,6 +777,8 @@ function tipoPers(nv) {
 }
 let PERSONE_NV = [];
 async function mostraLogin() {
+  const vvf = ACCESSO_VVF || new URLSearchParams(location.search).get('vvf') === '1';
+  $('mv-box').hidden = !vvf; $('mv-oppure').hidden = !vvf;
   mostra('v-login'); $('sotto').textContent = 'Accedi o registrati'; tabLogin('accedi');
   lgCom = null; $('lg-com-cerca').value = ''; $('lg-pers-cerca').value = '';
   if (!PERSONE) {
@@ -880,28 +883,29 @@ async function accediPwd() {
   try { attesa('Verifico…'); const j = await apiPost({ a: 'accedi', nome: UTENTE.nome, comando: UTENTE.comando, password: $('pw-1').value }); attesa(); sessioneOk(j); }
   catch (e) { attesa(); toast(e.message, 5000); }
 }
-/* ---------- accesso con la mail @vigilfuoco.it (codice di 6 cifre) ---------- */
-let MV = null;
-async function mailVVF() {
-  const m = $('mv-mail').value.trim().toLowerCase();
-  if (!/^[^\s@]+@(vigilfuoco\.it|cert\.vigilfuoco\.it|dipvvf\.it)$/.test(m)) return toast('Scrivi la tua e-mail @vigilfuoco.it');
-  try {
-    attesa('Invio il codice…'); const j = await apiPost({ a: 'mailVVF', email: m }); attesa();
-    MV = { nome: j.nome, comando: j.comando };
-    $('mv-info').innerHTML = `Codice inviato a <b>${esc(j.email)}</b> per <b>${esc(j.nome)}</b> · ${esc(j.comando)}`;
-    $('mv-passo1').hidden = true; $('mv-passo2').hidden = false; $('mv-cod').focus();
-    if (j.demo) toast('Modalità esempio: il codice è ' + j.demo, 8000);
-  } catch (e) { attesa(); toast(e.message, 7000); }
+/* ---------- accesso con le credenziali dipartimentali (PREVISTO, non ancora attivo) ----------
+   Il nome utente si scrive come si vuole: "nome.cognome", "nome.cognome@vigilfuoco.it" o "nome.cognome@dipvvf.it".
+   Il dominio si toglie e l'indirizzo @vigilfuoco.it si ricompone in background. La password la controllerà
+   il server dipartimentale (come in PUMA DIPVVF): finché non c'è, ACCESSO_VVF resta false. */
+const ACCESSO_VVF = false;
+function utenteVVF(x) {
+  const u = String(x || '').trim().toLowerCase().replace(/\s+/g, '').replace(/@(vigilfuoco\.it|dipvvf\.it)$/, '');
+  return /^[a-z0-9àèéìòù'_-]+(\.[a-z0-9àèéìòù'_-]+)+$/.test(u) ? { utente: u, email: u + '@vigilfuoco.it' } : null;
 }
-async function entraMail() {
-  if (!MV) return;
+function anteprimaUtenteVVF() {
+  const v = $('mv-utente').value, u = utenteVVF(v);
+  $('mv-anteprima').textContent = !v.trim() ? '' : u ? 'Accedi come ' + u.email : 'Scrivi nome.cognome';
+}
+async function accediVVF() {
+  const u = utenteVVF($('mv-utente').value);
+  if (!u) return toast('Scrivi il nome utente come nome.cognome');
+  if (!$('mv-pw').value) return toast('Scrivi la password');
   try {
-    attesa('Verifico…'); const j = await apiPost({ a: 'entraMail', nome: MV.nome, comando: MV.comando, codice: $('mv-cod').value.trim() }); attesa();
-    UTENTE = { nome: j.nome, comando: j.comando, qual: j.qual || '', livello: j.livello, haPassword: j.haPassword, richiesta: j.richiesta, email: j.email, token: j.token,
-               nonvvf: !(PERSONE || []).some(c => c.comando === j.comando) && (PERSONE_NV || []).some(c => c.comando === j.comando) };
+    attesa('Verifico…'); const j = await apiPost({ a: 'accediVVF', utente: u.utente, password: $('mv-pw').value }); attesa();
+    $('mv-pw').value = '';
+    UTENTE = { nome: j.nome, comando: j.comando, qual: j.qual || '', livello: j.livello, haPassword: j.haPassword, richiesta: j.richiesta, email: j.email, token: j.token };
     if (j.profilo) { UTENTE.turno = j.profilo.turno; UTENTE.salto = j.profilo.salto; }
-    lsSet(LS.utente, UTENTE); MV = null; $('mv-cod').value = '';
-    toast('🔓 ' + LIVELLI[j.livello] + ' — ciao ' + j.nome.split(' ').slice(1).join(' ') + '!'); vaiHome();
+    lsSet(LS.utente, UTENTE); toast('🔓 ' + LIVELLI[j.livello] + ' — ciao ' + j.nome.split(' ').slice(1).join(' ') + '!'); vaiHome();
   } catch (e) { attesa(); toast(e.message, 6000); }
 }
 async function mandaCodice() {
