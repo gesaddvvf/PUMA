@@ -272,6 +272,22 @@
   .firma-pad { display: block; width: 100%; height: 130px; background: #fafafa; border: 1px solid #888; border-radius: 4px; touch-action: none; cursor: crosshair;
                background-image: linear-gradient(transparent 100px, #bbb 100px, #bbb 101px, transparent 101px); }
   .firma-stato { color: var(--tenue); font-size: 12px; }
+  .imp-card { background: #262626; border: 1px solid #3a3a3a; border-left: 3px solid #f5f5f5; border-radius: 6px; padding: 11px 12px; margin-bottom: 10px; }
+  .imp-card h3 { margin: 0 0 3px; font-size: 15.5px; font-family: var(--ft); color: #f5f5f5; } .imp-card small { color: var(--tenue); font-size: 12px; display: block; }
+  .imp-siti { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; } .imp-siti li { padding: 5px 0; border-top: 1px solid #333; }
+  .imp-siti li b { font-family: var(--ft); } .imp-siti li span { color: var(--tenue); }
+  .sito-riga { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #232323; border: 1px solid #3a3a3a; border-radius: 6px; padding: 8px; margin-bottom: 8px; position: relative; }
+  .sito-riga .pieno { grid-column: 1 / -1; } .sito-riga label { font-size: 11.5px; color: var(--tenue); display: block; margin-bottom: 2px; }
+  .sito-riga input { width: 100%; box-sizing: border-box; background: #1b1b1b; color: var(--testo); border: 1px solid #555; border-radius: 4px; padding: 8px; font-size: 15px; font-family: var(--ff); }
+  .sito-num { font-family: var(--ft); font-weight: 800; color: var(--gold); font-size: 13px; }
+  .pm { display: inline-flex; gap: 6px; } .pm button { width: 38px; height: 34px; font-size: 20px; font-weight: 800; border-radius: 4px; border: 1px solid #777; background: #2a2a2a; color: #f0f0f0; cursor: pointer; }
+  .pm button.meno { color: #ef9a9a; border-color: #c62828; } .pm button.piu { color: #a5d6a7; border-color: #43a047; }
+  #imp-box { background: #232323; border: 1px dashed #777; border-radius: 6px; padding: 10px 11px; margin: 0 0 12px; }
+  #imp-box select { width: 100%; }
+  .sito-opz { display: flex; gap: 9px; align-items: flex-start; padding: 8px 9px; border: 1px solid #4a4a4a; border-radius: 4px; margin-top: 6px; cursor: pointer; }
+  .sito-opz:has(input:checked) { border-color: var(--gold); background: #2f2a12; } .sito-opz input { margin-top: 3px; accent-color: var(--gold); }
+  .sito-opz small { display: block; color: var(--tenue); font-size: 12px; }
+  .presa { border: 1px solid #f5f5f5; }
   .spi-nota { font-size: 12.5px; color: #cfcfcf; margin: 6px 0 2px; }
   .spi-chk { display: flex; align-items: center; gap: 4px; font-family: var(--ft); font-weight: 800; font-size: 11px; color: #ef9a9a; border: 1px solid #555; border-radius: 4px; padding: 3px 6px; cursor: pointer; flex-shrink: 0; }
   .spi-chk:has(input:checked) { border-color: var(--ac); background: #3a1d1d; color: #fff; }
@@ -437,6 +453,11 @@
   <!-- ===== AREA COMANDO (in base al livello di accesso) ===== -->
   <section class="vista" id="v-com"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Area Comando</b></div>
     <div id="com-corpo"></div>
+  </section>
+
+  <!-- ===== DOCUMENTI D'IMPIANTO (Area Comando) ===== -->
+  <section class="vista" id="v-imp"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Documenti d'impianto</b></div>
+    <div id="imp-corpo"></div>
   </section>
 
   <!-- ===== AREA PERSONALE ===== -->
@@ -694,7 +715,7 @@ function mostra(id) {
   $('utente').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-wiz': 'att', 'v-fine': 'att',
-                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
+                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'com', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
   const sb = livEff() >= 2; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
@@ -1012,6 +1033,201 @@ document.addEventListener('click', ev => {
   const v = a.closest('.vista');
   apriPagina(h, tit, a.dataset.sez || (v && SEZ_VISTA[v.id]) || PAG_SEZ);
 }, true);
+
+/* ================= DOCUMENTI D'IMPIANTO ================= */
+// Facoltativi: un documento raggruppa più siti (uno per condizione meteo), con un PDF allegato.
+// Si associa al piano in Pianifica; in Compila le coordinate arrivano dal sito scelto.
+const IMP_CACHE = {};
+const METEO_SITI = ['Qualsiasi condizione', 'Sereno / variabile', 'Pioggia', 'Vento forte', 'Neve / ghiaccio', 'Regime idrico di magra', 'Regime idrico ordinario', 'Regime idrico di piena', 'Nebbia / scarsa visibilità', 'Temperature elevate'];
+async function impiantiDi(comando, forza) {
+  const k = String(comando || '').trim(); if (!k) return [];
+  if (!IMP_CACHE[k] || forza) IMP_CACHE[k] = (await apiGet({ a: 'impianti', comando: k })).impianti || [];
+  return IMP_CACHE[k];
+}
+const descrSito = z => [z.meteo, z.coord].filter(Boolean).join(' · ');
+const linkPdf = d => d && d.pdfUrl ? `<a class="btn blu piccolo" href="${esc(d.pdfUrl)}" target="_blank" rel="noopener">📄 ${esc(d.pdfNome || 'Apri il PDF')}</a>` : '';
+
+// --- Area Comando: elenco e modifica
+let IMP_AMBITO = '', IMP_EDIT = null;
+function ambitiGestibili() {
+  const l = livEff(), out = [];
+  const tutti = (PERSONE || []).map(c => ({ comando: c.comando, direzione: c.direzione || '' }));
+  const miaDir = /^direzione/i.test(UTENTE.comando) ? UTENTE.comando : ((tutti.find(c => c.comando === UTENTE.comando) || {}).direzione || '');
+  const dirs = [...new Set(tutti.map(c => c.direzione).filter(Boolean))].sort();
+  if (l >= 4) { dirs.forEach(d => out.push({ livello: 'direzione', ambito: d })); tutti.filter(c => !/^direzione/i.test(c.comando)).forEach(c => out.push({ livello: 'comando', ambito: c.comando })); }
+  else if (l === 3) { if (miaDir) out.push({ livello: 'direzione', ambito: miaDir }); tutti.filter(c => miaDir && c.direzione === miaDir && !/^direzione/i.test(c.comando)).forEach(c => out.push({ livello: 'comando', ambito: c.comando })); }
+  else if (l === 2) out.push({ livello: 'comando', ambito: UTENTE.comando });
+  const visti = new Set(); return out.filter(x => { const k = x.livello + x.ambito; if (visti.has(k)) return false; visti.add(k); return true; });
+}
+async function apriImpianti() {
+  if (livEff() < 2) return apriComando();
+  W = null; IMP_EDIT = null; mostra('v-imp'); $('sotto').textContent = "Documenti d'impianto";
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
+  const amb = ambitiGestibili();
+  if (!IMP_AMBITO || !amb.some(x => x.ambito === IMP_AMBITO)) IMP_AMBITO = (amb.find(x => x.ambito === UTENTE.comando) || amb[0] || {}).ambito || UTENTE.comando;
+  disegnaImpianti();
+}
+async function disegnaImpianti(forza) {
+  const box = $('imp-corpo'), amb = ambitiGestibili();
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Documento facoltativo: raggruppa i siti di addestramento del territorio, uno per condizione meteo, con il PDF del documento. Si sceglie in Pianifica; in Compila le coordinate arrivano dal sito scelto. Ogni Comando vede i suoi documenti e quelli della sua Direzione.</p>
+    ${amb.length > 1 ? `<label class="passo" for="imp-amb">Comando / Direzione</label><select id="imp-amb" style="width:100%;margin-bottom:10px">${amb.map(x => `<option value="${esc(x.ambito)}"${x.ambito === IMP_AMBITO ? ' selected' : ''}>${esc(x.ambito)}</option>`).join('')}</select>` : ''}
+    <button class="btn oro pieno" style="width:100%;margin-bottom:12px" onclick="modificaImpianto()">➕ Nuovo documento d'impianto</button>
+    <div id="imp-lista"><p class="nota">Carico i documenti…</p></div>`;
+  if ($('imp-amb')) $('imp-amb').onchange = e => { IMP_AMBITO = e.target.value; disegnaImpianti(); };
+  let lista = [];
+  try { lista = await impiantiDi(IMP_AMBITO, true); } catch (e) { $('imp-lista').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  $('imp-lista').innerHTML = lista.length ? lista.map(d => `<div class="imp-card">
+      <h3>📑 ${esc(d.titolo)}</h3><small>${d.livello === 'direzione' ? '🏛️ ' : '🏢 '}${esc(d.ambito)} · aggiornato ${esc(fDT(d.aggiornato).slice(0, 10))} da ${esc(d.autore || '—')}</small>
+      ${d.descrizione ? `<p style="font-size:13px;margin:6px 0 0;white-space:pre-wrap">${esc(d.descrizione)}</p>` : ''}
+      <ul class="imp-siti">${d.siti.map((z, i) => `<li><b>${i + 1}. ${esc(z.nome || 'Sito')}</b> <span>· ${esc(descrSito(z))}</span>${z.note ? `<br><span>${esc(z.note)}</span>` : ''}</li>`).join('')}</ul>
+      <div class="riga-btn" style="margin-top:8px">${linkPdf(d)}<button class="btn grigio piccolo" onclick="modificaImpianto('${esc(d.id)}')">✏️ Modifica</button><button class="btn rosso piccolo" onclick="archiviaImpianto('${esc(d.id)}')">🗄️ Archivia</button></div>
+    </div>`).join('') : `<div class="avviso giallo">Nessun documento d'impianto per ${esc(IMP_AMBITO)}.</div>`;
+}
+async function modificaImpianto(id) {
+  const lista = IMP_CACHE[IMP_AMBITO] || [], d = id ? lista.find(x => x.id === id) : null;
+  const amb = ambitiGestibili(), cur = d ? { livello: d.livello, ambito: d.ambito } : (amb.find(x => x.ambito === IMP_AMBITO) || amb[0]);
+  IMP_EDIT = { id: d ? d.id : '', livello: cur.livello, ambito: cur.ambito, titolo: d ? d.titolo : '', descrizione: d ? d.descrizione : '',
+               siti: d ? d.siti.map(z => Object.assign({}, z)) : [{ nome: '', meteo: 'Qualsiasi condizione', coord: '', note: '' }],
+               pdfNome: d ? d.pdfNome : '', pdfUrl: d ? d.pdfUrl : '', pdf: null, togliPdf: false };
+  disegnaEditorImpianto();
+}
+function disegnaEditorImpianto() {
+  const e = IMP_EDIT, amb = ambitiGestibili();
+  $('imp-corpo').innerHTML = `<h2 style="color:#f5f5f5;font-size:18px;margin:2px 0 10px">${e.id ? '✏️ Modifica' : '➕ Nuovo'} documento d'impianto</h2>
+    <div class="dom"><label class="passo">Comando / Direzione *</label>
+      <select id="ie-amb" style="width:100%">${amb.map(x => `<option value="${esc(x.livello + '|' + x.ambito)}"${x.ambito === e.ambito ? ' selected' : ''}>${esc(x.ambito)}</option>`).join('')}</select></div>
+    <div class="dom"><label class="passo">Titolo *</label><input type="text" id="ie-tit" value="${esc(e.titolo)}" placeholder="es. Fiume Ronco – siti SAF/SFA"></div>
+    <div class="dom"><label class="passo">Descrizione / caratteristiche</label><textarea id="ie-des" placeholder="Accessi, rischi specifici, vie di fuga, riferimenti…">${esc(e.descrizione)}</textarea></div>
+    <div class="dom"><label class="passo">PDF del documento (facoltativo)</label>
+      ${e.pdfNome && !e.togliPdf && !e.pdf ? `<div class="riga-btn" style="margin-bottom:6px">${linkPdf(e)}<button class="btn grigio piccolo" id="ie-togli">✕ Togli</button></div>` : ''}
+      ${e.pdf ? `<div class="nota">📎 ${esc(e.pdf.nome)} (${Math.round(e.pdf.peso / 1024)} kB) — verrà caricato al salvataggio</div>` : ''}
+      <input type="file" id="ie-pdf" accept="application/pdf"></div>
+    <div class="passo" style="display:flex;justify-content:space-between;align-items:center">Siti (${e.siti.length}) <span class="pm"><button class="meno" id="ie-meno" title="Togli l'ultimo sito">−</button><button class="piu" id="ie-piu" title="Aggiungi un sito">+</button></span></div>
+    <datalist id="dl-meteo">${METEO_SITI.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    ${e.siti.map((z, i) => `<div class="sito-riga">
+      <div class="pieno" style="display:flex;justify-content:space-between;align-items:center"><span class="sito-num">Sito ${i + 1}</span><span class="pm"><button class="meno" data-tsito="${i}" title="Togli questo sito">−</button></span></div>
+      <div><label>Nome del sito</label><input data-s="${i}" data-k="nome" value="${esc(z.nome)}" placeholder="es. Ponte di San Martino"></div>
+      <div><label>Condizione meteo</label><input data-s="${i}" data-k="meteo" list="dl-meteo" value="${esc(z.meteo)}" placeholder="Scrivi o scegli"></div>
+      <div class="pieno"><label>Coordinate *</label><input data-s="${i}" data-k="coord" inputmode="decimal" value="${esc(z.coord)}" placeholder="44.222600, 12.040700">
+        <div class="coord-btns"><button class="btn blu piccolo" data-sgps="${i}">📍 La mia posizione</button><button class="btn blu piccolo" data-smappa="${i}">🗺️ Scegli sulla mappa</button></div></div>
+      <div class="pieno"><label>Note (accesso, parcheggio, rischi…)</label><input data-s="${i}" data-k="note" value="${esc(z.note)}"></div>
+    </div>`).join('')}
+    <div class="riga-btn" style="margin-top:10px"><button class="btn oro pieno" id="ie-salva">💾 Salva il documento</button><button class="btn grigio" onclick="IMP_EDIT=null;disegnaImpianti()">Annulla</button></div>`;
+  const leggi = () => { e.titolo = $('ie-tit').value; e.descrizione = $('ie-des').value; const [lv, ...am] = $('ie-amb').value.split('|'); e.livello = lv; e.ambito = am.join('|');
+    $('imp-corpo').querySelectorAll('[data-s]').forEach(x => e.siti[+x.dataset.s][x.dataset.k] = x.value); };
+  $('ie-piu').onclick = () => { leggi(); e.siti.push({ nome: '', meteo: '', coord: '', note: '' }); disegnaEditorImpianto(); };
+  $('ie-meno').onclick = () => { leggi(); if (e.siti.length > 1) e.siti.pop(); disegnaEditorImpianto(); };
+  $('imp-corpo').querySelectorAll('[data-tsito]').forEach(b => b.onclick = () => { leggi(); if (e.siti.length > 1) e.siti.splice(+b.dataset.tsito, 1); disegnaEditorImpianto(); });
+  $('imp-corpo').querySelectorAll('[data-sgps]').forEach(b => b.onclick = () => { leggi(); gps(ll => { e.siti[+b.dataset.sgps].coord = fmtCoord(ll[0], ll[1]); disegnaEditorImpianto(); }); });
+  $('imp-corpo').querySelectorAll('[data-smappa]').forEach(b => b.onclick = () => { leggi(); const i = +b.dataset.smappa;
+    apriMappaLibera('📍 Sito ' + (i + 1) + (e.siti[i].nome ? ' – ' + e.siti[i].nome : ''), leggiCoord(e.siti[i].coord), e.siti.map((z, k) => k !== i && leggiCoord(z.coord) ? { ll: leggiCoord(z.coord), nome: z.nome || 'Sito ' + (k + 1) } : null).filter(Boolean),
+      ll => { e.siti[i].coord = fmtCoord(ll[0], ll[1]); disegnaEditorImpianto(); }); });
+  if ($('ie-togli')) $('ie-togli').onclick = () => { leggi(); e.togliPdf = true; disegnaEditorImpianto(); };
+  $('ie-pdf').onchange = ev => { const f = ev.target.files[0]; if (!f) return; leggi();
+    if (f.size > 15 * 1024 * 1024) return toast('PDF troppo grande (massimo 15 MB)');
+    const r = new FileReader(); r.onload = () => { e.pdf = { nome: f.name, peso: f.size, dati: r.result }; disegnaEditorImpianto(); }; r.readAsDataURL(f); };
+  $('ie-salva').onclick = async () => {
+    leggi();
+    if (!e.titolo.trim()) return toast('Manca il titolo');
+    const siti = e.siti.filter(z => z.nome.trim() || z.coord.trim());
+    if (!siti.length) return toast('Inserisci almeno un sito');
+    const bad = siti.find(z => !leggiCoord(z.coord)); if (bad) return toast('Coordinate non valide per ' + (bad.nome || 'un sito'));
+    try {
+      attesa(e.pdf ? 'Carico il PDF e salvo…' : 'Salvo…');
+      const r = await apiPost({ a: 'salvaImpianto', impianto: { id: e.id, livello: e.livello, ambito: e.ambito, titolo: e.titolo, descrizione: e.descrizione,
+        siti: siti.map(z => Object.assign({}, z, { coord: fmtCoord(...leggiCoord(z.coord)) })), pdf: e.pdf ? { nome: e.pdf.nome, dati: e.pdf.dati } : null, togliPdf: e.togliPdf } });
+      toast('✅ Documento salvato'); IMP_AMBITO = r.impianto.ambito; IMP_EDIT = null; Object.keys(IMP_CACHE).forEach(k => delete IMP_CACHE[k]); disegnaImpianti(true);
+    } catch (err) { toast('Errore: ' + err.message, 6000); } finally { attesa(); }
+  };
+}
+async function archiviaImpianto(id) {
+  if (!confirm("Archiviare questo documento d'impianto? Non sarà più proposto in Pianifica (i piani già fatti restano come sono).")) return;
+  try { await apiPost({ a: 'archiviaImpianto', id }); Object.keys(IMP_CACHE).forEach(k => delete IMP_CACHE[k]); toast('Documento archiviato'); disegnaImpianti(true); }
+  catch (e) { toast('Errore: ' + e.message, 5000); }
+}
+// mappa di scelta del punto fuori dal modulo (siti dei documenti d'impianto)
+let MAPPA_CB = null;
+function apriMappaLibera(titolo, att, altri, cb) {
+  MAPPA_CB = cb; mappaId = null;
+  $('mappa-tit').textContent = titolo;
+  $('mappa-box').classList.add('on'); $('mappa-ris').style.display = 'none';
+  if (!MAPPA) {
+    MAPPA = L.map('mappa', { zoomControl: true }).setView([42.5, 12.5], 6);
+    stOSM = L.tileLayer(TILE_OSM, { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(MAPPA);
+    stSAT = L.tileLayer(TILE_SAT, { maxZoom: 19, attribution: '© Esri' });
+    MAPPA.on('click', e => scegliPunto([e.latlng.lat, e.latlng.lng]));
+  }
+  setTimeout(() => MAPPA.invalidateSize(), 50);
+  mappaAltri.forEach(m => m.remove()); mappaAltri = [];
+  altri.forEach(p => mappaAltri.push(L.marker(p.ll, { opacity: .75 }).addTo(MAPPA).bindTooltip(p.nome)));
+  if (mappaMarker) { mappaMarker.remove(); mappaMarker = null; }
+  mappaPunto = null; $('mappa-ok').disabled = true; $('mappa-coord').textContent = 'Tocca la mappa per scegliere il punto';
+  if (att) { scegliPunto(att); MAPPA.setView(att, 16); } else if (altri.length) MAPPA.setView(altri[0].ll, 14);
+}
+
+// --- Pianifica / Compila: scelta del documento e del sito sopra le coordinate
+async function riempiImpianto() {
+  const box = $('imp-box'); if (!box || !W) return;
+  const com = valore(RE.comando) || UTENTE.comando;
+  let lista = [];
+  try { lista = await impiantiDi(com); } catch (e) { box.innerHTML = `<small class="nota">Documenti d'impianto non letti: ${esc(e.message)}</small>`; return; }
+  const r = W.risposte, sel = lista.find(d => d.id === r.x_impianto);
+  if (r.x_impianto && !sel) lista = lista.concat([{ id: r.x_impianto, titolo: (r.x_impianto_titolo || r.x_impianto) + ' (non più disponibile)', siti: r.x_impianto_siti || [] }]);
+  const doc = lista.find(d => d.id === r.x_impianto);
+  if (!lista.length) { box.innerHTML = `<b style="font-family:var(--ft);font-size:13.5px">📑 Documento d'impianto</b> <small class="nota">· nessun documento per ${esc(com)} (facoltativo): inserisci le coordinate qui sotto.</small>`; return; }
+  const conc = W.modo !== 'pianifica', prev = r.x_sito_previsto;
+  box.innerHTML = `<label class="passo" for="imp-sel" style="margin-top:0">📑 Documento d'impianto <small class="nota">(facoltativo)</small></label>
+    <select id="imp-sel"><option value="">— Nessuno: inserisco le coordinate come ora —</option>${lista.map(d => `<option value="${esc(d.id)}"${d.id === r.x_impianto ? ' selected' : ''}>${esc(d.titolo)}${d.siti ? ' · ' + d.siti.length + (d.siti.length === 1 ? ' sito' : ' siti') : ''}</option>`).join('')}</select>
+    ${doc ? `${doc.descrizione ? `<p style="font-size:12.5px;color:#cfcfcf;margin:6px 0 0;white-space:pre-wrap">${esc(doc.descrizione)}</p>` : ''}${doc.pdfUrl ? `<div class="riga-btn" style="margin-top:6px">${linkPdf(doc)}</div>` : ''}
+      <div class="passo" style="margin:10px 0 0">${conc ? 'Sito scelto (in base al meteo di oggi)' : 'Sito previsto'}</div>
+      ${doc.siti.map((z, i) => `<label class="sito-opz"><input type="radio" name="imp-sito" value="${i}"${String(r.x_sito) === String(i) ? ' checked' : ''}><span><b>${esc(z.nome || 'Sito ' + (i + 1))}</b>${conc && String(prev) === String(i) ? ' <span class="pill p-oro" style="padding:1px 6px;font-size:10.5px">previsto</span>' : ''}<small>${esc(descrSito(z))}${z.note ? ' · ' + esc(z.note) : ''}</small></span></label>`).join('')}` : ''}`;
+  $('imp-sel').onchange = e => {
+    const d = lista.find(x => x.id === e.target.value);
+    ['x_impianto', 'x_impianto_titolo', 'x_impianto_siti', 'x_sito', 'x_sito_nome', 'x_sito_meteo'].forEach(k => delete r[k]);
+    if (!W.modo || W.modo === 'pianifica') delete r.x_sito_previsto;
+    if (d) { r.x_impianto = d.id; r.x_impianto_titolo = d.titolo; r.x_impianto_siti = d.siti; salvaWip(); if (d.siti.length === 1) return applicaSito(0); }
+    salvaWip(); disegnaPagina();
+  };
+  box.querySelectorAll('input[name="imp-sito"]').forEach(x => x.onchange = () => applicaSito(+x.value));
+}
+function applicaSito(i) {
+  const r = W.risposte, z = (r.x_impianto_siti || [])[i]; if (!z) return;
+  r.x_sito = i; r.x_sito_nome = z.nome || ''; r.x_sito_meteo = z.meteo || '';
+  if (W.modo === 'pianifica') r.x_sito_previsto = i;
+  const co = tutteItems().find(it => RE.coordinate.test(it.titolo || '') && !it.extra), ar = trovaItem(RE.area);
+  if (co && leggiCoord(z.coord)) r[co.id] = fmtCoord(...leggiCoord(z.coord));
+  if (ar && z.nome && (vuota(r[ar.id]) || (r.x_area_da_sito && r[ar.id] === r.x_area_da_sito))) { r[ar.id] = z.nome; r.x_area_da_sito = z.nome; }
+  salvaWip(); disegnaPagina();
+}
+const coordDaSito = () => W && W.risposte.x_impianto && W.risposte.x_sito != null && W.risposte.x_sito !== '';
+
+// --- Partecipa: il documento d'impianto del piano scelto e la presa visione
+async function impiantoDelPiano(piano) {
+  const id = piano && piano.risposte && piano.risposte.x_impianto; if (!id) return null;
+  try { const d = (await impiantiDi(piano.comando)).find(x => x.id === id); if (d) return d; } catch (e) {}
+  return { id, titolo: piano.risposte.x_impianto_titolo || id, siti: piano.risposte.x_impianto_siti || [], descrizione: '' };
+}
+function htmlPresaVisione(w) {
+  const d = w.impianto; if (!d) return '';
+  const sito = w.piano.risposte && w.piano.risposte.x_sito != null ? d.siti[w.piano.risposte.x_sito] : null;
+  if (w.risposte.x_presa_visione) return `<div class="avviso verde">📑 Documento d'impianto <b>${esc(d.titolo)}</b>: presa visione registrata ✅ ${linkPdf(d)}</div>`;
+  return `<div class="dom presa" id="dpresa"><b style="font-family:var(--ft)">📑 Documento d'impianto: ${esc(d.titolo)}</b>
+    ${d.descrizione ? `<p style="font-size:13px;margin:6px 0;white-space:pre-wrap">${esc(d.descrizione)}</p>` : ''}
+    ${sito ? `<p style="font-size:13px;margin:4px 0">Sito: <b>${esc(sito.nome)}</b> <span style="color:var(--tenue)">· ${esc(descrSito(sito))}</span>${sito.note ? '<br>' + esc(sito.note) : ''}</p>` : ''}
+    ${d.pdfUrl ? `<div class="riga-btn" style="margin:6px 0">${linkPdf(d)}</div>` : ''}
+    <label class="sito-opz" style="margin-top:8px"><input type="checkbox" id="presa-chk"><span><b>Dichiaro di aver letto</b> il documento d'impianto<small>Obbligatorio per registrarsi a questo addestramento</small></span></label>
+    <div class="err"></div></div>`;
+}
+function collegaPresaVisione() {
+  const c = $('presa-chk'); if (!c) return;
+  c.onchange = () => {
+    if (!c.checked) return;
+    W.risposte.x_presa_visione = new Date().toISOString(); salvaWip();
+    apiPost({ a: 'presaVisione', codice: W.piano.codice, impianto: W.impianto.id, titolo: W.impianto.titolo, nome: UTENTE.nome, comando: UTENTE.comando })
+      .catch(e => toast('Presa visione non registrata: ' + e.message, 5000));
+    disegnaPagina();
+  };
+}
 /* ---------- AREA COMANDO: si apre in base al livello di accesso ---------- */
 function disegnaComando() {
   const l = livEff();
@@ -1026,6 +1242,7 @@ function disegnaComando() {
   $('com-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🔓 <b>${esc(LIVELLI[l])}</b> · ambito: ${amb}</p>
     <div class="area-pan" style="--c:#f5f5f5;--cl:#f5f5f5"><div class="area-testa">🏢 Area Comando</div><div class="mini">
       <button class="mt" onclick="apriAdmin()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">🛡️</span><b>Livelli di accesso</b><small>Richieste, assegnazioni, inviti e password</small></button>
+      <button class="mt" onclick="apriImpianti()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">📑</span><b>Documenti d'impianto</b><small>Siti del territorio per condizione meteo, con PDF</small></button>
       <a class="mt" href="../sito/#archivio" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">🗂️</span><b>Archivio</b><small>Direzioni e Comandi</small></a>
       <a class="mt" href="../sito/#collettivo" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">📊</span><b>Report Collettivo</b><small>ROP, ROR, Funzionario di settore</small></a>
     </div></div>`;
@@ -1499,7 +1716,7 @@ async function avviaWizard(m, modo, risposte, bozzaId, piano) {
   const s = await schema(m);
   W = nuovoStato(s, modo, risposte, bozzaId);
   BLOCCA_AVVIO.forEach(id => W.bloccati.add(id)); BLOCCA_AVVIO = [];
-  if (piano) { W.piano = piano; precompilaDaPiano(W, piano); }
+  if (piano) { W.piano = piano; precompilaDaPiano(W, piano); W.impianto = await impiantoDelPiano(piano); }
   precompila(W);
   // collaudo: Compilazione forzata a "Test" e mail di test ricordata
   if (s.soloTest) {
@@ -1591,6 +1808,7 @@ function errorePagina(i, w = W) {
     else if (!vuota(v) && it.tipo === 'TEXT' && RE.mail.test(it.titolo) && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(v).trim())) err.push({ id: it.id, msg: 'Indirizzo e-mail non valido' });
     else if (!vuota(v) && it.coord && !leggiCoord(v)) err.push({ id: it.id, msg: 'Coordinate non riconosciute (es. 44.2226, 12.0407)' });
   });
+  if (w.piano && w.impianto && w.m !== 'piano' && !w.risposte.x_presa_visione) err.push({ id: 'presa', msg: 'Spunta "Dichiaro di aver letto" il documento d\'impianto' });
   if (w.s.soloTest) {
     const mt = trovaItem(RE.mailTest, w);
     if (mt && itemsVisibili(i, w).includes(mt) && vuota(w.risposte[mt.id])) err.push({ id: mt.id, msg: 'In collaudo il PDF arriva solo a questo indirizzo: inseriscilo' });
@@ -1637,12 +1855,16 @@ function disegnaPagina() {
   if (its.some(codiceVoce)) h += '<div id="rischio-box"></div>';
   if (its.some(it => RE.meteo.test(it.titolo) || RE.temperatura.test(it.titolo))) h += '<div id="meteo-box"></div>';
   const pezzi = its.map(disegnaItem);
+  if (w.m === 'piano') { const ic = its.findIndex(it => !it.extra && RE.coordinate.test(it.titolo || '')); if (ic >= 0) pezzi.splice(ic, 0, '<div id="imp-box"><small class="nota">📑 Carico i documenti d\'impianto…</small></div>'); }
+  if (w.piano && w.impianto && w.m !== 'piano') h += htmlPresaVisione(w);
   const ultimaCoord = its.map(it => !!(it.coord || RE.coordinate.test(it.titolo || ''))).lastIndexOf(true);
   if (ultimaCoord >= 0) pezzi.splice(ultimaCoord + 1, 0, '<div class="passo">Anteprima (tocca per aprire la mappa)</div><div id="anteprima-mappa"></div>');
   h += pezzi.join('');
   if (!its.length) h += '<div class="avviso blu">Nessuna domanda da compilare in questa sezione.</div>';
   $('wiz-corpo').innerHTML = h;
   collegaEventi();
+  if ($('imp-box')) riempiImpianto();
+  collegaPresaVisione();
   if ($('meteo-box')) caricaMeteo();
   aggiornaRischio();
   if ($('anteprima-mappa')) setTimeout(anteprimaMappa, 30);
@@ -1719,8 +1941,10 @@ function disegnaItem(it) {
       const tipo = RE.mail.test(it.titolo) ? 'email' : RE.tel.test(it.titolo) ? 'tel' : 'text';
       const coord = it.coord || RE.coordinate.test(it.titolo);
       it.coord = coord;
-      corpo = `<input type="${tipo}" data-id="${it.id}" value="${esc(v || '')}" ${coord ? 'inputmode="decimal" placeholder="44.222600, 12.040700"' : ''} autocomplete="off">`;
-      if (coord) corpo += `<div class="coord-btns">
+      const daSito = coord && !it.extra && RE.coordinate.test(it.titolo) && coordDaSito();
+      corpo = `<input type="${tipo}" data-id="${it.id}" value="${esc(v || '')}" ${coord ? 'inputmode="decimal" placeholder="44.222600, 12.040700"' : ''}${daSito ? ' readonly style="opacity:.8"' : ''} autocomplete="off">`;
+      if (daSito) corpo += `<div class="coord-info">📑 Dal sito <b>${esc(W.risposte.x_sito_nome || '')}</b> del documento d'impianto. Per inserirle a mano scegli "Nessuno" sopra.</div>`;
+      else if (coord) corpo += `<div class="coord-btns">
           <button class="btn blu piccolo" data-gps="${it.id}">📍 La mia posizione</button>
           <button class="btn blu piccolo" data-mappa="${it.id}">🗺️ Scegli sulla mappa</button>
           ${v && leggiCoord(v) ? `<a class="btn grigio piccolo" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(leggiCoord(v).join(','))}">↗ Maps</a>` : ''}
@@ -2235,7 +2459,7 @@ function puntiPiano(w = W) {
 }
 function iconaPin(p) { return L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 30], html: `<div class="pin" style="background:${p.col}"><span style="color:${p.txt || '#fff'}">${p.sigla}</span></div>` }); }
 function apriMappa(id) {
-  mappaId = id;
+  mappaId = id; MAPPA_CB = null;
   const it = tutteItems().find(x => x.id === id);
   $('mappa-tit').textContent = '📍 ' + (it ? it.titolo : 'Scegli il punto');
   $('mappa-box').classList.add('on'); $('mappa-ris').style.display = 'none';
@@ -2257,12 +2481,12 @@ function apriMappa(id) {
 }
 function scegliPunto(ll) {
   mappaPunto = ll;
-  const p = PUNTI.find(p => { const it = tutteItems().find(x => x.id === mappaId); return it && p.re.test(it.titolo); }) || PUNTI[0];
+  const p = (mappaId && W && PUNTI.find(p => { const it = tutteItems().find(x => x.id === mappaId); return it && p.re.test(it.titolo); })) || PUNTI[0];
   if (mappaMarker) mappaMarker.setLatLng(ll); else mappaMarker = L.marker(ll, { icon: iconaPin(p), draggable: true }).addTo(MAPPA).on('dragend', e => scegliPunto([e.target.getLatLng().lat, e.target.getLatLng().lng]));
   $('mappa-coord').textContent = fmtCoord(ll[0], ll[1]);
   $('mappa-ok').disabled = false;
 }
-function confermaMappa() { if (mappaPunto) { $('mappa-box').classList.remove('on'); impostaCoord(mappaId, mappaPunto); } }
+function confermaMappa() { if (mappaPunto) { $('mappa-box').classList.remove('on'); if (MAPPA_CB) { const cb = MAPPA_CB; MAPPA_CB = null; cb(mappaPunto); } else impostaCoord(mappaId, mappaPunto); } }
 function chiudiMappa() { $('mappa-box').classList.remove('on'); }
 function mappaGPS() { gps(ll => { scegliPunto(ll); MAPPA.setView(ll, 17); }); }
 function cambiaStrato() { stratoSat = !stratoSat; if (stratoSat) { stOSM.remove(); stSAT.addTo(MAPPA); } else { stSAT.remove(); stOSM.addTo(MAPPA); } }
@@ -2647,6 +2871,7 @@ async function creaPDF(w) {
       ['Automezzi e Natanti', v(/targhe|automezz/i), 'Squadra', meta.squadra],
       ['Ritrovo Ambulanza', v(/ambulanza/i), 'Ritrovo Elicottero', v(/elicottero/i)]
     ];
+    if (w.risposte.x_impianto) { const zs = (w.risposte.x_impianto_siti || [])[w.risposte.x_sito]; righe.push(["Documento d'impianto", w.risposte.x_impianto_titolo || w.risposte.x_impianto, 'Sito', zs ? [zs.nome, zs.meteo].filter(Boolean).join(' – ') : '—']); }
     const spiN = spiNomi(w, pers);
     if (spiN.length) righe.push(['Squadra di Pronto Intervento', spiN.join(', '), 'Componenti SPI', spiN.length + ' unità']);
     if (contatto) righe.push(['Comunicazioni', 'Luoghi impervi: radio potenzialmente assenti', 'ORARIO DI CONTATTO CON LA S.O.', contatto + ' — in assenza di contatto si attivano i soccorsi']);

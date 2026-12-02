@@ -94,7 +94,14 @@
   const K = 'puma_beta_demo_bozze';
   const leggi = () => { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) { return []; } };
   const scrivi = b => localStorage.setItem(K, JSON.stringify(b));
-  const pausa = ms => new Promise(r => setTimeout(r, ms));
+  const impDemo = () => JSON.parse(localStorage.getItem('puma_beta_demo_imp') || 'null') || [{
+  id: 'IMP_DEMO_RONCO', creato: '2026-11-20T10:00:00Z', aggiornato: '2026-11-20T10:00:00Z', livello: 'comando', ambito: 'Comando Forlì-Cesena',
+  titolo: 'Fiume Ronco – siti SAF/SFA', descrizione: 'Siti di addestramento sul fiume Ronco. Accesso dalla strada arginale; con regime di piena si usa solo il sito in quota.',
+  siti: [{ nome: 'Ponte di San Martino', meteo: 'Regime idrico ordinario', coord: '44.222600, 12.040700', note: 'Parcheggio mezzi sull\'argine destro' },
+         { nome: 'Briglia di Meldola', meteo: 'Regime idrico di magra', coord: '44.127900, 12.059300', note: '' },
+         { nome: 'Parete di Predappio Alta', meteo: 'Regime idrico di piena', coord: '44.093900, 11.968100', note: 'Solo manovre in parete' }],
+  pdfNome: 'Documento_impianto_Ronco.pdf', pdfUrl: '#pdf-di-prova', autore: 'Pelizza Andrea', stato: 'ATTIVO' }];
+const pausa = ms => new Promise(r => setTimeout(r, ms));
 
   // ---- accessi simulati (solo in modalità esempio) ----
   const KU = 'puma_beta_demo_utenti', SUPER = ['Pelizza Andrea', 'Franz Francesco'];
@@ -109,6 +116,10 @@
   window.DemoAPI = {
     async get(p) {
       await pausa(150);
+      if (p.a === 'impianti') {
+        const dir = /forl|ravenna|rimini|emilia/i.test(p.comando) ? 'Direzione Emilia-Romagna' : '';
+        return { ok: true, impianti: impDemo().filter(d => d.stato !== 'ARCHIVIATO' && (d.livello === 'direzione' ? d.ambito === dir : d.ambito === p.comando)) };
+      }
       if (p.a === 'schema') return { ok: true, schema: JSON.parse(JSON.stringify(SCHEMI[p.m])) };
       if (p.a === 'bozze') return { ok: true, bozze: leggi().filter(b => b.stato === 'PIANIFICATO').map(b => Object.assign({}, b, { risposte: undefined })) };
       if (p.a === 'pianiGiorno') {
@@ -151,6 +162,16 @@
       return { ok: true };
     },
     async post(d) {
+      if (d.a === 'salvaImpianto') {
+        await pausa(300); const x = d.impianto, l = impDemo(), ora = new Date().toISOString();
+        const o = { id: x.id || 'IMP_' + Date.now(), creato: ora, aggiornato: ora, livello: x.livello, ambito: x.ambito, titolo: x.titolo, descrizione: x.descrizione, siti: x.siti,
+                    pdfNome: x.pdf ? x.pdf.nome : (x.togliPdf ? '' : ((l.find(y => y.id === x.id) || {}).pdfNome || '')), autore: 'demo', stato: 'ATTIVO' };
+        o.pdfUrl = o.pdfNome ? '#pdf-di-prova' : '';
+        const i = l.findIndex(y => y.id === o.id); if (i >= 0) l[i] = o; else l.push(o); localStorage.setItem('puma_beta_demo_imp', JSON.stringify(l));
+        return { ok: true, impianto: o };
+      }
+      if (d.a === 'archiviaImpianto') { const l = impDemo(); const y = l.find(y => y.id === d.id); if (y) y.stato = 'ARCHIVIATO'; localStorage.setItem('puma_beta_demo_imp', JSON.stringify(l)); return { ok: true }; }
+      if (d.a === 'presaVisione') { const l = JSON.parse(localStorage.getItem('puma_beta_demo_visioni') || '[]'); l.push(d); localStorage.setItem('puma_beta_demo_visioni', JSON.stringify(l)); return { ok: true, registrata: true }; }
       if (d.a === 'mieiDati') {
         await pausa(150); const x = sess(d.token), tutto = !!(x && x.nome === d.nome && x.comando === d.comando);
         const nv = /Sarti|Ceccagnoli/.test(d.nome), p = d.nome.split(' ');
