@@ -185,6 +185,22 @@
   .profilo .av { width: 54px; height: 54px; border-radius: 50%; background: var(--gold); color: #1e1e1e; display: flex; align-items: center; justify-content: center; font-family: var(--ft); font-weight: 800; font-size: 20px; flex-shrink: 0; }
   .profilo b { font-family: var(--ft); font-size: 17px; display: block; } .profilo small { color: var(--tenue); font-size: 13px; }
 
+  /* cicli, mezzi, anteprima mappa */
+  .ciclo { border: 1px solid #4a4a4a; border-radius: 8px; margin: 6px 0; overflow: hidden; }
+  .ciclo-testa { display: flex; align-items: center; gap: 10px; background: #262626; padding: 9px 10px; }
+  .ciclo-testa b { flex: 1; font-family: var(--ft); font-size: 14px; }
+  .ciclo-testa small { color: var(--tenue); font-size: 12px; }
+  .ciclo-testa input { width: 20px; height: 20px; accent-color: var(--ac); }
+  .ciclo-toggle { width: 34px; height: 34px; border-radius: 6px; border: 1px solid #666; background: #1f1f1f; color: var(--testo); font-size: 18px; font-weight: 800; cursor: pointer; }
+  .ciclo .opz { padding: 6px; } .ciclo.chiuso .opz { display: none; }
+  .mezzo { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+  .mezzo select { flex: 1 1 50%; min-width: 0; }
+  .targa { display: flex; align-items: center; flex: 0 0 auto; border: 1px solid #555; border-radius: 8px; background: #f5f5f5; overflow: hidden; }
+  .targa span { background: #1565c0; color: #fff; font-family: var(--ft); font-weight: 800; padding: 11px 6px; font-size: 13px; }
+  .targa input { width: 92px; border: 0 !important; border-radius: 0 !important; background: #f5f5f5 !important; color: #111 !important; font-family: var(--ft); font-weight: 800; letter-spacing: .08em; padding: 10px 6px !important; }
+  #anteprima-mappa { height: 200px; border-radius: 10px; border: 1px solid #555; margin: 10px 0; }
+  .disp { display: flex; gap: 8px; align-items: center; } .disp input { flex: 1; } .disp span { color: var(--tenue); font-size: 20px; }
+
   /* accesso */
   #utente { background: #2a2a2a; color: var(--gold); border: 1px solid #666; border-radius: 18px; height: 32px; padding: 0 10px; font-family: var(--ft); font-weight: 700; font-size: 12px; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   .lista-scelta { background: var(--pan); border: 1px solid var(--bordo); border-radius: 10px; margin-top: 8px; max-height: 58vh; overflow-y: auto; }
@@ -875,7 +891,10 @@ const EXTRA_CONDIZIONATI = [
       cond: { padre: 'x_impervi', re: '.' } }
   ] }
 ];
+// Domande spostate a video in un'altra sezione (la logica dei salti resta quella del modulo)
+const SPOSTA = [{ modulo: 'piano', re: /tipologia addestramento/i, pagina: 0 }];
 function arricchisci(s) {   // inserisce i campi condizionati subito dopo la domanda indicata
+  SPOSTA.filter(x => x.modulo === s.modulo).forEach(x => s.pagine.forEach(p => p.items.forEach(it => { if (x.re.test(it.titolo || '')) it.mostraSu = x.pagina; })));
   EXTRA_CONDIZIONATI.filter(g => g.modulo === s.modulo).forEach(g => s.pagine.forEach(p => {
     const i = p.items.findIndex(it => g.dopo.test(it.titolo || ''));
     if (i < 0 || p.items.some(it => it.id === g.items[0].id + '_' + p.items[i].id)) return;
@@ -1044,6 +1063,7 @@ async function registrazioneIndividuale(tipo) {
     });
     metti(/che cosa vuoi fare/i, v => /individual/i.test(v));
     if (tipo) metti(/^\s*attivit[àa]\s*$/i, v => new RegExp(tipo, 'i').test(v));
+    BLOCCA_AVVIO = Object.keys(r);
     await avviaWizard('registrazione', 'semplice', r, null);
   } catch (e) { toast('Errore: ' + e.message, 5000); }
 }
@@ -1065,6 +1085,7 @@ function precompilaDaPiano(w, p) {
       else if (it.tipo === 'DATE') v = String(val).slice(0, 10);
       else if (it.tipo === 'TIME') v = String(val).slice(11, 16);
       w.risposte[it.id] = v;
+      w.bloccati.add(it.id);   // già deciso scegliendo il piano: non si richiede
     });
   };
   metti(/che cosa vuoi fare/i, 'x', c => /collettiv/i.test(c) && /registraz/i.test(c));
@@ -1087,9 +1108,11 @@ function nuovoStato(s, modo, risposte, bozzaId) {
 async function nuovo(m, modo) {
   try { await avviaWizard(m, modo, {}, null); } catch (e) { toast('Errore: ' + e.message, 6000); }
 }
+let BLOCCA_AVVIO = [];
 async function avviaWizard(m, modo, risposte, bozzaId, piano) {
   const s = await schema(m);
   W = nuovoStato(s, modo, risposte, bozzaId);
+  BLOCCA_AVVIO.forEach(id => W.bloccati.add(id)); BLOCCA_AVVIO = [];
   if (piano) { W.piano = piano; precompilaDaPiano(W, piano); }
   precompila(W);
   // collaudo: Compilazione forzata a "Test" e mail di test ricordata
@@ -1100,7 +1123,7 @@ async function avviaWizard(m, modo, risposte, bozzaId, piano) {
     if (mt && !W.risposte[mt.id] && mem) W.risposte[mt.id] = mem;
   }
   $('badge-test').hidden = !s.soloTest;
-  if (m === 'piano') await caricaMatrici();
+  if (m === 'piano') { await caricaMatrici(); aggiornaCanali(); }
   if (W.autoSalta) avanzaAuto();
   disegnaPagina();
 }
@@ -1138,6 +1161,9 @@ function visibile(it, w = W) {
 }
 function eDomandaChiusura(it, w) { return w.m === 'piano' && eDomanda(it) && RE_CHIUSURA.some(r => r.test(it.titolo || '')); }
 const itemsVisibili = (i, w = W) => w.s.pagine[i].items.filter(it => visibile(it, w));
+// cosa si mostra nella sezione i: le sue domande, meno quelle spostate altrove, più quelle spostate qui
+const itemsMostrati = (i, w = W) => itemsVisibili(i, w).filter(it => it.mostraSu == null || it.mostraSu === i)
+  .concat(i === 0 || w.s.pagine.some((p, k) => k !== i) ? tutteItems(w).filter(it => it.mostraSu === i && !w.s.pagine[i].items.includes(it) && visibile(it, w)) : []);
 function paginaSaltata(i, w = W) {   // pagina senza domande da mostrare (conclusione in pianificazione, compilazione semplificata) → si salta
   const p = w.s.pagine[i], dom = p.items.filter(it => eDomanda(it) && !it.cond);   // i campi condizionati seguono la domanda da cui dipendono
   return dom.length > 0 && dom.every(it => !visibile(it, w) || (w.bloccati && w.bloccati.has(it.id)));
@@ -1173,7 +1199,7 @@ function successiva(i, w = W) {
 }
 function errorePagina(i, w = W) {
   const err = [];
-  itemsVisibili(i, w).forEach(it => {
+  itemsMostrati(i, w).forEach(it => {
     const v = w.risposte[it.id];
     if (it.obbl && vuota(v)) err.push({ id: it.id, msg: 'Risposta obbligatoria' });
     else if (!vuota(v) && it.tipo === 'TEXT' && RE.mail.test(it.titolo) && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(v).trim())) err.push({ id: it.id, msg: 'Indirizzo e-mail non valido' });
@@ -1217,19 +1243,23 @@ function disegnaPagina() {
     completo: '⚡ Piano completo', semplice: w.m === 'profilazione' && !UTENTE ? '🆕 <b>Registrazione a P.U.M.A.</b> — compila i tuoi dati una volta sola' : ''
   };
   $('wiz-modo').innerHTML = modi[w.modo] || '';
-  const its = itemsVisibili(i);
+  const its = itemsMostrati(i).sort((a, b) => (a.mostraSu === i ? -1 : 0) - (b.mostraSu === i ? -1 : 0));
   let h = w.piano ? `<div class="avviso blu">📌 Ti registri a <span class="codice">${esc(w.piano.codice)}</span> ${esc(w.piano.comando || '')}${w.piano.squadra ? ' · ' + esc(w.piano.squadra) : ''}${w.piano.tipologia ? '<br>' + esc(w.piano.tipologia) : ''}</div>` : '';
   h += `<div class="pag-testa">${p.titolo ? `<h2>${esc(p.titolo)}</h2>` : ''}${p.descr ? `<div class="descr">${linkify(p.descr)}</div>` : ''}</div>`;
   if (soloRegistro(w)) h += `<div class="avviso blu">📝 <b>Compilazione semplificata</b> per ${esc(valore(RE.tipologia, w))}: niente matrice, mezzi e presidi; il PDF è il solo registro presenze.</div>`;
   if (w.s.soloTest && i === 0) h += '<div class="avviso giallo">🧪 Beta in collaudo: il piano parte come <b>Test</b> e il PDF arriva solo all\'indirizzo di test.</div>';
   if (its.some(codiceVoce)) h += '<div id="rischio-box"></div>';
   if (its.some(it => RE.meteo.test(it.titolo) || RE.temperatura.test(it.titolo))) h += '<div id="meteo-box"></div>';
-  h += its.map(disegnaItem).join('');
+  const pezzi = its.map(disegnaItem);
+  const ultimaCoord = its.map(it => !!(it.coord || RE.coordinate.test(it.titolo || ''))).lastIndexOf(true);
+  if (ultimaCoord >= 0) pezzi.splice(ultimaCoord + 1, 0, '<div class="passo">Anteprima (tocca per aprire la mappa)</div><div id="anteprima-mappa"></div>');
+  h += pezzi.join('');
   if (!its.length) h += '<div class="avviso blu">Nessuna domanda da compilare in questa sezione.</div>';
   $('wiz-corpo').innerHTML = h;
   collegaEventi();
   if ($('meteo-box')) caricaMeteo();
   aggiornaRischio();
+  if ($('anteprima-mappa')) setTimeout(anteprimaMappa, 30);
   const fine = successiva(i) === 'FINE';
   $('b-avanti').textContent = fine ? (w.modo === 'pianifica' ? 'Fine ›' : 'Riepilogo ›') : 'Avanti ›';
   $('b-indietro').disabled = !w.storia.length;
@@ -1269,6 +1299,18 @@ function disegnaItem(it) {
     }
     case 'CHECKBOX': {
       const sel = Array.isArray(v) ? v : [];
+      const gruppi = raggruppaCicli(it.scelte || []);
+      if (gruppi) {
+        corpo = gruppi.map((g, gi) => {
+          const n = g.scelte.filter(c => sel.includes(c.v)).length;
+          return `<div class="ciclo${n ? '' : ' chiuso'}" data-ciclo="${it.id}-${gi}">
+            <div class="ciclo-testa"><button type="button" class="ciclo-toggle" data-tog="${it.id}-${gi}">${n ? '−' : '+'}</button>
+              <b>${esc(g.nome)}</b><small data-cont="${it.id}-${gi}">${n}/${g.scelte.length}</small>
+              <input type="checkbox" title="Tutto il ciclo" data-tutto="${it.id}-${gi}"${n === g.scelte.length ? ' checked' : ''}></div>
+            <div class="opz">${g.scelte.map(c => `<label><input type="checkbox" data-id="${it.id}" data-gr="${it.id}-${gi}" value="${esc(c.v)}"${sel.includes(c.v) ? ' checked' : ''}><span>${esc(c.v.replace(/^\s*[IVX]+\s+Ciclo\s*-\s*/i, ''))}</span></label>`).join('')}</div></div>`;
+        }).join('') + '<div class="coord-info">✔ a destra seleziona tutto il ciclo · + / − apre e chiude</div>';
+        break;
+      }
       const altri = sel.filter(x => !(it.scelte || []).some(c => c.v === x));
       corpo = filtro((it.scelte || []).length) + '<div class="opz">' + (it.scelte || []).map(c =>
         `<label><input type="checkbox" data-id="${it.id}" value="${esc(c.v)}"${sel.includes(c.v) ? ' checked' : ''}><span>${esc(c.v)}</span></label>`).join('')
@@ -1276,6 +1318,18 @@ function disegnaItem(it) {
       break;
     }
     case 'TEXT': {
+      if (/disposizione di riferimento/i.test(it.titolo)) {
+        const [n, a] = String(v || '').split('/');
+        corpo = `<div class="disp"><input type="text" inputmode="numeric" placeholder="Numero" data-disp="${it.id}" data-k="n" value="${esc(n || '')}"><span>/</span><input type="text" inputmode="numeric" maxlength="4" placeholder="Anno" data-disp="${it.id}" data-k="a" value="${esc(a || (vuota(v) ? new Date().getFullYear() : ''))}"></div>`;
+        break;
+      }
+      if (/targhe|automezz|mezzi/i.test(it.titolo)) { corpo = editorMezzi(it, v); break; }
+      if (/canale radio|radio di squadra|vhf|uhf/i.test(it.titolo)) {
+        const lista = /uhf|squadra/i.test(it.titolo) ? listaUHF() : listaVHF();
+        corpo = `<input type="text" data-id="${it.id}" list="dl${it.id}" value="${esc(v || '')}" placeholder="Scrivi o scegli dall'elenco" autocomplete="off"><datalist id="dl${it.id}">${lista.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`
+          + (/vhf/i.test(it.titolo) && CANALI.vhfComando ? `<div class="coord-info">Canale provinciale del ${esc(CANALI.comando)}: <b>${esc(CANALI.vhfComando)}</b> (modificabile)</div>` : '');
+        break;
+      }
       const tipo = RE.mail.test(it.titolo) ? 'email' : RE.tel.test(it.titolo) ? 'tel' : 'text';
       const coord = it.coord || RE.coordinate.test(it.titolo);
       it.coord = coord;
@@ -1345,6 +1399,12 @@ function collegaEventi() {
     box.querySelectorAll('.opz label').forEach(l => l.style.display = !q || l.textContent.toLowerCase().includes(q) ? '' : 'none');
     box.querySelectorAll('select option').forEach(o => { if (o.value) o.hidden = !!q && !o.textContent.toLowerCase().includes(q); });
   }));
+  c.querySelectorAll('[data-disp]').forEach(el => el.addEventListener('input', () => {
+    const id = el.dataset.disp, n = c.querySelector(`[data-disp="${id}"][data-k="n"]`).value.trim(), a = c.querySelector(`[data-disp="${id}"][data-k="a"]`).value.trim();
+    if (n) W.risposte[id] = n + '/' + a; else delete W.risposte[id]; salvaWip();
+  }));
+  collegaMezzi(c);
+  collegaCicli(c);
   c.querySelectorAll('[data-quando]').forEach(b => b.addEventListener('click', () => {
     const loc = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     const q = b.dataset.q; let d = new Date();
@@ -1357,6 +1417,96 @@ function collegaEventi() {
   c.querySelectorAll('[data-gps]').forEach(b => b.addEventListener('click', () => gps(p => impostaCoord(b.dataset.gps, p))));
   c.querySelectorAll('[data-mappa]').forEach(b => b.addEventListener('click', () => apriMappa(b.dataset.mappa)));
 }
+
+// Opzioni del tipo "I Ciclo - 1 - …": raggruppate per ciclo (almeno 2 cicli)
+function raggruppaCicli(scelte) {
+  const g = [];
+  scelte.forEach(c => { const m = String(c.v).match(/^\s*([IVX]+\s+Ciclo)\b/i); const nome = m ? m[1].replace(/ciclo/i, 'Ciclo') : null; if (!nome) return; let x = g.find(y => y.nome === nome); if (!x) g.push(x = { nome, scelte: [] }); x.scelte.push(c); });
+  return g.length >= 2 && g.reduce((a, x) => a + x.scelte.length, 0) === scelte.length ? g : null;
+}
+function collegaCicli(c) {
+  c.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => { const box = c.querySelector(`[data-ciclo="${b.dataset.tog}"]`); box.classList.toggle('chiuso'); b.textContent = box.classList.contains('chiuso') ? '+' : '−'; });
+  c.querySelectorAll('[data-tutto]').forEach(t => t.onchange = () => {
+    c.querySelectorAll(`[data-gr="${t.dataset.tutto}"]`).forEach(x => x.checked = t.checked);
+    const box = c.querySelector(`[data-ciclo="${t.dataset.tutto}"]`); if (t.checked) { box.classList.remove('chiuso'); c.querySelector(`[data-tog="${t.dataset.tutto}"]`).textContent = '−'; }
+    leggiCampo(t.dataset.tutto.split('-').slice(0, -1).join('-')); aggiornaCicli(c);
+  });
+  c.querySelectorAll('[data-gr]').forEach(x => x.addEventListener('change', () => aggiornaCicli(c)));
+}
+function aggiornaCicli(c) {
+  c.querySelectorAll('[data-tutto]').forEach(t => {
+    const tutti = [...c.querySelectorAll(`[data-gr="${t.dataset.tutto}"]`)], n = tutti.filter(x => x.checked).length;
+    t.checked = n === tutti.length; t.indeterminate = n > 0 && n < tutti.length;
+    const k = c.querySelector(`[data-cont="${t.dataset.tutto}"]`); if (k) k.textContent = n + '/' + tutti.length;
+  });
+}
+
+// ---- mezzi e natanti: tipologia + targa VF
+const TIPI_MEZZI = ['APS - Autopompaserbatoio', 'ABP - Autobottepompa', 'AS - Autoscala', 'AF - Autofurgone', 'AV - Autovettura', 'CA - Campagnola', 'Fuoristrada', 'Polisoccorso', 'UCL - Unità Comando Locale',
+  'Carro SAF / Fluviale', 'Minibus / Bus', 'Autocarro', 'Rimorchio', '— Natanti —', 'Gommone', 'Battello pneumatico', 'Imbarcazione', "Moto d'acqua", 'Altro'];
+function leggiMezzi(v) {
+  return String(v || '').split(/\s*;\s*/).filter(Boolean).map(x => {
+    const m = x.match(/^(.*?)\s*VF\s*([\w-]*)\s*$/i);
+    return m ? { tipo: m[1].trim(), targa: m[2] } : { tipo: x.trim(), targa: '' };
+  });
+}
+function editorMezzi(it, v) {
+  const righe = leggiMezzi(v), n = Math.max(1, (W.mezziRighe || {})[it.id] || 0);
+  while (righe.length < n) righe.push({ tipo: '', targa: '' });
+  return `<div data-mezzi="${it.id}">${righe.map((r, i) => `<div class="mezzo">
+      <select data-mz="tipo"><option value="">— Tipologia —</option>${TIPI_MEZZI.map(t => t.startsWith('—') ? `<option disabled>${t}</option>` : `<option${t.split(' - ')[0] === r.tipo.split(' - ')[0] && r.tipo ? ' selected' : ''}>${esc(t)}</option>`).join('')}${r.tipo && !TIPI_MEZZI.some(t => t.split(' - ')[0] === r.tipo.split(' - ')[0]) ? `<option selected>${esc(r.tipo)}</option>` : ''}</select>
+      <div class="targa"><span>VF</span><input data-mz="targa" inputmode="numeric" maxlength="6" placeholder="_____" value="${esc(r.targa)}"></div>
+      <button type="button" class="icon-btn" data-mz-del="${i}" title="Togli">✕</button></div>`).join('')}
+    <button type="button" class="btn grigio piccolo" data-mz-add="${it.id}">➕ Aggiungi mezzo o natante</button></div>`;
+}
+function collegaMezzi(c) {
+  c.querySelectorAll('[data-mezzi]').forEach(box => {
+    const id = box.dataset.mezzi;
+    const salva = () => {
+      const v = [...box.querySelectorAll('.mezzo')].map(r => { const t = r.querySelector('[data-mz="tipo"]').value.split(' - ')[0], g = r.querySelector('[data-mz="targa"]').value.trim().toUpperCase(); return t || g ? (t + (g ? ' VF ' + g : '')).trim() : ''; }).filter(Boolean).join('; ');
+      if (v) W.risposte[id] = v; else delete W.risposte[id]; salvaWip();
+    };
+    box.querySelectorAll('select,input').forEach(x => x.addEventListener('input', salva));
+    const righe = () => box.querySelectorAll('.mezzo').length;
+    box.querySelectorAll('[data-mz-del]').forEach(b => b.onclick = () => { b.closest('.mezzo').remove(); salva(); W.mezziRighe = Object.assign(W.mezziRighe || {}, { [id]: righe() }); if (!righe()) disegnaPagina(); });
+    box.querySelector('[data-mz-add]').onclick = () => { salva(); W.mezziRighe = Object.assign(W.mezziRighe || {}, { [id]: righe() + 1 }); const y = window.scrollY; disegnaPagina(); window.scrollTo(0, y); };
+  });
+}
+
+// ---- canali radio: VHF provinciale dal Comando organizzatore, UHF di squadra "Dir 15 aST" di base
+let CANALI = { comando: '', vhfComando: '', vhfUsati: [], uhfUsati: [] };
+const listaVHF = () => [...new Set([CANALI.vhfComando].concat(CANALI.vhfUsati).filter(Boolean))];
+const listaUHF = () => [...new Set(['Dir 15 aST'].concat(Array.from({ length: 24 }, (_, i) => 'Dir ' + (i + 1) + ' aST'), CANALI.uhfUsati))];
+async function aggiornaCanali(w = W) {
+  if (!w || w.m !== 'piano') return;
+  const com = valore(RE.comando, w) || '';
+  if (com === CANALI.comando && CANALI.caricato) return applicaCanali(w);
+  try { const j = await apiGet({ a: 'canali', comando: com }); CANALI = Object.assign({ comando: com, caricato: true }, j); } catch (e) { CANALI.comando = com; }
+  applicaCanali(w);
+}
+function applicaCanali(w) {
+  const vhf = trovaItem(/canale radio \(vhf\)|^\s*canale radio\s*$/i, w), uhf = trovaItem(/radio di squadra|uhf/i, w);
+  let cambiato = false;
+  if (vhf && CANALI.vhfComando && (vuota(w.risposte[vhf.id]) || w.risposte[vhf.id] === w.vhfAuto)) { cambiato = w.risposte[vhf.id] !== CANALI.vhfComando; w.risposte[vhf.id] = CANALI.vhfComando; w.vhfAuto = CANALI.vhfComando; }
+  if (uhf && vuota(w.risposte[uhf.id])) { w.risposte[uhf.id] = 'Dir 15 aST'; cambiato = true; }
+  if (cambiato && W === w && $('v-wiz').classList.contains('on')) { const y = window.scrollY; disegnaPagina(); window.scrollTo(0, y); }
+}
+
+// ---- anteprima della mappa nella sezione con le coordinate
+let MINI = null;
+function anteprimaMappa() {
+  const box = $('anteprima-mappa'); if (!box || !window.L) return;
+  const pts = puntiPiano();
+  if (!pts.length) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  if (MINI) { MINI.remove(); MINI = null; }
+  MINI = L.map(box, { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false, tap: false });
+  L.tileLayer(TILE_OSM, { maxZoom: 19 }).addTo(MINI);
+  pts.forEach(p => L.marker(p.ll, { icon: iconaPin(p) }).addTo(MINI).bindTooltip(p.nome, { permanent: pts.length > 1, direction: 'right', offset: [10, -18] }));
+  if (pts.length > 1) MINI.fitBounds(L.latLngBounds(pts.map(p => p.ll)), { padding: [40, 40], maxZoom: 17 }); else MINI.setView(pts[0].ll, 16);
+  box.onclick = () => { const it = tutteItems().find(x => x.coord && RE.coordinate.test(x.titolo)); if (it) apriMappa(it.id); };
+}
+let tAnteprima;
 
 function leggiCampo(id) {
   const it = tutteItems().find(x => x.id === id); if (!it) return;
@@ -1374,6 +1524,8 @@ function leggiCampo(id) {
   if (vuota(v)) delete W.risposte[id]; else W.risposte[id] = v;
   if (RE.mailTest.test(it.titolo) && v) lsSet(LS.mailTest, v);
   if (codiceVoce(it)) aggiornaRischio();
+  if (it.coord || RE.coordinate.test(it.titolo || '')) { clearTimeout(tAnteprima); tAnteprima = setTimeout(anteprimaMappa, 700); }
+  if (W.m === 'piano' && RE.comando.test(it.titolo || '')) aggiornaCanali();
   if (RE.tipologia.test(it.titolo) || tutteItems().some(x => x.cond && x.cond.padre === id)) { const y = window.scrollY; disegnaPagina(); window.scrollTo(0, y); return; }
   const d = $('d' + id); if (d) d.classList.remove('errore');
   // se cambia una risposta con salti, aggiorno il testo del pulsante
@@ -1467,7 +1619,7 @@ async function apriAggiungi(i) {
     const rs = await schema('registrazione');
     const ics = tutteItems(nuovoStato(rs, 'semplice', {})).find(it => /incident command/i.test(it.titolo || '') && it.scelte);
     const comandi = PERSONE.map(c => c.comando);
-    const comIniz = p ? p.comando : (metaBozza(W).comando || (UTENTE && UTENTE.comando));
+    const comIniz = p ? p.comando : (UTENTE && UTENTE.comando) || metaPianoCorrente().comando;
     box.innerHTML = `<div class="conf-nomi" style="border-color:var(--info);margin-top:10px">
       <b style="font-family:var(--ft);color:#90caf9">${p ? '✏️ Cambia funzione di ' + esc(p.qual + ' ' + p.nome) : '➕ Aggiungi partecipante'}</b>
       <div ${p ? 'hidden' : ''}>
@@ -1498,13 +1650,17 @@ async function cambiaFunzione(p, funzione) {
     attesa(); toast('✅ Funzione aggiornata'); $('agg-box').innerHTML = ''; setTimeout(caricaNominativi, 500);
   } catch (e) { attesa(); toast('Non aggiornata: ' + e.message, 7000); }
 }
+function metaPianoCorrente() {
+  if (W.piano) return { comando: W.piano.comando, squadra: W.piano.squadra, tipologia: W.piano.tipologia, inizio: W.piano.inizio, fine: W.piano.fine };
+  const mp = metaBozza(W); return { comando: mp.comando, squadra: mp.squadra, tipologia: mp.tipologia, inizio: mp.inizio, fine: valore(RE.fine) };
+}
 async function registraPer(persona, funzione) {
   if (!persona.nome) return toast('Scegli il nominativo');
   try {
     attesa('Registro ' + persona.nome + '…');
-    const rs = await schema('registrazione'), mp = metaBozza(W);
+    const rs = await schema('registrazione'), mp = metaPianoCorrente();
     const w = nuovoStato(rs, 'semplice', {});
-    precompilaDaPiano(w, { comando: mp.comando, squadra: mp.squadra, tipologia: mp.tipologia, inizio: mp.inizio, fine: valore(RE.fine) });
+    precompilaDaPiano(w, mp);
     const salva = UTENTE; UTENTE = { comando: persona.comando, nome: persona.nome, qual: '' };   // precompila come se fosse lui
     try { precompila(w); } finally { UTENTE = salva; }
     const it = tutteItems(w).find(x => /incident command/i.test(x.titolo || ''));
@@ -1515,7 +1671,8 @@ async function registraPer(persona, funzione) {
     await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, risposte: risposteDelPercorso(w) });
     attesa(); toast('✅ ' + persona.nome + ' registrato');
     $('agg-box').innerHTML = '';
-    setTimeout(caricaNominativi, 600);
+    if ($('agg-fatti')) $('agg-fatti').insertAdjacentHTML('beforeend', `<div style="font-size:13px;margin-top:6px">✅ ${esc(persona.nome)}${funzione ? ' · ' + esc(funzione.replace(/^[^\p{L}]+/u, '')) : ''}</div>`);
+    if ($('conf-nomi')) setTimeout(caricaNominativi, 600);
   } catch (e) { attesa(); toast('Non registrato: ' + e.message, 7000); }
 }
 // Conferma dei nominativi prima dell'invio: chi si è registrato al piano (stessa regola del registro presenze)
@@ -1577,6 +1734,9 @@ async function invia() {
     attesa(); lsDel(LS.wip);
     const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
     $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}</div>
+      ${W.m === 'registrazione' && W.piano && livEff() >= 1 ? `<div class="conf-nomi" style="border-color:var(--info)"><b style="font-family:var(--ft);color:#90caf9">👥 Registra anche altri partecipanti</b>
+        <p style="font-size:13px;margin:4px 0 8px;color:#cfcfcf">Come ${esc(LIVELLI[livEff()])} puoi registrare altri colleghi a questo addestramento.</p>
+        <button class="btn blu piccolo" style="width:100%" onclick="apriAggiungi(-1)">➕ Aggiungi partecipante</button><div id="agg-box"></div><div id="agg-fatti"></div></div>` : ''}
       ${W.m === 'piano' ? `<p class="intro">${j.test ? 'È un piano di <b>Test</b>: il PDF arriva solo all\'indirizzo di test, come con il modulo Google.' : 'Il PDF del Piano parte con le regole di sempre (attesa dei registrati, IC, aggiornamenti).'}</p>` : ''}
       <div class="riga-btn"><button class="btn oro pieno" onclick="vaiHome()">🏠 Home</button>${W.m === 'piano' ? '<button class="btn grigio" onclick="pdfCorrente()">📄 PDF dal sito</button>' : ''}</div>`;
     W.cur = 'FINE';

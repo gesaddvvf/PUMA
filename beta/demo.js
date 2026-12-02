@@ -62,6 +62,9 @@
           { id: '45', tipo: 'DATETIME', titolo: 'Giorno ed Ora Fine', obbl: true },
           TX('46', 'Targhe, sigle o tipologia'), TX('47', 'Canale Radio (VHF)'), TX('48', 'Canale Radio di Squadra (UHF)'),
           { id: '49', tipo: 'CHECKBOX', titolo: 'Attrezzatura di primo soccorso sanitario', obbl: false, altro: true, scelte: [C('Zaino Sanitario'), C('DAE'), C('Presidi'), C('Barella')] },
+          { id: '50', tipo: 'CHECKBOX', titolo: 'Manovre SAF Avanzato previste', obbl: false, scelte: [
+            'I Ciclo - 1 - Calata e recupero (A)', 'I Ciclo - 2 - Esecuzione di nodi e ancoraggi (A)', 'I Ciclo - 3 - Movimentazione su corda singola (A)',
+            'II Ciclo - 1 - Teleferica (B)', 'II Ciclo - 2 - Recupero con barella (B)', 'III Ciclo - 1 - Paranco (C)', 'III Ciclo - 2 - Svincolo (C)'].map(C) },
           MC('55', 'Suddivisione automatica in sottosquadre', ['SI', 'NO'], false)
         ] }
     ]
@@ -113,6 +116,7 @@
         return { ok: true, piani: pi };
       }
       if (p.a === 'profilo') { const pr = JSON.parse(localStorage.getItem('puma_beta_demo_prof') || '{}'); return { ok: true, profilo: pr[p.nome + '|' + p.comando] || null, accesso: stato(p.nome, p.comando) }; }
+      if (p.a === 'canali') return { ok: true, vhfComando: { 'Comando Forlì-Cesena': '34', 'Comando Ravenna': '28', 'Comando Rimini': '76' }[p.comando] || '', vhfUsati: ['34', '76', '28', '102', '116'], uhfUsati: ['Dir 15 aST', 'Dir 1 aST', 'Dir 7 aST', 'Rip 24'] };
       if (p.a === 'invito') { const m = /^inv\|(.+)\|(.+)$/.exec(p.t || ''); if (!m) throw new Error('link non valido'); return Object.assign({ ok: true, nome: m[1], comando: m[2] }, stato(m[1], m[2])); }
       if (p.a === 'persone') return { ok: true, comandi: [
         { comando: 'Comando Forlì-Cesena', persone: [['Bianchi Marco', 'CS'], ['Pelizza Andrea', 'VE'], ['Rossi Luca', 'VC'], ['Verdi Paolo', 'CSE']] },

@@ -61,6 +61,7 @@ function doGet(e) {
       case 'bozza':  return { bozza: betaLeggiBozza_(p.id) };
       case 'persone': return betaPersone_();
       case 'invito': return betaLeggiInvito_(p.t);
+      case 'canali': return betaCanali_(p.comando);
       case 'profilo': return { profilo: betaLeggiProfilo_(p.nome, p.comando), accesso: betaStatoUtente_(p.nome, p.comando) };
       case 'pianiGiorno': return { piani: betaPianiGiorno_(p.giorno) };
       case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String));
@@ -962,4 +963,30 @@ function betaChiudiAssistenza_(d) {
   if (!(a.livello >= 4 || betaPuoGestire_(a, r[1], r[2], 0))) throw new Error('Richiesta fuori dal tuo ambito');
   sh.getRange(Number(d.riga), 6, 1, 3).setValues([['CHIUSA', a.nome, new Date()]]);
   return { chiusa: true };
+}
+
+
+// ================= CANALI RADIO =================
+// VHF provinciale del Comando organizzatore (COMANDI_TABELLA, "Canale Radio Comando")
+// + canali VHF/UHF già usati nei Piani (per la combo con elenco)
+function betaCanali_(comando) {
+  const c = betaCacheLeggi_('canali');
+  let usati = c ? JSON.parse(c) : null;
+  if (!usati) {
+    const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Piano_Di_Sicurezza');
+    const v = sh.getDataRange().getDisplayValues(), h = v[0];
+    const iV = h.indexOf('Canale Radio (VHF)'), iU = h.indexOf('Canale Radio di Squadra (UHF)');
+    const conta = (i) => { const m = {}; v.slice(1).forEach(r => { const x = String(r[i] || '').trim(); if (x) m[x] = (m[x] || 0) + 1; }); return Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, 60); };
+    usati = { vhf: iV >= 0 ? conta(iV) : [], uhf: iU >= 0 ? conta(iU) : [] };
+    betaCacheScrivi_('canali', JSON.stringify(usati));
+  }
+  let vhfComando = '';
+  if (comando) try {
+    const ss = SpreadsheetApp.openById(BETA_DB_ID);
+    const tab = ss.getRangeByName('COMANDI_TABELLA').getDisplayValues(), h = tab[0].map(x => String(x).trim());
+    const sg = ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().map(r => String(r[0]).trim());
+    const i = sg.indexOf(String(comando).trim()), k = h.indexOf('Canale Radio Comando');
+    if (i >= 0 && k >= 0) vhfComando = String(tab[i][k]).trim();
+  } catch (e) {}
+  return { vhfComando, vhfUsati: usati.vhf, uhfUsati: usati.uhf };
 }
