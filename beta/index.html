@@ -1284,7 +1284,7 @@ function disegnaItem(it) {
     case 'LIST': {
       const sc = it.scelte || [];
       if (it.tipo === 'LIST' && sc.length > 8) {
-        corpo = `${filtro(sc.length)}<select data-id="${it.id}"><option value="">— Scegli —</option>${sc.map(c => `<option${c.v === v ? ' selected' : ''}>${esc(c.v)}</option>`).join('')}</select>`;
+        corpo = `${filtro(sc.length)}<select data-id="${it.id}"><option value="">— Scegli —</option>${sc.map(c => `<option value="${esc(c.v)}"${c.v === v ? ' selected' : ''}>${esc(c.v)}</option>`).join('')}</select>`;
       } else {
         const altroV = it.altro && !vuota(v) && !sc.some(c => c.v === v);
         corpo = filtro(sc.length) + '<div class="opz">' + sc.map(c => {
@@ -1360,7 +1360,7 @@ function disegnaItem(it) {
     case 'GRID': case 'CHECKBOX_GRID': {
       const arr = Array.isArray(v) ? v : [];
       corpo = (it.righe || []).map((r, ri) => it.tipo === 'GRID'
-        ? `<div class="griglia-riga"><b>${esc(r)}</b><select data-griglia="${it.id}" data-r="${ri}"><option value="">—</option>${(it.colonne || []).map(c => `<option${arr[ri] === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`
+        ? `<div class="griglia-riga"><b>${esc(r)}</b><select data-griglia="${it.id}" data-r="${ri}"><option value="">—</option>${(it.colonne || []).map(c => `<option value="${esc(c)}"${arr[ri] === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`
         : `<div class="griglia-riga"><b>${esc(r)}</b><div class="opz">${(it.colonne || []).map(c => `<label><input type="checkbox" data-cgriglia="${it.id}" data-r="${ri}" value="${esc(c)}"${(arr[ri] || []).includes(c) ? ' checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div></div>`).join('');
       break;
     }

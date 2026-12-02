@@ -395,8 +395,11 @@ function betaInvia_(d) {
       throw new Error('Beta in collaudo: serve l\'indirizzo e-mail di test ("' + mailTest.getTitle() + '")');
   }
 
+  // le opzioni si confrontano ignorando spazi doppi e maiuscole, poi si usa il testo ESATTO del modulo
+  const norma = x => String(x).replace(/\s+/g, ' ').trim().toLowerCase();
+  const esatta = (scelte, v) => { const t = scelte.find(c => c === v) || scelte.find(c => norma(c) === norma(v)); return t != null ? t : v; };
   Object.keys(risposte).forEach(id => {
-    const v = risposte[id];
+    let v = risposte[id];
     if (/^x_/.test(id)) return;            // campi in più: non vanno al Modulo Google
     if (v == null || v === '' || (Array.isArray(v) && !v.length)) return;
     let it;
@@ -406,9 +409,9 @@ function betaInvia_(d) {
     try {
       let r = null;
       switch (it.getType()) {
-        case T.MULTIPLE_CHOICE: r = it.asMultipleChoiceItem().createResponse(String(v)); break;
-        case T.LIST:            r = it.asListItem().createResponse(String(v)); break;
-        case T.CHECKBOX:        r = it.asCheckboxItem().createResponse([].concat(v).map(String)); break;
+        case T.MULTIPLE_CHOICE: { const x = it.asMultipleChoiceItem(); r = x.createResponse(esatta(x.getChoices().map(c => c.getValue()), String(v))); break; }
+        case T.LIST:            { const x = it.asListItem(); r = x.createResponse(esatta(x.getChoices().map(c => c.getValue()), String(v))); break; }
+        case T.CHECKBOX:        { const x = it.asCheckboxItem(), sc = x.getChoices().map(c => c.getValue()); r = x.createResponse([].concat(v).map(y => esatta(sc, String(y)))); break; }
         case T.TEXT:            r = it.asTextItem().createResponse(String(v)); break;
         case T.PARAGRAPH_TEXT:  r = it.asParagraphTextItem().createResponse(String(v)); break;
         case T.DATE:            r = it.asDateItem().createResponse(betaData_(v)); break;
