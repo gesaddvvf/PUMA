@@ -1,4 +1,4 @@
-/** [beta 2026-12-02 c]
+/** [beta 2026-12-02 d]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1236,6 +1236,7 @@ function betaNominaRuolo_(d) {
   const r = new Array(h.length).fill('');
   r[0] = new Date(); if (cA >= 0) r[cA] = '4b - NOMINA Ruoli Comando';
   r[cP] = String(riga[1]).trim(); r[cS] = settore; r[cR] = ruolo;
+  const cApp = h.indexOf('comando/direzione appartenenza'); if (cApp >= 0) r[cApp] = comando;
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try { sh.appendRow(r); } finally { lock.releaseLock(); }
   betaFoglio_('BETA_Log_Ruoli', ['Data', 'Comando', 'Settore', 'Ruolo', 'Nominativo', 'Nominato da'])
