@@ -74,6 +74,7 @@
       LI('r6', 'Comando/Direzione ORGANIZZATORE', COMANDI, false), LI('r7', 'Team', ['ALFA', 'BRAVO', 'CHARLIE', 'DELTA', 'Giornaliero'], false),
       LI('r8', 'Incident Command System', ['⚪Funzione Comando (Responsabile Addestramento - IC)', '⚪Funzione Comando (Responsabile Tecnico Manovre)', '🔴Funzione Operazioni (per la maggioranza del personale presente agli  addestramenti)', '🟡Funzione Logistica'], false),
       { id: 'r9', tipo: 'DATE', titolo: 'Data Addestramento Collettivo', obbl: false },
+      LI('r10', 'Attività', ['Addestramento', 'Intervento'], false),
       { id: 'r4', tipo: 'DATETIME', titolo: 'Giorno ed Ora Inizio', obbl: true }, { id: 'r5', tipo: 'DATETIME', titolo: 'Giorno ed Ora Fine', obbl: true }
     ] }]
   };

@@ -152,6 +152,19 @@
   .scheda .m { color: var(--tenue); font-size: 13px; line-height: 1.45; margin: 4px 0 10px; }
   .vuoto-el { color: var(--tenue); text-align: center; padding: 30px 10px; }
 
+  /* Home: due aree gemelle */
+  .aree { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 6px; }
+  @media (min-width: 700px) { .aree { grid-template-columns: 1fr 1fr; } }
+  .area-pan { border: 1px solid var(--c); border-radius: 12px; overflow: hidden; background: var(--pan); }
+  .area-testa { background: var(--c); color: #fff; font-family: var(--ft); font-weight: 800; font-size: 15px; padding: 10px 14px; letter-spacing: .02em; }
+  .mini { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+  .mt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; background: #1f1f1f; border: 1px solid #444; border-top: 3px solid var(--c);
+        border-radius: 9px; padding: 11px 11px 12px; color: var(--testo); cursor: pointer; text-decoration: none; min-height: 104px; font-family: var(--ff); }
+  .mt:active { transform: scale(.98); }
+  .mt .ic { font-size: 26px; line-height: 1; margin-bottom: 4px; }
+  .mt b { font-family: var(--ft); font-size: 15px; color: var(--cl); display: flex; gap: 6px; align-items: center; }
+  .mt small { font-size: 12px; color: var(--tenue); line-height: 1.35; }
+
   /* accesso */
   #utente { background: #2a2a2a; color: var(--gold); border: 1px solid #666; border-radius: 18px; height: 32px; padding: 0 10px; font-family: var(--ft); font-weight: 700; font-size: 12px; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   .lista-scelta { background: var(--pan); border: 1px solid var(--bordo); border-radius: 10px; margin-top: 8px; max-height: 58vh; overflow-y: auto; }
@@ -228,43 +241,27 @@
   <!-- ===== HOME ===== -->
   <section class="vista" id="v-home">
     <div id="home-avvisi"></div>
-    <p class="intro">Moduli P.U.M.A. ricostruiti per il telefono, collegati allo stesso database. Il <b>Piano di Sicurezza</b> si può preparare in anticipo e concludere il giorno dell'addestramento con matrice di rischio e meteo.</p>
+    <p class="intro" style="margin-bottom:8px">Moduli P.U.M.A. per il telefono, collegati allo stesso database.</p>
 
-    <div class="sez-tit" style="color:var(--acl)">👥 Attività collettive</div>
-    <div class="tessere">
-      <button class="tessera" onclick="nuovo('piano','pianifica')">
-        <h3>📅 Pianifica</h3>
-        <p>Prepara il Piano di Sicurezza di un addestramento, anche per oggi stesso: dati, luogo, orari, mezzi e punti di ritrovo. Ottieni il codice addestramento da dare ai partecipanti.</p>
-      </button>
-      <button class="tessera" style="--c:var(--info);--cl:#90caf9" onclick="apriScelta()">
-        <h3>✋ Partecipa</h3>
-        <p>Registrati a un addestramento collettivo: scegli il piano del giorno o cerca il codice.</p>
-      </button>
-      <button class="tessera" style="--c:var(--ok);--cl:var(--okl)" onclick="apriElenco()">
-        <h3>✅ Compila <span class="badge b-oggi" id="n-oggi" hidden></span></h3>
-        <p>Completa e invia il Piano di Sicurezza: matrice di rischio e meteo di un piano pianificato, oppure un piano nuovo da zero.</p>
-      </button>
-    </div>
-
-    <div class="sez-tit" style="color:#90caf9">🧑‍🚒 Attività individuali</div>
-    <div class="tessere">
-      <button class="tessera" style="--c:var(--info);--cl:#90caf9" onclick="registrazioneIndividuale()">
-        <h3>📝 Registra attività individuale</h3>
-        <p>Addestramenti individuali e interventi di soccorso.</p>
-      </button>
-    </div>
-
-    <div class="sez-tit">La mia reportistica</div>
-    <div class="tessere">
-      <a class="tessera" style="--c:#fdd835;--cl:#fff176;text-decoration:none" id="t-rep-ind" href="#">
-        <h3>📘 Il mio Report Individuale</h3><p id="t-rep-ind-p">Libretto delle tue attività dell'anno.</p>
-      </a>
-      <a class="tessera" style="--c:#fdd835;--cl:#fff176;text-decoration:none" id="t-rep-col" href="#">
-        <h3>📊 Report Collettivo del Comando</h3><p id="t-rep-col-p">Situazione del personale del tuo Comando.</p>
-      </a>
-      <a class="tessera" style="--c:var(--ok);--cl:var(--okl);text-decoration:none" href="../personaleodierno.html">
-        <h3>🟢 Presenze odierne</h3><p>Chi è in addestramento oggi.</p>
-      </a>
+    <div class="aree">
+      <div class="area-pan" style="--c:var(--ac);--cl:var(--acl)">
+        <div class="area-testa">👥 Attività collettive</div>
+        <div class="mini">
+          <button class="mt" onclick="nuovo('piano','pianifica')"><span class="ic">📅</span><b>Pianifica</b><small>Prepara il piano, anche per oggi</small></button>
+          <button class="mt" onclick="apriScelta()"><span class="ic">✋</span><b>Partecipa</b><small>Registrati con il piano o il codice</small></button>
+          <button class="mt" onclick="apriElenco()"><span class="ic">✅</span><b>Compila <span class="badge b-oggi" id="n-oggi" hidden></span></b><small>Matrice, meteo e invio del piano</small></button>
+          <a class="mt" id="t-rep-col" href="#"><span class="ic">📊</span><b>Report Comando</b><small id="t-rep-col-p">Personale del Comando</small></a>
+        </div>
+      </div>
+      <div class="area-pan" style="--c:var(--info);--cl:#90caf9">
+        <div class="area-testa">🧑‍🚒 Attività individuali</div>
+        <div class="mini">
+          <button class="mt" onclick="registrazioneIndividuale('addestramento')"><span class="ic">🏋️</span><b>Addestramento</b><small>Addestramento individuale</small></button>
+          <button class="mt" onclick="registrazioneIndividuale('intervento')"><span class="ic">🚒</span><b>Intervento</b><small>Intervento di soccorso</small></button>
+          <a class="mt" id="t-rep-ind" href="#"><span class="ic">📘</span><b>Il mio libretto</b><small id="t-rep-ind-p">Report individuale</small></a>
+          <a class="mt" href="../personaleodierno.html"><span class="ic">🟢</span><b>Presenze oggi</b><small>Chi è in addestramento</small></a>
+        </div>
+      </div>
     </div>
 
     <div class="sez-tit">Strumenti</div>
@@ -528,9 +525,9 @@ async function vaiHome() {
   if (!UTENTE) return mostraLogin();
   W = null; mostra('v-home');
   $('t-rep-ind').href = '../reportindividuale.html?nome=' + encodeURIComponent(UTENTE.nome);
-  $('t-rep-ind-p').textContent = 'Libretto delle attività di ' + UTENTE.nome + '.';
+  $('t-rep-ind-p').textContent = 'Report di ' + UTENTE.nome;
   $('t-rep-col').href = '../reportcollettivo.html?ente=' + encodeURIComponent(UTENTE.comando);
-  $('t-rep-col-p').textContent = 'Situazione del personale: ' + UTENTE.comando + '.';
+  $('t-rep-col-p').textContent = UTENTE.comando;
   $('el-mio-com').textContent = UTENTE.comando;
   $('sotto').textContent = DEMO ? 'Modalità esempio · nessun dato inviato' : 'Versione di collaudo · senza Moduli Google';
   W = null;
@@ -638,13 +635,15 @@ function disegnaPiani() {
       <button class="btn pieno blu" style="width:100%" onclick="registraSuPiano('${esc(p.codice)}')">✋ Mi registro a questo addestramento</button></div>`;
   }).join('');
 }
-async function registrazioneIndividuale() {
+async function registrazioneIndividuale(tipo) {
   try {
     const s = await schema('registrazione');
     const w0 = nuovoStato(s, 'semplice', {}), r = {};
-    tutteItems(w0).filter(it => /che cosa vuoi fare/i.test(it.titolo || '') && it.scelte).forEach(it => {
-      const c = it.scelte.map(x => x.v).find(v => /individual/i.test(v)); if (c) r[it.id] = it.tipo === 'CHECKBOX' ? [c] : c;
+    const metti = (re, test) => tutteItems(w0).filter(it => re.test(it.titolo || '') && it.scelte).forEach(it => {
+      const c = it.scelte.map(x => x.v).find(test); if (c) r[it.id] = it.tipo === 'CHECKBOX' ? [c] : c;
     });
+    metti(/che cosa vuoi fare/i, v => /individual/i.test(v));
+    if (tipo) metti(/^\s*attivit[àa]\s*$/i, v => new RegExp(tipo, 'i').test(v));
     await avviaWizard('registrazione', 'semplice', r, null);
   } catch (e) { toast('Errore: ' + e.message, 5000); }
 }
@@ -1525,35 +1524,64 @@ async function creaPDF(w) {
   const valoreTxt = (t, x, y, larg) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(10); const r = doc.splitTextToSize(t || '—', larg); doc.text(r, x, y); return r.length * 4.3; };
 
   // ---- pagina di pianificazione (stampata due volte) ----
-  const mappaImg = !ridotto && puntiPiano(w).length ? await mappaStatica(puntiPiano(w), 1100, 560).catch(() => null) : null;
+  const mappaImg = !ridotto && puntiPiano(w).length ? await mappaStatica(puntiPiano(w), 1100, 520).catch(() => null) : null;
   const paginaPianificazione = () => {
-    let y = testata(`${tip.toUpperCase()}\nPIANIFICAZIONE ADDESTRAMENTO`) + 4;
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('Introduzione', L0, y);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-    const intro = doc.splitTextToSize('Si tratta di addestramento su di un’area all’aperto nella zona identificata nella seguente mappa. Come previsto dalle normative, i manuali e le circolari di settore vigenti¹, il responsabile tecnico dell’attività, prima di iniziare l’addestramento, dovrà effettuare un’analisi della zona al fine di identificare le necessarie misure di sicurezza, da attuare durante le diverse fasi, utilizzando il piano di sicurezza predisposto.', LW - 26);
-    doc.text(intro, L0 + 26, y); y += intro.length * 3.9 + 3;
-    const col = [L0, 105 + 2], cw = 88;
-    const coppie = [
-      ['Tipologia', tip + (disp ? '\n(' + disp + ')' : ''), 'Responsabile Addestramento:', respAdd],
-      ['Comune', luogo.comune, 'Responsabile manovre/Referente tecnico:', respMan],
-      ['Indirizzo', luogo.indirizzo, 'Personale impiegato', pers.length ? pers.length + ' unità totali' : ''],
-      ['Area di addestramento', v(RE.area), 'Veterinario (se previsto)', [v(/nominativo veterinario/i), v(/telefono veterinario/i)].filter(Boolean).join(' ')],
+    let y = testata() + 1;
+    // fascia del titolo: tipologia ben leggibile
+    doc.setFillColor(198, 40, 40); doc.rect(L0, y, LW, 13, 'F');
+    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5);
+    doc.text(doc.splitTextToSize(tip.toUpperCase() || 'ADDESTRAMENTO', LW - 8)[0], 105, y + 5.6, { align: 'center' });
+    doc.setFontSize(9); doc.text('PIANIFICAZIONE ADDESTRAMENTO' + (disp ? '  ·  ' + disp : ''), 105, y + 10.6, { align: 'center' });
+    doc.setTextColor(20); y += 16;
+    // introduzione in un riquadro grigio, più piccola
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+    const intro = doc.splitTextToSize('Si tratta di addestramento su di un’area all’aperto nella zona identificata nella seguente mappa. Come previsto dalle normative, i manuali e le circolari di settore vigenti¹, il responsabile tecnico dell’attività, prima di iniziare l’addestramento, dovrà effettuare un’analisi della zona al fine di identificare le necessarie misure di sicurezza, da attuare durante le diverse fasi, utilizzando il piano di sicurezza predisposto.', LW - 6);
+    doc.setFillColor(243, 243, 243); doc.rect(L0, y, LW, intro.length * 3.4 + 3.5, 'F');
+    doc.setTextColor(70); doc.text(intro, L0 + 3, y + 3.6); doc.setTextColor(20); y += intro.length * 3.4 + 6;
+    // tabella a 4 colonne: etichette su fondo grigio, valori grandi
+    const righe = [
+      ['Responsabile Addestramento', respAdd, 'Responsabile manovre / Referente tecnico', respMan],
       ['Inizio attività', fDT(meta.inizio), 'Fine attività', fDT(valore(RE.fine, w))],
+      ['Comune', luogo.comune, 'Indirizzo', luogo.indirizzo],
+      ['Area di addestramento', v(RE.area), 'Coordinate (Lat. Lon.)', area ? fmtCoord(area.ll[0], area.ll[1]) : v(RE.coordinate)],
+      ['Personale impiegato', pers.length ? pers.length + ' unità totali' : '', 'Veterinario (se previsto)', [v(/nominativo veterinario/i), v(/telefono veterinario/i)].filter(Boolean).join(' ')],
       ['Radio (UHF)', v(/radio di squadra/i), 'Radio di squadra (VHF)', v(/canale radio \(vhf\)/i)],
-      ['Automezzi e Natanti', v(/targhe|automezz/i), 'Coordinate (Lat. Lon.)', area ? fmtCoord(area.ll[0], area.ll[1]) : v(RE.coordinate)],
+      ['Automezzi e Natanti', v(/targhe|automezz/i), 'Squadra', meta.squadra],
       ['Ritrovo Ambulanza', v(/ambulanza/i), 'Ritrovo Elicottero', v(/elicottero/i)]
     ];
-    if (contatto) coppie.push(['Comunicazioni', 'Luoghi impervi: radio potenzialmente assenti', 'ORARIO DI CONTATTO CON LA S.O.', contatto + ' (in assenza di contatto: soccorso)']);
-    coppie.forEach(([a, va, b, vb]) => {
-      etichetta(a, col[0], y); etichetta(b, col[1], y);
-      const h = Math.max(valoreTxt(va, col[0], y + 4.3, cw), valoreTxt(vb, col[1], y + 4.3, cw));
-      y += 4.3 + h + 1.5;
+    if (contatto) righe.push(['Comunicazioni', 'Luoghi impervi: radio potenzialmente assenti', 'ORARIO DI CONTATTO CON LA S.O.', contatto + ' — in assenza di contatto si attivano i soccorsi']);
+    doc.autoTable({
+      startY: y, margin: { left: L0, right: 210 - R0 }, theme: 'grid',
+      body: righe.map(r => r.map(x => x || '—')),
+      styles: { fontSize: 10, cellPadding: { top: 1.6, bottom: 1.6, left: 2, right: 2 }, lineColor: 175, lineWidth: 0.2, textColor: 20, valign: 'middle', overflow: 'linebreak' },
+      columnStyles: {
+        0: { cellWidth: 36, fontSize: 7.5, fontStyle: 'bold', textColor: 85, fillColor: [236, 236, 236] }, 1: { cellWidth: 54 },
+        2: { cellWidth: 36, fontSize: 7.5, fontStyle: 'bold', textColor: 85, fillColor: [236, 236, 236] }, 3: { cellWidth: 54 }
+      },
+      didParseCell: d => {
+        if (d.section !== 'body') return;
+        if (d.cell.raw === '—') d.cell.styles.textColor = 160;
+        if (d.row.index === 1 && (d.column.index === 1 || d.column.index === 3)) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fontSize = 11; }   // orari in evidenza
+        if (contatto && d.row.index === righe.length - 1) { d.cell.styles.fillColor = d.column.index % 2 ? [253, 236, 234] : [244, 199, 195]; d.cell.styles.textColor = [160, 20, 20]; d.cell.styles.fontStyle = 'bold'; }
+      }
     });
-    y += 1;
-    if (mappaImg) { const h = LW * 560 / 1100; doc.addImage(mappaImg, 'JPEG', L0, y, LW, h); doc.setDrawColor(120); doc.rect(L0, y, LW, h); y += h + 2; }
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.8); doc.setTextColor(80);
+    y = doc.lastAutoTable.finalY + 3;
+    // mappa con legenda
+    if (mappaImg) {
+      const h = Math.min(LW * 520 / 1100, 258 - y - 8);
+      doc.addImage(mappaImg, 'JPEG', L0, y, LW, h); doc.setDrawColor(120); doc.rect(L0, y, LW, h); y += h + 3.5;
+      let x = L0; doc.setFontSize(8);
+      puntiPiano(w).forEach(p => {
+        const c = p.col === '#f5f5f5' ? [245, 245, 245] : p.col === '#1e88e5' ? [30, 136, 229] : [229, 57, 53];
+        doc.setFillColor(...c); doc.setDrawColor(90); doc.circle(x + 1.8, y - 1, 1.8, 'FD');
+        doc.setFont('helvetica', 'bold'); doc.setTextColor(p.txt ? 229 : 255, p.txt ? 57 : 255, p.txt ? 53 : 255); doc.setFontSize(6); doc.text(p.sigla, x + 1.8, y - 0.2, { align: 'center' });
+        doc.setTextColor(20); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text(p.nome, x + 5, y); x += doc.getTextWidth(p.nome) + 12;
+      });
+      y += 3;
+    }
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.6); doc.setTextColor(95);
     const nota = doc.splitTextToSize('¹ A titolo non esaustivo: > D.Lgs. 81 del 09.04.2008 > Manuali di settore > DCEMER EM-3058/3706 del 15.05.2013 “Sicurezza delle operazioni SAF in attività di soccorso ed esercitazioni” > DCEMER 16938 del 22.11.2016 “Sicurezza nelle operazioni con tecniche SAF in attività di soccorso, di addestramento e di formazione” > DCEMER 1336 del 12.01.2018 “Procedure di sicurezza nelle operazioni con tecniche SAF in attività di soccorso, addestramento e formazione”.', LW);
-    doc.text(nota, L0, Math.min(y + 3, 262)); doc.setTextColor(20);
+    doc.text(nota, L0, Math.max(y + 1, Math.min(y + 1, 270 - nota.length * 2.6))); doc.setTextColor(20);
   };
   if (!ridotto) {
   pagine.push({ disegna: paginaPianificazione, consegna: 'Al Funzionario di Guardia' });
