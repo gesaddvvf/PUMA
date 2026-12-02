@@ -742,13 +742,14 @@ window.addEventListener('DOMContentLoaded', function avvio() {
   const inv = new URLSearchParams(location.search).get('invito') || q.get('invito');
   if (inv) { history.replaceState(null, '', location.pathname); return apriInvito(inv); }
   if (!UTENTE) return mostraLogin();
+  if (!UTENTE.token) return entraConPassword();   // si entra solo con la password
   vaiHome();
 });
 
 // Senza password (utente ordinario): solo Home Page, Real Time e Didattica, in sola consultazione
 const soloLettura = () => !!UTENTE && !UTENTE.token;
 const VISTE_LIBERE = ['v-home', 'v-rt', 'v-doc', 'v-safe', 'v-grazie', 'v-login', 'v-config', 'v-pwd'];
-function entraConPassword() { if (!UTENTE) return mostraLogin(); apriPassword(UTENTE.haPassword ? 'accedi' : 'codice'); }
+function entraConPassword() { if (!UTENTE) return mostraLogin(); apriPassword(UTENTE.haPassword ? 'accedi' : 'primo'); }
 function mostra(id) {
   if (soloLettura() && !VISTE_LIBERE.includes(id) && !(id === 'v-pag' && ['rt', 'doc', 'home'].includes(PAG_SEZ))) {
     W = null; toast('🔒 Per questa sezione accedi con la password', 4000); id = 'v-home';
@@ -831,25 +832,24 @@ async function entraCome(u) {
     const acc = j.accesso || { livello: 0, haPassword: false };
     Object.assign(u, { livello: acc.livello, haPassword: acc.haPassword, email: acc.email, richiesta: acc.richiesta, token: null });
     UTENTE = u; lsSet(LS.utente, UTENTE);
-    if (acc.haPassword) return apriPassword('accedi');
-    if (acc.livello > 0) return apriPassword('crea');
-    toast('Ciao ' + u.nome.split(' ').slice(1).join(' ') + '!'); vaiHome();
+    // primo accesso: la password va impostata subito (con il codice via e-mail o il link di invito)
+    return apriPassword(acc.haPassword ? 'accedi' : 'primo');
   } catch (e) { attesa(); toast('Errore: ' + e.message, 5000); }
 }
 /* ---------------- PASSWORD ---------------- */
 function apriPassword(modo) {
   mostra('v-pwd'); $('sotto').textContent = 'Password';
   $('pwd-chi').innerHTML = `<div class="av">🔑</div><div><b>${esc((UTENTE.qual ? UTENTE.qual + ' ' : '') + UTENTE.nome)}</b><small>${esc(UTENTE.comando)} · ${esc(LIVELLI[UTENTE.livello || 0])}</small></div>`;
-  const ospite = `<button class="btn grigio" style="width:100%;margin-top:10px" onclick="entraOrdinario()">Entra senza password (solo consultazione)</button>`;
+  const ospite = `<button class="btn grigio" style="width:100%;margin-top:10px" onclick="esci()">‹ Non sono io / torna all'accesso</button>`;
   let h = '';
   if (modo === 'accedi') h = `<div class="passo">Password</div>
     <input type="password" id="pw-1" autocomplete="current-password" placeholder="La tua password" onkeydown="if(event.key==='Enter')accediPwd()">
     <button class="btn oro pieno" style="width:100%;margin-top:10px" onclick="accediPwd()">Accedi</button>
     <p style="font-size:13px;margin-top:12px"><a href="#" onclick="apriPassword('codice');return false">Password dimenticata?</a></p>${ospite}`;
-  else if (modo === 'crea' || modo === 'codice') h = `${modo === 'crea' ? `<div class="avviso blu">Hai il livello <b>${esc(LIVELLI[UTENTE.livello || 0])}</b>: per usarlo crea la tua password.</div>` : ''}
+  else if (modo === 'crea' || modo === 'codice' || modo === 'primo') h = `${modo === 'primo' ? `<div class="avviso blu">🔐 <b>Primo accesso</b>: per entrare in P.U.M.A. imposta la tua password. Serve una volta sola.</div>` : modo === 'crea' ? `<div class="avviso blu">Hai il livello <b>${esc(LIVELLI[UTENTE.livello || 0])}</b>: per usarlo crea la tua password.</div>` : ''}
     <p class="intro">Ti mandiamo un <b>codice di 6 cifre</b> all'e-mail registrata in P.U.M.A.${UTENTE.email ? ' (<b>' + esc(UTENTE.email) + '</b>)' : ''}: con quello imposti la password. Se hai ricevuto una <b>mail di invito</b>, basta aprire il link.</p>
     <button class="btn oro pieno" style="width:100%" onclick="mandaCodice()">📧 Mandami il codice</button>
-    <p style="font-size:12.5px;color:var(--tenue);margin-top:10px">Nessuna e-mail in archivio? Chiedi al Referente del tuo Comando una password temporanea.</p>${modo === 'crea' ? ospite : `<button class="btn grigio" style="width:100%;margin-top:10px" onclick="UTENTE.token?apriPersonale():vaiHome()">Annulla</button>`}`;
+    <p style="font-size:12.5px;color:var(--tenue);margin-top:10px">Nessuna e-mail in archivio? Chiedi al Referente del tuo Comando una password temporanea.</p>${modo === 'crea' || modo === 'primo' || !UTENTE.token ? ospite : `<button class="btn grigio" style="width:100%;margin-top:10px" onclick="apriPersonale()">Annulla</button>`}`;
   else if (modo === 'imposta' || modo === 'invito') h = `${modo === 'invito' ? '<div class="avviso verde">📧 Invito valido: scegli la tua password.</div>' : `<div class="avviso verde">Codice inviato a <b>${esc(UTENTE.emailInvio || 'la tua e-mail')}</b>. Vale 15 minuti.</div>
     <div class="passo">Codice</div><input type="text" id="pw-cod" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code">`}
     <div class="passo">Nuova password (almeno 8 caratteri)</div><input type="password" id="pw-1" autocomplete="new-password">
@@ -885,7 +885,7 @@ async function contattaAdmin() {
   try { attesa('Invio la richiesta…');
     const j = await apiPost({ a: 'assistenza', nome: UTENTE.nome, comando: UTENTE.comando, messaggio: $('as-msg').value, contatto: $('as-cont').value });
     attesa(); $('pwd-corpo').innerHTML = `<div class="avviso verde">✅ Richiesta inviata${j.avvisati ? ' a ' + j.avvisati + (j.avvisati === 1 ? ' amministratore' : ' amministratori') : ''}. Ti ricontatteranno al più presto.</div>
-      <button class="btn grigio" style="width:100%;margin-top:10px" onclick="entraOrdinario()">Intanto entra come utente ordinario</button>`; }
+      <button class="btn grigio" style="width:100%;margin-top:10px" onclick="esci()">‹ Torna all'accesso</button>`; }
   catch (e) { attesa(); toast(e.message, 6000); }
 }
 function entraOrdinario() { UTENTE.token = null; lsSet(LS.utente, UTENTE); toast('Accesso senza password: solo consultazione'); vaiHome(); }

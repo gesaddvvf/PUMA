@@ -746,7 +746,8 @@ function betaSegreto_() {
   if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); p.setProperty('BETA_SEGRETO', s); }
   return s;
 }
-const b64u = x => Utilities.base64EncodeWebSafe(x).replace(/=+$/, '');
+// i testi vanno codificati in UTF-8, altrimenti le lettere accentate (es. "Forlì") diventano "?"
+const b64u = x => (typeof x === 'string' ? Utilities.base64EncodeWebSafe(x, Utilities.Charset.UTF_8) : Utilities.base64EncodeWebSafe(x)).replace(/=+$/, '');
 function betaFirma_(nome, comando) {
   const dati = b64u(JSON.stringify({ n: nome, c: comando, e: Date.now() + BETA_SESSIONE_GIORNI * 86400000 }));
   return dati + '.' + b64u(Utilities.computeHmacSha256Signature(dati, betaSegreto_()));
@@ -755,9 +756,16 @@ function betaSessione_(token) {   // { nome, comando, livello } oppure null
   if (!token) return null;
   const [dati, firma] = String(token).split('.');
   if (!dati || !firma || b64u(Utilities.computeHmacSha256Signature(dati, betaSegreto_())) !== firma) return null;
-  let o; try { o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(dati)).getDataAsString()); } catch (e) { return null; }
+  let o; try { o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(dati)).getDataAsString('UTF-8')); } catch (e) { return null; }
   if (!o || o.e < Date.now()) return null;
+  if (/[?\uFFFD]/.test(o.n + o.c)) { const g = betaRiparaNomi_(o.n, o.c); o.n = g.n; o.c = g.c; }   // token firmati prima della correzione UTF-8
   return { nome: o.n, comando: o.c, livello: betaLivello_(o.n, o.c) };
+}
+function betaRiparaNomi_(n, c) {   // "Comando Forl?-Cesena" -> "Comando Forlì-Cesena" (cerca tra gli utenti registrati)
+  const re = x => new RegExp('^' + String(x).replace(/[.*+^${}()|[\]\\]/g, '\\$&').replace(/[?\uFFFD]/g, '.{1,2}') + '$');
+  const rn = re(n), rc = re(c);
+  const r = betaFoglioUtenti_().getDataRange().getValues().find(x => rn.test(String(x[0])) && rc.test(String(x[1])));
+  return r ? { n: String(r[0]), c: String(r[1]) } : { n, c };
 }
 function betaRichiedi_(token, minimo) {
   if (!BETA_PROTEGGI) return betaSessione_(token) || { nome: '', comando: '', livello: 4 };
@@ -924,13 +932,13 @@ function betaInvita_(nome, comando, da) {
 function betaInvitoChiave_(t) {
   const [dati, firma] = String(t || '').split('.');
   if (!dati || !firma || b64u(Utilities.computeHmacSha256Signature(dati, betaSegreto_())) !== firma) throw new Error('link non valido');
-  const o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(dati)).getDataAsString());
+  const o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(dati)).getDataAsString("UTF-8"));
   if (!o.i || o.e < Date.now()) throw new Error('link scaduto: chiedi un nuovo invito');
   return o.k;
 }
 function betaLeggiInvito_(t) {
   betaInvitoChiave_(t);
-  const o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(String(t).split('.')[0])).getDataAsString());
+  const o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(String(t).split('.')[0])).getDataAsString("UTF-8"));
   const u = betaTrovaUtente_(o.n, o.c, false);
   if (!u.r || u.r[10] !== betaImpronta_('invito', o.k)) throw new Error('link già usato o sostituito da uno più recente');
   return Object.assign({ nome: o.n, comando: o.c }, betaStatoUtente_(o.n, o.c));
