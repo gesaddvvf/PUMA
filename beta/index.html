@@ -267,6 +267,11 @@
   @media (max-width: 420px) { .strumenti .btn { font-size: 11px; gap: 4px; } }
   .briciole { font-size: 13px; color: var(--tenue); margin: 2px 0 10px; } .briciole a { color: var(--tenue); }
   .conf-nomi { background: var(--pan); border: 1px solid var(--bordo); border-radius: 6px; padding: 12px; margin: 10px 0; }
+  .firma-blocco { margin: 8px 0 12px; }
+  .firma-tit { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-bottom: 4px; } .firma-tit span { color: var(--tenue); text-align: right; }
+  .firma-pad { display: block; width: 100%; height: 130px; background: #fafafa; border: 1px solid #888; border-radius: 4px; touch-action: none; cursor: crosshair;
+               background-image: linear-gradient(transparent 100px, #bbb 100px, #bbb 101px, transparent 101px); }
+  .firma-stato { color: var(--tenue); font-size: 12px; }
   .spi-nota { font-size: 12.5px; color: #cfcfcf; margin: 6px 0 2px; }
   .spi-chk { display: flex; align-items: center; gap: 4px; font-family: var(--ft); font-weight: 800; font-size: 11px; color: #ef9a9a; border: 1px solid #555; border-radius: 4px; padding: 3px 6px; cursor: pointer; flex-shrink: 0; }
   .spi-chk:has(input:checked) { border-color: var(--ac); background: #3a1d1d; color: #fff; }
@@ -1977,7 +1982,7 @@ function mostraFine() {
     return `<div class="riep-pag"><h4><span>${esc(p.titolo || 'Sezione ' + (i + 1))}</span><button class="btn grigio piccolo" onclick="vaiA(${i})">Modifica</button></h4><dl>${
       its.map(it => { const t = testoRisposta(it, W.risposte[it.id]); return `<dt>${esc(it.titolo)}</dt><dd class="${t ? '' : 'vuoto'}">${t ? esc(t) : 'non compilato'}</dd>`; }).join('')}</dl></div>`;
   }).join('');
-  if (W.m === 'piano' && !pian) h += '<div id="conf-nomi" class="conf-nomi">Carico i nominativi registrati…</div>';
+  if (W.m === 'piano' && !pian) h += '<div id="conf-nomi" class="conf-nomi">Carico i nominativi registrati…</div><div id="firme" class="conf-nomi"></div>';
   h += `<div class="riga-btn" style="margin:16px 0 6px">${pian
       ? '<button class="btn blu pieno" style="flex:1" onclick="salvaBozza(true)">💾 Salva pianificazione</button>'
       : '<button class="btn pieno" style="flex:1" id="b-invia" onclick="invia()"' + (W.m === 'piano' ? ' disabled' : '') + '>📨 Invia ' + esc(W.s.titoloModulo) + '</button>'}
@@ -2056,6 +2061,37 @@ async function registraPer(persona, funzione) {
     if ($('conf-nomi')) setTimeout(caricaNominativi, 600);
   } catch (e) { attesa(); toast('Non registrato: ' + e.message, 7000); }
 }
+// Firme grafiche del Responsabile Addestramento e del Responsabile Manovre (campi della beta x_firma_*)
+function disegnaFirme(pers) {
+  const box = $('firme'); if (!box || !W) return;
+  const chi = re => { const p = (pers || []).find(x => re.test(x.funzione || '')); return p ? `${p.qual} ${p.nome}`.trim() : ''; };
+  const F = [['x_firma_add', 'Responsabile Addestramento', chi(/responsabile addestramento/i)], ['x_firma_man', 'Responsabile Manovre', chi(/responsabile tecnico manovre/i)]];
+  box.innerHTML = `<b style="font-family:var(--ft)">✍️ Firme</b>
+    <p style="font-size:12.5px;color:#cfcfcf;margin:4px 0 8px">Firma con il dito (o il mouse) nel riquadro: la firma va nel PDF, sopra la riga del responsabile.</p>
+    ${F.map(([id, ruolo, nome]) => `<div class="firma-blocco"><div class="firma-tit"><b>${ruolo}</b><span>${esc(nome || 'non ancora indicato')}</span></div>
+      <canvas class="firma-pad" data-firma="${id}"></canvas>
+      <div class="riga-btn" style="justify-content:space-between;align-items:center"><small class="firma-stato" data-stato="${id}"></small><button class="btn grigio piccolo" data-cancella="${id}">🗑️ Cancella</button></div></div>`).join('')}`;
+  box.querySelectorAll('canvas[data-firma]').forEach(cv => padFirma(cv, cv.dataset.firma));
+  box.querySelectorAll('[data-cancella]').forEach(b => b.onclick = () => { delete W.risposte[b.dataset.cancella]; salvaWip(); disegnaFirme(pers); });
+}
+function padFirma(cv, id) {
+  const r = window.devicePixelRatio || 1, w = cv.clientWidth || 320, h = cv.clientHeight || 130;
+  cv.width = w * r; cv.height = h * r;
+  const c = cv.getContext('2d'); c.scale(r, r); c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#0d2a6b';
+  const stato = () => { const e = document.querySelector(`[data-stato="${id}"]`); if (e) e.textContent = W.risposte[id] ? '✅ Firmato' : 'Non ancora firmato'; };
+  if (W.risposte[id]) { const im = new Image(); im.onload = () => c.drawImage(im, 0, 0, w, h); im.src = W.risposte[id]; }
+  stato();
+  let giu = false, ult = null;
+  const pt = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  cv.onpointerdown = e => { giu = true; ult = pt(e); cv.setPointerCapture(e.pointerId); c.beginPath(); c.arc(ult[0], ult[1], 1.1, 0, 7); c.fillStyle = '#0d2a6b'; c.fill(); e.preventDefault(); };
+  cv.onpointermove = e => { if (!giu) return; const p = pt(e); c.beginPath(); c.moveTo(ult[0], ult[1]); c.lineTo(p[0], p[1]); c.stroke(); ult = p; e.preventDefault(); };
+  cv.onpointerup = cv.onpointercancel = () => {
+    if (!giu) return; giu = false;
+    const t = document.createElement('canvas'); t.width = 300; t.height = Math.round(300 * h / w);   // piccola: sta nel foglio
+    t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);
+    W.risposte[id] = t.toDataURL('image/png'); salvaWip(); stato();
+  };
+}
 // Squadra di Pronto Intervento (campo della beta: x_spi, salvato con il piano e stampato nel PDF)
 function spiNomi(w, pers) {
   const sc = Array.isArray(w.risposte.x_spi) ? w.risposte.x_spi : [];
@@ -2080,6 +2116,7 @@ async function caricaNominativi() {
     <button class="btn blu piccolo" style="width:100%;margin-top:8px" onclick="apriAggiungi(-1)">➕ Aggiungi un partecipante non registrato</button>
     <div id="agg-box"></div>`;
   NOMINATIVI = pers;
+  disegnaFirme(pers);
   box.querySelectorAll('[data-spi]').forEach(c => c.onchange = () => {
     const sc = new Set(spiScelti()); c.checked ? sc.add(c.dataset.spi) : sc.delete(c.dataset.spi);
     W.risposte.x_spi = pers.map(p => p.nome).filter(n => sc.has(n)); salvaWip();
@@ -2788,11 +2825,14 @@ async function creaPDF(w) {
     let yy = doc.lastAutoTable.finalY + 4;
     doc.setFont('helvetica', 'italic'); doc.setFontSize(7.5); doc.text('T* = Personale in Turno   R* = Ore a Recupero   P* = Ore a Pagamento   V* = Disponibilità volontaria senza riconoscimento ore', L0, yy);
     if (k === 0) {
-      yy += 14; doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+      yy += 12; doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
       const n1 = respAdd.replace(/\s*\(.*\)$/, ''), n2 = respMan.replace(/\s*\(.*\)$/, '');
       doc.text(n1 || ' ', 55, yy, { align: 'center' }); doc.text(n2 || ' ', 155, yy, { align: 'center' });
-      doc.line(25, yy + 9, 85, yy + 9); doc.line(125, yy + 9, 185, yy + 9);
-      doc.setFont('helvetica', 'bold'); doc.text('Responsabile Addestramento', 55, yy + 13, { align: 'center' }); doc.text('Responsabile Manovre', 155, yy + 13, { align: 'center' });
+      const fA = w.risposte.x_firma_add, fM = w.risposte.x_firma_man;   // firme grafiche apposte nella beta
+      const firma = (img, cx) => { try { const ip = doc.getImageProperties(img); let fw = 50, fh = fw * ip.height / ip.width; if (fh > 16) { fh = 16; fw = fh * ip.width / ip.height; } doc.addImage(img, 'PNG', cx - fw / 2, yy + 17.5 - fh, fw, fh); } catch (e) {} };
+      if (fA) firma(fA, 55); if (fM) firma(fM, 155);
+      doc.line(25, yy + 18, 85, yy + 18); doc.line(125, yy + 18, 185, yy + 18);
+      doc.setFont('helvetica', 'bold'); doc.text('Responsabile Addestramento', 55, yy + 22, { align: 'center' }); doc.text('Responsabile Manovre', 155, yy + 22, { align: 'center' });
     }
   } });
 
