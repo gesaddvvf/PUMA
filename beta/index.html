@@ -1088,6 +1088,69 @@ function mostraFine() {
   salvaWip();
   if (W.m === 'piano' && !pian) caricaNominativi();
 }
+// Aggiunta / modifica di un partecipante: si invia per lui la Registrazione attività (modulo vero),
+// così compare nel Piano, nel registro presenze e nel suo libretto individuale.
+let NOMINATIVI = [];
+async function apriAggiungi(i) {
+  const box = $('agg-box'); if (!box) return;
+  const p = i >= 0 ? NOMINATIVI[i] : null;
+  box.innerHTML = '<div class="vuoto-el" style="padding:12px">Carico…</div>';
+  try {
+    if (!PERSONE) PERSONE = (await apiGet({ a: 'persone' })).comandi || [];
+    const rs = await schema('registrazione');
+    const ics = tutteItems(nuovoStato(rs, 'semplice', {})).find(it => /incident command/i.test(it.titolo || '') && it.scelte);
+    const comandi = PERSONE.map(c => c.comando);
+    const comIniz = p ? p.comando : (metaBozza(W).comando || (UTENTE && UTENTE.comando));
+    box.innerHTML = `<div class="conf-nomi" style="border-color:var(--info);margin-top:10px">
+      <b style="font-family:var(--ft);color:#90caf9">${p ? '✏️ Cambia funzione di ' + esc(p.qual + ' ' + p.nome) : '➕ Aggiungi partecipante'}</b>
+      <div ${p ? 'hidden' : ''}>
+        <div class="passo" style="margin-top:8px">Comando di appartenenza</div>
+        <select id="agg-com">${comandi.map(c => `<option${c === comIniz ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+        <div class="passo">Nominativo</div>
+        <input type="search" id="agg-cerca" placeholder="Cerca cognome…" style="margin-bottom:6px"><select id="agg-nome" size="5" style="height:auto"></select>
+      </div>
+      <div class="passo">Funzione ICS</div>
+      <select id="agg-ics"><option value="">— nessuna —</option>${ics ? ics.scelte.map(c => `<option${p && c.v === p.funzione ? ' selected' : ''}>${esc(c.v)}</option>`).join('') : ''}</select>
+      <div class="riga-btn" style="margin-top:10px"><button class="btn blu pieno" style="flex:1" id="agg-ok">${p ? 'Salva funzione' : 'Registra partecipante'}</button><button class="btn grigio" onclick="$('agg-box').innerHTML=''">Annulla</button></div>
+      <div style="font-size:12px;color:var(--tenue);margin-top:6px">${p ? 'Si corregge la sua registrazione già presente: nessun doppione.' : 'Viene inviata la Registrazione attività a suo nome per questo addestramento: la trova anche nel suo libretto.'}</div>
+    </div>`;
+    const nomi = () => {
+      const c = PERSONE.find(x => x.comando === $('agg-com').value), q = $('agg-cerca').value.trim().toLowerCase();
+      $('agg-nome').innerHTML = (c ? c.persone : []).filter(x => !q || x[0].toLowerCase().includes(q)).map(x => `<option value="${esc(x[0])}" data-q="${esc(x[1])}">${esc(x[1] + ' ' + x[0])}</option>`).join('');
+    };
+    if (!p) { $('agg-com').onchange = nomi; $('agg-cerca').oninput = nomi; nomi(); }
+    $('agg-ok').onclick = () => p ? cambiaFunzione(p, $('agg-ics').value) : registraPer({ nome: $('agg-nome').value, comando: $('agg-com').value }, $('agg-ics').value);
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; }
+}
+async function cambiaFunzione(p, funzione) {
+  try {
+    attesa('Aggiorno la funzione…');
+    const mp = metaBozza(W), giorni = new Set([oggiISO(), String(mp.inizio || '').slice(0, 10)]);
+    await apiPost({ a: 'cambiaFunzione', nome: p.nome, comando: mp.comando, squadra: mp.squadra, giorni: [...giorni], funzione });
+    attesa(); toast('✅ Funzione aggiornata'); $('agg-box').innerHTML = ''; setTimeout(caricaNominativi, 500);
+  } catch (e) { attesa(); toast('Non aggiornata: ' + e.message, 7000); }
+}
+async function registraPer(persona, funzione) {
+  if (!persona.nome) return toast('Scegli il nominativo');
+  try {
+    attesa('Registro ' + persona.nome + '…');
+    const rs = await schema('registrazione'), mp = metaBozza(W);
+    const w = nuovoStato(rs, 'semplice', {});
+    precompilaDaPiano(w, { comando: mp.comando, squadra: mp.squadra, tipologia: mp.tipologia, inizio: mp.inizio, fine: valore(RE.fine) });
+    const salva = UTENTE; UTENTE = { comando: persona.comando, nome: persona.nome, qual: '' };   // precompila come se fosse lui
+    try { precompila(w); } finally { UTENTE = salva; }
+    const it = tutteItems(w).find(x => /incident command/i.test(x.titolo || ''));
+    if (it && funzione) w.risposte[it.id] = it.tipo === 'CHECKBOX' ? [funzione] : funzione;
+    percorsoCompleto(w);
+    const mancano = [].concat(...w.storia.map(i => errorePagina(i, w))).map(e => (tutteItems(w).find(x => x.id === e.id) || {}).titolo).filter(Boolean);
+    if (mancano.length) throw new Error('mancano: ' + mancano.join(', ') + '. Fatelo compilare a lui da "Partecipa".');
+    await apiPost({ a: 'invia', m: 'registrazione', risposte: risposteDelPercorso(w) });
+    attesa(); toast('✅ ' + persona.nome + ' registrato');
+    $('agg-box').innerHTML = '';
+    setTimeout(caricaNominativi, 600);
+  } catch (e) { attesa(); toast('Non registrato: ' + e.message, 7000); }
+}
 // Conferma dei nominativi prima dell'invio: chi si è registrato al piano (stessa regola del registro presenze)
 async function caricaNominativi() {
   const box = $('conf-nomi'); if (!box) return;
@@ -1095,13 +1158,16 @@ async function caricaNominativi() {
   const d = await datiPdf(W), pers = d.personale || [];
   const fun = f => String(f || '').replace(/^[^\p{L}]+/u, '').replace(/\s*\(per la maggioranza.*\)$/i, '').trim();
   box.innerHTML = `<b style="font-family:var(--ft)">👥 Nominativi registrati: ${pers.length}</b>
-    ${pers.length ? `<ol>${pers.map(p => `<li>${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small>${esc(fun(p.funzione) || 'nessuna funzione ICS')} · ${esc(p.comando || '')}</small></li>`).join('')}</ol>`
+    ${pers.length ? `<ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><span style="flex:1">${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small>${esc(fun(p.funzione) || 'nessuna funzione ICS')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button></div></li>`).join('')}</ol>`
       : '<div class="avviso giallo" style="margin:8px 0">Nessuno si è ancora registrato a questo addestramento. Il Piano può partire lo stesso: le regole di invio aspettano i registrati e mandano gli aggiornamenti.</div>'}
     ${pers.length && !pers.some(p => /responsabile addestramento/i.test(p.funzione)) ? '<div class="avviso giallo" style="margin:4px 0 8px">⚠️ Manca il Responsabile Addestramento (IC).</div>' : ''}
     <div class="riga-btn" style="align-items:center">
       <label style="display:flex;gap:8px;align-items:center;flex:1;font-weight:600"><input type="checkbox" id="conf-ok" style="width:22px;height:22px;accent-color:var(--ok)"> Confermo i nominativi</label>
       <button class="btn grigio piccolo" onclick="caricaNominativi()">🔄 Aggiorna</button>
-    </div>`;
+    </div>
+    <button class="btn blu piccolo" style="width:100%;margin-top:8px" onclick="apriAggiungi(-1)">➕ Aggiungi un partecipante non registrato</button>
+    <div id="agg-box"></div>`;
+  NOMINATIVI = pers;
   $('conf-ok').onchange = () => { const b = $('b-invia'); if (b) b.disabled = !$('conf-ok').checked; };
   const b = $('b-invia'); if (b) b.disabled = true;
 }

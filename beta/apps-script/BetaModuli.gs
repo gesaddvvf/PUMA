@@ -74,6 +74,7 @@ function doPost(e) {
       case 'salvaBozza':   return betaSalvaBozza_(d);
       case 'eliminaBozza': return betaEliminaBozza_(d.id);
       case 'invia':        return betaInvia_(d);
+      case 'cambiaFunzione': return betaCambiaFunzione_(d);
       default:             throw new Error('Azione non valida: ' + d.a);
     }
   });
@@ -528,6 +529,31 @@ function betaDatiPdf_(comando, squadra, giorni) {
     }).sort((a, b) => a.ordine - b.ordine || a.nome.localeCompare(b.nome));
   }
   return out;
+}
+
+
+// Cambia la funzione ICS di un partecipante già registrato a un piano (corregge la sua ultima registrazione,
+// senza crearne un'altra: niente doppioni nel libretto).
+function betaCambiaFunzione_(d) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const tz = Session.getScriptTimeZone();
+    const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Registrazione_Attivita_Semplificata');
+    const v = sh.getDataRange().getValues(), h = v[0].map(String), c = n => h.indexOf(n);
+    const iNom = c('Personale partecipante'), iOrg = c('Comando/Direzione ORGANIZZATORE'), iTeam = c('Team'), iIcs = c('Incident Command System');
+    const giorni = [].concat(d.giorni || []);
+    for (let r = v.length - 1; r >= 1; r--) {
+      const x = v[r];
+      if (String(x[iNom]).split(' - ')[0].trim() !== String(d.nome).trim()) continue;
+      if (String(x[iOrg]).trim() !== String(d.comando).trim()) continue;
+      if (d.squadra && String(x[iTeam]).trim() !== String(d.squadra).trim()) continue;
+      if (!(x[0] instanceof Date) || giorni.indexOf(Utilities.formatDate(x[0], tz, 'yyyy-MM-dd')) < 0) continue;
+      sh.getRange(r + 1, iIcs + 1).setValue(d.funzione || '');
+      Logger.log('Funzione ICS di ' + d.nome + ' (riga ' + (r + 1) + '): ' + d.funzione);
+      return { riga: r + 1 };
+    }
+    throw new Error('Registrazione di ' + d.nome + ' non trovata per questo addestramento');
+  } finally { lock.releaseLock(); }
 }
 
 

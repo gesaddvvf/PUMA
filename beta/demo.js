@@ -43,12 +43,12 @@
           MC('19', 'A11 - Sicurezza', ['Comunicazioni efficienti lungo tutto il percorso', 'Comunicazioni difficoltose']),
           MC('20', 'A12 - Soccorso alla squadra', ['Autosoccorso', 'Struttura dedicata'])
         ] },
-      { id: 'pgB', titolo: 'Matrice di rischio - Fluviale', descr: '', dopo: { nav: 'CONTINUE', goto: null },
+      { id: 'pgB', titolo: 'Matrice di rischio - Fluviale', descr: '', dopo: { nav: 'GO_TO_PAGE', goto: 'pgC' },
         items: [
           MC('21', 'B01 - Programmazione attività', PRE),
-          MC('25', 'B05 - Meteo', ['Condizioni stabili', 'Condizioni variabili', 'Adozione allerta meteo']),
-          MC('26', 'B06 - Temperatura dell\'aria', ['inferiore a 5 °C', 'tra 5 °C e 20 °C', 'superiore a 20 °C']),
-          MC('29', 'B09 - Regime idrico', ['Magra', 'Normale', 'Piena'])
+          MC('25', 'B05 - Meteo', ['Sole/sereno', 'Coperto/pioggia/vento', 'Neve', 'Adozione allerta meteo']),
+          MC('26', 'B06 - Temperatura dell\'aria', ['> 20 °C', 'tra 10 °C e 20 °C', '< 10 °C']),
+          MC('29', 'B09 - Regime idrico', ['Magra', 'Morbida, ordinario', 'Piena'])
         ] },
       { id: 'pgC', titolo: 'Informativa', descr: '', dopo: { nav: 'CONTINUE', goto: null },
         items: [{ id: '41', tipo: 'CHECKBOX', titolo: 'C01 - Informativa', obbl: false, scelte: [C('Per presa visione.'), C('Per conoscenza.')] }] },
@@ -116,13 +116,17 @@
           ['A05', '< 3 mesi', 3], ['A05', '<6 mesi', 6], ['A05', '>6 mesi', 9], ['A06', '< 3 mesi', 3], ['A06', '<6 mesi', 6], ['A06', '>6 mesi', 9],
           ['A07', 'sole/sereno', 1], ['A07', 'coperto/pioggia/vento', 3], ['A07', 'neve', 6], ['A07', 'adozione allerta meteo', 9], ['A08', '> 20 °C', 3], ['A08', 'tra 5 °C e 20 °C', 1], ['A08', '< 5 °C', 6],
           ['A09', 'Già impiegate dagli operatori', 1], ['A09', 'Di nuova assegnazione/primo utilizzo', 6], ['A10', 'Conosciuto solo dal leader', 6], ['A10', 'Conosciuto da tutti gli operatori', 1], ['A10', 'Sconosciuto', 9],
-          ['A11', 'Comunicazioni efficienti lungo tutto il percorso', 1], ['A11', 'Comunicazioni difficoltose', 6], ['A12', 'Autosoccorso', 6], ['A12', 'Struttura dedicata', 1]].map(([cod, risposta, punti]) => ({ m: 'A', cod, risposta, punti })),
+          ['A11', 'Comunicazioni efficienti lungo tutto il percorso', 1], ['A11', 'Comunicazioni difficoltose', 6], ['A12', 'Autosoccorso', 6], ['A12', 'Struttura dedicata', 1],
+          ['B01', "Effettuata prima delle 24 h dall'addestramento", 3], ['B01', "Effettuata entro le 24 h dall'addestramento", 9], ['B05', 'Sole/sereno', 1], ['B05', 'Coperto/pioggia/vento', 3], ['B05', 'Neve', 6], ['B05', 'Adozione allerta meteo', 9],
+          ['B06', '> 20 °C', 3], ['B06', 'tra 10 °C e 20 °C', 1], ['B06', '< 10 °C', 6], ['B09', 'Magra', 4], ['B09', 'Morbida, ordinario', 2], ['B09', 'Piena', 9]].map(([cod, risposta, punti]) => ({ m: cod[0], cod, risposta, punti, max: cod === 'B01' || cod === 'B05' || cod === 'B09' || /^A0[1256]|A07|A10/.test(cod) ? 9 : 6 })),
         personale: [
           { nome: 'Verdi Paolo', cf: 'VRDPLA70A01D704X', qual: 'CSE', comando: 'Comando Forlì-Cesena', funzione: '⚪Funzione Comando (Responsabile Addestramento - IC)', cell: '333 0000000' },
           { nome: 'Bianchi Marco', qual: 'CS', comando: 'Comando Forlì-Cesena', funzione: '⚪Funzione Comando (Responsabile Tecnico Manovre)', cell: '333 1111111' },
           { nome: 'Rossi Luca', qual: 'VC', comando: 'Comando Forlì-Cesena', funzione: '🔴Funzione Operazioni (per la maggioranza del personale presente agli addestramenti)', cell: '' },
           { nome: 'Pelizza Andrea', cf: 'PLZNDR80A01A001X', qual: 'VE', comando: 'Comando Forlì-Cesena', funzione: '🔴Funzione Operazioni (per la maggioranza del personale presente agli addestramenti)', cell: '' },
-          { nome: 'Neri Giulia', qual: 'VF', comando: 'Comando Ravenna', funzione: '🟡Funzione Logistica', cell: '' }] };
+          { nome: 'Neri Giulia', qual: 'VF', comando: 'Comando Ravenna', funzione: '🟡Funzione Logistica', cell: '' }]
+          .filter(x => !JSON.parse(localStorage.getItem('puma_beta_demo_reg') || '[]').some(y => y.nome === x.nome))
+          .concat(JSON.parse(localStorage.getItem('puma_beta_demo_reg') || '[]')) };
       if (p.a === 'bozza') { const b = leggi().find(b => b.id === p.id); if (!b) throw new Error('non trovata'); return { ok: true, bozza: b }; }
       return { ok: true };
     },
@@ -140,10 +144,22 @@
         scrivi(el); return { ok: true, id: b.id };
       }
       if (d.a === 'eliminaBozza') { scrivi(el.filter(b => b.id !== d.id)); return { ok: true }; }
+      if (d.a === 'cambiaFunzione') {
+        const ag = JSON.parse(localStorage.getItem('puma_beta_demo_reg') || '[]'), x = ag.find(y => y.nome === d.nome);
+        if (x) x.funzione = d.funzione; else ag.push({ nome: d.nome, cf: '', qual: '', comando: 'Comando Forlì-Cesena', funzione: d.funzione });
+        localStorage.setItem('puma_beta_demo_reg', JSON.stringify(ag)); return { ok: true };
+      }
       if (d.a === 'invia') {
         const b = d.bozzaId && el.find(b => b.id === d.bozzaId);
         if (b) { b.stato = 'CONCLUSO'; b.risposte = d.risposte; scrivi(el); }
         window.__ultimoInvio = d;
+        if (d.m === 'registrazione') {   // in esempio: il registrato compare tra i nominativi del piano
+          const sch = SCHEMI.registrazione.pagine[0].items, val = re => { const it = sch.find(i => re.test(i.titolo)); return it ? d.risposte[it.id] : ''; };
+          const nome = String([].concat(val(/personale partecipante/i))[0] || '').split(' - ')[0];
+          const ag = JSON.parse(localStorage.getItem('puma_beta_demo_reg') || '[]').filter(x => x.nome !== nome);
+          ag.push({ nome, cf: '', qual: '', comando: val(/appartenenza/i), funzione: val(/incident command/i) || '' });
+          localStorage.setItem('puma_beta_demo_reg', JSON.stringify(ag));
+        }
         return { ok: true, inviata: new Date().toISOString(), foglio: '(esempio: nessun dato inviato)', test: d.m === 'piano' };
       }
       throw new Error('azione sconosciuta');
