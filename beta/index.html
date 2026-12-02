@@ -310,6 +310,7 @@
   .notifica::after { content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #e53935; border: 2px solid var(--bg); box-shadow: 0 0 0 2px rgba(229,57,53,.35); animation: pulsa 1.6s infinite; }
   @keyframes pulsa { 50% { box-shadow: 0 0 0 6px rgba(229,57,53,0); } }
   #nav .nav-btn.notifica::after { top: 3px; right: 3px; width: 9px; height: 9px; border-width: 1px; } .mt.notifica::after, .grande-att.notifica::after { top: 8px; right: 8px; }
+  img.emo { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; }
   .ruoli-set { background: #262626; border: 1px solid #3a3a3a; border-radius: 6px; margin-bottom: 8px; overflow: hidden; }
   .ruoli-set > summary { padding: 10px 12px; cursor: pointer; font-family: var(--ft); font-weight: 700; font-size: 14px; list-style: none; display: flex; justify-content: space-between; gap: 8px; }
   .ruoli-set > summary::-webkit-details-marker { display: none; } .ruoli-set > summary small { color: var(--tenue); font-weight: 600; font-family: var(--ff); }
@@ -587,7 +588,7 @@
         <span class="ic">👥</span><span><b>Attività collettive</b><small>Pianifica, partecipa, compila il Piano di Sicurezza</small></span><span class="freccia">›</span>
       </button>
       <button class="grande-att" style="--c:var(--info);--cl:#90caf9" onclick="apriArea('v-ind')">
-        <span class="ic">🧑‍🚒</span><span><b>Attività individuali</b><small>Addestramenti individuali e interventi di soccorso</small></span><span class="freccia">›</span>
+        <span class="ic"><img class="emo" src="pompiera.svg" alt="👩‍🚒"></span><span><b>Attività individuali</b><small>Addestramenti individuali e interventi di soccorso</small></span><span class="freccia">›</span>
       </button>
     </div>
   </section>
@@ -604,7 +605,7 @@
   </section>
   <section class="vista" id="v-ind"><div class="briciole"><a href="#" onclick="apriAttivita();return false">Attività</a> › <b>Individuali</b></div>
       <div class="area-pan" style="--c:var(--info);--cl:#90caf9">
-        <div class="area-testa">🧑‍🚒 Attività individuali</div>
+        <div class="area-testa"><img class="emo" src="pompiera.svg" alt="👩‍🚒"> Attività individuali</div>
         <div class="mini">
           <button class="mt" onclick="registrazioneIndividuale('addestramento')"><span class="ic">🏋️</span><b>Addestramento</b><small>Addestramento individuale</small></button>
           <button class="mt" onclick="registrazioneIndividuale('intervento')"><span class="ic">🚒</span><b>Intervento</b><small>Intervento di soccorso</small></button>
