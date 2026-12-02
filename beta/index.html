@@ -306,6 +306,10 @@
   .safe-el .tag { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 3px; padding: 1px 6px; margin-right: 4px; color: #fff; }
   .grazie p { font-size: 14.5px; line-height: 1.65; color: #ddd; } .grazie h3 { font-family: var(--ft); color: var(--gold); font-size: 16px; margin: 18px 0 6px; }
   body.sola-lettura .riservato { display: none !important; }
+  .notifica { position: relative; }
+  .notifica::after { content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #e53935; border: 2px solid var(--bg); box-shadow: 0 0 0 2px rgba(229,57,53,.35); animation: pulsa 1.6s infinite; }
+  @keyframes pulsa { 50% { box-shadow: 0 0 0 6px rgba(229,57,53,0); } }
+  #nav .nav-btn.notifica::after { top: 3px; right: 3px; width: 9px; height: 9px; border-width: 1px; } .mt.notifica::after, .grande-att.notifica::after { top: 8px; right: 8px; }
   .spi-nota { font-size: 12.5px; color: #cfcfcf; margin: 6px 0 2px; }
   .spi-chk { display: flex; align-items: center; gap: 4px; font-family: var(--ft); font-weight: 800; font-size: 11px; color: #ef9a9a; border: 1px solid #555; border-radius: 4px; padding: 3px 6px; cursor: pointer; flex-shrink: 0; }
   .spi-chk:has(input:checked) { border-color: var(--ac); background: #3a1d1d; color: #fff; }
@@ -772,6 +776,7 @@ function mostra(id) {
   const sb = livEff() >= 2; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
   const att = document.querySelector('#nav .attivo'); if (att && att.scrollIntoView) att.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (UTENTE) { etichettaUtente(); caricaCF(); }
+  aggiornaNotifiche();
   apriMenu(false);
   window.scrollTo(0, 0);
 }
@@ -1503,16 +1508,24 @@ function apriPersonale() {
   $('pers-liv-p').textContent = UTENTE.richiesta ? 'Richiesta in attesa: ' + LIVELLI[UTENTE.richiesta.livello] : (UTENTE.livello > 0 && !UTENTE.token ? LIVELLI[UTENTE.livello] + ' (serve la password)' : 'Richiedi un accesso superiore');
   $('liv-box').innerHTML = '';
 }
-function modificaTurno() {
-  const box = $('turno-mod');
+// turno e salto: obbligatori per il personale VVF (pallino di notifica finché mancano)
+const turnoMancante = () => !!UTENTE && !!UTENTE.token && !UTENTE.nonvvf && (!UTENTE.turno || (/^[ABCD]$/.test(UTENTE.turno) && !UTENTE.salto));
+function aggiornaNotifiche() {
+  const m = turnoMancante();
+  document.querySelectorAll('#nav [data-n=pers], #utente, .mt[onclick="aggiornaDati()"], .grande-att[onclick="apriPersonale()"]').forEach(e => e.classList.toggle('notifica', m));
+}
+function modificaTurno(boxId, dopo) {
+  const box = $(boxId || 'turno-mod');
   box.innerHTML = `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-    <select id="mt-turno" style="flex:1;min-width:120px">${['A', 'B', 'C', 'D', 'Giornaliero (non turnista)'].map(t => `<option${t === UTENTE.turno ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <select id="mt-turno" style="flex:1;min-width:120px">${UTENTE.turno ? '' : '<option value="" selected disabled>— scegli il turno —</option>'}${['A', 'B', 'C', 'D', 'Giornaliero (non turnista)'].map(t => `<option${t === UTENTE.turno ? ' selected' : ''}>${t}</option>`).join('')}</select>
     <select id="mt-salto" style="width:110px">${SALTI.map(x => `<option value="${x.v}"${x.v === String(UTENTE.salto) ? ' selected' : ''}>salto ${x.v}</option>`).join('')}</select>
     <button class="btn oro pieno piccolo" id="mt-ok">Salva</button></div>`;
   const agg = () => { $('mt-salto').hidden = !/^[ABCD]$/.test($('mt-turno').value); }; $('mt-turno').onchange = agg; agg();
   $('mt-ok').onclick = async () => {
     const turno = $('mt-turno').value, salto = /^[ABCD]$/.test(turno) ? $('mt-salto').value : '';
-    try { attesa('Salvo…'); await apiPost({ a: 'salvaProfilo', nome: UTENTE.nome, comando: UTENTE.comando, turno, salto }); UTENTE.turno = turno; UTENTE.salto = salto; lsSet(LS.utente, UTENTE); attesa(); toast('Turno salvato ✓'); apriPersonale(); }
+    if (!turno) return toast('Scegli il turno');
+    if (/^[ABCD]$/.test(turno) && !salto) return toast('Scegli il salto turno');
+    try { attesa('Salvo…'); await apiPost({ a: 'salvaProfilo', nome: UTENTE.nome, comando: UTENTE.comando, turno, salto }); UTENTE.turno = turno; UTENTE.salto = salto; lsSet(LS.utente, UTENTE); attesa(); toast('Turno salvato ✓'); aggiornaNotifiche(); (dopo || apriPersonale)(); }
     catch (e) { attesa(); toast('Non salvato: ' + e.message, 5000); }
   };
 }
@@ -1526,13 +1539,17 @@ async function aggiornaDati() {
   try { d = await apiPost({ a: 'mieiDati', nome: UTENTE.nome, comando: UTENTE.comando }); }
   catch (e) { box.innerHTML = `<div class="avviso rosso">Dati non letti: ${esc(e.message)}</div>`; return; }
   MIEI_DATI = d; salvaCF(d);
+  const bloccoTurno = UTENTE.nonvvf ? '' : `<div class="dom${turnoMancante() ? ' errore' : ''}" id="dturno" style="margin-bottom:12px"><label class="passo" style="margin-top:0">🕐 Turno e salto turno <span style="color:#ef5350">*</span></label>
+      ${turnoMancante() ? '<div class="avviso giallo" style="margin:4px 0 0">Obbligatorio: indica il tuo turno e il salto turno.</div>' : `<div style="font-size:14px">Attuale: <b>${esc(UTENTE.turno)}${UTENTE.salto ? ' · salto ' + esc(UTENTE.salto) : ''}</b></div>`}
+      <div id="dati-turno"></div></div>`;
   if (!d.trovato) {
-    box.innerHTML = `<div class="avviso giallo">Non risulti ancora nell'elenco del personale${UTENTE.nonvvf ? ' non VVF' : ' di ' + esc(UTENTE.comando)}. Compila la profilazione: dopo l'invio i tuoi dati compariranno qui.</div>
+    box.innerHTML = bloccoTurno + `<div class="avviso giallo">Non risulti ancora nell'elenco del personale${UTENTE.nonvvf ? ' non VVF' : ' di ' + esc(UTENTE.comando)}. Compila la profilazione: dopo l'invio i tuoi dati compariranno qui.</div>
       <button class="btn oro pieno" onclick="compilaProfilazione()">📝 Compila la profilazione</button>`;
+    if ($('dati-turno')) modificaTurno('dati-turno', aggiornaDati);
     return;
   }
   const riga = (k, v) => v ? `<tr><th>${k}</th><td>${v}</td></tr>` : '';
-  box.innerHTML = `<table class="dati-tab">
+  box.innerHTML = bloccoTurno + `<table class="dati-tab">
       ${riga('Cognome', esc(d.cognome))}${riga('Nome', esc(d.nome))}${riga('Codice fiscale', esc(d.cf))}
       ${riga('Qualifica', esc(d.qualifica))}${riga(d.nonvvf ? 'Appartenenza' : 'Comando / Direzione', esc(d.nonvvf ? (d.ente || d.comando) : d.comando))}
       ${riga('E-mail', esc(d.email))}${riga('Cellulare', esc(d.cellulare))}
@@ -1542,6 +1559,7 @@ async function aggiornaDati() {
     ${d.completo ? '' : `<div class="avviso giallo">🔒 Sei entrato <b>senza password</b> (solo scegliendo il nome), quindi codice fiscale, e-mail e cellulare restano nascosti: chiunque potrebbe scegliere il tuo nome. <a href="#" onclick="apriPassword(UTENTE.haPassword ? 'accedi' : 'codice');return false">${UTENTE.haPassword ? 'Accedi con la password' : 'Crea la password'}</a> per vederli e ritrovarli già compilati nella profilazione.</div>`}
     <button class="btn oro pieno" onclick="compilaProfilazione()">✏️ Aggiorna i miei dati</button>
     <p class="nota">I dati arrivano dall'elenco del personale (Elenco_Filtrato), che si aggiorna con le profilazioni inviate.</p>`;
+  if ($('dati-turno')) modificaTurno('dati-turno', aggiornaDati);
 }
 async function compilaProfilazione() {
   try {
@@ -1693,7 +1711,7 @@ async function vaiHome() {
   const wip = lsGet(LS.wip, null);
   if (wip && wip.risposte) av.push(`<div class="avviso giallo">✏️ Hai una compilazione non finita (${esc(nomeModo(wip.modo))}, ${new Date(wip.t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}).
      <div class="riga-btn" style="margin-top:8px"><button class="btn oro piccolo" onclick="riprendiWip()">Riprendi</button><button class="btn grigio piccolo" onclick="lsDel(LS.wip);vaiHome()">Scarta</button></div></div>`);
-  if (!UTENTE.nonvvf && !UTENTE.turno) av.push('<div class="avviso giallo">🕐 Indica il tuo <b>turno e salto</b>: <a href="#" onclick="apriPersonale();modificaTurno();return false">impostali ora</a>.</div>');
+  if (!UTENTE.nonvvf && !UTENTE.turno) av.push('<div class="avviso giallo">🕐 Indica il tuo <b>turno e salto</b>: <a href="#" onclick="aggiornaDati();return false">impostali ora</a>.</div>');
   $('home-avvisi').innerHTML = av.join('');
   $('info-ver').textContent = DEMO ? 'Modalità esempio' : 'Collegata a: ' + API.replace(/^https:\/\/script\.google\.com\/macros\/s\/(.{10}).*$/, 'Apps Script …$1…');
   try {
