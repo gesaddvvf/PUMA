@@ -94,6 +94,8 @@ function doPost(e) {
       case 'accediVVF': return betaAccediVVF_(d);
       case 'archiviaImpianto': return betaArchiviaImpianto_(d);
       case 'presaVisione': return betaPresaVisione_(d);
+      case 'ruoli': return betaRuoli_(d);
+      case 'nominaRuolo': return betaNominaRuolo_(d);
       case 'assistenza': return betaAssistenza_(d);
       case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
       case 'invita': { const a = betaRichiedi_(d.token, 2); if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito'); return betaInvita_(d.nome, d.comando, a.nome); }
@@ -1198,4 +1200,45 @@ function betaAccediVVF_(d) {
   try { const a = betaRigaArchivio_(p.nome, p.comando); qual = a ? (/^-+$/.test(a[3]) ? '' : String(a[3] || '').trim()) : ''; } catch (e) {}
   try { profilo = betaLeggiProfilo_(p.nome, p.comando); } catch (e) {}
   return Object.assign({ token: betaFirma_(p.nome, p.comando), nome: p.nome, comando: p.comando, qual, profilo }, betaStatoUtente_(p.nome, p.comando));
+}
+
+
+// ================= GESTIONE RUOLI (Funzionario di Settore, ROP, Staff) =================
+// Si legge la matrice RESPONSABILI_COMANDO (righe 32-88, una colonna per Comando) e si nomina aggiungendo una riga
+// in "Gestione_Responsabili" del PUMA VVF Database Comandi, come fa il modulo "4b - NOMINA Ruoli Comando":
+// le formule della matrice prendono, per Comando + Settore + Ruolo, la nomina più recente.
+const BETA_DB_COMANDI_ID = '1IcfJqAYx9866RIwH4QVNQim4S-jdhoYI1g8fmvC4_Mc';
+const BETA_RUOLI_MODIFICABILI = ['Funzionario di Settore', 'Responsabile Operativo Provinciale', 'Staff'];
+function betaPuoRuoli_(a, comando) {
+  if (a.livello >= 4) return true;
+  if (a.livello >= 3) { const d = betaDirezione_(a.comando); return !!d && (betaDirezione_(comando) === d || comando === d); }
+  return a.livello >= 2 && String(comando).trim() === String(a.comando).trim();
+}
+function betaRuoli_(d) {
+  const a = betaRichiedi_(d.token, 2), comando = String(d.comando || '').trim();
+  if (!betaPuoRuoli_(a, comando)) throw new Error('🔒 Non puoi gestire i ruoli di ' + comando);
+  const v = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('RESPONSABILI_COMANDO').getRange('A32:IO88').getDisplayValues();
+  const col = v[0].findIndex(x => String(x).trim() === comando);
+  if (col < 2) throw new Error(comando + ' non è nella tabella dei responsabili');
+  const ruoli = v.slice(1).filter(r => r[0] && r[1]).map(r => ({ ruolo: r[0], settore: r[1], nome: String(r[col] || '').trim(), modificabile: BETA_RUOLI_MODIFICABILI.includes(r[0]) }));
+  return { comando, ruoli };
+}
+function betaNominaRuolo_(d) {
+  const a = betaRichiedi_(d.token, 2), comando = String(d.comando || '').trim(), ruolo = String(d.ruolo || ''), settore = String(d.settore || '');
+  if (!betaPuoRuoli_(a, comando)) throw new Error('🔒 Non puoi gestire i ruoli di ' + comando);
+  if (!BETA_RUOLI_MODIFICABILI.includes(ruolo)) throw new Error('Ruolo non gestibile da qui: ' + ruolo);
+  const riga = betaRigaArchivio_(d.nome, comando);   // "Cognome Nome - CF" come nel modulo
+  if (!riga) throw new Error(d.nome + ' non risulta nel personale di ' + comando);
+  const sh = SpreadsheetApp.openById(BETA_DB_COMANDI_ID).getSheetByName('Gestione_Responsabili');
+  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(x => String(x).trim().toLowerCase());
+  const cP = h.indexOf('elenco personale ' + comando.toLowerCase()), cS = h.indexOf('settore'), cR = h.indexOf('ruolo'), cA = h.indexOf('che cosa vuoi fare?');
+  if (cP < 0 || cS < 0 || cR < 0) throw new Error('Colonne di Gestione_Responsabili non trovate per ' + comando);
+  const r = new Array(h.length).fill('');
+  r[0] = new Date(); if (cA >= 0) r[cA] = '4b - NOMINA Ruoli Comando';
+  r[cP] = String(riga[1]).trim(); r[cS] = settore; r[cR] = ruolo;
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { sh.appendRow(r); } finally { lock.releaseLock(); }
+  betaFoglio_('BETA_Log_Ruoli', ['Data', 'Comando', 'Settore', 'Ruolo', 'Nominativo', 'Nominato da'])
+    .appendRow([new Date(), comando, settore, ruolo, String(riga[1]).trim(), a.nome]);
+  return { nominato: String(riga[1]).split(' - ')[0] };
 }
