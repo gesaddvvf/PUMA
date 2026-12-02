@@ -106,6 +106,7 @@
         { comando: 'Comando Rimini', persone: [['Blu Franco', 'CR']] } ] };
       if (p.a === 'datiPdf') return { ok: true,
         comando: { 'Indirizzo': 'Via Guido Martin, 2, 47121, Forlì, FC', 'Telefono SO': '0543 000000', 'PEC Comando': 'com.forlicesena@cert.vigilfuoco.it', 'PEC SO': 'com.salaop.forlicesena@cert.vigilfuoco.it' },
+        tipologie: [{ t: 'TPSS', sigla: 'TPSS', soloRegistro: true }, { t: 'SAF (Speleo Alpino Fluviale) BASICO', sigla: 'BAS', soloRegistro: false }, { t: 'Corso di Formazione', sigla: 'COR', soloRegistro: false }],
         sigle: { 'Comando Forlì-Cesena': 'ComFC', 'Comando Ravenna': 'ComRA', 'Comando Rimini': 'ComRN' },
         soglie: [{ m: 'B', da: 22, a: 45, esito: 'RISCHIO BASSO' }, { m: 'B', da: 45, a: 72, esito: 'RISCHIO MEDIO' }, { m: 'B', da: 72, a: 416, esito: 'RISCHIO ALTO' },
           { m: 'A', da: 22, a: 40, esito: 'RISCHIO BASSO' }, { m: 'A', da: 40, a: 52, esito: 'RISCHIO MEDIO' }, { m: 'A', da: 52, a: 90, esito: 'RISCHIO ALTO' }],
@@ -116,10 +117,10 @@
           ['A09', 'Già impiegate dagli operatori', 1], ['A09', 'Di nuova assegnazione/primo utilizzo', 6], ['A10', 'Conosciuto solo dal leader', 6], ['A10', 'Conosciuto da tutti gli operatori', 1], ['A10', 'Sconosciuto', 9],
           ['A11', 'Comunicazioni efficienti lungo tutto il percorso', 1], ['A11', 'Comunicazioni difficoltose', 6], ['A12', 'Autosoccorso', 6], ['A12', 'Struttura dedicata', 1]].map(([cod, risposta, punti]) => ({ m: 'A', cod, risposta, punti })),
         personale: [
-          { nome: 'Verdi Paolo', qual: 'CSE', comando: 'Comando Forlì-Cesena', funzione: '⚪Funzione Comando (Responsabile Addestramento - IC)', cell: '333 0000000' },
+          { nome: 'Verdi Paolo', cf: 'VRDPLA70A01D704X', qual: 'CSE', comando: 'Comando Forlì-Cesena', funzione: '⚪Funzione Comando (Responsabile Addestramento - IC)', cell: '333 0000000' },
           { nome: 'Bianchi Marco', qual: 'CS', comando: 'Comando Forlì-Cesena', funzione: '⚪Funzione Comando (Responsabile Tecnico Manovre)', cell: '333 1111111' },
           { nome: 'Rossi Luca', qual: 'VC', comando: 'Comando Forlì-Cesena', funzione: '🔴Funzione Operazioni (per la maggioranza del personale presente agli addestramenti)', cell: '' },
-          { nome: 'Pelizza Andrea', qual: 'VE', comando: 'Comando Forlì-Cesena', funzione: '🔴Funzione Operazioni (per la maggioranza del personale presente agli addestramenti)', cell: '' },
+          { nome: 'Pelizza Andrea', cf: 'PLZNDR80A01A001X', qual: 'VE', comando: 'Comando Forlì-Cesena', funzione: '🔴Funzione Operazioni (per la maggioranza del personale presente agli addestramenti)', cell: '' },
           { nome: 'Neri Giulia', qual: 'VF', comando: 'Comando Ravenna', funzione: '🟡Funzione Logistica', cell: '' }] };
       if (p.a === 'bozza') { const b = leggi().find(b => b.id === p.id); if (!b) throw new Error('non trovata'); return { ok: true, bozza: b }; }
       return { ok: true };

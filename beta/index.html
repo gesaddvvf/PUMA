@@ -230,31 +230,27 @@
     <div id="home-avvisi"></div>
     <p class="intro">Moduli P.U.M.A. ricostruiti per il telefono, collegati allo stesso database. Il <b>Piano di Sicurezza</b> si può preparare in anticipo e concludere il giorno dell'addestramento con matrice di rischio e meteo.</p>
 
-    <div class="sez-tit">Piano di Sicurezza</div>
+    <div class="sez-tit" style="color:var(--acl)">👥 Attività collettive</div>
     <div class="tessere">
       <button class="tessera" onclick="nuovo('piano','pianifica')">
-        <h3>📅 Pianifica addestramento</h3>
-        <p>Prepara ora il piano di un addestramento dei prossimi giorni: dati, luogo, orari, mezzi e punti di ritrovo. Matrice e meteo si fanno il giorno stesso.</p>
+        <h3>📅 Pianifica</h3>
+        <p>Prepara il Piano di Sicurezza di un addestramento, anche per oggi stesso: dati, luogo, orari, mezzi e punti di ritrovo. Ottieni il codice addestramento da dare ai partecipanti.</p>
+      </button>
+      <button class="tessera" style="--c:var(--info);--cl:#90caf9" onclick="apriScelta()">
+        <h3>✋ Partecipa</h3>
+        <p>Registrati a un addestramento collettivo: scegli il piano del giorno o cerca il codice.</p>
       </button>
       <button class="tessera" style="--c:var(--ok);--cl:var(--okl)" onclick="apriElenco()">
-        <h3>✅ Concludi addestramento <span class="badge b-oggi" id="n-oggi" hidden></span></h3>
-        <p>Apri un piano già pianificato, compila matrice di rischio e meteo e invialo.</p>
-      </button>
-      <button class="tessera" style="--c:#777;--cl:#ddd" onclick="nuovo('piano','completo')">
-        <h3>⚡ Piano completo subito</h3>
-        <p>Tutto in una volta, come il modulo di oggi.</p>
+        <h3>✅ Compila <span class="badge b-oggi" id="n-oggi" hidden></span></h3>
+        <p>Completa e invia il Piano di Sicurezza: matrice di rischio e meteo di un piano pianificato, oppure un piano nuovo da zero.</p>
       </button>
     </div>
 
-    <div class="sez-tit">Personale</div>
+    <div class="sez-tit" style="color:#90caf9">🧑‍🚒 Attività individuali</div>
     <div class="tessere">
-      <button class="tessera" style="--c:var(--info);--cl:#90caf9" onclick="apriScelta()">
-        <h3>🧑‍🚒 Registrazione attività</h3>
-        <p>Scegli l'addestramento di oggi dall'elenco dei piani (o con il codice), oppure registra un'attività individuale o un intervento.</p>
-      </button>
-      <button class="tessera" style="--c:var(--info);--cl:#90caf9" onclick="nuovo('profilazione','semplice')">
-        <h3>👤 Profilazione individuale</h3>
-        <p>Prima iscrizione a P.U.M.A. (una volta sola).</p>
+      <button class="tessera" style="--c:var(--info);--cl:#90caf9" onclick="registrazioneIndividuale()">
+        <h3>📝 Registra attività individuale</h3>
+        <p>Addestramenti individuali e interventi di soccorso.</p>
       </button>
     </div>
 
@@ -273,6 +269,7 @@
 
     <div class="sez-tit">Strumenti</div>
     <div class="riga-btn">
+      <button class="btn grigio piccolo" onclick="nuovo('profilazione','semplice')">👤 Profilazione</button>
       <button class="btn grigio piccolo" onclick="aggiornaModuli()">🔄 Rileggi i moduli</button>
       <button class="btn grigio piccolo" onclick="mostraConfig()">⚙️ Collegamento</button>
       <a class="btn grigio piccolo" href="../sito/">↩ Sito P.U.M.A.</a>
@@ -282,7 +279,9 @@
 
   <!-- ===== ELENCO PIANIFICATI ===== -->
   <section class="vista" id="v-elenco">
-    <h2 style="color:var(--okl);font-size:19px;margin:6px 0 10px">✅ Addestramenti pianificati</h2>
+    <h2 style="color:var(--okl);font-size:19px;margin:6px 0 4px">✅ Compila il Piano di Sicurezza</h2>
+    <p class="intro" style="margin-bottom:8px">Scegli un addestramento pianificato e completalo con matrice di rischio e meteo, oppure compila un piano nuovo da zero.</p>
+    <button class="btn grigio" style="width:100%;margin-bottom:10px" onclick="nuovo('piano','completo')">⚡ Nuovo piano completo da zero</button>
     <input type="search" id="el-filtro" placeholder="Cerca Comando, squadra, tipologia…" oninput="disegnaElenco()">
     <label style="display:flex;gap:8px;align-items:center;margin:10px 2px;font-size:14px"><input type="checkbox" id="el-mio" checked onchange="disegnaElenco()" style="width:20px;height:20px;accent-color:var(--ok)"> <span>Solo <b id="el-mio-com">il mio Comando</b></span></label>
     <div id="el-lista"></div>
@@ -290,7 +289,7 @@
 
   <!-- ===== SCELTA DEL PIANO (Registrazione) ===== -->
   <section class="vista" id="v-scegli">
-    <h2 style="color:#90caf9;font-size:19px;margin:6px 0 4px">🧑‍🚒 A quale addestramento partecipi?</h2>
+    <h2 style="color:#90caf9;font-size:19px;margin:6px 0 4px">✋ A quale addestramento partecipi?</h2>
     <p class="intro" style="margin-bottom:8px">Scegli il piano: Comando organizzatore, squadra, data e orari si compilano da soli e il tuo nome finisce nel Piano di Sicurezza e nel registro presenze.</p>
     <div style="display:flex;gap:8px;align-items:center">
       <button class="btn grigio piccolo" onclick="cambiaGiorno(-1)">‹</button>
@@ -299,7 +298,7 @@
     </div>
     <input type="search" id="sc-cerca" placeholder="Codice addestramento o Comando…" oninput="disegnaPiani()" style="margin-top:8px" autocapitalize="characters">
     <div id="sc-lista"></div>
-    <button class="btn grigio" style="width:100%;margin-top:12px" onclick="registrazioneLibera()">➕ Altra attività (individuale, intervento, piano non in elenco)</button>
+    <button class="btn grigio" style="width:100%;margin-top:12px" onclick="registrazioneLibera()">➕ Il piano non è in elenco: compila a mano</button>
   </section>
 
   <!-- ===== WIZARD ===== -->
@@ -534,6 +533,7 @@ async function vaiHome() {
   $('t-rep-col-p').textContent = 'Situazione del personale: ' + UTENTE.comando + '.';
   $('el-mio-com').textContent = UTENTE.comando;
   $('sotto').textContent = DEMO ? 'Modalità esempio · nessun dato inviato' : 'Versione di collaudo · senza Moduli Google';
+  W = null;
   $('badge-test').hidden = true;
   const av = [];
   if (DEMO) av.push('<div class="avviso blu">🧪 <b>Modalità esempio</b>: modulo simulato, tutto resta su questo telefono. <a href="#" onclick="mostraConfig();return false">Collega la beta vera</a></div>');
@@ -638,6 +638,16 @@ function disegnaPiani() {
       <button class="btn pieno blu" style="width:100%" onclick="registraSuPiano('${esc(p.codice)}')">✋ Mi registro a questo addestramento</button></div>`;
   }).join('');
 }
+async function registrazioneIndividuale() {
+  try {
+    const s = await schema('registrazione');
+    const w0 = nuovoStato(s, 'semplice', {}), r = {};
+    tutteItems(w0).filter(it => /che cosa vuoi fare/i.test(it.titolo || '') && it.scelte).forEach(it => {
+      const c = it.scelte.map(x => x.v).find(v => /individual/i.test(v)); if (c) r[it.id] = it.tipo === 'CHECKBOX' ? [c] : c;
+    });
+    await avviaWizard('registrazione', 'semplice', r, null);
+  } catch (e) { toast('Errore: ' + e.message, 5000); }
+}
 async function registrazioneLibera() { try { await avviaWizard('registrazione', 'semplice', {}, null); } catch (e) { toast('Errore: ' + e.message, 5000); } }
 async function registraSuPiano(codice) {
   const p = PIANI.find(x => x.codice === codice); if (!p) return;
@@ -691,7 +701,7 @@ async function avviaWizard(m, modo, risposte, bozzaId, piano) {
     if (mt && !W.risposte[mt.id] && mem) W.risposte[mt.id] = mem;
   }
   $('badge-test').hidden = !s.soloTest;
-  if (m === 'piano') caricaMatrici();
+  if (m === 'piano') await caricaMatrici();
   if (W.autoSalta) avanzaAuto();
   disegnaPagina();
 }
@@ -711,16 +721,27 @@ const trovaItem = (re, w = W) => tutteItems(w).find(i => re.test(i.titolo || '')
 const valore = (re, w = W) => { const i = trovaItem(re, w); return i ? w.risposte[i.id] : undefined; };
 const eDomanda = it => !['SECTION_HEADER', 'IMAGE', 'VIDEO', 'PAGE_BREAK'].includes(it.tipo);
 const eChiusura = it => W && W.m === 'piano' && eDomanda(it) && RE_CHIUSURA.some(r => r.test(it.titolo || ''));
+// Compilazione semplificata: tipologie con "Stampa solo registro" in Formazione (es. TPSS, patenti).
+// Restano solo i dati che servono al registro presenze; il PDF è ridotto al solo registro.
+const RE_NASCOSTE_SEMPLIFICATA = [/matrice di rischio/i, /^\s*[AB]\d{2}\s*-/i, /radio/i, /targhe|automezz/i, /primo soccorso/i, /veterinario/i,
+  /ambulanza|elicottero/i, /manovre saf avanzato/i, /lifm/i, /sottosquadre/i, /luoghi impervi|orario di contatto/i];
+function soloRegistro(w = W) {
+  if (!w || w.m !== 'piano') return false;
+  const t = String(valore(RE.tipologia, w) || '').trim(); if (!t) return false;
+  const r = MATRICI && MATRICI.tipologie && MATRICI.tipologie.find(x => x.t.toLowerCase() === t.toLowerCase());
+  return r ? !!r.soloRegistro : /tpss|patent/i.test(t);   // se il foglio non risponde: TPSS e patenti
+}
 function visibile(it, w = W) {
+  if (it.extra || eDomanda(it)) { if (soloRegistro(w) && RE_NASCOSTE_SEMPLIFICATA.some(r => r.test(it.titolo || ''))) return false; }
   if (it.cond) { const v = w.risposte[it.cond.padre]; if (vuota(v) || !new RegExp(it.cond.re, 'i').test([].concat(v).join(' '))) return false; }
   if (w.m === 'piano' && w.modo === 'pianifica' && eDomandaChiusura(it, w)) return false;
   return true;
 }
 function eDomandaChiusura(it, w) { return w.m === 'piano' && eDomanda(it) && RE_CHIUSURA.some(r => r.test(it.titolo || '')); }
 const itemsVisibili = (i, w = W) => w.s.pagine[i].items.filter(it => visibile(it, w));
-function paginaSaltata(i, w = W) {   // pagina fatta solo di domande "di conclusione" → in pianificazione si salta
+function paginaSaltata(i, w = W) {   // pagina senza domande da mostrare (conclusione in pianificazione, compilazione semplificata) → si salta
   const p = w.s.pagine[i], dom = p.items.filter(it => eDomanda(it) && !it.cond);   // i campi condizionati seguono la domanda da cui dipendono
-  return w.modo === 'pianifica' && w.m === 'piano' && dom.length > 0 && dom.every(it => eDomandaChiusura(it, w));
+  return dom.length > 0 && dom.every(it => !visibile(it, w));
 }
 function vuota(v) { return v == null || v === '' || (Array.isArray(v) && (!v.length || v.every(x => x == null || x === '' || (Array.isArray(x) && !x.length)))); }
 
@@ -800,6 +821,7 @@ function disegnaPagina() {
   const its = itemsVisibili(i);
   let h = w.piano ? `<div class="avviso blu">📌 Ti registri a <span class="codice">${esc(w.piano.codice)}</span> ${esc(w.piano.comando || '')}${w.piano.squadra ? ' · ' + esc(w.piano.squadra) : ''}${w.piano.tipologia ? '<br>' + esc(w.piano.tipologia) : ''}</div>` : '';
   h += `<div class="pag-testa">${p.titolo ? `<h2>${esc(p.titolo)}</h2>` : ''}${p.descr ? `<div class="descr">${linkify(p.descr)}</div>` : ''}</div>`;
+  if (soloRegistro(w)) h += `<div class="avviso blu">📝 <b>Compilazione semplificata</b> per ${esc(valore(RE.tipologia, w))}: niente matrice, mezzi e presidi; il PDF è il solo registro presenze.</div>`;
   if (w.s.soloTest && i === 0) h += '<div class="avviso giallo">🧪 Beta in collaudo: il piano parte come <b>Test</b> e il PDF arriva solo all\'indirizzo di test.</div>';
   if (its.some(codiceVoce)) h += '<div id="rischio-box"></div>';
   if (its.some(it => RE.meteo.test(it.titolo) || RE.temperatura.test(it.titolo))) h += '<div id="meteo-box"></div>';
@@ -858,7 +880,7 @@ function disegnaItem(it) {
       it.coord = coord;
       corpo = `<input type="${tipo}" data-id="${it.id}" value="${esc(v || '')}" ${coord ? 'inputmode="decimal" placeholder="44.222600, 12.040700"' : ''} autocomplete="off">`;
       if (coord) corpo += `<div class="coord-btns">
-          <button class="btn blu piccolo" data-gps="${it.id}">📍 Posizione attuale</button>
+          <button class="btn blu piccolo" data-gps="${it.id}">📍 La mia posizione</button>
           <button class="btn blu piccolo" data-mappa="${it.id}">🗺️ Scegli sulla mappa</button>
           ${v && leggiCoord(v) ? `<a class="btn grigio piccolo" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(leggiCoord(v).join(','))}">↗ Maps</a>` : ''}
         </div>`;
@@ -866,7 +888,12 @@ function disegnaItem(it) {
     }
     case 'PARAGRAPH_TEXT': corpo = `<textarea data-id="${it.id}">${esc(v || '')}</textarea>`; break;
     case 'DATE': corpo = `<input type="date" data-id="${it.id}" value="${esc(v || '')}">`; break;
-    case 'DATETIME': corpo = `<input type="datetime-local" data-id="${it.id}" value="${esc(v || '')}" step="300">`; break;
+    case 'DATETIME': {
+      corpo = `<input type="datetime-local" data-id="${it.id}" value="${esc(v || '')}" step="300">`;
+      if (RE.inizio.test(it.titolo)) corpo += `<div class="coord-btns"><button class="btn grigio piccolo" data-quando="${it.id}" data-q="adesso">Adesso</button><button class="btn grigio piccolo" data-quando="${it.id}" data-q="oggi8">Oggi 08:00</button><button class="btn grigio piccolo" data-quando="${it.id}" data-q="domani8">Domani 08:00</button></div>`;
+      else if (RE.fine.test(it.titolo)) corpo += `<div class="coord-btns">${[2, 4, 8, 12].map(h => `<button class="btn grigio piccolo" data-quando="${it.id}" data-q="+${h}">+${h} h dall'inizio</button>`).join('')}</div>`;
+      break;
+    }
     case 'TIME': corpo = `<input type="time" data-id="${it.id}" value="${esc(v || '')}">`; break;
     case 'DURATION': corpo = `<input type="text" data-id="${it.id}" value="${esc(v || '')}" placeholder="hh:mm:ss" inputmode="numeric">`; break;
     case 'SCALE': {
@@ -917,6 +944,15 @@ function collegaEventi() {
     box.querySelectorAll('.opz label').forEach(l => l.style.display = !q || l.textContent.toLowerCase().includes(q) ? '' : 'none');
     box.querySelectorAll('select option').forEach(o => { if (o.value) o.hidden = !!q && !o.textContent.toLowerCase().includes(q); });
   }));
+  c.querySelectorAll('[data-quando]').forEach(b => b.addEventListener('click', () => {
+    const loc = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const q = b.dataset.q; let d = new Date();
+    if (q === 'adesso') d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
+    else if (q === 'oggi8') d.setHours(8, 0, 0, 0);
+    else if (q === 'domani8') { d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); }
+    else { const ini = valore(RE.inizio); if (!ini) return toast('Prima scegli l\'inizio'); d = new Date(new Date(ini).getTime() + Number(q.slice(1)) * 3600000); }
+    const el = c.querySelector(`[data-id="${b.dataset.quando}"]`); el.value = loc(d); leggiCampo(b.dataset.quando);
+  }));
   c.querySelectorAll('[data-gps]').forEach(b => b.addEventListener('click', () => gps(p => impostaCoord(b.dataset.gps, p))));
   c.querySelectorAll('[data-mappa]').forEach(b => b.addEventListener('click', () => apriMappa(b.dataset.mappa)));
 }
@@ -937,7 +973,7 @@ function leggiCampo(id) {
   if (vuota(v)) delete W.risposte[id]; else W.risposte[id] = v;
   if (RE.mailTest.test(it.titolo) && v) lsSet(LS.mailTest, v);
   if (codiceVoce(it)) aggiornaRischio();
-  if (tutteItems().some(x => x.cond && x.cond.padre === id)) { const y = window.scrollY; disegnaPagina(); window.scrollTo(0, y); return; }
+  if (RE.tipologia.test(it.titolo) || tutteItems().some(x => x.cond && x.cond.padre === id)) { const y = window.scrollY; disegnaPagina(); window.scrollTo(0, y); return; }
   const d = $('d' + id); if (d) d.classList.remove('errore');
   // se cambia una risposta con salti, aggiorno il testo del pulsante
   const fine = successiva(W.cur) === 'FINE';
@@ -1034,7 +1070,7 @@ async function salvaBozza(finale) {
         <small>Comunicalo ai partecipanti: in <b>Registrazione attività</b> trovano il piano nell'elenco del giorno (o lo cercano con il codice).</small><br>
         ${esc(meta.comando)} ${meta.squadra ? '· ' + esc(meta.squadra) : ''}<br>${q.ora ? '🕗 ' + esc(q.ora) : ''}</div>
         <p class="intro">Il giorno dell'addestramento apri <b>✅ Concludi addestramento</b> dalla Home: trovi il piano in elenco, compili matrice di rischio e meteo e lo invii.</p>
-        <div class="riga-btn"><button class="btn oro pieno" onclick="vaiHome()">🏠 Home</button><button class="btn grigio" onclick="pdfCorrente()">📄 PDF pianificazione</button></div>`;
+        <div class="riga-btn">${q.k === 'oggi' ? `<button class="btn verde pieno" onclick="apriBozza('${esc(j.id)}','concludi')">✅ Concludi subito</button>` : ''}<button class="btn oro ${q.k === 'oggi' ? '' : 'pieno'}" onclick="vaiHome()">🏠 Home</button><button class="btn grigio" onclick="pdfCorrente()">📄 PDF pianificazione</button></div>`;
     } else toast('Salvato ✓ — codice addestramento ' + j.id, 4000);
   } catch (e) { attesa(); toast('Non salvato: ' + e.message + ' — resta salvato sul telefono', 6000); }
 }
@@ -1080,6 +1116,12 @@ function gps(cb) {
 }
 function impostaCoord(id, ll) {
   W.risposte[id] = fmtCoord(ll[0], ll[1]);
+  // dalla posizione dell'area: se "Area di Addestramento" è vuota la riempio con via e Comune
+  const it = tutteItems().find(x => x.id === id), ar = trovaItem(RE.area);
+  if (it && RE.coordinate.test(it.titolo) && ar && vuota(W.risposte[ar.id])) luogoDa(ll).then(l => {
+    const t = [l.indirizzo, l.comune].filter(Boolean).join(', ');
+    if (t && vuota(W.risposte[ar.id])) { W.risposte[ar.id] = t; const el = $('wiz-corpo').querySelector(`[data-id="${ar.id}"]`); if (el) el.value = t; salvaWip(); toast('Area: ' + t); }
+  });
   const el = $('wiz-corpo').querySelector(`[data-id="${id}"]`); if (el) el.value = W.risposte[id];
   salvaWip(); disegnaPagina();
   const d = $('d' + id); if (d) d.scrollIntoView({ block: 'center' });
@@ -1144,9 +1186,8 @@ async function cercaLuogo() {
 let MATRICI = lsGet('puma_beta_matrici', null);   // { matrici: [...], soglie: [...] }
 async function caricaMatrici() {
   if (MATRICI && MATRICI.t && Date.now() - MATRICI.t < 6 * 3600000 && !DEMO) return;
-  try { const j = await apiGet({ a: 'datiPdf' }); MATRICI = { t: Date.now(), matrici: j.matrici || [], soglie: j.soglie || [] }; lsSet('puma_beta_matrici', MATRICI); }
+  try { const j = await apiGet({ a: 'datiPdf' }); MATRICI = { t: Date.now(), matrici: j.matrici || [], soglie: j.soglie || [], tipologie: j.tipologie || [] }; lsSet('puma_beta_matrici', MATRICI); }
   catch (e) { /* senza punteggi: la pagina funziona lo stesso */ }
-  if (W && $('rischio-box')) disegnaPagina();
 }
 const codiceVoce = it => { const m = (it.titolo || '').match(/^\s*([AB]\d{2})\s*-/); return m ? m[1] : null; };
 function puntiDi(cod, testo) {
@@ -1410,7 +1451,11 @@ function graficoMatrice(vr, lato = 640) {
   const n = vr.righe.length, cx = lato / 2, cy = lato / 2 + 6, R = lato * 0.36;
   const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v / 9, cy + Math.sin(a) * R * v / 9]; };
   g.fillStyle = '#fff'; g.fillRect(0, 0, lato, lato);
-  g.strokeStyle = '#ccc'; g.lineWidth = 1;
+  // sfondo: dal centro (verde, rischio basso) al bordo (rosso, valore massimo)
+  const sf = g.createRadialGradient(cx, cy, 0, cx, cy, R);
+  sf.addColorStop(0, 'rgba(46,125,50,.55)'); sf.addColorStop(0.5, 'rgba(253,216,53,.5)'); sf.addColorStop(0.78, 'rgba(239,108,0,.5)'); sf.addColorStop(1, 'rgba(198,40,40,.6)');
+  g.beginPath(); for (let i = 0; i <= n; i++) { const [x, y] = pt(i % n, 9); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fillStyle = sf; g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1;
   [3, 6, 9].forEach(l => { g.beginPath(); for (let i = 0; i <= n; i++) { const [x, y] = pt(i % n, l); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); });
   for (let i = 0; i < n; i++) { const [x, y] = pt(i, 9); g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); }
   g.fillStyle = '#999'; g.font = '13px Arial'; [3, 6, 9].forEach(l => g.fillText(l, cx + 4, cy - R * l / 9 + 4));
@@ -1418,8 +1463,8 @@ function graficoMatrice(vr, lato = 640) {
   g.setLineDash([7, 5]); g.strokeStyle = '#555'; g.lineWidth = 2; g.beginPath();
   vr.righe.forEach((r, i) => { const [x, y] = pt(i, r.max ? 9 : 0); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke(); g.setLineDash([]);
   g.beginPath(); vr.righe.forEach((r, i) => { const v = r.max ? Math.min(9, (r.punti || 0) / r.max * 9) : 0; const [x, y] = pt(i, v); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath();
-  g.fillStyle = `rgba(${col.join(',')},.35)`; g.fill(); g.strokeStyle = `rgb(${col.join(',')})`; g.lineWidth = 3; g.stroke();
-  vr.righe.forEach((r, i) => { const v = r.max ? Math.min(9, (r.punti || 0) / r.max * 9) : 0; const [x, y] = pt(i, v); g.fillStyle = `rgb(${col.join(',')})`; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); });
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.fill(); g.strokeStyle = '#1e1e1e'; g.lineWidth = 3.5; g.stroke();
+  vr.righe.forEach((r, i) => { const v = r.max ? Math.min(9, (r.punti || 0) / r.max * 9) : 0; const [x, y] = pt(i, v); g.fillStyle = v >= 7 ? '#c62828' : v >= 4 ? '#ef6c00' : '#2e7d32'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.stroke(); });
   g.fillStyle = '#222'; g.font = 'bold 15px Arial'; g.textBaseline = 'middle';
   vr.righe.forEach((r, i) => { const [x, y] = pt(i, 10.4); g.textAlign = Math.abs(x - cx) < 10 ? 'center' : x > cx ? 'left' : 'right'; g.fillText(r.cod + ' (' + (r.punti ?? '?') + ')', x, y); });
   return cv.toDataURL('image/png');
@@ -1465,6 +1510,7 @@ async function creaPDF(w) {
 
   const L0 = 15, R0 = 195, LW = R0 - L0;
   const pagine = [];   // { disegna, consegna }
+  const ridotto = soloRegistro(w);   // "Stampa solo registro": PDF con il solo registro presenze
   const testata = (titolo2) => {
     let y = 12;
     if (emblema) { doc.addImage(emblema, 'PNG', 99, y, 12, 13); y += 15; }
@@ -1479,7 +1525,7 @@ async function creaPDF(w) {
   const valoreTxt = (t, x, y, larg) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(10); const r = doc.splitTextToSize(t || '—', larg); doc.text(r, x, y); return r.length * 4.3; };
 
   // ---- pagina di pianificazione (stampata due volte) ----
-  const mappaImg = puntiPiano(w).length ? await mappaStatica(puntiPiano(w), 1100, 560).catch(() => null) : null;
+  const mappaImg = !ridotto && puntiPiano(w).length ? await mappaStatica(puntiPiano(w), 1100, 560).catch(() => null) : null;
   const paginaPianificazione = () => {
     let y = testata(`${tip.toUpperCase()}\nPIANIFICAZIONE ADDESTRAMENTO`) + 4;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('Introduzione', L0, y);
@@ -1509,6 +1555,7 @@ async function creaPDF(w) {
     const nota = doc.splitTextToSize('¹ A titolo non esaustivo: > D.Lgs. 81 del 09.04.2008 > Manuali di settore > DCEMER EM-3058/3706 del 15.05.2013 “Sicurezza delle operazioni SAF in attività di soccorso ed esercitazioni” > DCEMER 16938 del 22.11.2016 “Sicurezza nelle operazioni con tecniche SAF in attività di soccorso, di addestramento e di formazione” > DCEMER 1336 del 12.01.2018 “Procedure di sicurezza nelle operazioni con tecniche SAF in attività di soccorso, addestramento e formazione”.', LW);
     doc.text(nota, L0, Math.min(y + 3, 262)); doc.setTextColor(20);
   };
+  if (!ridotto) {
   pagine.push({ disegna: paginaPianificazione, consegna: 'Al Funzionario di Guardia' });
   pagine.push({ disegna: () => { doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(150); doc.text('PAGINA VUOTA', 105, 140, { align: 'center' }); doc.setTextColor(20); }, consegna: 'Al Funzionario di Guardia' });
   pagine.push({ disegna: paginaPianificazione, consegna: 'Alla Sala Operativa' });
@@ -1626,6 +1673,8 @@ async function creaPDF(w) {
     if (!pers.length) { doc.setFontSize(9); doc.setTextColor(120); doc.text('Nessun nominativo registrato al momento della stampa (Registrazione attività: stesso Comando organizzatore, squadra e giorno).', 105, 250, { align: 'center', maxWidth: LW }); doc.setTextColor(20); }
   } });
 
+  }   // fine parte non ridotta
+
   // ---- registro presenze ----
   const PER_PAG = 24, nPag = Math.max(2, Math.ceil(pers.length / PER_PAG));
   const dalle = meta.inizio ? fH(new Date(meta.inizio)) : '', alle = valore(RE.fine, w) ? fH(new Date(valore(RE.fine, w))) : '';
@@ -1637,11 +1686,11 @@ async function creaPDF(w) {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text(`del ${giornoTxt} dalle ${dalle} alle ${alle}`, L0, y + 5);
     doc.setFont('helvetica', 'bold'); doc.text('Foglio Firme', L0, y + 11); doc.text('Rimborso Forfettario', R0, y + 11, { align: 'right' });
     const corpo = [];
-    for (let i = 0; i < PER_PAG; i++) { const n = k * PER_PAG + i, p = pers[n]; corpo.push([String(n + 1).padStart(2, '0'), p ? `${p.qual} ${p.nome}` : '', p ? (p.sigla || sigla(p.comando)) : '', '', '', '', '', '', '']); }
+    for (let i = 0; i < PER_PAG; i++) { const n = k * PER_PAG + i, p = pers[n]; corpo.push([String(n + 1).padStart(2, '0'), p ? `${p.qual} ${p.nome}${p.cf ? ' - ' + p.cf : ''}` : '', p ? (p.sigla || sigla(p.comando)) : '', '', '', '', '', '', '']); }
     doc.autoTable({ startY: y + 14, margin: { left: L0, right: 210 - R0 }, theme: 'grid', head: [['', 'Nominativi', 'ComApp', 'T*', 'R*', 'P*', 'V*', 'Firma Ingresso', 'Firma Uscita']],
       headStyles: { fillColor: [230, 230, 230], textColor: 20, fontStyle: 'bold', halign: 'center', lineColor: 120, lineWidth: 0.2 },
       styles: { fontSize: 8.3, cellPadding: 1.3, minCellHeight: 7.6, lineColor: 120, lineWidth: 0.2, textColor: 20, valign: 'middle' },
-      columnStyles: { 0: { cellWidth: 8, halign: 'center' }, 1: { cellWidth: 52 }, 2: { cellWidth: 21, halign: 'center', fontSize: 7.5 }, 3: { cellWidth: 8 }, 4: { cellWidth: 8 }, 5: { cellWidth: 8 }, 6: { cellWidth: 8 } },
+      columnStyles: { 0: { cellWidth: 8, halign: 'center' }, 1: { cellWidth: 68, fontSize: 7.6 }, 2: { cellWidth: 17, halign: 'center', fontSize: 7.5 }, 3: { cellWidth: 8 }, 4: { cellWidth: 8 }, 5: { cellWidth: 8 }, 6: { cellWidth: 8 } },
       body: corpo });
     let yy = doc.lastAutoTable.finalY + 4;
     doc.setFont('helvetica', 'italic'); doc.setFontSize(7.5); doc.text('T* = Personale in Turno   R* = Ore a Recupero   P* = Ore a Pagamento   V* = Disponibilità volontaria senza riconoscimento ore', L0, yy);

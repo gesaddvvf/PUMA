@@ -467,7 +467,7 @@ function betaPersone_() {
 //  - VDR_Matrici (punteggi e soglie della valutazione del rischio)
 //  - Registrazione_Attivita_Semplificata + Elenco_Filtrato + Qualifiche (personale e ICS),
 //    con la regola di COR_Personale: stesso Comando organizzatore, stesso Team, stesso giorno.
-// Per riservatezza NON si restituiscono codici fiscali né e-mail; il cellulare solo per i responsabili.
+// Come nel registro presenze ufficiale: codice fiscale dei partecipanti; niente e-mail; cellulare solo per i responsabili.
 function betaDatiPdf_(comando, squadra, giorni) {
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   const out = { comando: null, matrici: [], soglie: [], personale: [] };
@@ -481,6 +481,15 @@ function betaDatiPdf_(comando, squadra, giorni) {
     const kS = tab[0].map(h => String(h).trim()).indexOf('Sigla');
     if (kS >= 0) { out.sigle = {}; sig.forEach((n, r) => { if (n && r) out.sigle[n] = tab[r][kS]; }); }
   } catch (e) { out.erroreComando = String(e); }
+
+  // --- Tipologie: sigla e "Stampa solo registro" (compilazione semplificata e PDF ridotto)
+  try {
+    const ft = ss.getRangeByName('FOR_TABELLA').getDisplayValues();
+    const h = ss.getRangeByName('FOR_INTESTAZIONI').getDisplayValues()[0].map(x => String(x).trim());
+    const tp = ss.getRangeByName('FOR_TIPOLOGIA').getDisplayValues().map(r => String(r[0]).trim());
+    const kS = h.indexOf('Sigla'), kR = h.indexOf('Stampa solo registro');
+    out.tipologie = tp.map((t, i) => t && i ? { t, sigla: kS >= 0 ? ft[i][kS] : '', soloRegistro: kR >= 0 && /^(true|vero|si|sì|1)$/i.test(String(ft[i][kR]).trim()) } : null).filter(Boolean);
+  } catch (e) { out.erroreTipologie = String(e); }
 
   // --- Matrici di rischio
   const vdr = ss.getSheetByName('VDR_Matrici').getDataRange().getDisplayValues();
@@ -514,7 +523,8 @@ function betaDatiPdf_(comando, squadra, giorni) {
       const nome = v.chiave.split(' - ')[0].trim();
       const resp = /responsabile/i.test(v.funzione);
       const com = e.comando || v.appartenenza;
-      return { nome, qual: e.qual || '', ordine: ord[e.qual] || 99, comando: com, sigla: (out.sigle || {})[com] || '', funzione: v.funzione, cell: resp ? (e.cell || '') : '' };
+      const cf = (v.chiave.split(' - ')[1] || '').trim();
+      return { nome, cf, qual: e.qual || '', ordine: ord[e.qual] || 99, comando: com, sigla: (out.sigle || {})[com] || '', funzione: v.funzione, cell: resp ? (e.cell || '') : '' };
     }).sort((a, b) => a.ordine - b.ordine || a.nome.localeCompare(b.nome));
   }
   return out;
