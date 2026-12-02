@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>P.U.M.A. BETA · Moduli</title>
+<link rel="icon" type="image/jpeg" href="https://gesaddvvf.github.io/PUMA/images/puma.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --gold: #ffd700; --bg: #1e1e1e; --pan: #262626; --bordo: #444; --testo: #f0f0f0; --tenue: #a8a8a8;
+    --ac: #e53935; --acl: #ef9a9a; --ok: #43a047; --okl: #81c784; --warn: #ef6c00; --info: #1e88e5;
+    --ff: 'Inter', sans-serif; --ft: 'Montserrat', sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--testo); font-family: var(--ff); font-size: 15px; }
+  body { min-height: 100vh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  h1, h2, h3, h4, button, .btn, .badge { font-family: var(--ft); }
+  a { color: #90caf9; }
+
+  /* ---------- testata ---------- */
+  header { position: sticky; top: 0; z-index: 50; background: var(--bg); border-bottom: 1px solid var(--bordo);
+           padding: calc(8px + env(safe-area-inset-top)) 14px 8px; display: flex; align-items: center; gap: 10px; }
+  header img { width: 28px; height: 28px; border-radius: 5px; object-fit: cover; cursor: pointer; }
+  header .tit { flex: 1; min-width: 0; }
+  header h1 { margin: 0; font-size: 16px; color: var(--gold); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header h1 small { color: var(--acl); font-weight: 700; }
+  header .sotto { font-size: 11.5px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { display: inline-block; font-size: 10.5px; font-weight: 800; padding: 3px 7px; border-radius: 4px; letter-spacing: .04em; vertical-align: middle; }
+  .b-beta { background: var(--warn); color: #fff; }
+  .b-test { background: #fdd835; color: #1e1e1e; }
+  .b-oggi { background: var(--ac); color: #fff; } .b-domani { background: var(--warn); color: #fff; }
+  .b-pass { background: #555; color: #ddd; } .b-fut { background: #2e7d32; color: #fff; }
+  .icon-btn { background: #2a2a2a; color: var(--testo); border: 1px solid #666; border-radius: 6px; height: 36px; min-width: 40px; font-size: 17px; cursor: pointer; }
+
+  main { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
+  .vista { display: none; } .vista.on { display: block; }
+
+  /* ---------- home ---------- */
+  .intro { color: #cfcfcf; font-size: 14px; line-height: 1.55; margin: 4px 0 16px; }
+  .tessere { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 620px) { .tessere { grid-template-columns: 1fr 1fr; } }
+  .tessera { text-align: left; background: var(--pan); border: 1px solid var(--bordo); border-left: 5px solid var(--c, var(--ac));
+             border-radius: 10px; padding: 14px; color: var(--testo); cursor: pointer; width: 100%; }
+  .tessera:active { transform: scale(.99); }
+  .tessera h3 { margin: 0 0 4px; font-size: 16px; color: var(--cl, var(--acl)); }
+  .tessera p { margin: 0; color: var(--tenue); font-size: 13px; line-height: 1.45; font-family: var(--ff); }
+  .sez-tit { font-family: var(--ft); font-weight: 800; color: var(--tenue); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin: 22px 0 8px; }
+  .avviso { border: 1px solid; border-radius: 8px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; margin: 10px 0; }
+  .avviso.giallo { border-color: #fdd835; background: #2b2810; color: #fff59d; }
+  .avviso.rosso { border-color: var(--ac); background: #2d1515; color: #ffcdd2; }
+  .avviso.verde { border-color: var(--ok); background: #13261a; color: #c8e6c9; }
+  .avviso.blu { border-color: var(--info); background: #102233; color: #bbdefb; }
+
+  /* ---------- pulsanti ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; border: 1px solid var(--c, var(--ac));
+         background: #2a2a2a; color: var(--cl, var(--acl)); font-weight: 700; font-size: 14px; padding: 11px 14px; cursor: pointer; text-decoration: none; min-height: 44px; }
+  .btn.pieno { background: var(--c, var(--ac)); color: #fff; }
+  .btn.verde { --c: var(--ok); --cl: var(--okl); } .btn.blu { --c: var(--info); --cl: #90caf9; } .btn.grigio { --c: #777; --cl: #ddd; }
+  .btn.oro { --c: var(--gold); --cl: var(--gold); } .btn.oro.pieno { color: #1e1e1e; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.piccolo { min-height: 36px; padding: 7px 10px; font-size: 13px; }
+  .riga-btn { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ---------- wizard ---------- */
+  #barra-prog { height: 5px; background: #333; border-radius: 3px; overflow: hidden; margin: 2px 0 12px; }
+  #barra-prog i { display: block; height: 100%; background: var(--ac); width: 0; transition: width .25s; }
+  .pag-testa h2 { margin: 0 0 4px; font-size: 19px; color: var(--acl); }
+  .pag-testa .descr { color: #cfcfcf; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; margin-bottom: 10px; }
+  .modo { font-size: 12px; color: var(--tenue); margin-bottom: 8px; }
+  .dom { background: var(--pan); border: 1px solid var(--bordo); border-radius: 10px; padding: 13px 13px 14px; margin: 10px 0; }
+  .dom.errore { border-color: var(--ac); box-shadow: 0 0 0 1px var(--ac) inset; }
+  .dom.chiusura { border-left: 4px solid #fdd835; }
+  .dom.extra { border-left: 4px solid var(--info); }
+  .dom label.tit { display: block; font-weight: 600; font-size: 15px; line-height: 1.4; margin-bottom: 4px; }
+  .dom label.tit .obbl { color: var(--ac); margin-left: 3px; }
+  .dom .aiuto { color: var(--tenue); font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; margin-bottom: 8px; }
+  .dom .err { color: #ff8a80; font-size: 12.5px; margin-top: 6px; display: none; }
+  .dom.errore .err { display: block; }
+  .tag-extra { font-size: 10px; color: #90caf9; border: 1px solid #1e88e5; border-radius: 3px; padding: 1px 5px; margin-left: 6px; font-family: var(--ft); font-weight: 700; vertical-align: middle; }
+  input[type=text], input[type=email], input[type=tel], input[type=number], input[type=date], input[type=datetime-local], input[type=time], textarea, select, input[type=search] {
+    width: 100%; background: #1a1a1a; color: var(--testo); border: 1px solid #555; border-radius: 8px; padding: 11px 12px; font-size: 16px; font-family: var(--ff); }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--acl); }
+  textarea { min-height: 90px; resize: vertical; }
+  .opz { display: flex; flex-direction: column; gap: 6px; }
+  .opz label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 11px; border: 1px solid #4a4a4a; border-radius: 8px; background: #1f1f1f; cursor: pointer; line-height: 1.35; font-size: 14.5px; }
+  .opz label:has(input:checked) { border-color: var(--acl); background: #3a1d1d; }
+  .opz label.disab { opacity: .45; cursor: not-allowed; }
+  .opz input[type=radio], .opz input[type=checkbox] { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--ac); }
+  .opz .sugg { margin-left: auto; font-size: 11px; color: #fdd835; white-space: nowrap; font-weight: 700; }
+  .filtro { margin-bottom: 8px; }
+  .scala { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .scala button { min-width: 44px; height: 44px; border-radius: 8px; border: 1px solid #555; background: #1f1f1f; color: var(--testo); font-size: 16px; cursor: pointer; }
+  .scala button.on { background: var(--ac); border-color: var(--ac); color: #fff; }
+  .griglia-riga { margin: 6px 0; } .griglia-riga b { display: block; font-size: 13.5px; margin-bottom: 3px; }
+  .coord-btns { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .coord-info { font-size: 12px; color: var(--tenue); margin-top: 5px; }
+
+  /* meteo */
+  .meteo { background: #102233; border: 1px solid var(--info); border-radius: 10px; padding: 12px; margin: 10px 0; font-size: 13.5px; line-height: 1.5; }
+  .meteo h4 { margin: 0 0 6px; color: #90caf9; font-size: 14px; }
+  .meteo .num { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; margin: 8px 0; }
+  .meteo .num div { background: #0c1a27; border-radius: 6px; padding: 7px 9px; }
+  .meteo .num b { display: block; font-size: 17px; color: #fff; font-family: var(--ft); }
+  .meteo .num span { font-size: 11px; color: #9ecbf0; }
+  .meteo .ore { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
+  .meteo .ore div { flex: 0 0 auto; background: #0c1a27; border-radius: 6px; padding: 5px 7px; text-align: center; font-size: 11.5px; min-width: 58px; }
+  .meteo .ore b { display: block; font-size: 13px; }
+
+  /* barra in basso */
+  #piede { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: rgba(30,30,30,.97); border-top: 1px solid var(--bordo);
+           padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: none; }
+  #piede.on { display: block; }
+  #piede .dentro { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; }
+  #piede .btn { flex: 1; }
+  #piede #b-salva { flex: 0 0 auto; }
+
+  /* riepilogo / elenchi */
+  .riep-pag { background: var(--pan); border: 1px solid var(--bordo); border-radius: 10px; margin: 10px 0; overflow: hidden; }
+  .riep-pag h4 { margin: 0; padding: 10px 12px; font-size: 14px; color: var(--acl); background: #2c2c2c; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .riep-pag dl { margin: 0; padding: 4px 12px 10px; }
+  .riep-pag dt { font-size: 12px; color: var(--tenue); margin-top: 8px; }
+  .riep-pag dd { margin: 2px 0 0; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+  .riep-pag dd.vuoto { color: #777; font-style: italic; }
+  .scheda { background: var(--pan); border: 1px solid var(--bordo); border-radius: 10px; padding: 12px; margin: 10px 0; }
+  .scheda .t { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  .scheda h4 { margin: 0; font-size: 15.5px; }
+  .scheda .m { color: var(--tenue); font-size: 13px; line-height: 1.45; margin: 4px 0 10px; }
+  .vuoto-el { color: var(--tenue); text-align: center; padding: 30px 10px; }
+
+  /* caricamento */
+  #attesa { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; color: #fff; font-family: var(--ft); font-weight: 700; text-align: center; padding: 20px; }
+  #attesa.on { display: flex; }
+  .rotella { width: 42px; height: 42px; border: 4px solid #555; border-top-color: var(--ac); border-radius: 50%; animation: gira 0.9s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  #toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #333; color: #fff; padding: 10px 16px; border-radius: 8px; z-index: 400; font-size: 14px; display: none; max-width: 90vw; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+
+  /* mappa a schermo intero */
+  #mappa-box { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: none; flex-direction: column; }
+  #mappa-box.on { display: flex; }
+  #mappa-testa { padding: calc(8px + env(safe-area-inset-top)) 10px 8px; display: flex; gap: 6px; align-items: center; border-bottom: 1px solid var(--bordo); flex-wrap: wrap; }
+  #mappa-testa b { flex: 1 1 100%; font-family: var(--ft); color: var(--gold); font-size: 14px; }
+  #mappa-cerca { flex: 1; min-width: 0; }
+  #mappa-ris { position: absolute; z-index: 1000; left: 10px; right: 10px; background: #222; border: 1px solid #555; border-radius: 8px; display: none; max-height: 40vh; overflow-y: auto; }
+  #mappa-ris div { padding: 10px 12px; border-bottom: 1px solid #333; font-size: 13.5px; cursor: pointer; }
+  #mappa { flex: 1; }
+  #mappa-piede { padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--bordo); }
+  #mappa-piede span { flex: 1; font-size: 13px; color: #ccc; }
+  .pin { width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .pin span { transform: rotate(45deg); font-size: 14px; font-weight: 800; color: #fff; font-family: var(--ft); }
+  .leaflet-container { font-family: var(--ff); }
+</style>
+</head>
+<body>
+<header>
+  <img src="https://gesaddvvf.github.io/PUMA/images/puma.jpg" alt="PUMA" onclick="vaiHome()">
+  <div class="tit">
+    <h1>P.U.M.A. <small>Moduli</small> <span class="badge b-beta">BETA</span> <span class="badge b-test" id="badge-test" hidden>TEST</span></h1>
+    <div class="sotto" id="sotto">Versione di collaudo · senza Moduli Google</div>
+  </div>
+  <button class="icon-btn" id="b-home" onclick="vaiHome()" title="Home" hidden>🏠</button>
+</header>
+
+<main>
+  <!-- ===== CONFIGURAZIONE ===== -->
+  <section class="vista" id="v-config">
+    <h2 style="color:var(--gold);font-size:19px;margin:6px 0">Collega la beta</h2>
+    <p class="intro">Incolla l'indirizzo <b>/exec</b> dell'app web Apps Script <code>BetaModuli.gs</code>. Si salva su questo dispositivo.</p>
+    <input type="text" id="cfg-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <div class="riga-btn" style="margin-top:10px">
+      <button class="btn pieno" onclick="salvaConfig()">Collega</button>
+      <button class="btn grigio" onclick="avviaDemo()">Prova con dati di esempio</button>
+    </div>
+    <div class="avviso blu" style="margin-top:16px">In <b>modalità esempio</b> la pagina usa un modulo simulato e salva solo sul telefono: niente DB, niente mail.</div>
+  </section>
+
+  <!-- ===== HOME ===== -->
+  <section class="vista" id="v-home">
+    <div id="home-avvisi"></div>
+    <p class="intro">Moduli P.U.M.A. ricostruiti per il telefono, collegati allo stesso database. Il <b>Piano di Sicurezza</b> si può preparare in anticipo e concludere il giorno dell'addestramento con matrice di rischio e meteo.</p>
+
+    <div class="sez-tit">Piano di Sicurezza</div>
+    <div class="tessere">
+      <button class="tessera" onclick="nuovo('piano','pianifica')">
+        <h3>📅 Pianifica addestramento</h3>
+        <p>Prepara ora il piano di un addestramento dei prossimi giorni: dati, luogo, orari, mezzi e punti di ritrovo. Matrice e meteo si fanno il giorno stesso.</p>
+      </button>
+      <button class="tessera" style="--c:var(--ok);--cl:var(--okl)" onclick="apriElenco()">
+        <h3>✅ Concludi addestramento <span class="badge b-oggi" id="n-oggi" hidden></span></h3>
+        <p>Apri un piano già pianificato, compila matrice di rischio e meteo e invialo.</p>
+      </button>
+      <button class="tessera" style="--c:#777;--cl:#ddd" onclick="nuovo('piano','completo')">
+        <h3>⚡ Piano completo subito</h3>
+        <p>Tutto in una volta, come il modulo di oggi.</p>
+      </button>
+    </div>
+
+    <div class="sez-tit">Personale</div>
+    <div class="tessere">
+      <button class="tessera" style="--c:var(--info);--cl:#90caf9" onclick="nuovo('registrazione','semplice')">
+        <h3>🧑‍🚒 Registrazione attività</h3>
+        <p>Registra la tua partecipazione ad addestramenti e interventi.</p>
+      </button>
+      <button class="tessera" style="--c:var(--info);--cl:#90caf9" onclick="nuovo('profilazione','semplice')">
+        <h3>👤 Profilazione individuale</h3>
+        <p>Prima iscrizione a P.U.M.A. (una volta sola).</p>
+      </button>
+    </div>
+
+    <div class="sez-tit">Strumenti</div>
+    <div class="riga-btn">
+      <button class="btn grigio piccolo" onclick="aggiornaModuli()">🔄 Rileggi i moduli</button>
+      <button class="btn grigio piccolo" onclick="mostraConfig()">⚙️ Collegamento</button>
+      <a class="btn grigio piccolo" href="../sito/">↩ Sito P.U.M.A.</a>
+    </div>
+    <p style="color:#777;font-size:11.5px;margin-top:14px" id="info-ver"></p>
+  </section>
+
+  <!-- ===== ELENCO PIANIFICATI ===== -->
+  <section class="vista" id="v-elenco">
+    <h2 style="color:var(--okl);font-size:19px;margin:6px 0 10px">✅ Addestramenti pianificati</h2>
+    <input type="search" id="el-filtro" placeholder="Cerca Comando, squadra, tipologia…" oninput="disegnaElenco()">
+    <div id="el-lista"></div>
+  </section>
+
+  <!-- ===== WIZARD ===== -->
+  <section class="vista" id="v-wiz">
+    <div id="barra-prog"><i></i></div>
+    <div class="modo" id="wiz-modo"></div>
+    <div id="wiz-corpo"></div>
+  </section>
+
+  <!-- ===== FINE / RIEPILOGO ===== -->
+  <section class="vista" id="v-fine"><div id="fine-corpo"></div></section>
+</main>
+
+<div id="piede"><div class="dentro">
+  <button class="btn grigio" id="b-indietro" onclick="indietro()">‹ Indietro</button>
+  <button class="btn blu" id="b-salva" onclick="salvaBozza()" title="Salva pianificazione">💾</button>
+  <button class="btn pieno" id="b-avanti" onclick="avanti()">Avanti ›</button>
+</div></div>
+
+<div id="mappa-box">
+  <div id="mappa-testa">
+    <b id="mappa-tit">Scegli il punto</b>
+    <input type="search" id="mappa-cerca" placeholder="Cerca località…" onkeydown="if(event.key==='Enter')cercaLuogo()">
+    <button class="icon-btn" onclick="cercaLuogo()">🔍</button>
+    <button class="icon-btn" onclick="mappaGPS()" title="Posizione attuale">📍</button>
+    <button class="icon-btn" onclick="cambiaStrato()" title="Satellite / stradale">🛰️</button>
+  </div>
+  <div id="mappa-ris"></div>
+  <div id="mappa"></div>
+  <div id="mappa-piede">
+    <span id="mappa-coord">Tocca la mappa per scegliere il punto</span>
+    <button class="btn grigio piccolo" onclick="chiudiMappa()">Annulla</button>
+    <button class="btn pieno piccolo" id="mappa-ok" onclick="confermaMappa()" disabled>Usa</button>
+  </div>
+</div>
+
+<div id="attesa"><div class="rotella"></div><div id="attesa-txt">Attendere…</div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   P.U.M.A. BETA — moduli web al posto dei Moduli Google
+   La struttura dei moduli arriva da Apps Script (BetaModuli.gs), che la
+   legge dal Modulo Google vero: domande, opzioni e salti di sezione restano
+   allineati. All'invio la risposta va AL MODULO GOOGLE (FormApp), quindi
+   la riga nel DB e il trigger del PDF/mail sono quelli di sempre.
+   ===================================================================== */
+
+// Domande che si compilano il GIORNO dell'addestramento (fase "conclusione").
+// In "Pianifica" restano nascoste; in "Concludi" si arriva direttamente qui.
+const RE_CHIUSURA = [/^\s*[AB]\d{2}\s*-/i, /matrice di rischio/i, /\bmeteo\b/i, /temperatura/i];
+// Riconoscimento dei campi per riepilogo, meteo e PDF
+const RE = {
+  compilazione: /^\s*compilazione\s*$/i, mailTest: /destinatario.*test/i,
+  comando: /comando.*organizzatore/i, squadra: /^\s*squadra\s*$/i, tipologia: /tipologia addestramento/i,
+  descrizione: /descrizione manovre/i, inizio: /ora inizio|data.*inizio/i, fine: /ora fine|data.*fine/i,
+  coordinate: /^\s*coordinate\s*$/i, area: /area di addestramento/i, meteo: /\bmeteo\b/i, temperatura: /temperatura/i,
+  mail: /e-?mail|destinatario/i, tel: /telefono|cellulare/i
+};
+const TILE_OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const LS = { api: 'puma_beta_api', wip: 'puma_beta_wip', schema: 'puma_beta_schema_', mailTest: 'puma_beta_mailtest', demo: 'puma_beta_demo' };
+const CACHE_SCHEMA_MIN = 30;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const linkify = s => esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+
+let API = '', DEMO = false;
+const SCHEMI = {};
+let W = null;               // compilazione in corso
+let BOZZE = [];
+
+/* ---------------- avvio ---------------- */
+(function avvio() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('api')) { lsSet(LS.api, q.get('api')); history.replaceState(null, '', location.pathname); }
+  if (q.get('demo') === '1') lsSet(LS.api, 'demo');
+  API = lsGet(LS.api, '');
+  if (!API) return mostra('v-config');
+  if (API === 'demo') DEMO = true;
+  vaiHome();
+})();
+
+function mostra(id) {
+  document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === id));
+  $('piede').classList.toggle('on', id === 'v-wiz');
+  $('b-home').hidden = id === 'v-home' || id === 'v-config';
+  window.scrollTo(0, 0);
+}
+function attesa(t) { $('attesa-txt').textContent = t || 'Attendere…'; $('attesa').classList.toggle('on', !!t); }
+let toastT;
+function toast(t, ms) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => e.style.display = 'none', ms || 2600); }
+
+function salvaConfig() {
+  const u = $('cfg-url').value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(u)) return toast('Serve l\'URL /exec di Apps Script');
+  lsSet(LS.api, u); API = u; DEMO = false; vaiHome();
+}
+function avviaDemo() { lsSet(LS.api, 'demo'); API = 'demo'; DEMO = true; vaiHome(); }
+function mostraConfig() { $('cfg-url').value = DEMO ? '' : API; mostra('v-config'); }
+
+/* ---------------- API ---------------- */
+async function apiGet(par) {
+  if (DEMO) return DemoAPI.get(par);
+  const r = await fetch(API + '?' + new URLSearchParams(par), { redirect: 'follow' });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.errore || 'Errore del server');
+  return j;
+}
+async function apiPost(dati) {
+  if (DEMO) return DemoAPI.post(dati);
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify(dati), redirect: 'follow' }); // text/plain: niente preflight CORS
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.errore || 'Errore del server');
+  return j;
+}
+async function schema(m, forza) {
+  if (SCHEMI[m] && !forza) return SCHEMI[m];
+  const c = lsGet(LS.schema + m, null);
+  if (c && !forza && (Date.now() - c.t) < CACHE_SCHEMA_MIN * 60000 && !DEMO) return (SCHEMI[m] = c.s);
+  attesa('Leggo il modulo…');
+  try {
+    const j = await apiGet({ a: 'schema', m, nocache: forza ? '1' : '0' });
+    lsSet(LS.schema + m, { t: Date.now(), s: j.schema });
+    return (SCHEMI[m] = j.schema);
+  } catch (e) {
+    if (c) { toast('Senza rete: uso il modulo salvato'); return (SCHEMI[m] = c.s); }
+    throw e;
+  } finally { attesa(); }
+}
+async function aggiornaModuli() {
+  try { for (const m of ['piano', 'registrazione', 'profilazione']) await schema(m, true); toast('Moduli aggiornati ✓'); }
+  catch (e) { toast('Errore: ' + e.message, 5000); }
+}
+
+/* ---------------- HOME ---------------- */
+async function vaiHome() {
+  W = null; mostra('v-home');
+  $('sotto').textContent = DEMO ? 'Modalità esempio · nessun dato inviato' : 'Versione di collaudo · senza Moduli Google';
+  $('badge-test').hidden = true;
+  const av = [];
+  if (DEMO) av.push('<div class="avviso blu">🧪 <b>Modalità esempio</b>: modulo simulato, tutto resta su questo telefono. <a href="#" onclick="mostraConfig();return false">Collega la beta vera</a></div>');
+  const wip = lsGet(LS.wip, null);
+  if (wip && wip.risposte) av.push(`<div class="avviso giallo">✏️ Hai una compilazione non finita (${esc(nomeModo(wip.modo))}, ${new Date(wip.t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}).
+     <div class="riga-btn" style="margin-top:8px"><button class="btn oro piccolo" onclick="riprendiWip()">Riprendi</button><button class="btn grigio piccolo" onclick="lsDel(LS.wip);vaiHome()">Scarta</button></div></div>`);
+  $('home-avvisi').innerHTML = av.join('');
+  $('info-ver').textContent = DEMO ? 'Modalità esempio' : 'Collegata a: ' + API.replace(/^https:\/\/script\.google\.com\/macros\/s\/(.{10}).*$/, 'Apps Script …$1…');
+  try {
+    const j = await apiGet({ a: 'bozze' });
+    BOZZE = (j.bozze || []).filter(b => b.modulo === 'piano');
+    const n = BOZZE.filter(b => ['oggi', 'domani'].includes(quando(b.inizio).k)).length;
+    $('n-oggi').hidden = !n; $('n-oggi').textContent = n;
+  } catch (e) { /* elenco non disponibile: pazienza */ }
+}
+function nomeModo(m) { return { pianifica: 'Pianificazione', concludi: 'Conclusione', completo: 'Piano completo', semplice: 'Modulo' }[m] || m; }
+
+/* ---------------- ELENCO PIANIFICATI ---------------- */
+function quando(s) {
+  const d = s ? new Date(s) : null;
+  if (!d || isNaN(d)) return { k: 'nd', t: 'data da definire', c: 'b-pass' };
+  const g = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((g(d) - g(new Date())) / 86400000);
+  const ora = d.toLocaleString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  if (diff === 0) return { k: 'oggi', t: 'OGGI', c: 'b-oggi', ora };
+  if (diff === 1) return { k: 'domani', t: 'DOMANI', c: 'b-domani', ora };
+  if (diff < 0) return { k: 'pass', t: 'PASSATO', c: 'b-pass', ora };
+  return { k: 'fut', t: 'tra ' + diff + ' gg', c: 'b-fut', ora };
+}
+async function apriElenco() {
+  mostra('v-elenco'); $('el-lista').innerHTML = '<div class="vuoto-el">Carico…</div>';
+  try { BOZZE = ((await apiGet({ a: 'bozze' })).bozze || []).filter(b => b.modulo === 'piano'); disegnaElenco(); }
+  catch (e) { $('el-lista').innerHTML = `<div class="avviso rosso">Non riesco a leggere i piani pianificati: ${esc(e.message)}</div>`; }
+}
+function disegnaElenco() {
+  const f = $('el-filtro').value.trim().toLowerCase();
+  const el = BOZZE.filter(b => !f || [b.comando, b.squadra, b.tipologia, b.descrizione].join(' ').toLowerCase().includes(f))
+    .sort((a, b) => (new Date(a.inizio) || 0) - (new Date(b.inizio) || 0));
+  if (!el.length) { $('el-lista').innerHTML = '<div class="vuoto-el">Nessun addestramento pianificato.<br><br><button class="btn" onclick="nuovo(\'piano\',\'pianifica\')">📅 Pianificane uno</button></div>'; return; }
+  $('el-lista').innerHTML = el.map(b => {
+    const q = quando(b.inizio);
+    return `<div class="scheda">
+      <div class="t"><span class="badge ${q.c}">${q.t}</span><h4>${esc(b.comando || 'Comando ?')}${b.squadra ? ' · ' + esc(b.squadra) : ''}</h4></div>
+      <div class="m">${q.ora ? '🕗 ' + esc(q.ora) + '<br>' : ''}${b.tipologia ? '🏷️ ' + esc(b.tipologia) + '<br>' : ''}${b.descrizione ? '📝 ' + esc(b.descrizione) : ''}</div>
+      <div class="riga-btn">
+        <button class="btn verde pieno piccolo" onclick="apriBozza('${esc(b.id)}','concludi')">✅ Concludi</button>
+        <button class="btn grigio piccolo" onclick="apriBozza('${esc(b.id)}','pianifica')">✏️ Modifica</button>
+        <button class="btn blu piccolo" onclick="pdfBozza('${esc(b.id)}')">📄 PDF</button>
+        <button class="btn grigio piccolo" onclick="eliminaBozza('${esc(b.id)}')">🗑</button>
+      </div></div>`;
+  }).join('');
+}
+async function apriBozza(id, modo) {
+  try {
+    attesa('Apro il piano…');
+    const b = (await apiGet({ a: 'bozza', id })).bozza;
+    attesa();
+    await avviaWizard('piano', modo, b.risposte || {}, b.id);
+  } catch (e) { attesa(); toast('Errore: ' + e.message, 5000); }
+}
+async function eliminaBozza(id) {
+  if (!confirm('Eliminare questa pianificazione?')) return;
+  try { await apiPost({ a: 'eliminaBozza', id }); toast('Eliminata'); apriElenco(); } catch (e) { toast('Errore: ' + e.message, 5000); }
+}
+async function pdfBozza(id) {
+  try {
+    attesa('Preparo il PDF…');
+    const b = (await apiGet({ a: 'bozza', id })).bozza;
+    const s = await schema('piano');
+    const w = nuovoStato(s, 'pianifica', b.risposte || {}, b.id);
+    percorsoCompleto(w);
+    await creaPDF(w);
+  } catch (e) { toast('Errore PDF: ' + e.message, 5000); }
+  finally { attesa(); }
+}
+
+/* ---------------- WIZARD: stato e navigazione ---------------- */
+function nuovoStato(s, modo, risposte, bozzaId) {
+  const pagine = s.pagine;
+  const idx = {}; pagine.forEach((p, i) => idx[p.id] = i);
+  return { m: s.modulo, s, modo, risposte: risposte || {}, bozzaId: bozzaId || null, cur: 0, storia: [], idx, autoSalta: modo === 'concludi', meteo: null };
+}
+async function nuovo(m, modo) {
+  try { await avviaWizard(m, modo, {}, null); } catch (e) { toast('Errore: ' + e.message, 6000); }
+}
+async function avviaWizard(m, modo, risposte, bozzaId) {
+  const s = await schema(m);
+  W = nuovoStato(s, modo, risposte, bozzaId);
+  // collaudo: Compilazione forzata a "Test" e mail di test ricordata
+  if (s.soloTest) {
+    const it = trovaItem(RE.compilazione);
+    if (it) { const c = (it.scelte || []).find(c => /test/i.test(c.v)); if (c) W.risposte[it.id] = c.v; }
+    const mt = trovaItem(RE.mailTest), mem = lsGet(LS.mailTest, '');
+    if (mt && !W.risposte[mt.id] && mem) W.risposte[mt.id] = mem;
+  }
+  $('badge-test').hidden = !s.soloTest;
+  if (W.autoSalta) avanzaAuto();
+  disegnaPagina();
+}
+function riprendiWip() {
+  const w = lsGet(LS.wip, null); if (!w) return;
+  schema(w.m).then(s => {
+    W = nuovoStato(s, w.modo, w.risposte, w.bozzaId);
+    W.cur = w.cur; W.storia = w.storia || []; W.autoSalta = false;
+    $('badge-test').hidden = !s.soloTest;
+    if (W.cur === 'FINE') mostraFine(); else disegnaPagina();
+  }).catch(e => toast('Errore: ' + e.message, 5000));
+}
+function salvaWip() { if (W) lsSet(LS.wip, { m: W.m, modo: W.modo, risposte: W.risposte, bozzaId: W.bozzaId, cur: W.cur, storia: W.storia, t: Date.now() }); }
+
+const tutteItems = (w = W) => [].concat(...w.s.pagine.map(p => p.items));
+const trovaItem = (re, w = W) => tutteItems(w).find(i => re.test(i.titolo || ''));
+const valore = (re, w = W) => { const i = trovaItem(re, w); return i ? w.risposte[i.id] : undefined; };
+const eDomanda = it => !['SECTION_HEADER', 'IMAGE', 'VIDEO', 'PAGE_BREAK'].includes(it.tipo);
+const eChiusura = it => W && W.m === 'piano' && eDomanda(it) && RE_CHIUSURA.some(r => r.test(it.titolo || ''));
+function visibile(it, w = W) {
+  if (w.m === 'piano' && w.modo === 'pianifica' && eDomandaChiusura(it, w)) return false;
+  return true;
+}
+function eDomandaChiusura(it, w) { return w.m === 'piano' && eDomanda(it) && RE_CHIUSURA.some(r => r.test(it.titolo || '')); }
+const itemsVisibili = (i, w = W) => w.s.pagine[i].items.filter(it => visibile(it, w));
+function paginaSaltata(i, w = W) {   // pagina fatta solo di domande "di conclusione" → in pianificazione si salta
+  const p = w.s.pagine[i], dom = p.items.filter(eDomanda);
+  return w.modo === 'pianifica' && w.m === 'piano' && dom.length > 0 && dom.every(it => eDomandaChiusura(it, w));
+}
+function vuota(v) { return v == null || v === '' || (Array.isArray(v) && (!v.length || v.every(x => x == null || x === '' || (Array.isArray(x) && !x.length)))); }
+
+// pagina successiva, con le regole di Google Moduli: salto per risposta, poi "dopo la sezione", poi la successiva
+function successiva(i, w = W) {
+  const p = w.s.pagine[i];
+  let dest = null;
+  itemsVisibili(i, w).forEach(it => {
+    if (!['MULTIPLE_CHOICE', 'LIST'].includes(it.tipo) || !it.scelte) return;
+    if (!it.scelte.some(c => c.nav && c.nav !== 'CONTINUE')) return;   // non è una domanda con salti
+    const v = w.risposte[it.id]; if (vuota(v)) return;
+    const c = it.scelte.find(c => c.v === v);
+    if (!c || !c.nav || c.nav === 'CONTINUE') dest = i + 1;
+    else if (c.nav === 'GO_TO_PAGE') dest = w.idx[c.goto] != null ? w.idx[c.goto] : i + 1;
+    else if (c.nav === 'SUBMIT') dest = 'FINE';
+    else if (c.nav === 'RESTART') dest = 0;
+  });
+  if (dest == null) {
+    const d = p.dopo;
+    if (d && d.nav === 'GO_TO_PAGE' && w.idx[d.goto] != null) dest = w.idx[d.goto];
+    else if (d && d.nav === 'SUBMIT') dest = 'FINE';
+    else if (d && d.nav === 'RESTART') dest = 0;
+    else dest = i + 1;
+  }
+  if (dest !== 'FINE' && dest >= w.s.pagine.length) dest = 'FINE';
+  // in pianificazione si saltano le pagine fatte solo di domande "di conclusione"
+  let giri = 0;
+  while (dest !== 'FINE' && paginaSaltata(dest, w) && giri++ < 50) dest = successiva(dest, w);
+  return dest;
+}
+function errorePagina(i, w = W) {
+  const err = [];
+  itemsVisibili(i, w).forEach(it => {
+    const v = w.risposte[it.id];
+    if (it.obbl && vuota(v)) err.push({ id: it.id, msg: 'Risposta obbligatoria' });
+    else if (!vuota(v) && it.tipo === 'TEXT' && RE.mail.test(it.titolo) && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(v).trim())) err.push({ id: it.id, msg: 'Indirizzo e-mail non valido' });
+    else if (!vuota(v) && it.coord && !leggiCoord(v)) err.push({ id: it.id, msg: 'Coordinate non riconosciute (es. 44.2226, 12.0407)' });
+  });
+  if (w.s.soloTest) {
+    const mt = trovaItem(RE.mailTest, w);
+    if (mt && itemsVisibili(i, w).includes(mt) && vuota(w.risposte[mt.id])) err.push({ id: mt.id, msg: 'In collaudo il PDF arriva solo a questo indirizzo: inseriscilo' });
+  }
+  return err;
+}
+function haChiusura(i, w = W) { return itemsVisibili(i, w).some(it => eDomandaChiusura(it, w)); }
+function avanzaAuto() {   // Concludi: salta le pagine già complete senza domande di conclusione
+  let g = 0;
+  while (W.cur !== 'FINE' && W.autoSalta && g++ < 60 && !errorePagina(W.cur).length && !haChiusura(W.cur)) {
+    W.storia.push(W.cur); W.cur = successiva(W.cur);
+  }
+}
+function percorsoCompleto(w) {   // tutto il percorso, senza fermarsi (per PDF e invio)
+  w.storia = []; w.cur = 0; let g = 0;
+  while (w.cur !== 'FINE' && g++ < 80) { w.storia.push(w.cur); w.cur = successiva(w.cur, w); }
+  return w.storia;
+}
+function risposteDelPercorso(w = W) {   // solo le pagine davvero visitate, come fa Google Moduli
+  const pag = w.cur === 'FINE' ? w.storia : w.storia.concat([w.cur]);
+  const o = {};
+  pag.forEach(i => itemsVisibili(i, w).forEach(it => { if (eDomanda(it) && !vuota(w.risposte[it.id])) o[it.id] = w.risposte[it.id]; }));
+  return o;
+}
+
+/* ---------------- WIZARD: disegno ---------------- */
+function disegnaPagina() {
+  mostra('v-wiz');
+  const w = W, i = w.cur, p = w.s.pagine[i];
+  const tot = w.s.pagine.length;
+  $('barra-prog').firstElementChild.style.width = Math.min(100, Math.round((i + 1) / tot * 100)) + '%';
+  $('sotto').textContent = w.s.titoloModulo + ' · sezione ' + (i + 1) + ' di ' + tot;
+  const modi = {
+    pianifica: '📅 <b>Pianificazione</b> — matrice di rischio e meteo si compilano alla conclusione',
+    concludi: '✅ <b>Conclusione</b> — sei sulle domande da completare. <a href="#" onclick="rivediTutto();return false">Rivedi tutto dall\'inizio</a>',
+    completo: '⚡ Piano completo', semplice: ''
+  };
+  $('wiz-modo').innerHTML = modi[w.modo] || '';
+  const its = itemsVisibili(i);
+  let h = `<div class="pag-testa">${p.titolo ? `<h2>${esc(p.titolo)}</h2>` : ''}${p.descr ? `<div class="descr">${linkify(p.descr)}</div>` : ''}</div>`;
+  if (w.s.soloTest && i === 0) h += '<div class="avviso giallo">🧪 Beta in collaudo: il piano parte come <b>Test</b> e il PDF arriva solo all\'indirizzo di test.</div>';
+  if (its.some(it => RE.meteo.test(it.titolo) || RE.temperatura.test(it.titolo))) h += '<div id="meteo-box"></div>';
+  h += its.map(disegnaItem).join('');
+  if (!its.length) h += '<div class="avviso blu">Nessuna domanda da compilare in questa sezione.</div>';
+  $('wiz-corpo').innerHTML = h;
+  collegaEventi();
+  if ($('meteo-box')) caricaMeteo();
+  const fine = successiva(i) === 'FINE';
+  $('b-avanti').textContent = fine ? (w.modo === 'pianifica' ? 'Fine ›' : 'Riepilogo ›') : 'Avanti ›';
+  $('b-indietro').disabled = !w.storia.length;
+  $('b-salva').style.display = (w.m === 'piano' && w.s.bozze) ? '' : 'none';
+  salvaWip();
+}
+
+function disegnaItem(it) {
+  const v = W.risposte[it.id];
+  const chi = eDomandaChiusura(it, W) ? ' chiusura' : '';
+  if (it.tipo === 'SECTION_HEADER') return `<div class="pag-testa" style="margin-top:14px"><h2 style="font-size:16px">${esc(it.titolo)}</h2>${it.aiuto ? `<div class="descr">${linkify(it.aiuto)}</div>` : ''}</div>`;
+  if (it.tipo === 'IMAGE' || it.tipo === 'VIDEO') return it.titolo ? `<div class="avviso blu">🖼️ ${esc(it.titolo)} <small>(immagine del modulo originale)</small></div>` : '';
+  let corpo = '';
+  const nome = 'q' + it.id;
+  const bloccaTest = W.s.soloTest && RE.compilazione.test(it.titolo);
+  const filtro = n => n > 12 ? `<input type="search" class="filtro" placeholder="Filtra ${n} opzioni…" data-filtro="${it.id}">` : '';
+  const sugg = c => RE.temperatura.test(it.titolo) && W.meteo && suggTemp(c.v, W.meteo) ? '<span class="sugg">🌡 previsto</span>' : '';
+  switch (it.tipo) {
+    case 'MULTIPLE_CHOICE':
+    case 'LIST': {
+      const sc = it.scelte || [];
+      if (it.tipo === 'LIST' && sc.length > 8) {
+        corpo = `${filtro(sc.length)}<select data-id="${it.id}"><option value="">— Scegli —</option>${sc.map(c => `<option${c.v === v ? ' selected' : ''}>${esc(c.v)}</option>`).join('')}</select>`;
+      } else {
+        const altroV = it.altro && !vuota(v) && !sc.some(c => c.v === v);
+        corpo = filtro(sc.length) + '<div class="opz">' + sc.map(c => {
+          const dis = bloccaTest && !/test/i.test(c.v);
+          return `<label class="${dis ? 'disab' : ''}"><input type="radio" name="${nome}" data-id="${it.id}" value="${esc(c.v)}"${c.v === v ? ' checked' : ''}${dis ? ' disabled' : ''}><span>${esc(c.v)}</span>${sugg(c)}</label>`;
+        }).join('') + (it.altro ? `<label><input type="radio" name="${nome}" data-id="${it.id}" data-altro="1" value="__altro"${altroV ? ' checked' : ''}><span style="flex:1">Altro: <input type="text" data-altro-txt="${it.id}" value="${altroV ? esc(v) : ''}" style="margin-top:6px"></span></label>` : '') + '</div>';
+        if (!it.obbl && !bloccaTest) corpo += `<button class="btn grigio piccolo" style="margin-top:6px" data-svuota="${it.id}">Cancella scelta</button>`;
+      }
+      break;
+    }
+    case 'CHECKBOX': {
+      const sel = Array.isArray(v) ? v : [];
+      const altri = sel.filter(x => !(it.scelte || []).some(c => c.v === x));
+      corpo = filtro((it.scelte || []).length) + '<div class="opz">' + (it.scelte || []).map(c =>
+        `<label><input type="checkbox" data-id="${it.id}" value="${esc(c.v)}"${sel.includes(c.v) ? ' checked' : ''}><span>${esc(c.v)}</span></label>`).join('')
+        + (it.altro ? `<label><input type="checkbox" data-id="${it.id}" data-altro="1" value="__altro"${altri.length ? ' checked' : ''}><span style="flex:1">Altro: <input type="text" data-altro-txt="${it.id}" value="${esc(altri.join(', '))}" style="margin-top:6px"></span></label>` : '') + '</div>';
+      break;
+    }
+    case 'TEXT': {
+      const tipo = RE.mail.test(it.titolo) ? 'email' : RE.tel.test(it.titolo) ? 'tel' : 'text';
+      const coord = it.coord || RE.coordinate.test(it.titolo);
+      it.coord = coord;
+      corpo = `<input type="${tipo}" data-id="${it.id}" value="${esc(v || '')}" ${coord ? 'inputmode="decimal" placeholder="44.222600, 12.040700"' : ''} autocomplete="off">`;
+      if (coord) corpo += `<div class="coord-btns">
+          <button class="btn blu piccolo" data-gps="${it.id}">📍 Posizione attuale</button>
+          <button class="btn blu piccolo" data-mappa="${it.id}">🗺️ Scegli sulla mappa</button>
+          ${v && leggiCoord(v) ? `<a class="btn grigio piccolo" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(leggiCoord(v).join(','))}">↗ Maps</a>` : ''}
+        </div>`;
+      break;
+    }
+    case 'PARAGRAPH_TEXT': corpo = `<textarea data-id="${it.id}">${esc(v || '')}</textarea>`; break;
+    case 'DATE': corpo = `<input type="date" data-id="${it.id}" value="${esc(v || '')}">`; break;
+    case 'DATETIME': corpo = `<input type="datetime-local" data-id="${it.id}" value="${esc(v || '')}" step="300">`; break;
+    case 'TIME': corpo = `<input type="time" data-id="${it.id}" value="${esc(v || '')}">`; break;
+    case 'DURATION': corpo = `<input type="text" data-id="${it.id}" value="${esc(v || '')}" placeholder="hh:mm:ss" inputmode="numeric">`; break;
+    case 'SCALE': {
+      corpo = '<div class="scala">' + (it.minLbl ? `<small>${esc(it.minLbl)}</small>` : '');
+      for (let n = it.min; n <= it.max; n++) corpo += `<button type="button" data-scala="${it.id}" data-n="${n}" class="${Number(v) === n ? 'on' : ''}">${n}</button>`;
+      corpo += (it.maxLbl ? `<small>${esc(it.maxLbl)}</small>` : '') + '</div>';
+      break;
+    }
+    case 'GRID': case 'CHECKBOX_GRID': {
+      const arr = Array.isArray(v) ? v : [];
+      corpo = (it.righe || []).map((r, ri) => it.tipo === 'GRID'
+        ? `<div class="griglia-riga"><b>${esc(r)}</b><select data-griglia="${it.id}" data-r="${ri}"><option value="">—</option>${(it.colonne || []).map(c => `<option${arr[ri] === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`
+        : `<div class="griglia-riga"><b>${esc(r)}</b><div class="opz">${(it.colonne || []).map(c => `<label><input type="checkbox" data-cgriglia="${it.id}" data-r="${ri}" value="${esc(c)}"${(arr[ri] || []).includes(c) ? ' checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div></div>`).join('');
+      break;
+    }
+    default: corpo = `<div class="avviso rosso">Domanda di tipo "${esc(it.tipo)}" non gestita dalla beta: va compilata nel modulo Google.</div>`;
+  }
+  return `<div class="dom${chi}${it.extra ? ' extra' : ''}" id="d${it.id}">
+    <label class="tit">${esc(it.titolo)}${it.obbl ? '<span class="obbl">*</span>' : ''}${it.extra ? '<span class="tag-extra">NUOVO</span>' : ''}</label>
+    ${it.aiuto ? `<div class="aiuto">${linkify(it.aiuto)}</div>` : ''}
+    ${corpo}<div class="err"></div></div>`;
+}
+
+function collegaEventi() {
+  const c = $('wiz-corpo');
+  c.querySelectorAll('[data-id]').forEach(el => {
+    const ev = (el.tagName === 'SELECT' || el.type === 'radio' || el.type === 'checkbox' || el.type === 'date' || el.type === 'datetime-local' || el.type === 'time') ? 'change' : 'input';
+    el.addEventListener(ev, () => leggiCampo(el.dataset.id));
+  });
+  c.querySelectorAll('[data-altro-txt]').forEach(el => el.addEventListener('input', () => {
+    const box = el.closest('label').querySelector('input[data-altro]'); if (box) box.checked = true; leggiCampo(el.dataset.altroTxt);
+  }));
+  c.querySelectorAll('[data-svuota]').forEach(b => b.addEventListener('click', () => { delete W.risposte[b.dataset.svuota]; c.querySelectorAll(`input[name="q${b.dataset.svuota}"]`).forEach(r => r.checked = false); salvaWip(); }));
+  c.querySelectorAll('[data-scala]').forEach(b => b.addEventListener('click', () => {
+    W.risposte[b.dataset.scala] = Number(b.dataset.n);
+    c.querySelectorAll(`[data-scala="${b.dataset.scala}"]`).forEach(x => x.classList.toggle('on', x === b)); salvaWip();
+  }));
+  c.querySelectorAll('[data-griglia]').forEach(s => s.addEventListener('change', () => {
+    const id = s.dataset.griglia, arr = Array.isArray(W.risposte[id]) ? W.risposte[id].slice() : [];
+    arr[Number(s.dataset.r)] = s.value || null; W.risposte[id] = arr; salvaWip();
+  }));
+  c.querySelectorAll('[data-cgriglia]').forEach(s => s.addEventListener('change', () => {
+    const id = s.dataset.cgriglia, r = Number(s.dataset.r), arr = Array.isArray(W.risposte[id]) ? W.risposte[id].slice() : [];
+    arr[r] = [...c.querySelectorAll(`[data-cgriglia="${id}"][data-r="${r}"]:checked`)].map(x => x.value); W.risposte[id] = arr; salvaWip();
+  }));
+  c.querySelectorAll('[data-filtro]').forEach(f => f.addEventListener('input', () => {
+    const q = f.value.trim().toLowerCase(), box = f.closest('.dom');
+    box.querySelectorAll('.opz label').forEach(l => l.style.display = !q || l.textContent.toLowerCase().includes(q) ? '' : 'none');
+    box.querySelectorAll('select option').forEach(o => { if (o.value) o.hidden = !!q && !o.textContent.toLowerCase().includes(q); });
+  }));
+  c.querySelectorAll('[data-gps]').forEach(b => b.addEventListener('click', () => gps(p => impostaCoord(b.dataset.gps, p))));
+  c.querySelectorAll('[data-mappa]').forEach(b => b.addEventListener('click', () => apriMappa(b.dataset.mappa)));
+}
+
+function leggiCampo(id) {
+  const it = tutteItems().find(x => x.id === id); if (!it) return;
+  const c = $('wiz-corpo'); let v;
+  if (it.tipo === 'CHECKBOX') {
+    v = [...c.querySelectorAll(`input[type=checkbox][data-id="${id}"]:checked`)].map(x => x.value).filter(x => x !== '__altro');
+    const box = c.querySelector(`input[data-id="${id}"][data-altro]`);
+    if (box && box.checked) { const t = c.querySelector(`[data-altro-txt="${id}"]`).value.trim(); if (t) v.push(t); }
+  } else if (it.tipo === 'MULTIPLE_CHOICE' || (it.tipo === 'LIST' && !c.querySelector(`select[data-id="${id}"]`))) {
+    const r = c.querySelector(`input[name="q${id}"]:checked`);
+    v = r ? (r.dataset.altro ? c.querySelector(`[data-altro-txt="${id}"]`).value.trim() : r.value) : '';
+  } else {
+    const el = c.querySelector(`[data-id="${id}"]`); v = el ? el.value : '';
+  }
+  if (vuota(v)) delete W.risposte[id]; else W.risposte[id] = v;
+  if (RE.mailTest.test(it.titolo) && v) lsSet(LS.mailTest, v);
+  const d = $('d' + id); if (d) d.classList.remove('errore');
+  // se cambia una risposta con salti, aggiorno il testo del pulsante
+  const fine = successiva(W.cur) === 'FINE';
+  $('b-avanti').textContent = fine ? (W.modo === 'pianifica' ? 'Fine ›' : 'Riepilogo ›') : 'Avanti ›';
+  salvaWip();
+}
+
+function avanti() {
+  const err = errorePagina(W.cur);
+  document.querySelectorAll('.dom.errore').forEach(d => d.classList.remove('errore'));
+  if (err.length) {
+    err.forEach(e => { const d = $('d' + e.id); if (d) { d.classList.add('errore'); d.querySelector('.err').textContent = e.msg; } });
+    const d = $('d' + err[0].id); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    toast(err.length === 1 ? 'Manca una risposta' : 'Mancano ' + err.length + ' risposte');
+    return;
+  }
+  W.storia.push(W.cur);
+  W.cur = successiva(W.cur);
+  if (W.autoSalta) avanzaAuto();
+  if (W.cur === 'FINE') mostraFine(); else disegnaPagina();
+}
+function indietro() {
+  if (!W.storia.length) return;
+  W.autoSalta = false;
+  W.cur = W.storia.pop();
+  disegnaPagina();
+}
+function rivediTutto() { W.autoSalta = false; W.storia = []; W.cur = 0; disegnaPagina(); }
+function vaiA(i) {   // dal riepilogo: torna a una sezione del percorso
+  const pos = W.storia.indexOf(i); if (pos < 0) return;
+  W.autoSalta = false; W.storia = W.storia.slice(0, pos); W.cur = i; disegnaPagina();
+}
+
+/* ---------------- FINE: riepilogo, salvataggio, invio ---------------- */
+function testoRisposta(it, v) {
+  if (vuota(v)) return '';
+  if (it.tipo === 'DATETIME' || it.tipo === 'DATE') { const d = new Date(v); return isNaN(d) ? v : d.toLocaleString('it-IT', it.tipo === 'DATE' ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' }); }
+  if (it.tipo === 'GRID') return (it.righe || []).map((r, i) => r + ': ' + (v[i] || '—')).join('\n');
+  if (it.tipo === 'CHECKBOX_GRID') return (it.righe || []).map((r, i) => r + ': ' + ((v[i] || []).join(', ') || '—')).join('\n');
+  return Array.isArray(v) ? v.join(', ') : String(v);
+}
+function metaBozza(w = W) {
+  return { comando: valore(RE.comando, w) || '', squadra: valore(RE.squadra, w) || '', tipologia: valore(RE.tipologia, w) || '',
+           inizio: valore(RE.inizio, w) || '', descrizione: valore(RE.descrizione, w) || '' };
+}
+function mostraFine() {
+  mostra('v-fine');
+  $('sotto').textContent = W.s.titoloModulo + ' · riepilogo';
+  const pian = W.modo === 'pianifica';
+  let h = `<h2 style="color:${pian ? '#90caf9' : 'var(--acl)'};font-size:19px;margin:6px 0">${pian ? '📅 Salva la pianificazione' : '📋 Riepilogo prima dell\'invio'}</h2>`;
+  if (pian) {
+    const mancano = tutteItems().filter(it => eDomandaChiusura(it, W)).map(it => it.titolo.replace(/^\s*[AB]\d{2}\s*-\s*/, ''));
+    h += `<div class="avviso blu">Il piano viene salvato come <b>PIANIFICATO</b>: non parte nessuna mail. Il giorno dell'addestramento apri <b>✅ Concludi</b> e completi
+      <b>matrice di rischio e meteo</b>${mancano.length ? ` (${mancano.length} domande)` : ''}, poi lo invii.</div>`;
+  } else if (W.s.soloTest) h += '<div class="avviso giallo">🧪 Collaudo: invio come <b>Test</b>. Il PDF del Piano arriva solo all\'indirizzo di test.</div>';
+  h += W.storia.map(i => {
+    const p = W.s.pagine[i], its = itemsVisibili(i).filter(eDomanda);
+    if (!its.length) return '';
+    return `<div class="riep-pag"><h4><span>${esc(p.titolo || 'Sezione ' + (i + 1))}</span><button class="btn grigio piccolo" onclick="vaiA(${i})">Modifica</button></h4><dl>${
+      its.map(it => { const t = testoRisposta(it, W.risposte[it.id]); return `<dt>${esc(it.titolo)}</dt><dd class="${t ? '' : 'vuoto'}">${t ? esc(t) : 'non compilato'}</dd>`; }).join('')}</dl></div>`;
+  }).join('');
+  h += `<div class="riga-btn" style="margin:16px 0 6px">${pian
+      ? '<button class="btn blu pieno" style="flex:1" onclick="salvaBozza(true)">💾 Salva pianificazione</button>'
+      : '<button class="btn pieno" style="flex:1" id="b-invia" onclick="invia()">📨 Invia ' + esc(W.s.titoloModulo) + '</button>'}
+      ${W.m === 'piano' ? '<button class="btn grigio" onclick="pdfCorrente()">📄 PDF</button>' : ''}</div>
+      <button class="btn grigio piccolo" onclick="indietroDaFine()">‹ Torna all'ultima sezione</button>`;
+  $('fine-corpo').innerHTML = h;
+  salvaWip();
+}
+function indietroDaFine() { W.cur = W.storia.pop(); W.autoSalta = false; disegnaPagina(); }
+
+async function salvaBozza(finale) {
+  if (!W || W.m !== 'piano') return;
+  const meta = metaBozza();
+  if (!meta.comando && !meta.inizio) { if (!confirm('Il piano non ha ancora Comando né data. Salvare lo stesso?')) return; }
+  try {
+    attesa('Salvo la pianificazione…');
+    // si salvano TUTTE le risposte date finora (anche fuori percorso: si possono ritrovare cambiando idea)
+    const j = await apiPost({ a: 'salvaBozza', id: W.bozzaId, m: W.m, risposte: W.risposte, meta, pagina: String(W.cur) });
+    W.bozzaId = j.id;
+    attesa();
+    if (finale === true) {
+      lsDel(LS.wip);
+      const q = quando(meta.inizio);
+      $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Pianificazione salvata</b> (codice ${esc(j.id)})<br>
+        ${esc(meta.comando)} ${meta.squadra ? '· ' + esc(meta.squadra) : ''}<br>${q.ora ? '🕗 ' + esc(q.ora) : ''}</div>
+        <p class="intro">Il giorno dell'addestramento apri <b>✅ Concludi addestramento</b> dalla Home: trovi il piano in elenco, compili matrice di rischio e meteo e lo invii.</p>
+        <div class="riga-btn"><button class="btn oro pieno" onclick="vaiHome()">🏠 Home</button><button class="btn grigio" onclick="pdfCorrente()">📄 PDF pianificazione</button></div>`;
+    } else toast('Salvato ✓ (codice ' + j.id + ')');
+  } catch (e) { attesa(); toast('Non salvato: ' + e.message + ' — resta salvato sul telefono', 6000); }
+}
+
+async function invia() {
+  const b = $('b-invia'); if (b) b.disabled = true;
+  try {
+    attesa('Invio in corso… (può servire qualche secondo)');
+    const risposte = risposteDelPercorso();
+    // i campi in più (punti di ritrovo) viaggiano con le risposte: lo script li toglie dal modulo e li salva a parte
+    Object.keys(W.risposte).filter(k => /^x_/.test(k)).forEach(k => risposte[k] = W.risposte[k]);
+    const j = await apiPost({ a: 'invia', m: W.m, risposte, bozzaId: W.bozzaId, meta: metaBozza() });
+    attesa(); lsDel(LS.wip);
+    const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
+    $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.</div>
+      ${W.m === 'piano' ? `<p class="intro">${j.test ? 'È un piano di <b>Test</b>: il PDF arriva solo all\'indirizzo di test, come con il modulo Google.' : 'Il PDF del Piano parte con le regole di sempre (attesa dei registrati, IC, aggiornamenti).'}</p>` : ''}
+      <div class="riga-btn"><button class="btn oro pieno" onclick="vaiHome()">🏠 Home</button>${W.m === 'piano' ? '<button class="btn grigio" onclick="pdfCorrente()">📄 PDF dal sito</button>' : ''}</div>`;
+    W.cur = 'FINE';
+  } catch (e) {
+    attesa(); if (b) b.disabled = false;
+    toast('Invio non riuscito: ' + e.message, 8000);
+  }
+}
+
+/* ---------------- COORDINATE, GPS, MAPPA ---------------- */
+function leggiCoord(s) {
+  if (!s) return null;
+  const n = String(s).replace(/(\d),(\d)/g, '$1.$2').match(/-?\d+(?:\.\d+)?/g);
+  if (!n || n.length < 2) return null;
+  const la = parseFloat(n[0]), lo = parseFloat(n[1]);
+  if (!(la >= 35 && la <= 48 && lo >= 6 && lo <= 19)) return null;   // Italia
+  return [la, lo];
+}
+const fmtCoord = (la, lo) => la.toFixed(6) + ', ' + lo.toFixed(6);
+function gps(cb) {
+  if (!navigator.geolocation) return toast('GPS non disponibile');
+  attesa('Cerco la posizione…');
+  navigator.geolocation.getCurrentPosition(p => { attesa(); cb([p.coords.latitude, p.coords.longitude], p.coords.accuracy); },
+    e => { attesa(); toast('Posizione non disponibile: ' + e.message, 4000); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+}
+function impostaCoord(id, ll) {
+  W.risposte[id] = fmtCoord(ll[0], ll[1]);
+  const el = $('wiz-corpo').querySelector(`[data-id="${id}"]`); if (el) el.value = W.risposte[id];
+  salvaWip(); disegnaPagina();
+  const d = $('d' + id); if (d) d.scrollIntoView({ block: 'center' });
+}
+
+let MAPPA = null, mappaMarker = null, mappaPunto = null, mappaId = null, stratoSat = false, stOSM, stSAT, mappaAltri = [];
+const PUNTI = [
+  { re: RE.coordinate, id: null, nome: 'Area addestramento', sigla: 'A', col: '#e53935' },
+  { re: /ambulanza/i, nome: 'Ritrovo Ambulanza', sigla: '+', col: '#f5f5f5', txt: '#e53935' },
+  { re: /elicottero|elisoccorso/i, nome: 'Ritrovo Elicottero', sigla: 'H', col: '#1e88e5' }
+];
+function puntiPiano(w = W) {
+  return PUNTI.map(p => { const it = tutteItems(w).find(i => p.re.test(i.titolo) && (i.coord || RE.coordinate.test(i.titolo))); const c = it ? leggiCoord(w.risposte[it.id]) : null; return c ? Object.assign({ ll: c, id: it.id }, p) : null; }).filter(Boolean);
+}
+function iconaPin(p) { return L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 30], html: `<div class="pin" style="background:${p.col}"><span style="color:${p.txt || '#fff'}">${p.sigla}</span></div>` }); }
+function apriMappa(id) {
+  mappaId = id;
+  const it = tutteItems().find(x => x.id === id);
+  $('mappa-tit').textContent = '📍 ' + (it ? it.titolo : 'Scegli il punto');
+  $('mappa-box').classList.add('on'); $('mappa-ris').style.display = 'none';
+  if (!MAPPA) {
+    MAPPA = L.map('mappa', { zoomControl: true }).setView([42.5, 12.5], 6);
+    stOSM = L.tileLayer(TILE_OSM, { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(MAPPA);
+    stSAT = L.tileLayer(TILE_SAT, { maxZoom: 19, attribution: '© Esri' });
+    MAPPA.on('click', e => scegliPunto([e.latlng.lat, e.latlng.lng]));
+  }
+  setTimeout(() => MAPPA.invalidateSize(), 50);
+  mappaAltri.forEach(m => m.remove()); mappaAltri = [];
+  const tutti = puntiPiano();
+  tutti.filter(p => p.id !== id).forEach(p => mappaAltri.push(L.marker(p.ll, { icon: iconaPin(p), opacity: .75 }).addTo(MAPPA).bindTooltip(p.nome)));
+  const att = leggiCoord(W.risposte[id]);
+  if (mappaMarker) { mappaMarker.remove(); mappaMarker = null; }
+  mappaPunto = null; $('mappa-ok').disabled = true; $('mappa-coord').textContent = 'Tocca la mappa per scegliere il punto';
+  if (att) { scegliPunto(att); MAPPA.setView(att, 16); }
+  else if (tutti.length) MAPPA.setView(tutti[0].ll, 15);
+}
+function scegliPunto(ll) {
+  mappaPunto = ll;
+  const p = PUNTI.find(p => { const it = tutteItems().find(x => x.id === mappaId); return it && p.re.test(it.titolo); }) || PUNTI[0];
+  if (mappaMarker) mappaMarker.setLatLng(ll); else mappaMarker = L.marker(ll, { icon: iconaPin(p), draggable: true }).addTo(MAPPA).on('dragend', e => scegliPunto([e.target.getLatLng().lat, e.target.getLatLng().lng]));
+  $('mappa-coord').textContent = fmtCoord(ll[0], ll[1]);
+  $('mappa-ok').disabled = false;
+}
+function confermaMappa() { if (mappaPunto) { $('mappa-box').classList.remove('on'); impostaCoord(mappaId, mappaPunto); } }
+function chiudiMappa() { $('mappa-box').classList.remove('on'); }
+function mappaGPS() { gps(ll => { scegliPunto(ll); MAPPA.setView(ll, 17); }); }
+function cambiaStrato() { stratoSat = !stratoSat; if (stratoSat) { stOSM.remove(); stSAT.addTo(MAPPA); } else { stSAT.remove(); stOSM.addTo(MAPPA); } }
+async function cercaLuogo() {
+  const q = $('mappa-cerca').value.trim(); if (!q) return;
+  const ll = leggiCoord(q); if (ll) { scegliPunto(ll); MAPPA.setView(ll, 16); return; }
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=it&accept-language=it&q=' + encodeURIComponent(q));
+    const j = await r.json(), box = $('mappa-ris');
+    if (!j.length) { toast('Nessun risultato'); return; }
+    box.innerHTML = j.map((x, i) => `<div data-i="${i}">${esc(x.display_name)}</div>`).join('');
+    box.style.top = $('mappa-testa').offsetHeight + 'px'; box.style.display = 'block';
+    box.querySelectorAll('div').forEach(d => d.onclick = () => { const x = j[d.dataset.i]; box.style.display = 'none'; MAPPA.setView([+x.lat, +x.lon], 16); });
+  } catch (e) { toast('Ricerca non disponibile'); }
+}
+
+/* ---------------- METEO (Open-Meteo) ---------------- */
+const WMO = { 0: 'Sereno', 1: 'Poco nuvoloso', 2: 'Parz. nuvoloso', 3: 'Coperto', 45: 'Nebbia', 48: 'Nebbia con brina', 51: 'Pioviggine debole', 53: 'Pioviggine', 55: 'Pioviggine forte',
+  56: 'Pioviggine gelata', 57: 'Pioviggine gelata', 61: 'Pioggia debole', 63: 'Pioggia', 65: 'Pioggia forte', 66: 'Pioggia gelata', 67: 'Pioggia gelata forte', 71: 'Neve debole', 73: 'Neve', 75: 'Neve forte',
+  77: 'Granuli di neve', 80: 'Rovesci deboli', 81: 'Rovesci', 82: 'Rovesci violenti', 85: 'Rovesci di neve', 86: 'Rovesci di neve forti', 95: 'Temporale', 96: 'Temporale con grandine', 99: 'Temporale con grandine forte' };
+const ICO = c => c === 0 ? '☀️' : c <= 2 ? '⛅' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 67 ? '🌧️' : c <= 77 ? '❄️' : c <= 82 ? '🌦️' : c <= 86 ? '🌨️' : '⛈️';
+function suggTemp(testo, m) {
+  const n = (String(testo).replace(/(\d),(\d)/g, '$1.$2').match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  if (!n.length) return false;
+  let lo = -99, hi = 99; const t = testo.toLowerCase();
+  if (n.length >= 2) { lo = Math.min(n[0], n[1]); hi = Math.max(n[0], n[1]); }
+  else if (/<|inferior|sotto|meno|minore/.test(t)) hi = n[0];
+  else if (/>|superior|sopra|oltre|maggiore/.test(t)) lo = n[0];
+  else return false;
+  return m.tmin <= hi && m.tmax >= lo;
+}
+async function caricaMeteo(ricaricaPag) {
+  const box = $('meteo-box'); if (!box) return;
+  const ll = leggiCoord(valore(RE.coordinate)) || (W.meteoGPS || null);
+  const ini = valore(RE.inizio), fin = valore(RE.fine);
+  const btnGPS = '<button class="btn blu piccolo" onclick="gps(p=>{W.meteoGPS=p;W.meteo=null;caricaMeteo(true)})">📍 Usa la posizione attuale</button>';
+  if (!ll) { box.innerHTML = `<div class="meteo"><h4>🌦️ Meteo previsto</h4>Mancano le coordinate dell'area di addestramento. ${btnGPS}</div>`; return; }
+  const d0 = ini ? new Date(ini) : new Date(), d1 = fin ? new Date(fin) : new Date(d0.getTime() + 4 * 3600000);
+  const giorno = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  if (W.meteo && W.meteo.chiave === ll.join() + ini + fin) return disegnaMeteo(box, W.meteo, ll);
+  box.innerHTML = '<div class="meteo"><h4>🌦️ Meteo previsto</h4>Carico le previsioni…</div>';
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${ll[0]}&longitude=${ll[1]}&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&timezone=Europe%2FRome&start_date=${giorno(d0)}&end_date=${giorno(d1)}`;
+    const j = await (await fetch(u)).json();
+    if (j.error) throw new Error(j.reason || 'previsioni non disponibili per quella data');
+    const h = j.hourly, ore = [];
+    h.time.forEach((t, k) => { const d = new Date(t); if (d >= new Date(d0.getTime() - 3600000) && d <= d1) ore.push({ d, t: h.temperature_2m[k], pp: h.precipitation_probability[k], p: h.precipitation[k], c: h.weather_code[k], v: h.wind_speed_10m[k], r: h.wind_gusts_10m[k] }); });
+    if (!ore.length) throw new Error('nessun dato nell\'orario dell\'addestramento');
+    const m = {
+      chiave: ll.join() + ini + fin, ore,
+      tmin: Math.min(...ore.map(o => o.t)), tmax: Math.max(...ore.map(o => o.t)),
+      ppMax: Math.max(...ore.map(o => o.pp || 0)), pTot: ore.reduce((a, o) => a + (o.p || 0), 0),
+      raffMax: Math.max(...ore.map(o => o.r || 0)), cPeggiore: Math.max(...ore.map(o => o.c || 0)),
+      da: d0, a: d1
+    };
+    W.meteo = m;
+    if (ricaricaPag) return disegnaPagina();
+    disegnaMeteo(box, m, ll);
+    // badge "previsto" sulle opzioni di temperatura
+    $('wiz-corpo').querySelectorAll('.dom').forEach(d => {
+      const it = tutteItems().find(x => 'd' + x.id === d.id);
+      if (it && RE.temperatura.test(it.titolo)) d.querySelectorAll('.opz label').forEach(l => { if (suggTemp(l.textContent, m) && !l.querySelector('.sugg')) l.insertAdjacentHTML('beforeend', '<span class="sugg">🌡 previsto</span>'); });
+    });
+  } catch (e) {
+    box.innerHTML = `<div class="meteo"><h4>🌦️ Meteo previsto</h4>Previsioni non disponibili: ${esc(e.message)}. (Open-Meteo copre fino a 16 giorni.)</div>`;
+  }
+}
+function disegnaMeteo(box, m, ll) {
+  const f = x => x.toLocaleString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const allerta = [];
+  if (m.ppMax >= 60 || m.pTot >= 5) allerta.push('pioggia probabile');
+  if (m.raffMax >= 50) allerta.push('raffiche forti');
+  if (m.cPeggiore >= 95) allerta.push('temporali');
+  if (m.tmin <= 0) allerta.push('gelo');
+  box.innerHTML = `<div class="meteo"><h4>🌦️ Meteo previsto sull'area · ${esc(f(m.da))} → ${esc(m.a.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }))}</h4>
+    <div class="num">
+      <div><b>${ICO(m.cPeggiore)} ${esc(WMO[m.cPeggiore] || '')}</b><span>fenomeno peggiore</span></div>
+      <div><b>${m.tmin.toFixed(0)}° / ${m.tmax.toFixed(0)}°C</b><span>temperatura min / max</span></div>
+      <div><b>${m.ppMax}% · ${m.pTot.toFixed(1)} mm</b><span>prob. pioggia · totale</span></div>
+      <div><b>${m.raffMax.toFixed(0)} km/h</b><span>raffiche max</span></div>
+    </div>
+    ${allerta.length ? `<div style="color:#ffcc80;margin-bottom:6px">⚠️ Attenzione: ${allerta.join(', ')}</div>` : ''}
+    <div class="ore">${m.ore.map(o => `<div>${o.d.getHours()}:00<b>${ICO(o.c)} ${o.t.toFixed(0)}°</b>${o.pp ?? 0}% · ${o.r.toFixed(0)}</div>`).join('')}</div>
+    <div style="font-size:11.5px;color:#9ecbf0;margin-top:6px">Fonte Open-Meteo. Verifica sempre gli avvisi ufficiali di allerta della Protezione Civile e del Centro Funzionale regionale.</div></div>`;
+}
+
+/* ---------------- PDF DAL SITO (jsPDF + mappa da tile) ---------------- */
+async function pdfCorrente() {
+  try {
+    attesa('Preparo il PDF…');
+    const w = nuovoStato(W.s, W.modo, W.risposte, W.bozzaId); w.meteo = W.meteo;
+    percorsoCompleto(w);
+    await creaPDF(w);
+  } catch (e) { toast('Errore PDF: ' + e.message, 6000); }
+  finally { attesa(); }
+}
+function caricaImg(u) { return new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ko(new Error('tile')); i.src = u; }); }
+async function mappaStatica(punti, larg, alt) {   // disegna la mappa su canvas con i tile OSM
+  const lon2x = (lo, z) => (lo + 180) / 360 * 256 * 2 ** z;
+  const lat2y = (la, z) => { const r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * 2 ** z; };
+  let z = 17;
+  if (punti.length > 1) {
+    for (z = 17; z > 5; z--) {
+      const xs = punti.map(p => lon2x(p.ll[1], z)), ys = punti.map(p => lat2y(p.ll[0], z));
+      if (Math.max(...xs) - Math.min(...xs) < larg * 0.75 && Math.max(...ys) - Math.min(...ys) < alt * 0.7) break;
+    }
+  }
+  const xs = punti.map(p => lon2x(p.ll[1], z)), ys = punti.map(p => lat2y(p.ll[0], z));
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  const x0 = cx - larg / 2, y0 = cy - alt / 2;
+  const cv = document.createElement('canvas'); cv.width = larg; cv.height = alt;
+  const g = cv.getContext('2d'); g.fillStyle = '#ddd'; g.fillRect(0, 0, larg, alt);
+  const lav = [];
+  for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + larg) / 256); tx++)
+    for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + alt) / 256); ty++)
+      lav.push(caricaImg(TILE_OSM.replace('{z}', z).replace('{x}', tx).replace('{y}', ty)).then(i => g.drawImage(i, tx * 256 - x0, ty * 256 - y0)).catch(() => {}));
+  await Promise.all(lav);
+  punti.forEach(p => {
+    const x = lon2x(p.ll[1], z) - x0, y = lat2y(p.ll[0], z) - y0;
+    g.save(); g.translate(x, y);
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, -22, 13, Math.PI * 0.75, Math.PI * 2.25); g.closePath();
+    g.fillStyle = p.col; g.strokeStyle = '#fff'; g.lineWidth = 3; g.fill(); g.stroke();
+    g.fillStyle = p.txt || '#fff'; g.font = 'bold 15px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.sigla, 0, -22);
+    g.font = 'bold 13px Arial'; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(p.nome, 16, -26); g.fillStyle = '#111'; g.fillText(p.nome, 16, -26);
+    g.restore();
+  });
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(larg - 150, alt - 16, 150, 16); g.fillStyle = '#333'; g.font = '11px Arial'; g.textAlign = 'right'; g.fillText('© OpenStreetMap contributors', larg - 4, alt - 4);
+  return cv.toDataURL('image/jpeg', 0.85);
+}
+async function creaPDF(w) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const L0 = 12, LW = 186;
+  const meta = metaBozza(w);
+  const comp = valore(RE.compilazione, w);
+  const stato = w.modo === 'pianifica' ? 'PIANIFICATO' : 'DEFINITIVO';
+  // testata
+  doc.setFillColor(198, 40, 40); doc.rect(0, 0, 210, 22, 'F');
+  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
+  doc.text('P.U.M.A. VVF - PIANO DI SICUREZZA ADDESTRAMENTO', L0, 10);
+  doc.setFontSize(9.5); doc.setFont('helvetica', 'normal');
+  doc.text([meta.comando, meta.squadra && 'Squadra ' + meta.squadra, meta.tipologia].filter(Boolean).join('  ·  '), L0, 17);
+  doc.setFont('helvetica', 'bold'); doc.text(stato + (comp && /test/i.test(comp) ? ' · TEST' : ''), 198, 17, { align: 'right' });
+  let y = 28;
+  doc.setTextColor(30);
+  const fd = s => { const d = new Date(s); return isNaN(d) ? (s || '—') : d.toLocaleString('it-IT', { dateStyle: 'full', timeStyle: 'short' }); };
+  doc.setFontSize(10); doc.setFont('helvetica', 'bold'); doc.text('Inizio:', L0, y); doc.setFont('helvetica', 'normal'); doc.text(fd(meta.inizio), L0 + 16, y);
+  doc.setFont('helvetica', 'bold'); doc.text('Fine:', L0, y + 5); doc.setFont('helvetica', 'normal'); doc.text(fd(valore(RE.fine, w)), L0 + 16, y + 5);
+  const area = valore(RE.area, w); if (area) { doc.setFont('helvetica', 'bold'); doc.text('Area:', L0, y + 10); doc.setFont('helvetica', 'normal'); doc.text(String(area), L0 + 16, y + 10); }
+  y += area ? 16 : 11;
+  // mappa
+  const punti = puntiPiano(w);
+  if (punti.length) {
+    try {
+      const img = await mappaStatica(punti, 1100, 620);
+      doc.addImage(img, 'JPEG', L0, y, LW, LW * 620 / 1100); y += LW * 620 / 1100 + 3;
+      doc.setFontSize(8.5);
+      punti.forEach(p => { doc.setFont('helvetica', 'bold'); doc.text(p.nome + ':', L0, y + 3); doc.setFont('helvetica', 'normal'); doc.text(fmtCoord(p.ll[0], p.ll[1]) + '   https://maps.google.com/?q=' + p.ll.join(','), L0 + 32, y + 3); y += 4.2; });
+      y += 3;
+    } catch (e) { doc.setFontSize(9); doc.text('Mappa non disponibile', L0, y + 4); y += 8; }
+  }
+  // meteo
+  if (w.meteo) {
+    const m = w.meteo;
+    doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.text('Meteo previsto (Open-Meteo):', L0, y + 3); doc.setFont('helvetica', 'normal');
+    doc.text(`${WMO[m.cPeggiore] || ''} · T ${m.tmin.toFixed(0)}/${m.tmax.toFixed(0)} °C · pioggia ${m.ppMax}% (${m.pTot.toFixed(1)} mm) · raffiche ${m.raffMax.toFixed(0)} km/h`, L0 + 46, y + 3);
+    y += 7;
+  }
+  // tutte le sezioni del percorso
+  w.storia.forEach(i => {
+    const p = w.s.pagine[i], righe = itemsVisibili(i, w).filter(eDomanda).map(it => [it.titolo, testoRisposta(it, w.risposte[it.id]) || '—']);
+    if (!righe.length) return;
+    doc.autoTable({
+      startY: y + 2, margin: { left: L0, right: L0 }, head: [[{ content: p.titolo || 'Sezione ' + (i + 1), colSpan: 2 }]], body: righe,
+      styles: { fontSize: 8.5, cellPadding: 1.8, valign: 'top', overflow: 'linebreak' },
+      headStyles: { fillColor: [60, 60, 60], textColor: 255, fontStyle: 'bold' },
+      columnStyles: { 0: { cellWidth: 72, fontStyle: 'bold', textColor: 70 }, 1: { cellWidth: LW - 72 } },
+      didParseCell: d => { if (d.section === 'body' && d.column.index === 1 && d.cell.raw === '—') d.cell.styles.textColor = 160; }
+    });
+    y = doc.lastAutoTable.finalY + 2;
+  });
+  const n = doc.getNumberOfPages();
+  for (let k = 1; k <= n; k++) {
+    doc.setPage(k); doc.setFontSize(7.5); doc.setTextColor(120);
+    doc.text('P.U.M.A. BETA · generato dal sito il ' + new Date().toLocaleString('it-IT') + (w.bozzaId ? ' · codice ' + w.bozzaId : ''), L0, 290);
+    doc.text(k + ' / ' + n, 198, 290, { align: 'right' });
+  }
+  const nome = ('Piano_Sicurezza_' + (meta.comando || '') + '_' + (meta.squadra || '') + '_' + (meta.inizio || '').slice(0, 10)).replace(/[^\w\-]+/g, '_') + '.pdf';
+  doc.save(nome);
+}
+</script>
+<script src="demo.js"></script>
+</body>
+</html>
