@@ -88,6 +88,7 @@ function doPost(e) {
       case 'decidi': return betaDecidi_(d);
       case 'passwordTemporanea': return betaPasswordTemporanea_(d);
       case 'verificaIdentita': return betaVerificaIdentita_(d);
+      case 'mieiDati': return betaMieiDati_(d);
       case 'assistenza': return betaAssistenza_(d);
       case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
       case 'invita': { const a = betaRichiedi_(d.token, 2); if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito'); return betaInvita_(d.nome, d.comando, a.nome); }
@@ -490,6 +491,59 @@ function betaPersone_() {
   return out;
 }
 
+
+// ================= I MIEI DATI (da Elenco_Filtrato / Elenco_Filtrato_NONVVF) =================
+// Con la sessione della persona stessa: tutti i dati. Senza: CF, e-mail e cellulare mascherati.
+function betaDividiCorsi_(t) {
+  const out = []; let liv = 0, cur = '';
+  for (const ch of String(t || '')) {
+    if (ch === '(') liv++; else if (ch === ')') liv = Math.max(0, liv - 1);
+    if (ch === ',' && !liv) { if (cur.trim()) out.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+function betaMieiDati_(d) {
+  const nome = String(d.nome || '').trim(), comando = String(d.comando || '').trim();
+  if (!nome) throw new Error('Nominativo mancante');
+  const s = betaSessione_(d.token);
+  const completo = !!(s && s.nome === nome && s.comando === comando);
+  const ss = SpreadsheetApp.openById(BETA_DB_ID);
+  let r = null, fonte = '';
+  for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
+    const sh = ss.getSheetByName(f); if (!sh) continue;
+    const v = sh.getDataRange().getDisplayValues();
+    for (let i = v.length - 1; i >= 1; i--) {
+      if (String(v[i][1]).split(' - ')[0].trim() !== nome) continue;
+      if (f === 'Elenco_Filtrato' && String(v[i][2]).trim() !== comando) continue;
+      r = v[i]; fonte = f; break;
+    }
+    if (r) break;
+  }
+  if (!r) return { trovato: false, completo };
+  const cf = String(r[1]).split(' - ')[1] ? String(r[1]).split(' - ').slice(1).join(' - ').trim() : '';
+  // Nome e Cognome separati: dall'ultima Profilazione con lo stesso CF, altrimenti dal nominativo
+  let nn = '', cg = '', ente = '';
+  try {
+    const sp = ss.getSheetByName('Profilazione'), pv = sp.getDataRange().getDisplayValues(), h = pv[0].map(x => String(x).trim().toLowerCase());
+    const ci = h.indexOf('codice fiscale'), ni = h.indexOf('nome'), gi = h.indexOf('cognome'), ei = h.findIndex(x => /amministrazione|ente|associazione/.test(x));
+    if (cf && ci >= 0) for (let i = pv.length - 1; i >= 1; i--) if (String(pv[i][ci]).trim().toUpperCase() === cf.toUpperCase()) { nn = pv[i][ni] || ''; cg = pv[i][gi] || ''; ente = ei >= 0 ? pv[i][ei] : ''; break; }
+  } catch (e) { Logger.log('Profilazione non letta: ' + e); }
+  if (!cg) { const p = nome.split(' '); cg = p[0]; nn = p.slice(1).join(' '); }
+  const nonvvf = fonte !== 'Elenco_Filtrato';
+  const email = String(r[4] || '').trim(), cel = String(r[5] || '').trim();
+  return {
+    trovato: true, completo, nonvvf,
+    nome: nn, cognome: cg, nominativo: nome,
+    cf: completo ? cf : (cf ? cf.slice(0, 3) + '*'.repeat(Math.max(0, cf.length - 5)) + cf.slice(-2) : ''),
+    email: completo ? email : (email ? betaMaschera_(email) : ''),
+    cellulare: completo ? cel : (cel ? '*'.repeat(Math.max(0, cel.length - 3)) + cel.slice(-3) : ''),
+    comando: String(r[2] || '').trim(), qualifica: /^-+$/.test(r[3]) ? '' : String(r[3] || '').trim(),
+    corsi: betaDividiCorsi_(r[6]), ente: nonvvf ? (String(r[7] || '').trim() || ente) : ente,
+    categoria: nonvvf ? '' : String(r[9] || '').trim(),
+    aggiornato: String(r[0] || '')
+  };
+}
 
 // ================= PROFILO PERSONALE: turno e salto (solo personale VVF) =================
 // Scheda BETA_Profili (creata da sola): Nome | Comando | Turno | Salto | Aggiornato

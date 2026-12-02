@@ -181,6 +181,11 @@
   .seg-tab button + button { border-left: 1px solid #666; }
   .seg-tab button.on { background: var(--gold); color: #1e1e1e; }
   .seg-tab.piccolo button { font-size: 13px; padding: 9px 6px; } .seg-tab.piccolo button.on { background: #e0e0e0; }
+  .dati-tab { width: 100%; border-collapse: collapse; background: var(--pan); border: 1px solid var(--bordo); border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+  .dati-tab th { text-align: left; font-weight: 600; color: var(--tenue); font-size: 13px; padding: 9px 12px; width: 38%; vertical-align: top; border-bottom: 1px solid var(--bordo); }
+  .dati-tab td { padding: 9px 12px; font-size: 15px; border-bottom: 1px solid var(--bordo); word-break: break-word; }
+  .dati-tab tr:last-child th, .dati-tab tr:last-child td { border-bottom: 0; }
+  .corsi { display: flex; flex-wrap: wrap; gap: 5px; } .corsi span { background: #333; border: 1px solid var(--bordo); border-radius: 999px; padding: 2px 9px; font-size: 13px; }
   .profilo { display: flex; gap: 14px; align-items: center; background: var(--pan); border: 1px solid var(--bordo); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
   .profilo .av { width: 54px; height: 54px; border-radius: 50%; background: var(--gold); color: #1e1e1e; display: flex; align-items: center; justify-content: center; font-family: var(--ft); font-weight: 800; font-size: 20px; flex-shrink: 0; }
   .profilo b { font-family: var(--ft); font-size: 17px; display: block; } .profilo small { color: var(--tenue); font-size: 13px; }
@@ -306,7 +311,7 @@
     <div class="area-pan" style="--c:#9e9e9e;--cl:#e0e0e0"><div class="area-testa" style="color:#1e1e1e">👤 Area personale</div><div class="mini">
       <a class="mt" id="pers-lib" href="#"><span class="ic">📘</span><b>Il mio libretto</b><small>Report individuale delle tue attività</small></a>
       <button class="mt" onclick="miePianificazioni()"><span class="ic">📅</span><b>Le mie pianificazioni</b><small>Piani che hai preparato</small></button>
-      <button class="mt" onclick="aggiornaDati()"><span class="ic">✏️</span><b>I miei dati</b><small>Aggiorna la tua profilazione</small></button>
+      <button class="mt" onclick="aggiornaDati()"><span class="ic">✏️</span><b>I miei dati</b><small>I tuoi dati dall'elenco del personale</small></button>
       <button class="mt" onclick="apriPassword(UTENTE.token ? 'codice' : (UTENTE.haPassword ? 'accedi' : 'codice'))"><span class="ic">🔑</span><b>Password</b><small id="pers-pwd-p">Crea o cambia la password</small></button>
       <button class="mt" onclick="richiestaLivello()"><span class="ic">⬆️</span><b>Livello di accesso</b><small id="pers-liv-p">Richiedi un accesso superiore</small></button>
       <button class="mt" id="pers-adm" onclick="apriAdmin()" hidden><span class="ic">🛡️</span><b>Gestione accessi</b><small>Richieste e livelli degli utenti</small></button>
@@ -316,6 +321,10 @@
   </section>
 
   <!-- ===== HOME ===== -->
+  <section class="vista" id="v-dati">
+    <div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>I miei dati</b></div>
+    <div id="dati-corpo"></div>
+  </section>
   <section class="vista" id="v-home">
     <div id="home-avvisi"></div>
     <p class="intro" style="margin-bottom:8px">Moduli P.U.M.A. per il telefono, collegati allo stesso database.</p>
@@ -810,12 +819,55 @@ function modificaTurno() {
 }
 function esci() { if (confirm('Uscire da P.U.M.A. su questo telefono?')) { lsDel(LS.utente); UTENTE = null; lsDel(LS.wip); mostraLogin(); } }
 function miePianificazioni() { apriElenco(true); }
+let MIEI_DATI = null;
 async function aggiornaDati() {
+  W = null; mostra('v-dati'); $('sotto').textContent = 'I miei dati';
+  const box = $('dati-corpo'); box.innerHTML = '<p class="nota">Leggo i tuoi dati dall\'elenco del personale…</p>';
+  let d;
+  try { d = await apiPost({ a: 'mieiDati', nome: UTENTE.nome, comando: UTENTE.comando }); }
+  catch (e) { box.innerHTML = `<div class="avviso rosso">Dati non letti: ${esc(e.message)}</div>`; return; }
+  MIEI_DATI = d;
+  if (!d.trovato) {
+    box.innerHTML = `<div class="avviso giallo">Non risulti ancora nell'elenco del personale${UTENTE.nonvvf ? ' non VVF' : ' di ' + esc(UTENTE.comando)}. Compila la profilazione: dopo l'invio i tuoi dati compariranno qui.</div>
+      <button class="btn oro pieno" onclick="compilaProfilazione()">📝 Compila la profilazione</button>`;
+    return;
+  }
+  const riga = (k, v) => v ? `<tr><th>${k}</th><td>${v}</td></tr>` : '';
+  box.innerHTML = `<table class="dati-tab">
+      ${riga('Cognome', esc(d.cognome))}${riga('Nome', esc(d.nome))}${riga('Codice fiscale', esc(d.cf))}
+      ${riga('Qualifica', esc(d.qualifica))}${riga(d.nonvvf ? 'Appartenenza' : 'Comando / Direzione', esc(d.nonvvf ? (d.ente || d.comando) : d.comando))}
+      ${riga('E-mail', esc(d.email))}${riga('Cellulare', esc(d.cellulare))}
+      ${riga('Corsi in possesso', d.corsi.length ? '<div class="corsi">' + d.corsi.map(c => `<span>${esc(c)}</span>`).join('') + '</div>' : '<i>nessuno</i>')}
+      ${riga('Categoria collettivo', esc(d.categoria))}${riga('Ultima profilazione', esc(d.aggiornato))}
+    </table>
+    ${d.completo ? '' : `<div class="avviso giallo">🔒 Codice fiscale, e-mail e cellulare sono nascosti: <a href="#" onclick="apriPassword(UTENTE.haPassword ? 'accedi' : 'codice');return false">accedi con la password</a> per vederli e per ritrovarli già compilati nella profilazione.</div>`}
+    <button class="btn oro pieno" onclick="compilaProfilazione()">✏️ Aggiorna i miei dati</button>
+    <p class="nota">I dati arrivano dall'elenco del personale (Elenco_Filtrato), che si aggiorna con le profilazioni inviate.</p>`;
+}
+async function compilaProfilazione() {
   try {
-    const s = await schema('profilazione'), w0 = nuovoStato(s, 'semplice', {}), r = {};
-    // nome e appartenenza già noti; il resto lo aggiorna l'utente
+    const s = await schema('profilazione'), w0 = nuovoStato(s, 'semplice', {}), r = {}, d = MIEI_DATI && MIEI_DATI.trovato ? MIEI_DATI : null;
     precompila(w0); Object.assign(r, w0.risposte);
-    tutteItems(w0).filter(it => eDomanda(it) && /qualifica/i.test(it.titolo || '') && it.scelte).forEach(it => { const c = it.scelte.map(x => x.v).find(v => v === UTENTE.qual); if (c) r[it.id] = c; });
+    const norma = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const scegli = (it, v) => (it.scelte || []).map(c => c.v).find(c => norma(c) === norma(v));
+    tutteItems(w0).filter(eDomanda).forEach(it => {
+      const t = norma(it.titolo);
+      if (/qualifica/.test(t) && it.scelte) { const c = scegli(it, d ? d.qualifica : UTENTE.qual); if (c) r[it.id] = c; }
+      if (!d) return;
+      if (/^nome$/.test(t)) r[it.id] = d.nome;
+      else if (/^cognome$/.test(t)) r[it.id] = d.cognome;
+      else if (d.completo && /codice fiscale/.test(t)) r[it.id] = d.cf;
+      else if (d.completo && /e-?mail/.test(t)) r[it.id] = d.email;
+      else if (d.completo && /cellulare|telefono/.test(t)) r[it.id] = d.cellulare;
+      else if (/amministrazione|ente\b|associazione/.test(t) && it.scelte) {
+        const c = d.ente ? scegli(it, d.ente) : (!d.nonvvf ? (it.scelte || []).map(x => x.v).find(x => /vigili del fuoco|cnvvf/i.test(x)) : null);
+        if (c) r[it.id] = c;
+      }
+      else if (/corsi/.test(t) && it.tipo === 'CHECKBOX' && d.corsi.length) {
+        const sc = d.corsi.map(c => scegli(it, c)).filter(Boolean);
+        if (sc.length) r[it.id] = sc;
+      }
+    });
     await avviaWizard('profilazione', 'semplice', r, null);
   } catch (e) { toast('Errore: ' + e.message, 5000); }
 }

@@ -84,8 +84,10 @@
   const SCHEMA_PROF = {
     modulo: 'profilazione', titoloModulo: 'Profilazione individuale', titolo: 'Profilazione (ESEMPIO)', bozze: false, soloTest: false,
     pagine: [{ id: 'f0', titolo: 'Profilazione individuale', descr: 'Esempio semplificato.', dopo: null, items: [
-      TX('f1', 'Cognome e Nome', true), LI('f2', 'Comando/Direzione APPARTENENZA', COMANDI), LI('f5', 'Qualifica', ['VF', 'VE', 'VC', 'CS', 'CSE', 'CR', 'DVD']),
-      TX('f3', 'Numero di telefono', false), TX('f4', 'Indirizzo e-mail', true)
+      TX('f1', 'Nome', true), TX('f1b', 'Cognome', true), TX('f1c', 'Codice Fiscale', true), TX('f4', 'e-mail', true), TX('f3', 'Cellulare', false),
+      LI('f6', 'Amministrazione/Ente/Associazione di appartenenza', ['Corpo Nazionale dei Vigili del Fuoco', 'Volontariato Croce Rossa Italiana', 'In Quiescenza', 'Altro']),
+      LI('f5', 'Qualifica', ['VF', 'VE', 'VC', 'CS', 'CSE', 'CR', 'DVD']), LI('f2', 'Direzione/Comando Appartenenza', COMANDI),
+      { id: 'f7', tipo: 'CHECKBOX', titolo: 'Corsi in possesso', obbl: false, scelte: ['SAF (Speleo Alpino Fluviale) BASICO', 'TPSS (Tecniche di Primo Soccorso Sanitario)', 'NBCR 0 (Nucleare Biologico Chimico Radiologico)', 'ATP (Autoprotezione in ambiente acquatico)'].map(v => ({ v })) }
     ] }]
   };
   const SCHEMI = { piano: SCHEMA_PIANO, registrazione: SCHEMA_REG, profilazione: SCHEMA_PROF };
@@ -149,6 +151,14 @@
       return { ok: true };
     },
     async post(d) {
+      if (d.a === 'mieiDati') {
+        await pausa(150); const x = sess(d.token), tutto = !!(x && x.nome === d.nome && x.comando === d.comando);
+        const nv = /Sarti|Ceccagnoli/.test(d.nome), p = d.nome.split(' ');
+        return { ok: true, trovato: true, completo: tutto, nonvvf: nv, cognome: p[0], nome: p.slice(1).join(' '), nominativo: d.nome,
+          cf: tutto ? 'PLZNDR80A01A001X' : 'PLZ***********1X', email: tutto ? p[1].toLowerCase() + '.' + p[0].toLowerCase() + '@vigilfuoco.it' : p[1][0].toLowerCase() + '******@vigilfuoco.it',
+          cellulare: tutto ? '3331234567' : '*******567', comando: d.comando, qualifica: nv ? '' : 'VE', ente: nv ? 'Volontariato Croce Rossa Italiana' : 'Corpo Nazionale dei Vigili del Fuoco',
+          corsi: ['SAF (Speleo Alpino Fluviale) BASICO', 'TPSS (Tecniche di Primo Soccorso Sanitario)', 'NBCR 0 (Nucleare Biologico Chimico Radiologico)'], categoria: nv ? '' : 'BAS', aggiornato: '02/11/2026 13.44.51' };
+      }
       await pausa(300);
       if (['salvaBozza', 'eliminaBozza', 'cambiaFunzione'].includes(d.a) || (d.a === 'invia' && (d.m === 'piano' || d.perAltri))) serve(d.token, 1);
       const el = leggi();
