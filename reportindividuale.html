@@ -561,6 +561,16 @@ const TIPOLOGIA_PSM = 'Piano di Sicurezza Mancante';
 /* ===================================================================== */
 const URLP = new URLSearchParams(location.search);
 const DEBUG = URLP.has('debug');
+// Accesso selettivo (sito beta): ?solo=1 blocca sul nominativo; ?limite=Comando X : solo quel personale; ?settori=A|B : solo chi ha corsi di quei settori
+const SOLO = URLP.get('solo') === '1';
+const LIMITE = (URLP.get('limite') || '').split(',').map(x => x.trim()).filter(Boolean);
+const SETTORI_OK = (URLP.get('settori') || '').split('|').map(x => x.trim()).filter(Boolean);
+function ammesso(p) {
+  if (SOLO) return !!URLP.get('nome') && normKey(p.nome) === normKey(String(URLP.get('nome')).split(' - ')[0]);
+  if (LIMITE.length && !LIMITE.some(c => comandoKey(c) === comandoKey(p.comando))) return false;
+  if (SETTORI_OK.length) { const ok = new Set(SETTORI_OK.map(normKey)); return [...p.corsiPossesso].some(c => !DI_TUTTI.includes(c) && ok.has(normKey(c.categoria))); }
+  return true;
+}
 const ANNO_OGGI = new Date().getFullYear();
 const MESI_BREVI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const csvUrl = gid => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`;
@@ -1111,7 +1121,8 @@ async function caricaDati() {
     elaboraReg(reg, elaboraPiano(piano));
     preparaNomi();
     document.getElementById('last-update').textContent = new Date().toLocaleString('it-IT');
-    nomeInput.disabled = false;
+    nomeInput.disabled = SOLO;
+    if (SOLO) document.querySelectorAll('#alfabeto, .alfabeto, #nome-x').forEach(e => e.style.display = 'none');
     if (state.persona) { state.persona = PERSONE.get(state.persona.key) || null; if (state.persona) nomeInput.value = state.persona.etichetta; }
     else if (URLP.get('nome')) selezionaNome(URLP.get('nome'));
     disegna();
@@ -1129,7 +1140,7 @@ async function caricaDati() {
 let ETICHETTE_NOMI = new Map();
 let LISTA_NOMI = [];   // testo nell'elenco → chiave persona
 function preparaNomi() {
-  const lista = [...PERSONE.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+  const lista = [...PERSONE.values()].filter(ammesso).sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
   const conta = new Map();
   // Etichetta = nominativo così com'è nel foglio ("COGNOME NOME - CODICE FISCALE"), prima da Elenco_Filtrato
   const originale = p => p.originaleElenco || [...p.originali.entries()].sort((x, z) => z[1] - x[1])[0]?.[0] || p.nome;
@@ -1238,13 +1249,14 @@ function selezionaNome(testo) {
   const k = normKey(t);
   if (!k) { state.persona = null; return; }
   let p = PERSONE.get(ETICHETTE_NOMI.get(t));
+  if (p && !ammesso(p)) p = null;
   if (!p) {
-    const c = [...PERSONE.values()].filter(x => normKey(x.etichetta) === k);
+    const c = LISTA_NOMI.filter(x => normKey(x.etichetta) === k);
     const c2 = c.length ? c : [...PERSONE.values()].filter(x => normKey(x.etichetta).startsWith(k));
     if (c2.length === 1) p = c2[0];
   }
   state.persona = p || null;
-  state.ambiguo = !p && [...PERSONE.values()].filter(x => normKey(x.etichetta).startsWith(k)).length > 1;
+  state.ambiguo = !p && LISTA_NOMI.filter(x => normKey(x.etichetta).startsWith(k)).length > 1;
   if (p) nomeInput.value = p.etichetta;
 }
 
@@ -1476,7 +1488,7 @@ function disegna() {
     <div>
       <h3>${esc(p.etichetta)}</h3>
       <div class="sub">${[p.qualifica, p.comando || 'Comando di appartenenza non indicato'].filter(Boolean).map(esc).join(' · ')}
-        <br>Corsi in possesso: ${p.corsiPossesso.size || p.corsiTxt.length ? [...[...p.corsiPossesso].sort((x, z) => x.ordine - z.ordine).map(c => c.nome), ...p.corsiTxt].map(esc).join(', ') : '<i>nessuno indicato in Elenco_Filtrato</i>'}${ics.length ? `<br>Funzioni ICS nell'anno: ${esc(ics.join(', '))}` : ''}</div>
+        <br>Corsi in possesso: ${p.corsiPossesso.size || p.corsiTxt.length ? [...[...p.corsiPossesso].sort((x, z) => x.ordine - z.ordine).map(c => c.nome), ...p.corsiTxt].map(esc).join(', ') : '<i>nessuno indicato in Elenco_Filtrato</i>'}</div>
     </div>
     <div class="anno-big">Anno di riferimento<b>${y}</b></div>
   </div>`;

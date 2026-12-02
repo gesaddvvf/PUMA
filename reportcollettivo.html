@@ -335,7 +335,11 @@
       tr { break-inside: avoid; }
       .com-sez { break-inside: auto; }
     }
-  </style>
+    #settori-chip { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; }
+  #settori-chip button { background: transparent; color: inherit; border: 1px solid #666; border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  #settori-chip button.on { background: #e8a317; border-color: #e8a317; color: #111; font-weight: 700; }
+  @media print { #settori-chip { display: none; } }
+</style>
 </head>
 <body>
 <header id="page-header">
@@ -473,6 +477,9 @@ const URLP = new URLSearchParams(location.search);
 const DEBUG = URLP.has('debug');
 // ?limite=Comando X,Direzione Y : il report si limita a questi enti (usato dall'Area Comando del sito beta)
 const LIMITE = (URLP.get('limite') || '').split(',').map(x => x.trim()).filter(Boolean);
+// ?settori=A|B : solo le tipologie di questi settori (ROP); i tasti rapidi scelgono un settore o tutti
+const SETTORI_OK = (URLP.get('settori') || '').split('|').map(x => x.trim()).filter(Boolean);
+let SETTORE_CHIP = '';
 const ANNO_OGGI = new Date().getFullYear();
 const MESI_BREVI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const csvUrl = gid => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`;
@@ -1482,9 +1489,28 @@ async function caricaDati() {
   }
 }
 
+let TIP_OK = [];
+function riempiTip() {
+  const tip = TIP_OK.filter(c => !SETTORE_CHIP || c.categoria === SETTORE_CHIP);
+  if (!tip.some(c => c.id === state.corso) && tip[0]) state.corso = tip[0].id;
+  const gruppi = new Map();
+  tip.forEach(c => push(gruppi, c.categoria, c));
+  tipSelect.innerHTML = [...gruppi.entries()].map(([cat, l]) => `<optgroup label="${esc(cat)}">` +
+    l.map(c => `<option value="${c.id}"${c.id === state.corso ? ' selected' : ''}>${esc(c.tipologia)}${c.oreMin ? ` · ${fmtHM(c.oreMin)} h` : ''}</option>`).join('') + '</optgroup>').join('');
+}
+// tasti rapidi per settore: "Tutti" e un tasto per ogni settore disponibile
+function disegnaChip() {
+  let box = document.getElementById('settori-chip');
+  if (!box) { box = document.createElement('div'); box.id = 'settori-chip'; document.getElementById('filters').before(box); }
+  const cats = [...new Set(TIP_OK.map(c => c.categoria))];
+  box.hidden = cats.length < 2;
+  box.innerHTML = [['', 'Tutti i settori'], ...cats.map(c => [c, c])].map(([v, t]) => `<button type="button" data-s="${esc(v)}" class="${v === SETTORE_CHIP ? 'on' : ''}">${esc(t)}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { SETTORE_CHIP = b.dataset.s; riempiTip(); disegnaChip(); disegna(); });
+}
 function preparaFiltri() {
   // Tipologie (corsi di Formazione), raggruppate per Settore
-  const tip = tipologieReport();
+  const okS = new Set(SETTORI_OK.map(normKey));
+  const tip = tipologieReport().filter(c => !okS.size || okS.has(normKey(c.categoria)));
   const cerca = t => {
     const k = normKey(t);
     if (!k) return null;
@@ -1492,10 +1518,7 @@ function preparaFiltri() {
   };
   const scelto = cerca(state.tipologiaUrl) || cerca(TIPOLOGIA_PREDEFINITA) || tip[0];
   state.corso = scelto ? scelto.id : null;
-  const gruppi = new Map();
-  tip.forEach(c => push(gruppi, c.categoria, c));
-  tipSelect.innerHTML = [...gruppi.entries()].map(([cat, l]) => `<optgroup label="${esc(cat)}">` +
-    l.map(c => `<option value="${c.id}"${c.id === state.corso ? ' selected' : ''}>${esc(c.tipologia)}${c.oreMin ? ` · ${fmtHM(c.oreMin)} h` : ''}</option>`).join('') + '</optgroup>').join('');
+  TIP_OK = tip; riempiTip(); disegnaChip();
   tipSelect.disabled = false;
   preparaEnti();
   preparaAnni();
@@ -1609,6 +1632,7 @@ function aggiornaUrl() {
   if (state.ordina.col !== 'nome' || state.ordina.dir < 0) { q.set('ord', state.ordina.col); if (state.ordina.dir < 0) q.set('dir', 'desc'); }
   if (DEBUG) q.set('debug', '1');
   if (LIMITE.length) q.set('limite', LIMITE.join(','));
+  if (SETTORI_OK.length) q.set('settori', SETTORI_OK.join('|'));
   history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
 }
 

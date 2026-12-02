@@ -652,8 +652,8 @@
   <section class="vista" id="v-rep"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Reportistica</b></div>
     <div class="area-pan" style="--c:#fdd835;--cl:#fff176"><div class="area-testa" style="color:#1e1e1e">📊 Reportistica</div><div class="mini">
       <a class="mt" id="t-rep-ind" href="#"><span class="ic">📘</span><b>Il mio Report Individuale</b><small id="t-rep-ind-p">Libretto delle tue attività</small></a>
-      <a class="mt" href="../reportindividuale.html"><span class="ic">🔎</span><b>Report Individuale</b><small>Di qualsiasi nominativo</small></a>
-      <button class="mt" onclick="apriReportComando()"><span class="ic">📊</span><b>Report Collettivo</b><small>Referenti di Comando e Direzione: il proprio ambito</small></button>
+      <button class="mt" id="mt-repind" hidden onclick="apriReportIndividuale()"><span class="ic">🔎</span><b>Report Individuale</b><small id="mt-repind-p">Del personale del tuo ambito</small></button>
+      <button class="mt" id="mt-repcoll" hidden onclick="apriReportComando()"><span class="ic">📊</span><b>Report Collettivo</b><small id="mt-repcoll-p">Il tuo ambito</small></button>
     </div></div>
   </section>
 
@@ -1246,8 +1246,36 @@ async function apriArchivio() {
   if ($('arch-cerca')) $('arch-cerca').oninput = e => { const q = e.target.value.toLowerCase().trim();
     box.querySelectorAll('.arch-ente').forEach(d => d.hidden = !!q && !d.dataset.n.includes(q)); };
 }
+// Chi vede i report degli altri: Referenti (il loro ambito), Funzionario di Settore (tutto il suo Comando),
+// ROP (il suo Comando, solo i suoi settori). Gli altri vedono solo il proprio libretto.
+function scopoReport() {
+  if (!UTENTE || !UTENTE.token) return null;
+  const l = livEff();
+  if (l >= 2) return { descr: l >= 4 ? 'Di qualsiasi nominativo' : l === 3 ? 'Personale della tua Direzione' : 'Personale del tuo Comando',
+                       descrColl: l >= 4 ? 'Tutti i Comandi e le Direzioni, per settore o tutti' : l === 3 ? 'La tua Direzione e i suoi Comandi, per settore o tutti' : 'Il tuo Comando, per settore o tutti' };
+  if (MIEI_RUOLI.some(r => r.ruolo === 'Funzionario di Settore')) return { limite: [UTENTE.comando], descr: 'Personale del tuo Comando (Funzionario di Settore)', descrColl: 'Il tuo Comando, tutti i settori' };
+  const rop = MIEI_RUOLI.filter(r => r.ruolo === 'Responsabile Operativo Provinciale').map(r => r.settore);
+  if (rop.length) return { limite: [UTENTE.comando], settori: rop, descr: 'Personale del tuo settore (ROP)', descrColl: 'Il tuo Comando, settore ' + rop.map(x => x.split(' (')[0]).join(', ') };
+  return null;
+}
+async function apriReportIndividuale() {
+  await caricaMieiRuoli();
+  const sc = scopoReport(), q = new URLSearchParams();
+  if (!sc) { q.set('solo', '1'); q.set('nome', UTENTE.nome); return apriPagina('../reportindividuale.html?' + q, 'Il mio Report Individuale', 'rep'); }
+  const ok = sc.limite || await entiAmbito();
+  if (ok) q.set('limite', ok.join(','));
+  if (sc.settori) q.set('settori', sc.settori.join('|'));
+  apriPagina('../reportindividuale.html?' + q, 'Report Individuale', 'rep');
+}
 async function apriReportComando() {
-  if (livEff() < 2) { toast('🔒 Riservato ai Referenti di Comando e di Direzione'); return apriComando(); }
+  await caricaMieiRuoli();
+  const sc = scopoReport();
+  if (!sc) { toast('🔒 Riservato a Referenti, Funzionari di Settore e ROP'); return; }
+  if (livEff() < 2) {
+    const q = new URLSearchParams({ limite: UTENTE.comando, ente: UTENTE.comando });
+    if (sc.settori) q.set('settori', sc.settori.join('|'));
+    return apriPagina('../reportcollettivo.html?' + q, 'Report Collettivo', 'rep');
+  }
   const ok = await entiAmbito(), q = new URLSearchParams();
   if (ok) { q.set('limite', ok.join(',')); q.set('ente', livEff() === 3 && ok[0] ? ok[0] : UTENTE.comando); if (/^direzione/i.test(q.get('ente'))) q.set('tipo', 'direzione'); }
   else q.set('ente', UTENTE.comando);
@@ -1324,6 +1352,9 @@ async function caricaMieiRuoli() {
     try { const j = await apiPost({ a: 'mieiRuoli' }); MIEI_RUOLI = j.ruoli || []; SETTORI = j.settori || []; } catch (e) { RUOLI_TOKEN = ''; }
   } else if (!t) { MIEI_RUOLI = []; RUOLI_TOKEN = ''; }
   if ($('mt-imp')) $('mt-imp').hidden = !puoImpianti();
+  const sc = scopoReport();
+  if ($('mt-repind')) { $('mt-repind').hidden = !sc; if (sc) $('mt-repind-p').textContent = sc.descr; }
+  if ($('mt-repcoll')) { $('mt-repcoll').hidden = !sc; if (sc) $('mt-repcoll-p').textContent = sc.descrColl; }
 }
 const settoriGestibili = () => livEff() >= 2 ? SETTORI : [...new Set(ruoliImpianto().map(r => r.settore))];
 function ambitiGestibili() {
@@ -1680,7 +1711,7 @@ function apriPersonale() {
       <div class="pills">${liv}${tur}</div>
       ${!UTENTE.nonvvf ? '<button class="btn grigio piccolo" style="margin-top:8px" onclick="modificaTurno()">✏️ Turno e salto</button><div id="turno-mod"></div>' : ''}
     </div>`;
-  $('pers-lib').href = '../reportindividuale.html?nome=' + encodeURIComponent(UTENTE.nome);
+  $('pers-lib').href = '../reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome);
   $('pers-pwd-p').textContent = UTENTE.token ? 'Cambia la password' : UTENTE.haPassword ? 'Accedi con la password' : 'Crea la password';
   $('pers-liv-p').textContent = UTENTE.richiesta ? 'Richiesta in attesa: ' + LIVELLI[UTENTE.richiesta.livello] : (UTENTE.livello > 0 && !UTENTE.token ? LIVELLI[UTENTE.livello] + ' (serve la password)' : 'Richiedi un accesso superiore');
   $('liv-box').innerHTML = '';
@@ -1879,7 +1910,7 @@ async function aggiornaModuli() {
 async function vaiHome() {
   if (!UTENTE) return mostraLogin();
   W = null; mostra('v-home');
-  $('t-rep-ind').href = '../reportindividuale.html?nome=' + encodeURIComponent(UTENTE.nome);
+  $('t-rep-ind').href = '../reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome);
   $('t-rep-ind-p').textContent = 'Libretto di ' + UTENTE.nome;
   $('el-mio-com').textContent = UTENTE.comando;
   $('sotto').textContent = 'Home Page';
