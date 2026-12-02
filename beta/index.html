@@ -108,7 +108,7 @@
   .menu-piede { border-top: 1px solid #444; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
   .menu-piede button { width: 100%; background: #2a2a2a; color: #ef9a9a; border: 1px solid #c62828; border-radius: 4px; padding: 9px; font-family: var(--ft); font-weight: 700; font-size: 12.5px; cursor: pointer; }
   /* home: presentazione come il sito */
-  .hero { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 4px 0 10px; }
+  .hero { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 2px 0 4px; }
   .hero h2 { margin: 0; font-size: clamp(26px, 7.5vw, 46px); line-height: 1.05; font-weight: 800; color: #f0f0f0; letter-spacing: -.025em; }
   .hero h2 span { display: block; } .hero h2 b { color: var(--gold); }
   .motto { margin: 12px 0 0; font-family: var(--ft); font-size: 17px; font-weight: 700; color: var(--gold); }
@@ -130,7 +130,7 @@
   .tessera:active { transform: scale(.99); }
   .tessera h3 { margin: 0 0 4px; font-size: 16px; color: var(--cl, var(--acl)); }
   .tessera p { margin: 0; color: var(--tenue); font-size: 13px; line-height: 1.45; font-family: var(--ff); }
-  .sez-tit { font-family: var(--ft); font-weight: 800; color: var(--tenue); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin: 22px 0 8px; }
+  .sez-tit { font-family: var(--ft); font-weight: 800; color: var(--tenue); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin: 18px 0 10px; }
   .avviso { border: 1px solid; border-radius: 8px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; margin: 10px 0; }
   .avviso.giallo { border-color: #fdd835; background: #2b2810; color: #fff59d; }
   .avviso.rosso { border-color: var(--ac); background: #2d1515; color: #ffcdd2; }
@@ -245,11 +245,13 @@
   .mt b { font-family: var(--ft); font-size: 15px; color: var(--cl); display: flex; gap: 6px; align-items: center; }
   .mt small { font-size: 12px; color: var(--tenue); line-height: 1.35; }
 
-  .grande-att { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: #262626; border: 1px solid #3a3a3a; border-top: 3px solid var(--c, var(--ac));
-                border-radius: 6px; padding: 16px; color: var(--testo); cursor: pointer; margin: 6px 0; font-family: var(--ff); }
-  .grande-att .ic { font-size: 34px; } .grande-att b { display: block; font-family: var(--ft); font-size: 19px; color: var(--cl, var(--acl)); }
-  .grande-att small { color: var(--tenue); font-size: 13px; line-height: 1.4; } .grande-att .freccia { margin-left: auto; font-size: 28px; color: var(--tenue); }
+  .grande-att { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #262626; border: 1px solid #3a3a3a; border-top: 3px solid var(--c, var(--ac));
+                border-radius: 6px; padding: 12px 12px 12px 14px; color: var(--testo); cursor: pointer; margin: 0; font-family: var(--ff); }
+  .grande-att .ic { font-size: 28px; width: 34px; text-align: center; flex-shrink: 0; } .grande-att b { display: block; font-family: var(--ft); font-size: 17px; color: var(--cl, var(--acl)); margin-bottom: 2px; }
+  .grande-att small { display: block; color: var(--tenue); font-size: 12.5px; line-height: 1.4; } .grande-att .freccia { margin-left: auto; font-size: 24px; color: var(--tenue); flex-shrink: 0; }
   .scelta2 { display: grid; gap: 10px; } @media (min-width: 700px) { .scelta2 { grid-template-columns: 1fr 1fr; } }
+  .strumenti { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .strumenti .btn { width: 100%; padding: 7px 4px; font-size: 12.5px; white-space: nowrap; min-height: 38px; }
+  @media (max-width: 420px) { .strumenti .btn { font-size: 11px; gap: 4px; } }
   .briciole { font-size: 13px; color: var(--tenue); margin: 2px 0 10px; } .briciole a { color: var(--tenue); }
   .conf-nomi { background: var(--pan); border: 1px solid var(--bordo); border-radius: 6px; padding: 12px; margin: 10px 0; }
   .conf-nomi ol { margin: 6px 0 8px; padding-left: 22px; } .conf-nomi li { margin: 3px 0; font-size: 14px; } .conf-nomi li small { color: var(--tenue); display: block; font-size: 11.5px; }
@@ -461,18 +463,17 @@
       <button class="grande-att" style="--c:#fdd835;--cl:#fff176" onclick="apriArea('v-rep')">
         <span class="ic">📊</span><span><b>Reportistica</b><small>Il tuo Report Individuale; report collettivi dall'Area Comando</small></span><span class="freccia">›</span>
       </button>
-    </div>
-
-    <button class="grande-att" style="--c:#f5f5f5;--cl:#f5f5f5;margin-top:10px" onclick="apriComando()">
+    <button class="grande-att" style="--c:#f5f5f5;--cl:#f5f5f5" onclick="apriComando()">
       <span class="ic">🏢</span><span><b id="home-com-t">Area Comando</b><small>Livelli di accesso, archivio Direzioni e Comandi · in base al tuo livello</small></span><span class="freccia">›</span>
     </button>
     <button class="grande-att" style="--c:#9e9e9e;--cl:#e0e0e0" onclick="apriPersonale()">
       <span class="ic">👤</span><span><b>Area personale</b><small>Il tuo libretto, le tue pianificazioni, i tuoi dati</small></span><span class="freccia">›</span>
     </button>
+    </div>
 
     <div class="sez-tit">Strumenti</div>
-    <div class="riga-btn">
-      <button class="btn grigio piccolo" onclick="aggiornaModuli()">🔄 Rileggi i moduli</button>
+    <div class="riga-btn strumenti">
+      <button class="btn grigio piccolo" onclick="aggiornaModuli()">🔄 Rileggi moduli</button>
       <button class="btn grigio piccolo" onclick="mostraConfig()">⚙️ Collegamento</button>
       <a class="btn grigio piccolo" href="../sito/">🌐 Sito P.U.M.A.</a>
     </div>
