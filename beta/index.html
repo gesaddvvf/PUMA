@@ -263,7 +263,7 @@
         <span class="ic">🔴</span><span><b>Attività</b><small>Collettive (pianifica, partecipa, compila) e individuali</small></span><span class="freccia">›</span>
       </button>
       <button class="grande-att" style="--c:#1e88e5;--cl:#90caf9" onclick="apriArea('v-doc')">
-        <span class="ic">🔵</span><span><b>Documentazione</b><small>Manuali P.U.M.A., manuali e circolari di settore, archivio</small></span><span class="freccia">›</span>
+        <span class="ic">🔵</span><span><b>Didattica</b><small>Manuali P.U.M.A., manuali e circolari di settore, archivio</small></span><span class="freccia">›</span>
       </button>
       <button class="grande-att" style="--c:#fdd835;--cl:#fff176" onclick="apriArea('v-rep')">
         <span class="ic">🟡</span><span><b>Reportistica</b><small>Il tuo Report Individuale; report collettivi dall'Area Comando</small></span><span class="freccia">›</span>
@@ -322,8 +322,8 @@
       <a class="mt" href="../sito/#presenze"><span class="ic">🌐</span><b>Sito P.U.M.A.</b><small>Real Time nel sito completo</small></a>
     </div></div>
   </section>
-  <section class="vista" id="v-doc"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Documentazione</b></div>
-    <div class="area-pan" style="--c:#1e88e5;--cl:#90caf9"><div class="area-testa">🔵 Documentazione</div><div class="mini">
+  <section class="vista" id="v-doc"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Didattica</b></div>
+    <div class="area-pan" style="--c:#1e88e5;--cl:#90caf9"><div class="area-testa">🔵 Didattica</div><div class="mini">
       <a class="mt" href="../sito/#doc-puma"><span class="ic">📗</span><b>Manuali P.U.M.A.</b><small>Manuale operatore e gestione Comando</small></a>
       <a class="mt" href="../sito/#doc-manuali"><span class="ic">📚</span><b>Manuali di settore</b><small>SAF, SFA, TPSS, normative…</small></a>
       <a class="mt" href="../sito/#doc-circolari"><span class="ic">📄</span><b>Circolari di settore</b><small>Circolari e sicurezza nelle operazioni</small></a>
@@ -614,7 +614,7 @@ async function vaiHome() {
 function nomeModo(m) { return { pianifica: 'Pianificazione', concludi: 'Conclusione', completo: 'Piano completo', semplice: 'Modulo' }[m] || m; }
 
 function apriAttivita() { W = null; mostra('v-attivita'); $('sotto').textContent = 'Attività'; }
-function apriArea(id) { W = null; mostra(id); $('sotto').textContent = { 'v-coll': 'Attività collettive', 'v-ind': 'Attività individuali', 'v-rt': 'Real Time', 'v-doc': 'Documentazione', 'v-rep': 'Reportistica' }[id] || ''; }
+function apriArea(id) { W = null; mostra(id); $('sotto').textContent = { 'v-coll': 'Attività collettive', 'v-ind': 'Attività individuali', 'v-rt': 'Real Time', 'v-doc': 'Didattica', 'v-rep': 'Reportistica' }[id] || ''; }
 
 /* ---------------- ELENCO PIANIFICATI ---------------- */
 function quando(s) {

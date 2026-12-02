@@ -296,7 +296,7 @@
     <a class="nav-btn area-neu" id="btn-home" href="#home" data-route="home">Home Page</a>
     <a class="nav-btn area-att" id="btn-attivita" href="#attivita" data-route="attivita" data-gruppo="attivita">Attività</a>
     <a class="nav-btn area-rt" id="btn-realtime" href="#presenze" data-route="presenze" data-gruppo="realtime">Real Time</a>
-    <a class="nav-btn area-doc" id="btn-doc" href="#doc-puma" data-route="doc-puma" data-gruppo="documentazione">Documentazione</a>
+    <a class="nav-btn area-doc" id="btn-doc" href="#doc-puma" data-route="doc-puma" data-gruppo="documentazione">Didattica</a>
     <a class="nav-btn area-rep" id="btn-report" href="#individuale" data-route="individuale">Report Individuale</a>
     <a class="nav-btn area-rep" id="btn-collettivo" href="#collettivo" data-route="collettivo">Report Collettivo</a>
     <button class="nav-btn area-com" id="btn-comando" type="button">🔒 Area Comando</button>
@@ -332,7 +332,7 @@
           <p>Presenze odierne, mappa degli addestramenti in corso e riepilogo globale degli addestramenti collettivi.</p>
         </button>
         <button class="tessera area-doc" type="button" data-route="doc-puma">
-          <div class="ic">📚</div><h4>Documentazione</h4>
+          <div class="ic">📚</div><h4>Didattica</h4>
           <p>Manuali P.U.M.A., manuali e circolari di settore (SAF, CRA, USAR, TPSS, TAS, CFBT…) e archivio di Direzioni e Comandi.</p>
         </button>
         <button class="tessera area-rep" type="button" data-route="individuale">
@@ -415,7 +415,7 @@ const PAGINE = {
   profilazione:   { titolo: 'Attività · Profilazione individuale', url: 'https://docs.google.com/forms/d/e/1FAIpQLSex-4B482W87qQfynn76qGeesezbszvUNR8gDXlB-Lo-ylQWw/viewform?embedded=true', fuori: 'https://docs.google.com/forms/d/e/1FAIpQLSex-4B482W87qQfynn76qGeesezbszvUNR8gDXlB-Lo-ylQWw/viewform', gruppo: 'attivita' },
   registrazione:  { titolo: 'Attività · Registrazione attività', url: 'https://docs.google.com/forms/d/e/1FAIpQLSdbrjXdP6l7n3yrcVvoiVZsh9hRdZSVrQO4aJyF9riOhuxiBA/viewform?embedded=true', fuori: 'https://docs.google.com/forms/d/e/1FAIpQLSdbrjXdP6l7n3yrcVvoiVZsh9hRdZSVrQO4aJyF9riOhuxiBA/viewform', gruppo: 'attivita' },
   pianificazione: { titolo: 'Attività · Pianificazione addestramenti collettivi', url: 'https://docs.google.com/forms/d/e/1FAIpQLSeqQNgaqhXLEPl7ilHosVrspMHhVwUzdGL24pWWhMxKKREBhA/viewform?embedded=true', fuori: 'https://docs.google.com/forms/d/e/1FAIpQLSeqQNgaqhXLEPl7ilHosVrspMHhVwUzdGL24pWWhMxKKREBhA/viewform', gruppo: 'attivita' },
-  archivio:    { titolo: 'Documentazione · Archivio Direzioni e Comandi', url: BASE + 'archive.html', gruppo: 'documentazione', css: 'archivio' },
+  archivio:    { titolo: 'Didattica · Archivio Direzioni e Comandi', url: BASE + 'archive.html', gruppo: 'documentazione', css: 'archivio' },
   individuale: { titolo: 'Report Individuale', url: BASE + 'reportindividuale.html', area: 'rep', css: 'report' },
   'comando-individuale': { titolo: 'Area Comando · Report Individuale', url: BASE + 'reportindividuale.html', riservata: true, css: 'report' },
   gestione:   { titolo: 'Area Comando · Modulo Gestione Comando', url: 'https://docs.google.com/forms/d/e/1FAIpQLSe_Jav6RwQRWk-l6lWYE_4xQ7tNg8I6Sb-Lq9NeUWJJRCldIg/viewform?embedded=true', fuori: 'https://docs.google.com/forms/d/e/1FAIpQLSe_Jav6RwQRWk-l6lWYE_4xQ7tNg8I6Sb-Lq9NeUWJJRCldIg/viewform', riservata: true, area: 'com' },
@@ -466,7 +466,7 @@ const CSS_PAGINA = {
 const GRUPPI = {
   realtime: { nome: 'Real Time', area: 'rt', schede: [['presenze', 'Presenze Odierne'], ['mappa', 'Mappa Real Time'], ['riepilogo', 'Riepilogo Globale']] },
   attivita: { nome: 'Attività', area: 'att', schede: [['profilazione', 'Profilazione individuale'], ['registrazione', 'Registrazione attività'], ['pianificazione', 'Pianificazione addestramenti collettivi']] },
-  documentazione: { nome: 'Documentazione', area: 'doc', schede: [['doc-puma', 'Manuali P.U.M.A.'], ['doc-manuali', 'Manuali di settore'], ['doc-circolari', 'Circolari di settore'], ['archivio', 'Archivio']] }
+  documentazione: { nome: 'Didattica', area: 'doc', schede: [['doc-puma', 'Manuali P.U.M.A.'], ['doc-manuali', 'Manuali di settore'], ['doc-circolari', 'Circolari di settore'], ['archivio', 'Archivio']] }
 };
 
 // Documentazione: stessi elenchi delle pagine "Documentazione" del sito Google P.U.M.A.
@@ -608,14 +608,14 @@ const DOC = {
 // Elenchi → pagine interne; file → anteprima Drive dentro il sito (indirizzo #f-<id>)
 const FILE = {};
 Object.entries(DOC).forEach(([k, d]) => {
-  PAGINE[k] = { titolo: 'Documentazione · ' + d.titolo, gruppo: 'documentazione', interna: 'docs', fuori: d.pagina };
+  PAGINE[k] = { titolo: 'Didattica · ' + d.titolo, gruppo: 'documentazione', interna: 'docs', fuori: d.pagina };
   d.sezioni.forEach(([, voci]) => voci.forEach(([t, id]) => { if (!FILE[id]) FILE[id] = { titolo: t, lista: k }; }));
 });
 function paginaFile(id) {
   const f = FILE[id];
   if (!f) return null;
   return {
-    titolo: 'Documentazione · ' + f.titolo, gruppo: 'documentazione', lista: f.lista,
+    titolo: 'Didattica · ' + f.titolo, gruppo: 'documentazione', lista: f.lista,
     url: `https://drive.google.com/file/d/${id}/preview`, fuori: `https://drive.google.com/file/d/${id}/view`
   };
 }
