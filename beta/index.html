@@ -288,6 +288,19 @@
   .sito-opz:has(input:checked) { border-color: var(--gold); background: #2f2a12; } .sito-opz input { margin-top: 3px; accent-color: var(--gold); }
   .sito-opz small { display: block; color: var(--tenue); font-size: 12px; }
   .presa { border: 1px solid #f5f5f5; }
+  .mail-vvf { background: #262626; border: 1px solid #3a3a3a; border-top: 3px solid var(--gold); border-radius: 6px; padding: 11px 12px; margin: 12px 0 4px; }
+  .mail-vvf b { font-family: var(--ft); font-size: 14.5px; color: var(--gold); } .mail-vvf p { font-size: 12.5px; color: #cfcfcf; margin: 4px 0 8px; }
+  .mail-vvf input { background: #1b1b1b; color: var(--testo); border: 1px solid #555; border-radius: 4px; padding: 9px 10px; font-size: 16px; }
+  .oppure { display: flex; align-items: center; gap: 10px; color: #888; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin: 12px 0 4px; }
+  .oppure::before, .oppure::after { content: ''; flex: 1; height: 1px; background: #444; }
+  .compiti { background: #262626; border: 1px solid #3a3a3a; border-left: 3px solid #e53935; border-radius: 6px; padding: 10px 12px; margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; }
+  .compiti b { font-family: var(--ft); color: #ef9a9a; } .compiti ul { margin: 6px 0 0; padding-left: 18px; } .compiti li { margin: 2px 0; }
+  .safe-tab { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; } .safe-tab button { background: #2a2a2a; color: #90caf9; border: 1px solid #1e88e5; border-radius: 4px; padding: 7px 10px; font-family: var(--ft); font-weight: 700; font-size: 12.5px; cursor: pointer; }
+  .safe-tab button.on { background: #1e88e5; color: #fff; }
+  .safe-el { background: #262626; border: 1px solid #3a3a3a; border-radius: 6px; padding: 9px 11px; margin-bottom: 7px; cursor: pointer; }
+  .safe-el:hover { border-color: #1e88e5; } .safe-el b { font-family: var(--ft); font-size: 14px; display: block; } .safe-el small { color: var(--tenue); font-size: 12px; display: block; margin-top: 2px; }
+  .safe-el .tag { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 3px; padding: 1px 6px; margin-right: 4px; color: #fff; }
+  .grazie p { font-size: 14.5px; line-height: 1.65; color: #ddd; } .grazie h3 { font-family: var(--ft); color: var(--gold); font-size: 16px; margin: 18px 0 6px; }
   .spi-nota { font-size: 12.5px; color: #cfcfcf; margin: 6px 0 2px; }
   .spi-chk { display: flex; align-items: center; gap: 4px; font-family: var(--ft); font-weight: 800; font-size: 11px; color: #ef9a9a; border: 1px solid #555; border-radius: 4px; padding: 3px 6px; cursor: pointer; flex-shrink: 0; }
   .spi-chk:has(input:checked) { border-color: var(--ac); background: #3a1d1d; color: #fff; }
@@ -411,7 +424,15 @@
     <div class="seg-tab"><button id="tab-accedi" class="on" onclick="tabLogin('accedi')">Accedi</button><button id="tab-reg" onclick="tabLogin('reg')">Registrati</button></div>
 
     <div id="pan-accedi">
-      <p class="intro" style="margin:12px 0 4px">Sei già registrato? Scegli il tuo ente e il tuo nominativo: moduli, pianificazioni e report si compilano con i tuoi dati.</p>
+      <div class="mail-vvf" id="mv-box">
+        <b>✉️ Accedi con la mail @vigilfuoco.it</b>
+        <p>Ti mandiamo un codice di 6 cifre alla tua casella dipartimentale: con quello entri, anche senza password.</p>
+        <div id="mv-passo1" style="display:flex;gap:6px"><input type="email" id="mv-mail" placeholder="nome.cognome@vigilfuoco.it" autocomplete="email" onkeydown="if(event.key==='Enter')mailVVF()" style="flex:1;min-width:0"><button class="btn oro" onclick="mailVVF()">Codice</button></div>
+        <div id="mv-passo2" hidden><div id="mv-info" style="font-size:13px;margin:2px 0 6px"></div><div style="display:flex;gap:6px"><input type="text" id="mv-cod" inputmode="numeric" maxlength="6" placeholder="Codice di 6 cifre" onkeydown="if(event.key==='Enter')entraMail()" style="flex:1;min-width:0"><button class="btn oro" onclick="entraMail()">Entra</button></div>
+          <a href="#" style="font-size:12.5px" onclick="$('mv-passo1').hidden=false;$('mv-passo2').hidden=true;return false">Cambia e-mail</a></div>
+      </div>
+      <div class="oppure"><span>oppure</span></div>
+      <p class="intro" style="margin:8px 0 4px">Scegli il tuo ente e il tuo nominativo: moduli, pianificazioni e report si compilano con i tuoi dati.</p>
       <div class="seg-tab piccolo" style="margin-top:10px"><button id="tp-vvf" class="on" onclick="tipoPers(false)">🚒 Personale VVF</button><button id="tp-nv" onclick="tipoPers(true)">🤝 Personale non VVF</button></div>
       <div class="passo" id="lg-passo1">1 · Comando / Direzione di appartenenza</div>
       <div id="lg-com-scelto"></div>
@@ -453,6 +474,15 @@
   <!-- ===== AREA COMANDO (in base al livello di accesso) ===== -->
   <section class="vista" id="v-com"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Area Comando</b></div>
     <div id="com-corpo"></div>
+  </section>
+
+  <!-- ===== SAFe (Didattica) ===== -->
+  <section class="vista" id="v-safe"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriArea('v-doc');return false">Didattica</a> › <b>SAFe</b></div>
+    <div id="safe-corpo"></div>
+  </section>
+  <!-- ===== RINGRAZIAMENTI ===== -->
+  <section class="vista" id="v-grazie"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Ringraziamenti</b></div>
+    <div class="grazie" id="grazie-corpo"></div>
   </section>
 
   <!-- ===== DOCUMENTI D'IMPIANTO (Area Comando) ===== -->
@@ -521,6 +551,7 @@
       <button class="btn grigio piccolo" onclick="aggiornaModuli()">🔄 Rileggi moduli</button>
       <button class="btn grigio piccolo" onclick="mostraConfig()">⚙️ Collegamento</button>
       <a class="btn grigio piccolo" href="../sito/">🌐 Sito P.U.M.A.</a>
+      <button class="btn grigio piccolo" onclick="apriGrazie()">🙏 Ringraziamenti</button>
     </div>
     <p style="color:#777;font-size:11.5px;margin-top:14px" id="info-ver"></p>
   </section>
@@ -572,6 +603,8 @@
       <a class="mt" href="../sito/#doc-puma"><span class="ic">📗</span><b>Manuali P.U.M.A.</b><small>Manuale operatore e gestione Comando</small></a>
       <a class="mt" href="../sito/#doc-manuali"><span class="ic">📚</span><b>Manuali di settore</b><small>SAF, SFA, TPSS, normative…</small></a>
       <a class="mt" href="../sito/#doc-circolari"><span class="ic">📄</span><b>Circolari di settore</b><small>Circolari e sicurezza nelle operazioni</small></a>
+      <button class="mt" onclick="apriSafe()"><span class="ic">🧗</span><b>SAFe – documenti SAF</b><small>Manuali, schede, circolari e bugiardini</small></button>
+      <a class="mt" href="manuale.html"><span class="ic">📘</span><b>Manuale della beta</b><small>Come si usa P.U.M.A. beta</small></a>
     </div></div>
   </section>
   <section class="vista" id="v-rep"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Reportistica</b></div>
@@ -597,6 +630,7 @@
   <section class="vista" id="v-scegli">
     <h2 style="color:#90caf9;font-size:19px;margin:6px 0 4px">✋ A quale addestramento partecipi?</h2>
     <p class="intro" style="margin-bottom:8px">Scegli il piano: Comando organizzatore, squadra, data e orari si compilano da soli e il tuo nome finisce nel Piano di Sicurezza e nel registro presenze.</p>
+    <div class="compiti"><b>Compiti dei partecipanti:</b><ul><li>uso corretto dei DPI durante tutte le fasi addestrative;</li><li>applicazione delle procedure idonee, in linea col manuale di settore;</li><li>adeguamento alle disposizioni impartite dai responsabili;</li><li>segnalazione tempestiva di eventuali criticità o situazioni di pericolo.</li></ul></div>
     <div style="display:flex;gap:8px;align-items:center">
       <button class="btn grigio piccolo" onclick="cambiaGiorno(-1)">‹</button>
       <input type="date" id="sc-giorno" onchange="caricaPiani()" style="flex:1">
@@ -715,7 +749,7 @@ function mostra(id) {
   $('utente').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-wiz': 'att', 'v-fine': 'att',
-                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'com', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
+                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
   const sb = livEff() >= 2; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
@@ -845,6 +879,30 @@ function sessioneOk(j) {
 async function accediPwd() {
   try { attesa('Verifico…'); const j = await apiPost({ a: 'accedi', nome: UTENTE.nome, comando: UTENTE.comando, password: $('pw-1').value }); attesa(); sessioneOk(j); }
   catch (e) { attesa(); toast(e.message, 5000); }
+}
+/* ---------- accesso con la mail @vigilfuoco.it (codice di 6 cifre) ---------- */
+let MV = null;
+async function mailVVF() {
+  const m = $('mv-mail').value.trim().toLowerCase();
+  if (!/^[^\s@]+@(vigilfuoco\.it|cert\.vigilfuoco\.it|dipvvf\.it)$/.test(m)) return toast('Scrivi la tua e-mail @vigilfuoco.it');
+  try {
+    attesa('Invio il codice…'); const j = await apiPost({ a: 'mailVVF', email: m }); attesa();
+    MV = { nome: j.nome, comando: j.comando };
+    $('mv-info').innerHTML = `Codice inviato a <b>${esc(j.email)}</b> per <b>${esc(j.nome)}</b> · ${esc(j.comando)}`;
+    $('mv-passo1').hidden = true; $('mv-passo2').hidden = false; $('mv-cod').focus();
+    if (j.demo) toast('Modalità esempio: il codice è ' + j.demo, 8000);
+  } catch (e) { attesa(); toast(e.message, 7000); }
+}
+async function entraMail() {
+  if (!MV) return;
+  try {
+    attesa('Verifico…'); const j = await apiPost({ a: 'entraMail', nome: MV.nome, comando: MV.comando, codice: $('mv-cod').value.trim() }); attesa();
+    UTENTE = { nome: j.nome, comando: j.comando, qual: j.qual || '', livello: j.livello, haPassword: j.haPassword, richiesta: j.richiesta, email: j.email, token: j.token,
+               nonvvf: !(PERSONE || []).some(c => c.comando === j.comando) && (PERSONE_NV || []).some(c => c.comando === j.comando) };
+    if (j.profilo) { UTENTE.turno = j.profilo.turno; UTENTE.salto = j.profilo.salto; }
+    lsSet(LS.utente, UTENTE); MV = null; $('mv-cod').value = '';
+    toast('🔓 ' + LIVELLI[j.livello] + ' — ciao ' + j.nome.split(' ').slice(1).join(' ') + '!'); vaiHome();
+  } catch (e) { attesa(); toast(e.message, 6000); }
 }
 async function mandaCodice() {
   try { attesa('Invio il codice…'); const j = await apiPost({ a: 'codice', nome: UTENTE.nome, comando: UTENTE.comando }); attesa(); UTENTE.emailInvio = j.email; apriPassword('imposta'); if (j.demo) toast('Modalità esempio: il codice è ' + j.demo, 8000); }
@@ -1027,13 +1085,71 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.b
 document.addEventListener('click', ev => {
   const a = ev.target.closest && ev.target.closest('a[href]'); if (!a) return;
   const h = a.getAttribute('href');
-  if (!/^\.\.\//.test(h)) return;
+  if (!/^(\.\.\/|[\w-]+\.html)/.test(h)) return;
   ev.preventDefault();
   const b = a.querySelector('b'), tit = (b ? [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('') : a.textContent).replace(/[↗🌐]/g, '').trim() || 'P.U.M.A.';
   const v = a.closest('.vista');
   apriPagina(h, tit, a.dataset.sez || (v && SEZ_VISTA[v.id]) || PAG_SEZ);
 }, true);
 
+const COMPITI_HTML = `<div class="compiti"><b>Compiti dei partecipanti:</b><ul><li>uso corretto dei DPI durante tutte le fasi addestrative;</li><li>applicazione delle procedure idonee, in linea col manuale di settore;</li><li>adeguamento alle disposizioni impartite dai responsabili;</li><li>segnalazione tempestiva di eventuali criticità o situazioni di pericolo.</li></ul></div>`;
+
+/* ================= SAFe – Supporto Operatore SAF (dati pubblici di saf-vvf.github.io) ================= */
+const SAFE_URL = 'https://saf-vvf.github.io/saf-documenti/dati/';
+let SAFE = null, SAFE_TAB = 'manuali', SAFE_Q = '';
+async function apriSafe() {
+  W = null; mostra('v-safe'); $('sotto').textContent = 'SAFe';
+  const box = $('safe-corpo');
+  if (!SAFE) {
+    box.innerHTML = '<p class="nota">Carico i documenti di SAFe…</p>';
+    try {
+      const [m, c, b, a] = await Promise.all(['manuali', 'circolari', 'bugiardini', 'argomenti'].map(f => fetch(SAFE_URL + f + '.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(f + ': ' + r.status); return r.json(); })));
+      SAFE = { m, c, b, arg: Object.fromEntries((a.argomenti || []).map(x => [x.codice, x.nome])) };
+    } catch (e) { box.innerHTML = `<div class="avviso rosso">SAFe non raggiungibile: ${esc(e.message)}</div>`; return; }
+  }
+  disegnaSafe();
+}
+function disegnaSafe() {
+  const { m, c, b, arg } = SAFE, colore = {}; (m.livelli || []).forEach(l => colore[l.nome] = l.colore_scuro || l.colore);
+  const man = m.manuali.filter(x => x.livello), altri = m.manuali.filter(x => !x.livello);
+  const schede = man.flatMap(x => (x.schede || []).map(s => Object.assign({ manuale: x.titolo, livello: x.livello }, s)));
+  const conta = { manuali: man.length, schede: schede.length, circolari: c.circolari.length, bugiardini: b.bugiardini.length, altri: altri.length };
+  const q = SAFE_Q.trim().toLowerCase(), ok = t => !q || t.toLowerCase().includes(q);
+  const tag = (t, col) => `<span class="tag" style="background:${col || '#555'}">${esc(t)}</span>`;
+  const el = (titolo, sotto, url, tagHtml) => `<div class="safe-el" data-url="${esc(url)}" data-tit="${esc(titolo)}"><b>${tagHtml || ''}${esc(titolo)}</b><small>${sotto}</small></div>`;
+  let lista = [];
+  if (SAFE_TAB === 'manuali') lista = man.filter(x => ok(x.titolo + ' ' + x.livello)).map(x => el(x.titolo, esc([x.ed, x.prot, x.pagine + ' pagine', (x.schede || []).length + ' schede'].filter(Boolean).join(' · ')), x.apri, tag(x.livello, colore[x.livello])));
+  if (SAFE_TAB === 'schede') lista = schede.filter(x => ok([x.titolo, x.n, x.manuale, ...(x.argomenti || []).map(a => arg[a] || a), ...(x.norme || [])].join(' '))).slice(0, 150)
+    .map(x => el(x.titolo, esc([x.manuale, 'scheda ' + x.tipo + ' ' + x.n, 'pag. ' + (x.pagine || []).join('–'), (x.argomenti || []).map(a => arg[a] || a).join(', ')].filter(Boolean).join(' · ')), x.apri, tag(x.livello, colore[x.livello])));
+  if (SAFE_TAB === 'circolari') lista = c.circolari.filter(x => ok([x.numero, x.titolo, x.descrizione, x.ente].join(' '))).map(x => el(x.titolo, esc([x.numero, x.data && x.data.split('-').reverse().join('/'), x.ente, x.stato].filter(Boolean).join(' · ')), x.apri || x.pdf, x.stato && x.stato !== 'vigente' ? tag(x.stato, '#c62828') : ''));
+  if (SAFE_TAB === 'bugiardini') lista = b.bugiardini.filter(x => ok([x.titolo, x.produttore && x.produttore.nome, ...(x.modelli || []).map(y => y.nome + ' ' + y.ref), ...(x.norme || [])].join(' '))).map(x => el(x.titolo, esc([x.produttore && x.produttore.nome, (x.modelli || []).slice(0, 4).map(y => y.nome).join(', '), (x.norme || []).join(', ')].filter(Boolean).join(' · ')), x.apri || x.pdf, x.produttore ? tag(x.produttore.nome, '#455a64') : ''));
+  if (SAFE_TAB === 'altri') lista = altri.filter(x => ok(x.titolo)).map(x => el(x.titolo, esc([x.ed, x.pagine && x.pagine + ' pagine'].filter(Boolean).join(' · ')), x.apri));
+  const nomi = { manuali: 'Manuali SAF', schede: 'Schede', circolari: 'Circolari', bugiardini: 'Bugiardini', altri: 'Altri manuali' };
+  $('safe-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Documenti di <b>SAFe – Supporto Operatore SAF</b> (aggiornati al ${esc(m.aggiornato || '')}). I PDF restano dei rispettivi enti e produttori; si aprono qui, alla pagina giusta.</p>
+    <div class="safe-tab">${Object.keys(nomi).map(k => `<button data-t="${k}" class="${k === SAFE_TAB ? 'on' : ''}">${nomi[k]} <small>${conta[k]}</small></button>`).join('')}</div>
+    <input type="search" id="safe-q" placeholder="Cerca in ${nomi[SAFE_TAB].toLowerCase()}: titolo, argomento, norma, modello…" value="${esc(SAFE_Q)}" style="width:100%;margin-bottom:8px">
+    <div id="safe-lista">${lista.join('') || '<div class="vuoto-el">Nessun documento trovato</div>'}</div>
+    ${SAFE_TAB === 'schede' && lista.length === 150 ? '<p class="nota">Mostro le prime 150: affina la ricerca.</p>' : ''}
+    <p class="nota" style="margin-top:10px">Fonte: <a href="#" onclick="apriPagina('https://saf-vvf.github.io/saf-documenti/','SAFe','doc');return false">saf-vvf.github.io/saf-documenti</a></p>`;
+  $('safe-corpo').querySelectorAll('[data-t]').forEach(x => x.onclick = () => { SAFE_TAB = x.dataset.t; disegnaSafe(); });
+  const qi = $('safe-q'); qi.oninput = () => { SAFE_Q = qi.value; const pos = qi.selectionStart; disegnaSafe(); const n = $('safe-q'); n.focus(); n.setSelectionRange(pos, pos); };
+  $('safe-corpo').querySelectorAll('.safe-el').forEach(x => x.onclick = () => apriPagina(x.dataset.url, x.dataset.tit, 'doc'));
+}
+
+/* ================= RINGRAZIAMENTI ================= */
+function apriGrazie() {
+  W = null; mostra('v-grazie'); $('sotto').textContent = 'Ringraziamenti';
+  $('grazie-corpo').innerHTML = `<h2 style="color:var(--gold);font-size:21px;margin:4px 0 8px">🙏 Ringraziamenti</h2>
+    <p>P.U.M.A. nasce nel gennaio 2023 al Comando VV.F. di Pordenone, per il solo settore SAF. Da lì si è diffusa in altri Comandi e in quasi tutte le Direzioni regionali, fino alla piattaforma multisettore di oggi: oltre 10.000 attività inserite e oltre 1.200 vigili del fuoco registrati.</p>
+    <h3>Grazie a…</h3>
+    <p><b>Tutto il personale</b> che ogni giorno registra addestramenti, interventi e presenze: senza i vostri dati P.U.M.A. non esisterebbe.</p>
+    <p><b>I Comandi e le Direzioni regionali</b> che hanno scelto di adottarla, i <b>Referenti</b> e i <b>Responsabili di settore</b> che la fanno vivere sul territorio.</p>
+    <p><b>Chi ha provato la beta</b>, segnalato errori e proposto miglioramenti: ogni segnalazione ha reso P.U.M.A. più semplice e più sicura.</p>
+    <p><b>SAFe – Supporto Operatore SAF</b>, per i documenti di settore consultabili nella Didattica.</p>
+    <h3>Sviluppo e amministrazione</h3>
+    <p>Andrea Pelizza · Francesco Franz</p>
+    <p class="nota" style="margin-top:18px">Forma. Qualifica. Avanza.</p>`;
+}
 /* ================= DOCUMENTI D'IMPIANTO ================= */
 // Facoltativi: un documento raggruppa più siti (uno per condizione meteo), con un PDF allegato.
 // Si associa al piano in Pianifica; in Compila le coordinate arrivano dal sito scelto.
@@ -1303,7 +1419,8 @@ function costruisciMenu() {
     ${livEff() >= 2 ? (disegnaComando(), gruppo('Area Comando', 'com', '#v-com .mt')) : `<div class="sotto-titolo area-com">Area Comando</div><a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>`}
     ${gruppo('Area personale', 'neu', '#v-pers .mt')}
     <div class="sez-titolo">Link</div>
-    <a class="voce area-neu" href="../sito/" data-sez="home"><span>🌐 Sito P.U.M.A.<small>gesaddvvf.github.io/PUMA</small></span></a>`;
+    <a class="voce area-neu" href="../sito/" data-sez="home"><span>🌐 Sito P.U.M.A.<small>gesaddvvf.github.io/PUMA</small></span></a>
+    <a class="voce area-neu" href="#" data-click="apriGrazie()"><span>🙏 Ringraziamenti</span></a>`;
   $('menu-corpo').querySelectorAll('[data-click]').forEach(a => a.onclick = ev => { ev.preventDefault(); apriMenu(false); try { (new Function(a.dataset.click))(); } catch (e) { toast(e.message); } });
   $('menu-corpo').querySelectorAll('a[data-sez]').forEach(a => a.addEventListener('click', () => apriMenu(false)));
 }
@@ -1856,6 +1973,7 @@ function disegnaPagina() {
   if (its.some(it => RE.meteo.test(it.titolo) || RE.temperatura.test(it.titolo))) h += '<div id="meteo-box"></div>';
   const pezzi = its.map(disegnaItem);
   if (w.m === 'piano') { const ic = its.findIndex(it => !it.extra && RE.coordinate.test(it.titolo || '')); if (ic >= 0) pezzi.splice(ic, 0, '<div id="imp-box"><small class="nota">📑 Carico i documenti d\'impianto…</small></div>'); }
+  if (w.piano && w.m !== 'piano' && !w.storia.length) h += COMPITI_HTML;
   if (w.piano && w.impianto && w.m !== 'piano') h += htmlPresaVisione(w);
   const ultimaCoord = its.map(it => !!(it.coord || RE.coordinate.test(it.titolo || ''))).lastIndexOf(true);
   if (ultimaCoord >= 0) pezzi.splice(ultimaCoord + 1, 0, '<div class="passo">Anteprima (tocca per aprire la mappa)</div><div id="anteprima-mappa"></div>');

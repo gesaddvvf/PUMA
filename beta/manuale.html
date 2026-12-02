@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manuale P.U.M.A. beta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #1e1e1e; --gold: #ffd600; --testo: #ececec; --tenue: #aaa; --ft: 'Montserrat', system-ui, sans-serif; --ff: 'Inter', system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--testo); font-family: var(--ff); font-size: 15px; line-height: 1.65; }
+  main { max-width: 780px; margin: 0 auto; padding: 18px 16px 60px; }
+  h1 { font-family: var(--ft); color: var(--gold); font-size: 25px; margin: 4px 0 2px; }
+  .sotto { color: var(--tenue); font-size: 13px; margin-bottom: 18px; }
+  h2 { font-family: var(--ft); font-size: 19px; margin: 34px 0 8px; padding-top: 10px; border-top: 3px solid var(--c, #9e9e9e); color: var(--cl, #f0f0f0); }
+  h3 { font-family: var(--ft); font-size: 15.5px; margin: 20px 0 6px; color: #f0f0f0; }
+  p, li { color: #dcdcdc; } ul, ol { padding-left: 22px; } li { margin: 4px 0; }
+  b { color: #fff; }
+  .indice { background: #262626; border: 1px solid #3a3a3a; border-radius: 6px; padding: 12px 14px; }
+  .indice ol { margin: 4px 0 0; } .indice a { color: #90caf9; text-decoration: none; } .indice a:hover { text-decoration: underline; }
+  .box { background: #262626; border: 1px solid #3a3a3a; border-left: 3px solid var(--gold); border-radius: 6px; padding: 10px 13px; margin: 12px 0; font-size: 14px; }
+  .box.rosso { border-left-color: #e53935; } .box.blu { border-left-color: #1e88e5; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; background: #262626; }
+  th, td { border: 1px solid #3a3a3a; padding: 7px 9px; text-align: left; vertical-align: top; } th { background: #232323; color: var(--tenue); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .tasto { display: inline-block; border: 1px solid #777; border-radius: 4px; padding: 0 6px; font-size: 13px; font-weight: 700; background: #2a2a2a; white-space: nowrap; }
+  .att { --c: #e53935; --cl: #ef9a9a; } .rt { --c: #43a047; --cl: #81c784; } .doc { --c: #1e88e5; --cl: #90caf9; } .rep { --c: #fdd835; --cl: #fff176; } .com { --c: #f5f5f5; --cl: #f5f5f5; }
+  footer { margin-top: 40px; color: var(--tenue); font-size: 12.5px; border-top: 1px solid #333; padding-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📘 Manuale di P.U.M.A. beta</h1>
+  <div class="sotto">Piattaforma Unificata Monitoraggio Addestramenti · versione beta di collaudo · dicembre 2026</div>
+
+  <div class="indice"><b>Indice</b>
+    <ol>
+      <li><a href="#cose">Cos'è la beta</a></li>
+      <li><a href="#accesso">Accesso, registrazione e password</a></li>
+      <li><a href="#livelli">Livelli di accesso</a></li>
+      <li><a href="#schermo">Lo schermo: testata, aree, menu</a></li>
+      <li><a href="#collettive">Attività collettive: Pianifica, Partecipa, Compila</a></li>
+      <li><a href="#impianto">Documenti d'impianto</a></li>
+      <li><a href="#pdf">Il PDF del Piano di Sicurezza</a></li>
+      <li><a href="#individuali">Attività individuali</a></li>
+      <li><a href="#altre">Real Time, Didattica, Reportistica</a></li>
+      <li><a href="#comando">Area Comando</a></li>
+      <li><a href="#personale">Area personale</a></li>
+      <li><a href="#problemi">Problemi frequenti</a></li>
+    </ol>
+  </div>
+
+  <h2 id="cose">1. Cos'è la beta</h2>
+  <p>La beta sostituisce i Moduli Google con moduli propri, pensati per il telefono, e scrive <b>nello stesso database</b> di P.U.M.A.: le risposte arrivano ai moduli di sempre, quindi fogli, PDF e mail automatiche continuano a funzionare. In più permette di <b>pianificare</b> un addestramento in anticipo e di concluderlo il giorno stesso con matrice di rischio e meteo.</p>
+  <div class="box">🧪 In collaudo ogni Piano di Sicurezza parte come <b>Test</b> e il PDF arriva solo all'indirizzo di prova indicato nel modulo.</div>
+
+  <h2 id="accesso">2. Accesso, registrazione e password</h2>
+  <h3>Accedi</h3>
+  <ul>
+    <li><b>Con la mail @vigilfuoco.it</b> (consigliato): scrivi la tua e-mail dipartimentale, ricevi un <b>codice di 6 cifre</b> e lo inserisci. Entri con il tuo livello, anche senza password. La mail deve essere quella registrata in P.U.M.A.</li>
+    <li><b>Scegliendo Comando e nominativo</b>: tocchi il tuo Comando (o l'ente, per il personale non VVF) e il tuo nome. Se hai una password te la chiede; altrimenti entri come <b>utente ordinario</b>.</li>
+  </ul>
+  <h3>Registrati</h3>
+  <p>Se non sei nell'elenco, <span class="tasto">Registrati</span> apre la Profilazione individuale: si compila una volta sola, vale per il personale VVF e non VVF (volontari, altri enti, personale in quiescenza).</p>
+  <h3>Password</h3>
+  <ul>
+    <li>La password serve per usare un <b>livello superiore</b> e per vedere i tuoi dati completi (codice fiscale, e-mail, cellulare).</li>
+    <li>Si crea con il codice ricevuto via e-mail o con il <b>link di invito</b> che arriva quando un Referente ti assegna un livello.</li>
+    <li>E-mail sbagliata? Da <i>Password dimenticata</i> puoi verificare la tua identità (codice fiscale e cellulare) e indicarne una nuova. Se non basta, <span class="tasto">Contatta un amministratore</span>.</li>
+  </ul>
+  <div class="box rosso">⏱️ Dopo <b>40 minuti di inattività</b> sei disconnesso automaticamente. Una compilazione non finita resta salvata sul telefono. Per uscire prima usa <span class="tasto">⏻ Esci</span>.</div>
+
+  <h2 id="livelli">3. Livelli di accesso</h2>
+  <table>
+    <tr><th>Livello</th><th>Cosa può fare</th><th>Ambito</th></tr>
+    <tr><td><b>0 · Utente ordinario</b></td><td>Partecipa agli addestramenti, registra le proprie attività, area personale</td><td>—</td></tr>
+    <tr><td><b>1 · Pianificatore</b></td><td>In più: pianifica e conclude i Piani di Sicurezza, registra altri partecipanti</td><td>—</td></tr>
+    <tr><td><b>2 · Referente di Comando</b></td><td>In più: Area Comando, documenti d'impianto, assegna fino a Pianificatore</td><td>Il proprio Comando</td></tr>
+    <tr><td><b>3 · Referente di Direzione</b></td><td>In più: assegna fino a Referente di Comando</td><td>Tutti i Comandi della Direzione del proprio Comando</td></tr>
+    <tr><td><b>4 · Super amministratore</b></td><td>Tutto</td><td>Tutti</td></tr>
+  </table>
+  <p>Un livello superiore si chiede da <i>Area personale → Il mio livello</i>; lo approva un Referente o un amministratore.</p>
+
+  <h2 id="schermo">4. Lo schermo: testata, aree, menu</h2>
+  <ul>
+    <li><b>Testata</b>: <span class="tasto">☰</span> apre il menu con tutte le voci; al centro la sezione in cui ti trovi; a destra il <b>turno corrente</b> (turno e salto in servizio adesso) e il tuo nome con il codice fiscale (completo solo se sei entrato con password o codice).</li>
+    <li><b>Barra delle aree</b>: Home Page, <span style="color:#ef9a9a">Attività</span>, <span style="color:#81c784">Real Time</span>, <span style="color:#90caf9">Didattica</span>, <span style="color:#fff176">Reportistica</span>, Area Comando, Area personale, Esci.</li>
+    <li>Le pagine del sito P.U.M.A. (mappe, report, archivio, manuali) si aprono <b>dentro la beta</b>; il pulsante <span class="tasto">⛶ Espandi</span> le porta a tutto schermo (sulla Mappa Real Time resta solo la mappa), <span class="tasto">✕ Riduci</span> torna indietro.</li>
+  </ul>
+
+  <h2 id="collettive" class="att">5. Attività collettive: Pianifica, Partecipa, Compila</h2>
+  <h3>Pianifica (dal livello Pianificatore)</h3>
+  <ol>
+    <li>Scegli la <b>tipologia di addestramento</b>; per alcune (TPSS, corsi patenti…) la compilazione è semplificata e il PDF è il solo registro presenze.</li>
+    <li>Compila Comando organizzatore, squadra, disposizione di riferimento (numero e anno), descrizione.</li>
+    <li><b>Luogo</b>: scegli un <b>documento d'impianto</b> e il sito previsto, oppure inserisci le coordinate (📍 GPS o 🗺️ mappa). Indica i punti di ritrovo per <b>ambulanza</b> ed <b>elicottero</b>.</li>
+    <li>Orari, mezzi e natanti (tipo e targa VF), canali radio (VHF proposto dal Comando, UHF «Dir 15 aST»; si può scrivere o scegliere), cicli e manovre (con <span class="tasto">Tutto il ciclo</span> e <span class="tasto">+ / −</span>).</li>
+    <li><span class="tasto">💾 Salva pianificazione</span>: nasce il <b>codice addestramento</b> (es. <code>TEST_20261203_EMIFC_BRA_BAS</code>), lo stesso che userà il personale per registrarsi. Si può pianificare anche per oggi stesso.</li>
+  </ol>
+  <h3>Partecipa</h3>
+  <ol>
+    <li>Scegli il giorno e il piano tra quelli pianificati: Comando, squadra, data e orari si compilano da soli.</li>
+    <li>Leggi i <b>Compiti dei partecipanti</b>: uso corretto dei DPI in tutte le fasi; procedure idonee, in linea col manuale di settore; adeguamento alle disposizioni dei responsabili; segnalazione tempestiva di criticità o pericoli.</li>
+    <li>Se il piano ha un <b>documento d'impianto</b>, leggilo e spunta <b>«Dichiaro di aver letto»</b>: senza la spunta non si prosegue. La presa visione viene registrata.</li>
+    <li>Il nome è il tuo e non si cambia; dal livello Pianificatore puoi registrare anche altri partecipanti.</li>
+  </ol>
+  <h3>Compila (conclusione)</h3>
+  <ol>
+    <li>Apri la pianificazione: ritrovi tutto già compilato e passi solo dalle domande da completare.</li>
+    <li><b>Matrice di rischio</b>: per ogni voce vedi il punteggio, il totale e le soglie; il grafico va dal verde al rosso.</li>
+    <li><b>Meteo</b>: previsioni del luogo per fasce orarie, con icone.</li>
+    <li>Con «Comunicazioni difficoltose» compare la spunta <b>luoghi impervi</b> e l'<b>orario di contatto con la Sala Operativa</b>: se a quell'ora non c'è contatto, partono le squadre di soccorso.</li>
+    <li>Se c'è un documento d'impianto, scegli il <b>sito</b> in base al meteo del giorno: le coordinate arrivano dal sito.</li>
+    <li><b>Conferma dei nominativi</b>: controlla i registrati, aggiungi chi manca o correggi; spunta <b>SPI</b> per chi fa parte della <b>Squadra di Pronto Intervento</b>.</li>
+    <li><b>Firme</b>: il Responsabile Addestramento e il Responsabile Manovre firmano con il dito nei riquadri; le firme vanno nel PDF.</li>
+    <li><span class="tasto">📄 PDF</span> per scaricare il piano, poi <span class="tasto">📨 Invia</span>.</li>
+  </ol>
+
+  <h2 id="impianto" class="com">6. Documenti d'impianto</h2>
+  <p>Facoltativi. Un documento raccoglie i <b>siti di addestramento</b> di una zona, ognuno adatto a una <b>condizione meteo</b> (es. regime di magra, di piena, pioggia), con un <b>PDF</b> allegato.</p>
+  <ul>
+    <li>Si creano in <i>Area Comando → Documenti d'impianto</i> (dal Referente di Comando in su): titolo, descrizione, PDF e siti con <span class="tasto">+</span> / <span class="tasto">−</span> (nome, condizione meteo, coordinate, note). Si modificano o archiviano in qualsiasi momento.</li>
+    <li>Ogni Comando vede i propri documenti e quelli della propria Direzione; la Direzione gestisce i suoi.</li>
+    <li>In <b>Pianifica</b> si sceglie il documento e il sito previsto; in <b>Compila</b> il sito effettivo; in <b>Partecipa</b> il personale ne prende visione.</li>
+  </ul>
+
+  <h2 id="pdf">7. Il PDF del Piano di Sicurezza</h2>
+  <p>Il PDF si crea direttamente nella beta, con lo stesso schema della Scheda Unica Addestramento: pianificazione con mappa e scala, punti di ritrovo, matrice di rischio con grafico, meteo, organigramma ICS, registro presenze con codice fiscale, Squadra di Pronto Intervento, documento d'impianto e sito, firme. Le pagine «PAGINA VUOTA» servono per la stampa fronte/retro. Per le tipologie semplificate il PDF è il solo registro.</p>
+
+  <h2 id="individuali" class="att">8. Attività individuali</h2>
+  <p><b>Addestramento</b> e <b>Intervento</b> registrano le attività svolte da soli o in servizio, come i moduli di sempre, con i tuoi dati già compilati.</p>
+
+  <h2 id="altre" class="rt">9. Real Time, Didattica, Reportistica</h2>
+  <ul>
+    <li><b>Real Time</b>: Mappa Real Time, Presenze Odierne, Storico Inserimenti.</li>
+    <li><b>Didattica</b>: manuali P.U.M.A., manuali e circolari di settore, i documenti di <b>SAFe – Supporto Operatore SAF</b> (manuali, schede con ricerca per argomento e norma, circolari, bugiardini) e questo manuale.</li>
+    <li><b>Reportistica</b>: il tuo Report Individuale (libretto), il Report Individuale di qualsiasi nominativo, il Report Collettivo.</li>
+  </ul>
+
+  <h2 id="comando" class="com">10. Area Comando</h2>
+  <p>Si apre dal Referente di Comando in su (🔓). Contiene <b>Livelli di accesso</b> (richieste, assegnazioni, inviti, password temporanee, richieste di assistenza), <b>Documenti d'impianto</b>, <b>Archivio</b> di Direzioni e Comandi e <b>Report Collettivo</b>.</p>
+
+  <h2 id="personale">11. Area personale</h2>
+  <ul>
+    <li><b>I miei dati</b>: letti dall'elenco del personale (qualifica, Comando, e-mail, cellulare, corsi, ultima profilazione); <span class="tasto">✏️ Aggiorna i miei dati</span> apre la profilazione già compilata.</li>
+    <li><b>Turno e salto</b>, le <b>mie pianificazioni</b>, il <b>libretto</b>, la <b>password</b> e il <b>livello</b>.</li>
+  </ul>
+
+  <h2 id="problemi">12. Problemi frequenti</h2>
+  <table>
+    <tr><th>Problema</th><th>Cosa fare</th></tr>
+    <tr><td>Non trovo il mio nome</td><td>Registrati con la Profilazione, oppure controlla di aver scelto il Comando giusto.</td></tr>
+    <tr><td>Non arriva il codice</td><td>Controlla la posta indesiderata; usa l'accesso con la mail @vigilfuoco.it; se l'e-mail in archivio è sbagliata usa «Password dimenticata» o «Contatta un amministratore».</td></tr>
+    <tr><td>CF, e-mail e cellulare nascosti</td><td>Sei entrato solo scegliendo il nome: entra con password o con il codice via mail.</td></tr>
+    <tr><td>Invio non riuscito</td><td>Leggi il messaggio: indica la domanda da correggere. Se persiste, mandalo a un amministratore.</td></tr>
+    <tr><td>Il piano del giorno non compare in Partecipa</td><td>Cambia giorno con ‹ ›; il piano deve essere stato salvato da un Pianificatore.</td></tr>
+  </table>
+
+  <footer>P.U.M.A. — Forma. Qualifica. Avanza. · Manuale della versione beta, soggetto ad aggiornamenti durante il collaudo. · <a href="./" style="color:#90caf9">Torna alla beta</a></footer>
+</main>
+</body>
+</html>
