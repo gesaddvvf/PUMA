@@ -1,4 +1,4 @@
-/** [beta 2026-12-02 e]
+/** [beta 2026-12-03 a]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -76,10 +76,10 @@ function doPost(e) {
   return betaRisposta_(() => {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     switch (d.a) {
-      case 'salvaBozza':   betaRichiedi_(d.token, 1); return betaSalvaBozza_(d);
-      case 'eliminaBozza': betaRichiedi_(d.token, 1); return betaEliminaBozza_(d.id);
-      case 'invia':        if (d.m === 'piano' || d.perAltri) betaRichiedi_(d.token, 1); else if (d.m !== 'profilazione') betaRichiedi_(d.token, 0); return betaInvia_(d);
-      case 'cambiaFunzione': betaRichiedi_(d.token, 1); return betaCambiaFunzione_(d);
+      case 'salvaBozza':   betaRichiedi_(d.token, 0); return betaSalvaBozza_(d);
+      case 'eliminaBozza': betaRichiedi_(d.token, 0); return betaEliminaBozza_(d.id);
+      case 'invia':        if (d.m !== 'profilazione') betaRichiedi_(d.token, 0); return betaInvia_(d);
+      case 'cambiaFunzione': betaRichiedi_(d.token, 0); return betaCambiaFunzione_(d);
       case 'salvaProfilo': return betaSalvaProfilo_(d);
       case 'accedi': return betaAccedi_(d);
       case 'codice': return betaInviaCodice_(d);
@@ -710,7 +710,7 @@ function betaProvaSchema() {
 // =====================================================================
 const BETA_SUPER_ADMIN = ['Pelizza Andrea', 'Franz Francesco'];   // nome come in Elenco_Filtrato
 const BETA_PROTEGGI = true;    // false = nessun controllo (solo per prove)
-const BETA_LIVELLI = ['Utente ordinario', 'Pianificatore', 'Referente di Comando', 'Referente di Direzione', 'Super amministratore'];
+const BETA_LIVELLI = ['Utente ordinario', 'Utente ordinario', 'Referente di Comando', 'Referente di Direzione', 'Super amministratore'];
 const BETA_FOGLIO_UTENTI = 'BETA_Utenti';
 const BETA_COL_UTENTI = ['Nome', 'Comando', 'Livello', 'Richiesta', 'Motivo', 'Data richiesta', 'Deciso da', 'Data decisione', 'Sale', 'Impronta', 'Codice', 'Scadenza codice', 'Tentativi', 'E-mail corretta', 'Tentativi verifica'];
 const BETA_SESSIONE_GIORNI = 30;
@@ -1215,48 +1215,93 @@ function betaAccediVVF_(d) {
 // in "Gestione_Responsabili" del PUMA VVF Database Comandi, come fa il modulo "4b - NOMINA Ruoli Comando":
 // le formule della matrice prendono, per Comando + Settore + Ruolo, la nomina più recente.
 const BETA_DB_COMANDI_ID = '1IcfJqAYx9866RIwH4QVNQim4S-jdhoYI1g8fmvC4_Mc';
-const BETA_RUOLI_MODIFICABILI = ['Funzionario di Settore', 'Responsabile Operativo Provinciale', 'Staff'];
-function betaPuoRuoli_(a, comando) {
+function betaPuoRuoli_(a, ente) {
   if (a.livello >= 4) return true;
-  if (a.livello >= 3) { const d = betaDirezione_(a.comando); return !!d && (betaDirezione_(comando) === d || comando === d); }
-  return a.livello >= 2 && String(comando).trim() === String(a.comando).trim();
+  const dirA = /^direzione/i.test(a.comando) ? a.comando : betaDirezione_(a.comando);
+  if (/^direzione/i.test(ente)) return a.livello >= 3 && !!dirA && ente === dirA;
+  if (a.livello >= 3) return !!dirA && betaDirezione_(ente) === dirA;
+  return a.livello >= 2 && String(ente).trim() === String(a.comando).trim();
 }
+const BETA_STAFF_MAX = 3;
+// matrice aggiornata direttamente dal DB Comandi (foglio Responsabili, stesse righe di RESPONSABILI_COMANDO)
+function betaMatriceFresca_() { return SpreadsheetApp.openById(BETA_DB_COMANDI_ID).getSheetByName('Responsabili').getRange('A32:IO88').getDisplayValues(); }
 function betaRuoli_(d) {
-  const a = betaRichiedi_(d.token, 2), comando = String(d.comando || '').trim();
-  if (!betaPuoRuoli_(a, comando)) throw new Error('🔒 Non puoi gestire i ruoli di ' + comando);
-  const v = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('RESPONSABILI_COMANDO').getRange('A32:IO88').getDisplayValues();
-  const col = v[0].findIndex(x => String(x).trim() === comando);
-  if (col < 2) throw new Error(comando + ' non è nella tabella dei responsabili');
-  const ruoli = v.slice(1).filter(r => r[0] && r[1]).map(r => ({ ruolo: r[0], settore: r[1], nome: String(r[col] || '').trim(), modificabile: BETA_RUOLI_MODIFICABILI.includes(r[0]) }));
-  return { comando, ruoli };
+  const a = betaRichiedi_(d.token, 2), ente = String(d.comando || '').trim(), dir = /^direzione/i.test(ente);
+  if (!betaPuoRuoli_(a, ente)) throw new Error('🔒 Non puoi gestire i ruoli di ' + ente);
+  const v = betaMatriceFresca_(), col = v[0].findIndex(x => String(x).trim() === ente);
+  if (col < 2) throw new Error(ente + ' non è nella tabella dei responsabili');
+  const ruoli = v.slice(1).filter(r => r[0] && r[1]).map(r => ({ ruolo: r[0], settore: r[1],
+    nomi: String(r[col] || '').split('\n').map(x => x.trim()).filter(Boolean),
+    max: r[0] === 'Staff' ? BETA_STAFF_MAX : 1,
+    modificabile: r[0] === 'Responsabile Operativo Regionale' ? dir : true }));
+  return { comando: ente, direzione: dir, ruoli };
+}
+// persona "Cognome Nome - CF" del Comando, o di un Comando della Direzione
+function betaPersonaRuolo_(nome, ente) {
+  if (!/^direzione/i.test(ente)) { const r = betaRigaArchivio_(nome, ente); return r ? { tutto: String(r[1]).trim(), comando: ente } : null; }
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Elenco_Filtrato'), v = sh.getDataRange().getDisplayValues();
+  for (let r = v.length - 1; r >= 1; r--) {
+    if (String(v[r][1]).split(' - ')[0].trim() !== String(nome).trim()) continue;
+    const c = String(v[r][2]).trim();
+    if (c === ente || betaDirezione_(c) === ente) return { tutto: String(v[r][1]).trim(), comando: c };
+  }
+  return null;
 }
 function betaNominaRuolo_(d) {
-  const a = betaRichiedi_(d.token, 2), comando = String(d.comando || '').trim(), ruolo = String(d.ruolo || ''), settore = String(d.settore || '');
-  if (!betaPuoRuoli_(a, comando)) throw new Error('🔒 Non puoi gestire i ruoli di ' + comando);
-  if (!BETA_RUOLI_MODIFICABILI.includes(ruolo)) throw new Error('Ruolo non gestibile da qui: ' + ruolo);
-  const riga = betaRigaArchivio_(d.nome, comando);   // "Cognome Nome - CF" come nel modulo
-  if (!riga) throw new Error(d.nome + ' non risulta nel personale di ' + comando);
-  const sh = SpreadsheetApp.openById(BETA_DB_COMANDI_ID).getSheetByName('Gestione_Responsabili');
-  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(x => String(x).trim().toLowerCase());
-  const cP = h.indexOf('elenco personale ' + comando.toLowerCase()), cS = h.indexOf('settore'), cR = h.indexOf('ruolo'), cA = h.indexOf('che cosa vuoi fare?');
-  if (cP < 0 || cS < 0 || cR < 0) throw new Error('Colonne di Gestione_Responsabili non trovate per ' + comando);
-  const r = new Array(h.length).fill('');
-  r[0] = new Date(); if (cA >= 0) r[cA] = '4b - NOMINA Ruoli Comando';
-  r[cP] = String(riga[1]).trim(); r[cS] = settore; r[cR] = ruolo;
-  const cApp = h.indexOf('comando/direzione appartenenza'); if (cApp >= 0) r[cApp] = comando;
+  const a = betaRichiedi_(d.token, 2), ente = String(d.comando || '').trim(), ruolo = String(d.ruolo || ''), settore = String(d.settore || '');
+  const rimuovi = d.azione === 'rimuovi';
+  if (!betaPuoRuoli_(a, ente)) throw new Error('🔒 Non puoi gestire i ruoli di ' + ente);
+  if (!['Funzionario di Settore', 'Responsabile Operativo Provinciale', 'Responsabile Operativo Regionale', 'Staff'].includes(ruolo)) throw new Error('Ruolo sconosciuto: ' + ruolo);
+  const log = (nome) => betaFoglio_('BETA_Log_Ruoli', ['Data', 'Comando', 'Settore', 'Ruolo', 'Nominativo', 'Nominato da'])
+    .appendRow([new Date(), ente, settore, ruolo, (rimuovi ? 'RIMOSSO: ' : '') + nome, a.nome]);
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try { sh.appendRow(r); } finally { lock.releaseLock(); }
-  CacheService.getScriptCache().remove('matrRuoli');
-  betaFoglio_('BETA_Log_Ruoli', ['Data', 'Comando', 'Settore', 'Ruolo', 'Nominativo', 'Nominato da'])
-    .appendRow([new Date(), comando, settore, ruolo, String(riga[1]).trim(), a.nome]);
-  return { nominato: String(riga[1]).split(' - ')[0] };
+  try {
+    // --- ROR: foglio ROR del DB Comandi (Data, Comando, Direzione, Nominativo, Settore, Ruolo); vale l'ultima riga
+    if (ruolo === 'Responsabile Operativo Regionale') {
+      if (!/^direzione/i.test(ente)) throw new Error('Il ROR si nomina dalla Direzione');
+      let p = { tutto: '', comando: '' };
+      if (!rimuovi) { p = betaPersonaRuolo_(d.nome, ente); if (!p) throw new Error(d.nome + ' non risulta nel personale della ' + ente); }
+      const sh = SpreadsheetApp.openById(BETA_DB_COMANDI_ID).getSheetByName('ROR');
+      const colA = sh.getRange(21, 1, Math.max(1, sh.getLastRow() - 20), 1).getValues();
+      let r = colA.findIndex(x => x[0] === '' || x[0] === null); r = r < 0 ? colA.length + 21 : r + 21;
+      sh.getRange(r, 1, 1, 6).setValues([[new Date(), p.comando || ente, ente, p.tutto, settore, ruolo]]);
+      log(p.tutto || d.nome || '');
+      return { ok: true };
+    }
+    // --- Funzionario, ROP, Staff: righe di Gestione_Responsabili (come il modulo "4b - NOMINA Ruoli Comando")
+    const sh = SpreadsheetApp.openById(BETA_DB_COMANDI_ID).getSheetByName('Gestione_Responsabili');
+    const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(x => String(x).trim().toLowerCase());
+    const cP = h.indexOf('elenco personale ' + ente.toLowerCase()), cS = h.indexOf('settore'), cR = h.indexOf('ruolo'), cA = h.indexOf('che cosa vuoi fare?'), cApp = h.indexOf('comando/direzione appartenenza');
+    if (cP < 0 || cS < 0 || cR < 0) throw new Error('Colonne di Gestione_Responsabili non trovate per ' + ente);
+    const n = sh.getLastRow() - 1, v = n > 0 ? sh.getRange(2, 1, n, h.length).getValues() : [];
+    const righe = v.map((r, i) => ({ i, t: r[0] instanceof Date ? r[0].getTime() : 0, nome: String(r[cP] || '').trim() }))
+      .filter(x => x.nome && String(v[x.i][cS]).trim() === settore && String(v[x.i][cR]).trim() === ruolo).sort((x, y) => y.t - x.t);
+    const attuali = [...new Set(righe.map(x => x.nome))].slice(0, ruolo === 'Staff' ? BETA_STAFF_MAX : 1);
+    const svuota = tieni => righe.forEach(x => { if (!tieni.includes(x.nome)) sh.getRange(x.i + 2, cP + 1).setValue(''); });
+    if (rimuovi) {
+      // si tolgono le nomine della persona e quelle più vecchie fuori dall'elenco, così non ricompaiono
+      const via = attuali.find(x => x.split(' - ')[0].trim() === String(d.nome).trim()) || d.nome;
+      svuota(attuali.filter(x => x !== via)); log(via);
+      return { ok: true };
+    }
+    const p = betaPersonaRuolo_(d.nome, ente);
+    if (!p) throw new Error(d.nome + ' non risulta nel personale di ' + ente);
+    if (attuali.includes(p.tutto)) throw new Error(d.nome + ' ha già questo ruolo');
+    if (ruolo === 'Staff' && attuali.length >= BETA_STAFF_MAX) throw new Error('Lo Staff ha già ' + BETA_STAFF_MAX + ' persone: togline una prima');
+    if (ruolo === 'Staff') svuota(attuali);   // le nomine di Staff già rimpiazzate non devono tornare
+    const r = new Array(h.length).fill('');
+    r[0] = new Date(); if (cA >= 0) r[cA] = '4b - NOMINA Ruoli Comando'; if (cApp >= 0) r[cApp] = ente;
+    r[cP] = p.tutto; r[cS] = settore; r[cR] = ruolo;
+    sh.appendRow(r); log(p.tutto);
+    return { ok: true, nominato: p.tutto.split(' - ')[0] };
+  } finally { lock.releaseLock(); CacheService.getScriptCache().remove('matrRuoli'); }
 }
 
 // ruoli (Funzionario di Settore, ROP, ROR, Staff) dell'utente nel proprio Comando, dalla tabella RESPONSABILI_COMANDO
 function betaMatriceRuoli_() {
   const c = CacheService.getScriptCache(), k = 'matrRuoli';
   const x = c.get(k); if (x) return JSON.parse(x);
-  const v = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('RESPONSABILI_COMANDO').getRange('A32:IO88').getDisplayValues();
+  const v = betaMatriceFresca_();
   try { c.put(k, JSON.stringify(v), 600); } catch (e) {}
   return v;
 }

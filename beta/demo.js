@@ -173,9 +173,11 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
       if (d.a === 'archiviaImpianto') { const l = impDemo(); const y = l.find(y => y.id === d.id); if (y) y.stato = 'ARCHIVIATO'; localStorage.setItem('puma_beta_demo_imp', JSON.stringify(l)); return { ok: true }; }
       if (d.a === 'mieiRuoli') { serve(d.token, 0); return { ok: true, ruoli: [{ ruolo: 'Funzionario di Settore', settore: 'SAF (Speleo Alpino Fluviale)' }], settori: ['SAF (Speleo Alpino Fluviale)', 'SSA (Soccorso Subacqueo e Acquatico)', 'TPSS (Tecniche di Primo Soccorso Sanitario)'] }; }
       if (d.a === 'ruoli') { serve(d.token, 2); const ST = ['SAF (Speleo Alpino Fluviale)', 'SSA (Soccorso Subacqueo e Acquatico)', 'TPSS (Tecniche di Primo Soccorso Sanitario)'], R = ['Funzionario di Settore', 'Responsabile Operativo Provinciale', 'Responsabile Operativo Regionale', 'Staff'];
-        const x = JSON.parse(localStorage.getItem('puma_beta_demo_ruoli') || '{}');
-        return { ok: true, comando: d.comando, ruoli: ST.flatMap(st => R.map(r => ({ ruolo: r, settore: st, nome: x[d.comando + '|' + st + '|' + r] || (st.startsWith('SAF') && r === 'Funzionario di Settore' ? 'Verdi Paolo - VRDPLA70A01D704X' : ''), modificabile: r !== 'Responsabile Operativo Regionale' }))) }; }
-      if (d.a === 'nominaRuolo') { serve(d.token, 2); const x = JSON.parse(localStorage.getItem('puma_beta_demo_ruoli') || '{}'); x[d.comando + '|' + d.settore + '|' + d.ruolo] = d.nome + ' - XXXXXX00X00X000X'; localStorage.setItem('puma_beta_demo_ruoli', JSON.stringify(x)); return { ok: true, nominato: d.nome }; }
+        const x = JSON.parse(localStorage.getItem('puma_beta_demo_ruoli2') || '{}'), dir = /^direzione/i.test(d.comando);
+        return { ok: true, comando: d.comando, direzione: dir, ruoli: ST.flatMap(st => R.map(r => ({ ruolo: r, settore: st, nomi: x[d.comando + '|' + st + '|' + r] || (st.startsWith('SAF') && r === 'Funzionario di Settore' ? ['Verdi Paolo - VRDPLA70A01D704X'] : []), max: r === 'Staff' ? 3 : 1, modificabile: r === 'Responsabile Operativo Regionale' ? dir : true }))) }; }
+      if (d.a === 'nominaRuolo') { serve(d.token, 2); const x = JSON.parse(localStorage.getItem('puma_beta_demo_ruoli2') || '{}'), k = d.comando + '|' + d.settore + '|' + d.ruolo, l = x[k] || [];
+        x[k] = d.azione === 'rimuovi' ? l.filter(n => n.split(' - ')[0] !== d.nome) : (d.ruolo === 'Staff' ? [...l, d.nome + ' - XX'].slice(-3) : [d.nome + ' - XX']);
+        localStorage.setItem('puma_beta_demo_ruoli2', JSON.stringify(x)); return { ok: true }; }
       if (d.a === 'presaVisione') { const l = JSON.parse(localStorage.getItem('puma_beta_demo_visioni') || '[]'); l.push(d); localStorage.setItem('puma_beta_demo_visioni', JSON.stringify(l)); return { ok: true, registrata: true }; }
       if (d.a === 'mieiDati') {
         await pausa(150); const x = sess(d.token), tutto = !!(x && x.nome === d.nome && x.comando === d.comando);

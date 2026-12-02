@@ -330,6 +330,8 @@
   .ruoli-set[open] > summary { border-bottom: 1px solid #333; }
   .ruolo-riga { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 9px 12px; border-top: 1px solid #2f2f2f; font-size: 14px; }
   .ruolo-riga:first-of-type { border-top: 0; } .ruolo-riga small { display: block; color: var(--tenue); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .logo-set { display: inline-block; flex-shrink: 0; vertical-align: middle; } .logo-set svg { width: 100%; height: 100%; display: block; }
+  .ruolo-nome { display: flex; align-items: center; gap: 6px; } .x-nome { background: none; border: 1px solid #555; color: #ef9a9a; border-radius: 4px; padding: 0 6px; font-size: 12px; cursor: pointer; line-height: 18px; }
   .ruolo-riga .vuoto { color: #888; font-style: italic; } .ruolo-riga .modifica { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 4px; }
   .spi-nota { font-size: 12.5px; color: #cfcfcf; margin: 6px 0 2px; }
   .spi-chk { display: flex; align-items: center; gap: 4px; font-family: var(--ft); font-weight: 800; font-size: 11px; color: #ef9a9a; border: 1px solid #555; border-radius: 4px; padding: 3px 6px; cursor: pointer; flex-shrink: 0; }
@@ -614,9 +616,9 @@
       <div class="area-pan" style="--c:var(--ac);--cl:var(--acl)">
         <div class="area-testa">👥 Attività collettive</div>
         <div class="mini">
-          <button class="mt" onclick="serve(1) && nuovo('piano','pianifica')"><span class="ic">📅</span><b>Pianifica</b><small>Prepara il piano, anche per oggi</small></button>
+          <button class="mt" onclick="serve(0) && nuovo('piano','pianifica')"><span class="ic">📅</span><b>Pianifica</b><small>Prepara il piano, anche per oggi</small></button>
           <button class="mt" onclick="apriScelta()"><span class="ic">✋</span><b>Partecipa</b><small>Registrati con il piano o il codice</small></button>
-          <button class="mt" onclick="serve(1) && apriElenco()"><span class="ic">✅</span><b>Compila <span class="badge b-oggi" id="n-oggi" hidden></span></b><small>Matrice, meteo e invio del piano</small></button>
+          <button class="mt" onclick="serve(0) && apriElenco()"><span class="ic">✅</span><b>Compila <span class="badge b-oggi" id="n-oggi" hidden></span></b><small>Matrice, meteo e invio del piano</small></button>
           <button class="mt" id="mt-imp" hidden onclick="apriImpianti()"><span class="ic">📑</span><b>Documenti d'impianto</b><small>Siti per settore e condizione meteo, con PDF</small></button>
           <a class="mt" href="../mappariepilogocollettivi.html"><span class="ic">📍</span><b>Storico collettivi</b><small>Addestramenti collettivi già svolti</small></a>
         </div>
@@ -758,7 +760,8 @@ const SCHEMI = {};
 let W = null;               // compilazione in corso
 let BOZZE = [];
 let UTENTE = null;        // { comando, nome, qual, livello, token, haPassword, … }
-const LIVELLI = ['Utente ordinario', 'Pianificatore', 'Referente di Comando', 'Referente di Direzione', 'Super amministratore'];
+// il livello 1 (ex Pianificatore) non esiste più: vale come Utente ordinario
+const LIVELLI = ['Utente ordinario', 'Utente ordinario', 'Referente di Comando', 'Referente di Direzione', 'Super amministratore'];
 // i livelli superiori valgono solo con la password; con il tastino accanto al nome si può vedere il sito come un livello inferiore
 const livVista = () => { try { const v = sessionStorage.getItem('puma_beta_vista'); return v == null ? 99 : +v; } catch (e) { return 99; } };
 const livEff = () => UTENTE && UTENTE.token ? Math.min(UTENTE.livello || 0, livVista()) : 0;
@@ -989,10 +992,10 @@ function richiestaLivello() {
     <b style="font-family:var(--ft);color:var(--gold)">⬆️ Livello di accesso</b>
     <p style="font-size:13.5px;margin:6px 0">Ora: <b>${esc(LIVELLI[att])}</b>${att > 0 && !UTENTE.token ? ' (attivo solo con la password)' : ''}.${UTENTE.richiesta ? ' Richiesta in attesa: <b>' + esc(LIVELLI[UTENTE.richiesta.livello]) + '</b>.' : ''}</p>
     <div class="passo">Chiedi</div>
-    <select id="rl-liv">${[1, 2, 3].filter(l => l > att).map(l => `<option value="${l}">${LIVELLI[l]}</option>`).join('')}</select>
+    <select id="rl-liv">${[2, 3].filter(l => l > att).map(l => `<option value="${l}">${LIVELLI[l]}</option>`).join('')}</select>
     <div class="passo">Motivo (ruolo, incarico, disposizione…)</div><input type="text" id="rl-mot" placeholder="es. Istruttore SAF, ROP del Comando…">
     <button class="btn oro pieno" style="width:100%;margin-top:10px" onclick="inviaRichiesta()">Invia la richiesta</button>
-    <div style="font-size:12px;color:var(--tenue);margin-top:6px">Decide il Referente del tuo Comando (fino a Pianificatore), il Referente della Direzione o un Super amministratore. All'approvazione ricevi una mail con il link per impostare la password.</div></div>`;
+    <div style="font-size:12px;color:var(--tenue);margin-top:6px">Decide il Referente della tua Direzione o un Super amministratore. All'approvazione ricevi una mail con il link per impostare la password.</div></div>`;
   if (att >= 3) box.innerHTML = '<div class="avviso blu">Hai già il livello più alto assegnabile.</div>';
   box.scrollIntoView({ behavior: 'smooth' });
 }
@@ -1013,7 +1016,7 @@ async function apriAdmin() {
 }
 function disegnaAdmin() {
   const max = livEff() >= 4 ? 3 : livEff() - 1;
-  const sel = (u, i) => `<select data-adm-liv="${i}" style="flex:1;min-width:150px">${LIVELLI.slice(0, max + 1).map((l, k) => `<option value="${k}"${k === (u.richiesta ?? u.livello) ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  const sel = (u, i) => `<select data-adm-liv="${i}" style="flex:1;min-width:150px">${LIVELLI.slice(0, max + 1).map((l, k) => k === 1 ? '' : `<option value="${k}"${k === (u.richiesta ?? u.livello) || (k === 0 && (u.richiesta ?? u.livello) === 1) ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
   const rich = UTENTI.filter(u => u.richiesta != null), altri = UTENTI.filter(u => u.richiesta == null);
   const riga = (u, i, r) => `<div class="scheda">
     <div class="t"><h4>${esc(u.nome)}</h4><span class="badge ${u.livello >= 2 ? 'b-oggi' : u.livello ? 'b-domani' : 'b-pass'}">${esc(LIVELLI[u.livello])}</span>${u.haPassword ? '<span class="badge b-fut">🔑 password</span>' : ''}</div>
@@ -1065,7 +1068,7 @@ async function assegnaNuovo() {
   $('adm-nuovo').innerHTML = `<div class="conf-nomi" style="margin-top:10px">
     <select id="an-com">${mio.map(c => `<option${c.comando === UTENTE.comando ? ' selected' : ''}>${esc(c.comando)}</option>`).join('')}</select>
     <input type="search" id="an-cerca" placeholder="Cerca cognome…" style="margin:6px 0"><select id="an-nome" size="5" style="height:auto"></select>
-    <div class="riga-btn" style="margin-top:8px"><select id="an-liv" style="flex:1">${LIVELLI.slice(1, max + 1).map((l, k) => `<option value="${k + 1}">${l}</option>`).join('')}</select>
+    <div class="riga-btn" style="margin-top:8px"><select id="an-liv" style="flex:1">${LIVELLI.slice(2, max + 1).map((l, k) => `<option value="${k + 2}">${l}</option>`).join('') || '<option value="0">Utente ordinario</option>'}</select>
     <button class="btn verde pieno" id="an-ok">Assegna</button></div></div>`;
   const nomi = () => { const c = tutti.find(x => x.comando === $('an-com').value), q = $('an-cerca').value.toLowerCase(); $('an-nome').innerHTML = (c ? c.persone : []).filter(x => !q || x[0].toLowerCase().includes(q)).map(x => `<option>${esc(x[0])}</option>`).join(''); };
   $('an-com').onchange = nomi; $('an-cerca').oninput = nomi; nomi();
@@ -1281,40 +1284,61 @@ async function apriReportComando() {
   else q.set('ente', UTENTE.comando);
   apriPagina('../reportcollettivo.html?' + q, 'Report Collettivo', 'com');
 }
-/* ================= GESTIONE RUOLI: Funzionario di Settore, ROP, Staff ================= */
+/* ================= SIMBOLI DEI SETTORI (loghi P.U.M.A. in images/loghi/loghi.json) ================= */
+const LOGO_SETTORE = [[/^SAF/i, 'saf-speleo-alpino-fluviale-basico'], [/^SSA|acquatic/i, 'sa'], [/^USAR/i, 'usar-l'], [/^TPSS/i, 'tpss'], [/^OSO/i, 'oso'], [/^TAS/i, 'tas1'],
+  [/^CFBT/i, 'cfbt'], [/^NBCR/i, 'nbcr-1'], [/^APR/i, 'apr'], [/cinofil|K9/i, 'cinofilo-k9'], [/patenti terrestri|patente terrestre/i, 'patente-terrestre-i-cat'],
+  [/movimento terra|MMT/i, 'mmt'], [/nautic/i, 'patente-nautica-i-cat'], [/formazione/i, 'corso-di-formazione']];
+let LOGHI_SET = null;
+const loghiSettori = fetch('../images/loghi/loghi.json').then(r => r.json()).then(d => { LOGHI_SET = d; }).catch(() => { LOGHI_SET = {}; });
+function simboloSettore(st, px) {
+  const m = LOGO_SETTORE.find(([re]) => re.test(String(st || ''))), l = m && LOGHI_SET && LOGHI_SET[m[1]];
+  return l && l.svg ? `<span class="logo-set" style="width:${px || 22}px;height:${px || 22}px" aria-hidden="true">${l.svg}</span>` : '';
+}
+/* ================= GESTIONE RUOLI: Funzionario di Settore, ROP, ROR, Staff ================= */
 const SIGLE_RUOLO = { 'Funzionario di Settore': 'Funzionario', 'Responsabile Operativo Provinciale': 'ROP', 'Responsabile Operativo Regionale': 'ROR', 'Staff': 'Staff' };
-let RUOLI_COM = '', RUOLI = null;
+let RUOLI_COM = '', RUOLI = null, RUOLI_DIR = false;
 async function apriRuoli() {
   if (livEff() < 2) return apriComando();
   W = null; mostra('v-ruoli'); $('sotto').textContent = 'Gestione ruoli';
   if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
-  const amb = ambitiGestibili().filter(x => x.livello === 'comando');
+  const amb = ambitiGestibili();
   if (!RUOLI_COM || !amb.some(x => x.ambito === RUOLI_COM)) RUOLI_COM = (amb.find(x => x.ambito === UTENTE.comando) || amb[0] || {}).ambito || UTENTE.comando;
-  caricaRuoli();
+  await loghiSettori; caricaRuoli();
 }
 async function caricaRuoli() {
-  const amb = ambitiGestibili().filter(x => x.livello === 'comando'), box = $('ruoli-corpo');
-  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Ruoli per settore del Comando: <b>Funzionario di Settore</b>, <b>ROP</b> (Responsabile Operativo Provinciale) e <b>Staff</b>. Valgono per i report e per gli invii del Piano di Sicurezza; il ROR si nomina a livello regionale.</p>
-    ${amb.length > 1 ? `<select id="ruoli-com" style="width:100%;margin-bottom:10px">${amb.map(x => `<option${x.ambito === RUOLI_COM ? ' selected' : ''}>${esc(x.ambito)}</option>`).join('')}</select>` : `<p style="font-family:var(--ft);font-weight:700">🏢 ${esc(RUOLI_COM)}</p>`}
+  const amb = ambitiGestibili(), box = $('ruoli-corpo'), dirs = amb.filter(x => x.livello === 'direzione'), coms = amb.filter(x => x.livello === 'comando');
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Per ogni settore: <b>Funzionario di Settore</b>, <b>ROP</b> e <b>Staff</b> (fino a 3 persone) del Comando; il <b>ROR</b> si nomina scegliendo la <b>Direzione</b>.</p>
+    ${amb.length > 1 ? `<select id="ruoli-com" style="width:100%;margin-bottom:10px">${dirs.length ? `<optgroup label="Direzioni (ROR)">${dirs.map(x => `<option${x.ambito === RUOLI_COM ? ' selected' : ''}>${esc(x.ambito)}</option>`).join('')}</optgroup>` : ''}<optgroup label="Comandi">${coms.map(x => `<option${x.ambito === RUOLI_COM ? ' selected' : ''}>${esc(x.ambito)}</option>`).join('')}</optgroup></select>` : `<p style="font-family:var(--ft);font-weight:700">🏢 ${esc(RUOLI_COM)}</p>`}
     <div id="ruoli-lista"><p class="nota">Carico i ruoli…</p></div>`;
   if ($('ruoli-com')) $('ruoli-com').onchange = e => { RUOLI_COM = e.target.value; caricaRuoli(); };
-  try { RUOLI = (await apiPost({ a: 'ruoli', comando: RUOLI_COM })).ruoli; }
+  try { const j = await apiPost({ a: 'ruoli', comando: RUOLI_COM }); RUOLI = j.ruoli; RUOLI_DIR = !!j.direzione; }
   catch (e) { $('ruoli-lista').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  disegnaRuoli();
+}
+function disegnaRuoli(aperti) {
   const settori = [...new Set(RUOLI.map(r => r.settore))];
   $('ruoli-lista').innerHTML = settori.map(st => {
-    const rr = RUOLI.filter(r => r.settore === st), pieni = rr.filter(r => r.nome).length;
-    return `<details class="ruoli-set"${pieni ? ' open' : ''}><summary><span>${esc(st)}</span><small>${pieni}/${rr.length} ▾</small></summary>
-      ${rr.map(r => { const i = RUOLI.indexOf(r); return `<div class="ruolo-riga"><div><small>${esc(SIGLE_RUOLO[r.ruolo] || r.ruolo)}</small>${r.nome ? esc(r.nome.split(' - ')[0]) : '<span class="vuoto">non nominato</span>'}</div>
-        ${r.modificabile ? `<button class="btn grigio piccolo" data-ruolo="${i}">${r.nome ? '✏️ Cambia' : '➕ Nomina'}</button>` : '<small>regionale</small>'}<div class="modifica" id="rm-${i}" hidden></div></div>`; }).join('')}
+    const rr = RUOLI.filter(r => r.settore === st), pieni = rr.filter(r => r.nomi.length).length;
+    return `<details class="ruoli-set" data-st="${esc(st)}"${(aperti ? aperti.includes(st) : pieni) ? ' open' : ''}><summary><span style="display:flex;align-items:center;gap:8px">${simboloSettore(st)}${esc(st)}</span><small>${pieni}/${rr.length} ▾</small></summary>
+      ${rr.map(r => { const i = RUOLI.indexOf(r), pu = r.modificabile;
+        return `<div class="ruolo-riga"><div><small>${esc(SIGLE_RUOLO[r.ruolo] || r.ruolo)}${r.max > 1 ? ` (${r.nomi.length}/${r.max})` : ''}</small>
+          ${r.nomi.length ? r.nomi.map(n => `<div class="ruolo-nome">${esc(n.split(' - ')[0])}${pu ? `<button class="x-nome" title="Rimuovi" data-via="${i}" data-nome="${esc(n.split(' - ')[0])}">✕</button>` : ''}</div>`).join('') : '<span class="vuoto">non nominato</span>'}</div>
+          ${pu ? (r.nomi.length < r.max ? `<button class="btn grigio piccolo" data-ruolo="${i}">➕ ${r.max > 1 ? 'Aggiungi' : 'Nomina'}</button>` : r.max === 1 ? `<button class="btn grigio piccolo" data-ruolo="${i}">✏️ Cambia</button>` : '<small>completo</small>')
+               : '<small>dalla Direzione</small>'}<div class="modifica" id="rm-${i}" hidden></div></div>`; }).join('')}
     </details>`;
   }).join('') || '<div class="avviso giallo">Nessun ruolo previsto.</div>';
   $('ruoli-lista').querySelectorAll('[data-ruolo]').forEach(b => b.onclick = () => modificaRuolo(+b.dataset.ruolo));
+  $('ruoli-lista').querySelectorAll('[data-via]').forEach(b => b.onclick = () => rimuoviRuolo(+b.dataset.via, b.dataset.nome));
+}
+const ruoliAperti = () => [...document.querySelectorAll('#ruoli-lista details[open]')].map(d => d.dataset.st);
+function personeEnte(ente) {
+  if (!/^direzione/i.test(ente)) { const c = (PERSONE || []).find(x => x.comando === ente); return c ? c.persone : []; }
+  return (PERSONE || []).filter(c => c.comando === ente || c.direzione === ente).flatMap(c => c.persone.map(p => [p[0], [p[1], c.comando.replace(/^Comando /, '')].filter(Boolean).join(' · ')]));
 }
 function modificaRuolo(i) {
-  const r = RUOLI[i], box = $('rm-' + i), com = (PERSONE || []).find(c => c.comando === RUOLI_COM);
-  const pers = com ? com.persone : [];
+  const r = RUOLI[i], box = $('rm-' + i), pers = personeEnte(RUOLI_COM).filter(p => !r.nomi.some(n => n.split(' - ')[0] === p[0]));
   box.hidden = false;
-  box.innerHTML = `<select style="flex:1;min-width:0"><option value="">— scegli il nominativo —</option>${pers.map(p => `<option value="${esc(p[0])}"${r.nome.split(' - ')[0] === p[0] ? ' selected' : ''}>${esc(p[0])}${p[1] ? ' · ' + esc(p[1]) : ''}</option>`).join('')}</select>
+  box.innerHTML = `<select style="flex:1;min-width:0"><option value="">— scegli il nominativo —</option>${pers.map(p => `<option value="${esc(p[0])}">${esc(p[0])}${p[1] ? ' · ' + esc(p[1]) : ''}</option>`).join('')}</select>
     <button class="btn oro pieno piccolo">Nomina</button><button class="btn grigio piccolo">✕</button>`;
   const [sel, ok, no] = [box.querySelector('select'), ...box.querySelectorAll('button')];
   no.onclick = () => { box.hidden = true; };
@@ -1322,10 +1346,16 @@ function modificaRuolo(i) {
     if (!sel.value) return toast('Scegli il nominativo');
     if (!confirm(`Nominare ${sel.value} ${SIGLE_RUOLO[r.ruolo] || r.ruolo} per ${r.settore} (${RUOLI_COM})?`)) return;
     try { attesa('Nomino…'); await apiPost({ a: 'nominaRuolo', comando: RUOLI_COM, settore: r.settore, ruolo: r.ruolo, nome: sel.value }); attesa();
-      toast('✅ Nominato: i report si aggiornano entro qualche minuto', 6000); r.nome = sel.value;
-      box.hidden = true; box.parentElement.firstElementChild.innerHTML = `<small>${esc(SIGLE_RUOLO[r.ruolo] || r.ruolo)}</small>${esc(sel.value)} <span class="pill p-oro" style="padding:1px 6px;font-size:10.5px">nuovo</span>`; }
+      toast('✅ Nominato', 4000); r.nomi = r.max > 1 ? [...r.nomi, sel.value] : [sel.value]; disegnaRuoli(ruoliAperti()); }
     catch (e) { attesa(); toast('Errore: ' + e.message, 6000); }
   };
+}
+async function rimuoviRuolo(i, nome) {
+  const r = RUOLI[i];
+  if (!confirm(`Togliere ${nome} da ${SIGLE_RUOLO[r.ruolo] || r.ruolo} per ${r.settore} (${RUOLI_COM})?`)) return;
+  try { attesa('Rimuovo…'); await apiPost({ a: 'nominaRuolo', azione: 'rimuovi', comando: RUOLI_COM, settore: r.settore, ruolo: r.ruolo, nome }); attesa();
+    toast('Rimosso', 3000); r.nomi = r.nomi.filter(n => n.split(' - ')[0] !== nome); disegnaRuoli(ruoliAperti()); }
+  catch (e) { attesa(); toast('Errore: ' + e.message, 6000); }
 }
 /* ================= DOCUMENTI D'IMPIANTO ================= */
 // Facoltativi: un documento raggruppa più siti (uno per condizione meteo), con un PDF allegato.
@@ -1369,7 +1399,7 @@ function ambitiGestibili() {
   const visti = new Set(); return out.filter(x => { const k = x.livello + x.ambito; if (visti.has(k)) return false; visti.add(k); return true; });
 }
 async function apriImpianti() {
-  await caricaMieiRuoli();
+  await caricaMieiRuoli(); await loghiSettori;
   if (!puoImpianti()) return toast("🔒 Riservato a Referenti, Funzionari di Settore e ROP");
   W = null; IMP_EDIT = null; mostra('v-imp'); $('sotto').textContent = "Documenti d'impianto";
   if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
@@ -1387,7 +1417,7 @@ async function disegnaImpianti(forza) {
   let lista = [];
   try { lista = await impiantiDi(IMP_AMBITO, true); } catch (e) { $('imp-lista').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   $('imp-lista').innerHTML = lista.length ? lista.map(d => `<div class="imp-card">
-      <h3>📑 ${esc(d.titolo)}</h3>${d.settore ? `<span class="pill p-oro" style="font-size:11px">${esc(d.settore)}</span> ` : ''}<small>${d.livello === 'direzione' ? '🏛️ ' : '🏢 '}${esc(d.ambito)} · aggiornato ${esc(fDT(d.aggiornato).slice(0, 10))} da ${esc(d.autore || '—')}</small>
+      <h3>📑 ${esc(d.titolo)}</h3>${d.settore ? `<span class="pill p-oro" style="font-size:11px;display:inline-flex;align-items:center;gap:5px">${simboloSettore(d.settore, 16)}${esc(d.settore)}</span> ` : ''}<small>${d.livello === 'direzione' ? '🏛️ ' : '🏢 '}${esc(d.ambito)} · aggiornato ${esc(fDT(d.aggiornato).slice(0, 10))} da ${esc(d.autore || '—')}</small>
       ${d.descrizione ? `<p style="font-size:13px;margin:6px 0 0;white-space:pre-wrap">${esc(d.descrizione)}</p>` : ''}
       <ul class="imp-siti">${d.siti.map((z, i) => `<li><b>${i + 1}. ${esc(z.nome || 'Sito')}</b> <span>· ${esc(descrSito(z))}</span>${z.note ? `<br><span>${esc(z.note)}</span>` : ''}</li>`).join('')}</ul>
       <div class="riga-btn" style="margin-top:8px">${linkPdf(d)}${livEff() >= 2 || !d.settore || settoriGestibili().includes(d.settore) ? `<button class="btn grigio piccolo" onclick="modificaImpianto('${esc(d.id)}')">✏️ Modifica</button><button class="btn rosso piccolo" onclick="archiviaImpianto('${esc(d.id)}')">🗄️ Archivia</button>` : ''}</div>
@@ -1564,13 +1594,12 @@ function apriComando() { W = null; disegnaComando(); mostra('v-com'); $('sotto')
 function disegnaLegendaLivelli() {
   const l = livEff();
   const righe = [
-    ['Utente ordinario', 'Partecipa agli addestramenti, registra le proprie attività, area personale', '—'],
-    ['Pianificatore', 'In più: pianifica e conclude i Piani di Sicurezza, registra altri partecipanti', '—'],
-    ['Referente di Comando', 'In più: Area Comando, assegna fino a Pianificatore', 'Il proprio Comando'],
+    ['Utente ordinario', 'Partecipa, pianifica e conclude gli addestramenti, registra le attività, area personale', '—'],
+    ['Referente di Comando', 'In più: Area Comando (ruoli, archivio, report collettivo)', 'Il proprio Comando'],
     ['Referente di Direzione', 'In più: assegna fino a Referente di Comando', 'Tutti i Comandi della Direzione del proprio Comando'],
     ['Super amministratore', 'Tutto; assegna fino a Referente di Direzione', 'Tutti']
   ];
-  $('adm-livelli').innerHTML = `<table class="tab-livelli"><tr><th>Livello</th><th>Cosa può fare</th><th>Ambito</th></tr>${righe.map((r, i) => `<tr${i === l ? ' class="mio"' : ''}><td><b>${i} · ${r[0]}</b>${i === l ? '<br><small style="color:var(--gold)">← tu</small>' : ''}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>`;
+  $('adm-livelli').innerHTML = `<table class="tab-livelli"><tr><th>Livello</th><th>Cosa può fare</th><th>Ambito</th></tr>${righe.map((r, k) => { const i = [0, 2, 3, 4][k], mio = i === l || (l === 1 && i === 0); return `<tr${mio ? ' class="mio"' : ''}><td><b>${i} · ${r[0]}</b>${mio ? '<br><small style="color:var(--gold)">← tu</small>' : ''}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`; }).join('')}</table>`;
 }
 /* ---------- disconnessione automatica dopo 40 minuti di inattività ---------- */
 const INATTIVITA_MIN = 40, LS_ATT = 'puma_beta_attivita';
@@ -1669,7 +1698,7 @@ function apriLivRapido(ev) {
   if (!UTENTE.token) return entraConPassword();
   const vero = UTENTE.livello || 0, l = livEff();
   pop.innerHTML = `<div class="tit">${esc(UTENTE.comando)} · vedi il sito come</div>` +
-    LIVELLI.slice(0, vero + 1).map((n, i) => `<button class="${i === l ? 'on' : ''}" data-l="${i}">${i} · ${esc(n)}${i === vero ? ' (il tuo)' : ''}</button>`).join('') +
+    LIVELLI.slice(0, vero + 1).map((n, i) => i === 1 ? '' : `<button class="${i === l ? 'on' : ''}" data-l="${i}">${i} · ${esc(n)}${i === vero ? ' (il tuo)' : ''}</button>`).join('') +
     (vero === 0 ? '<div class="tit" style="text-transform:none">Hai il livello base: per un livello superiore chiedilo dall\'Area personale.</div>' : '');
   const r = $('liv-rapido').getBoundingClientRect();
   pop.hidden = false; pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = Math.max(8, Math.min(r.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + 'px';
@@ -1858,8 +1887,8 @@ const EXTRA_CONDIZIONATI = [
   { modulo: 'profilazione', dopo: /e-?mail/i, items: [
     { id: 'x_livello', tipo: 'LIST', titolo: 'Livello di accesso richiesto', obbl: false, extra: true,
       aiuto: 'Utente ordinario: registri le tue attività. Per pianificare o gestire il Comando chiedi un livello superiore: lo approva un Referente o un amministratore e ti arriva una mail per impostare la password.',
-      scelte: ['Utente ordinario', 'Pianificatore', 'Referente di Comando', 'Referente di Direzione'].map(v => ({ v })) },
-    { id: 'x_motivo', tipo: 'TEXT', titolo: 'Motivo della richiesta', obbl: true, extra: true, aiuto: 'Ruolo o incarico (es. Istruttore SAF, ROP, ROR…)', cond: { padre: 'x_livello', re: 'pianificatore|referente' } }
+      scelte: ['Utente ordinario', 'Referente di Comando', 'Referente di Direzione'].map(v => ({ v })) },
+    { id: 'x_motivo', tipo: 'TEXT', titolo: 'Motivo della richiesta', obbl: true, extra: true, aiuto: 'Ruolo o incarico (es. Istruttore SAF, ROP, ROR…)', cond: { padre: 'x_livello', re: 'referente' } }
   ] },
   { modulo: 'piano', dopo: /^\s*[AB]\d{2}\s*-\s*sicurezza/i, items: [
     { id: 'x_impervi', tipo: 'CHECKBOX', titolo: 'Luoghi impervi', obbl: false, extra: true,
@@ -2765,7 +2794,7 @@ async function invia() {
     attesa(); lsDel(LS.wip);
     const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
     $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}</div>
-      ${W.m === 'registrazione' && W.piano && livEff() >= 1 ? `<div class="conf-nomi" style="border-color:var(--info)"><b style="font-family:var(--ft);color:#90caf9">👥 Registra anche altri partecipanti</b>
+      ${W.m === 'registrazione' && W.piano && UTENTE.token ? `<div class="conf-nomi" style="border-color:var(--info)"><b style="font-family:var(--ft);color:#90caf9">👥 Registra anche altri partecipanti</b>
         <p style="font-size:13px;margin:4px 0 8px;color:#cfcfcf">Come ${esc(LIVELLI[livEff()])} puoi registrare altri colleghi a questo addestramento.</p>
         <button class="btn blu piccolo" style="width:100%" onclick="apriAggiungi(-1)">➕ Aggiungi partecipante</button><div id="agg-box"></div><div id="agg-fatti"></div></div>` : ''}
       ${W.m === 'piano' ? `<p class="intro">${j.test ? 'È un piano di <b>Test</b>: il PDF arriva solo all\'indirizzo di test, come con il modulo Google.' : 'Il PDF del Piano parte con le regole di sempre (attesa dei registrati, IC, aggiornamenti).'}</p>` : ''}

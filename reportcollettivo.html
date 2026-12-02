@@ -337,6 +337,7 @@
     }
     #settori-chip { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; }
   #settori-chip button { background: transparent; color: inherit; border: 1px solid #666; border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  #settori-chip .logo { width: 16px; height: 16px; margin: -2px 5px -3px 0; }
   #settori-chip button.on { background: #e8a317; border-color: #e8a317; color: #111; font-weight: 700; }
   @media print { #settori-chip { display: none; } }
 </style>
@@ -1504,7 +1505,8 @@ function disegnaChip() {
   if (!box) { box = document.createElement('div'); box.id = 'settori-chip'; document.getElementById('filters').before(box); }
   const cats = [...new Set(TIP_OK.map(c => c.categoria))];
   box.hidden = cats.length < 2;
-  box.innerHTML = [['', 'Tutti i settori'], ...cats.map(c => [c, c])].map(([v, t]) => `<button type="button" data-s="${esc(v)}" class="${v === SETTORE_CHIP ? 'on' : ''}">${esc(t)}</button>`).join('');
+  const logoCat = c => { const t = TIP_OK.find(x => x.categoria === c); return t ? logoHtml(t.tipologia) || logoHtml(c) : ''; };
+  box.innerHTML = [['', 'Tutti i settori'], ...cats.map(c => [c, c])].map(([v, t]) => `<button type="button" data-s="${esc(v)}" class="${v === SETTORE_CHIP ? 'on' : ''}">${v ? logoCat(v) : ''}${esc(t)}</button>`).join('');
   box.querySelectorAll('button').forEach(b => b.onclick = () => { SETTORE_CHIP = b.dataset.s; riempiTip(); disegnaChip(); disegna(); });
 }
 function preparaFiltri() {
