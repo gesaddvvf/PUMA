@@ -103,6 +103,23 @@
   .coord-btns { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
   .coord-info { font-size: 12px; color: var(--tenue); margin-top: 5px; }
 
+  /* valutazione del rischio in diretta */
+  .pti { margin-left: auto; font-family: var(--ft); font-weight: 800; font-size: 12px; border-radius: 12px; padding: 2px 8px; white-space: nowrap; align-self: center; }
+  .pti.p-min { background: #1b5e20; color: #c8e6c9; } .pti.p-mid { background: #8a4b00; color: #ffe0b2; } .pti.p-max { background: #8e1c1c; color: #ffcdd2; }
+  .opz label .sugg + .pti, .opz label .pti + .sugg { margin-left: 6px; }
+  #rischio-box { position: sticky; top: 58px; z-index: 40; margin: 0 -2px 10px; }
+  .rischio { background: #171717; border: 1px solid #555; border-radius: 10px; padding: 10px 12px; box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+  .rischio .riga1 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .rischio .tot { font-family: var(--ft); font-weight: 800; font-size: 26px; line-height: 1; }
+  .rischio .esito { font-family: var(--ft); font-weight: 800; font-size: 13px; padding: 4px 9px; border-radius: 5px; color: #fff; }
+  .rischio .info { font-size: 12px; color: var(--tenue); margin-left: auto; }
+  .rischio .barra { position: relative; display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 10px 0 4px; }
+  .rischio .barra i { flex: 1; } .rischio .barra i + i { border-left: 2px solid #171717; }
+  .rischio .forbice { position: absolute; top: 0; bottom: 0; background: rgba(255,255,255,.28); border-left: 2px dashed #fff; border-right: 2px dashed #fff; }
+  .rischio .ago { position: absolute; top: -3px; width: 4px; height: 20px; background: #fff; border-radius: 2px; box-shadow: 0 0 0 2px #171717; transform: translateX(-2px); transition: left .3s; }
+  .rischio .soglie { position: relative; height: 14px; font-size: 10.5px; color: var(--tenue); font-family: var(--ft); font-weight: 700; }
+  .rischio .soglie span { position: absolute; transform: translateX(-50%); }
+
   /* meteo */
   .meteo { background: #102233; border: 1px solid var(--info); border-radius: 10px; padding: 12px; margin: 10px 0; font-size: 13.5px; line-height: 1.5; }
   .meteo h4 { margin: 0 0 6px; color: #90caf9; font-size: 14px; }
@@ -648,6 +665,7 @@ async function avviaWizard(m, modo, risposte, bozzaId, piano) {
     if (mt && !W.risposte[mt.id] && mem) W.risposte[mt.id] = mem;
   }
   $('badge-test').hidden = !s.soloTest;
+  if (m === 'piano') caricaMatrici();
   if (W.autoSalta) avanzaAuto();
   disegnaPagina();
 }
@@ -756,12 +774,14 @@ function disegnaPagina() {
   let h = w.piano ? `<div class="avviso blu">📌 Ti registri a <span class="codice">${esc(w.piano.codice)}</span> ${esc(w.piano.comando || '')}${w.piano.squadra ? ' · ' + esc(w.piano.squadra) : ''}${w.piano.tipologia ? '<br>' + esc(w.piano.tipologia) : ''}</div>` : '';
   h += `<div class="pag-testa">${p.titolo ? `<h2>${esc(p.titolo)}</h2>` : ''}${p.descr ? `<div class="descr">${linkify(p.descr)}</div>` : ''}</div>`;
   if (w.s.soloTest && i === 0) h += '<div class="avviso giallo">🧪 Beta in collaudo: il piano parte come <b>Test</b> e il PDF arriva solo all\'indirizzo di test.</div>';
+  if (its.some(codiceVoce)) h += '<div id="rischio-box"></div>';
   if (its.some(it => RE.meteo.test(it.titolo) || RE.temperatura.test(it.titolo))) h += '<div id="meteo-box"></div>';
   h += its.map(disegnaItem).join('');
   if (!its.length) h += '<div class="avviso blu">Nessuna domanda da compilare in questa sezione.</div>';
   $('wiz-corpo').innerHTML = h;
   collegaEventi();
   if ($('meteo-box')) caricaMeteo();
+  aggiornaRischio();
   const fine = successiva(i) === 'FINE';
   $('b-avanti').textContent = fine ? (w.modo === 'pianifica' ? 'Fine ›' : 'Riepilogo ›') : 'Avanti ›';
   $('b-indietro').disabled = !w.storia.length;
@@ -789,7 +809,9 @@ function disegnaItem(it) {
         const altroV = it.altro && !vuota(v) && !sc.some(c => c.v === v);
         corpo = filtro(sc.length) + '<div class="opz">' + sc.map(c => {
           const dis = bloccaTest && !/test/i.test(c.v);
-          return `<label class="${dis ? 'disab' : ''}"><input type="radio" name="${nome}" data-id="${it.id}" value="${esc(c.v)}"${c.v === v ? ' checked' : ''}${dis ? ' disabled' : ''}><span>${esc(c.v)}</span>${sugg(c)}</label>`;
+          const cod = codiceVoce(it), pt = cod ? puntiDi(cod, c.v) : null;
+          const badge = pt != null ? `<span class="pti ${classePunti(cod, pt)}">${pt} pt</span>` : '';
+          return `<label class="${dis ? 'disab' : ''}"><input type="radio" name="${nome}" data-id="${it.id}" value="${esc(c.v)}"${c.v === v ? ' checked' : ''}${dis ? ' disabled' : ''}><span>${esc(c.v)}</span>${sugg(c)}${badge}</label>`;
         }).join('') + (it.altro ? `<label><input type="radio" name="${nome}" data-id="${it.id}" data-altro="1" value="__altro"${altroV ? ' checked' : ''}><span style="flex:1">Altro: <input type="text" data-altro-txt="${it.id}" value="${altroV ? esc(v) : ''}" style="margin-top:6px"></span></label>` : '') + '</div>';
         if (!it.obbl && !bloccaTest) corpo += `<button class="btn grigio piccolo" style="margin-top:6px" data-svuota="${it.id}">Cancella scelta</button>`;
       }
@@ -887,6 +909,7 @@ function leggiCampo(id) {
   }
   if (vuota(v)) delete W.risposte[id]; else W.risposte[id] = v;
   if (RE.mailTest.test(it.titolo) && v) lsSet(LS.mailTest, v);
+  if (codiceVoce(it)) aggiornaRischio();
   const d = $('d' + id); if (d) d.classList.remove('errore');
   // se cambia una risposta con salti, aggiorno il testo del pulsante
   const fine = successiva(W.cur) === 'FINE';
@@ -944,6 +967,8 @@ function mostraFine() {
     h += `<div class="avviso blu">Il piano viene salvato come <b>PIANIFICATO</b>: non parte nessuna mail. Il giorno dell'addestramento apri <b>✅ Concludi</b> e completi
       <b>matrice di rischio e meteo</b>${mancano.length ? ` (${mancano.length} domande)` : ''}, poi lo invii.</div>`;
   } else if (W.s.soloTest) h += '<div class="avviso giallo">🧪 Collaudo: invio come <b>Test</b>. Il PDF del Piano arriva solo all\'indirizzo di test.</div>';
+  const st = W.m === 'piano' ? statoRischio() : null;
+  if (st && st.fatte) h += `<div class="avviso" style="border-color:${coloreEsito(st.esito)};background:#1b1b1b">⚖️ Valutazione del rischio (matrice ${st.mat}): <b style="font-size:17px">${st.tot}</b> punti — <b style="color:${coloreEsito(st.esito)}">${esc(st.esito)}</b>${st.fatte < st.n ? ` · ${st.n - st.fatte} voci senza punteggio` : ''}</div>`;
   h += W.storia.map(i => {
     const p = W.s.pagine[i], its = itemsVisibili(i).filter(eDomanda);
     if (!its.length) return '';
@@ -1078,6 +1103,70 @@ async function cercaLuogo() {
     box.style.top = $('mappa-testa').offsetHeight + 'px'; box.style.display = 'block';
     box.querySelectorAll('div').forEach(d => d.onclick = () => { const x = j[d.dataset.i]; box.style.display = 'none'; MAPPA.setView([+x.lat, +x.lon], 16); });
   } catch (e) { toast('Ricerca non disponibile'); }
+}
+
+/* ---------------- VALUTAZIONE DEL RISCHIO IN DIRETTA (VDR_Matrici) ---------------- */
+let MATRICI = lsGet('puma_beta_matrici', null);   // { matrici: [...], soglie: [...] }
+async function caricaMatrici() {
+  if (MATRICI && MATRICI.t && Date.now() - MATRICI.t < 6 * 3600000 && !DEMO) return;
+  try { const j = await apiGet({ a: 'datiPdf' }); MATRICI = { t: Date.now(), matrici: j.matrici || [], soglie: j.soglie || [] }; lsSet('puma_beta_matrici', MATRICI); }
+  catch (e) { /* senza punteggi: la pagina funziona lo stesso */ }
+  if (W && $('rischio-box')) disegnaPagina();
+}
+const codiceVoce = it => { const m = (it.titolo || '').match(/^\s*([AB]\d{2})\s*-/); return m ? m[1] : null; };
+function puntiDi(cod, testo) {
+  if (!MATRICI) return null;
+  const r = MATRICI.matrici.find(x => x.cod === cod && x.risposta.trim().toLowerCase() === String(testo).trim().toLowerCase());
+  return r ? r.punti : null;
+}
+function classePunti(cod, p) {
+  const v = MATRICI.matrici.filter(x => x.cod === cod).map(x => x.punti), mn = Math.min(...v), mx = Math.max(...v);
+  return p <= mn ? 'p-min' : p >= mx ? 'p-max' : 'p-mid';
+}
+function statoRischio(w = W) {   // totale attuale e forbice (minimo/massimo possibili con le risposte mancanti)
+  if (!MATRICI) return null;
+  const voci = [];
+  const pag = w.cur === 'FINE' ? w.storia : w.storia.concat([w.cur]);
+  // le voci della matrice scelta: quelle delle pagine visitate, più quelle della pagina corrente
+  pag.forEach(i => itemsVisibili(i, w).forEach(it => { const c = codiceVoce(it); if (c) voci.push({ it, c }); }));
+  if (!voci.length) return null;
+  const mat = voci[0].c[0];
+  let tot = 0, min = 0, max = 0, fatte = 0;
+  voci.filter(v => v.c[0] === mat).forEach(({ it, c }) => {
+    const opz = MATRICI.matrici.filter(x => x.cod === c).map(x => x.punti);
+    const v = w.risposte[it.id], p = vuota(v) ? null : puntiDi(c, v);
+    if (p != null) { tot += p; min += p; max += p; fatte++; }
+    else if (opz.length) { min += Math.min(...opz); max += Math.max(...opz); }
+  });
+  const soglie = MATRICI.soglie.filter(x => x.m === mat).sort((a, b) => a.da - b.da);
+  const esito = t => { const s = soglie.find(x => t >= x.da && t < x.a) || (soglie.length && t >= soglie[soglie.length - 1].a ? soglie[soglie.length - 1] : null); return s ? s.esito : ''; };
+  return { mat, tot, min, max, fatte, n: voci.filter(v => v.c[0] === mat).length, soglie, esito: esito(tot), esitoMin: esito(min), esitoMax: esito(max) };
+}
+const coloreEsito = e => /ALTO/i.test(e) ? '#c62828' : /MEDIO/i.test(e) ? '#ef6c00' : /BASSO|ACCETTABILE/i.test(e) ? '#2e7d32' : '#555';
+function posizione(st, t) {   // posizione % sulla barra: segmenti uguali per Basso / Medio / Alto
+  const s = st.soglie, n = s.length; if (!n) return 0;
+  if (t <= s[0].da) return 0;
+  for (let i = 0; i < n; i++) if (t < s[i].a || i === n - 1) return Math.min(100, (i + Math.max(0, Math.min(1, (t - s[i].da) / (s[i].a - s[i].da)))) / n * 100);
+  return 100;
+}
+function aggiornaRischio() {
+  const box = $('rischio-box'); if (!box) return;
+  const st = statoRischio();
+  if (!st) { box.innerHTML = MATRICI ? '' : '<div class="rischio"><span class="info">Punteggi della matrice non disponibili</span></div>'; return; }
+  const completa = st.fatte === st.n;
+  const segm = st.soglie.map(x => `<i style="background:${coloreEsito(x.esito)}"></i>`).join('');
+  const lim = st.soglie.slice(1).map((x, i) => `<span style="left:${(i + 1) / st.soglie.length * 100}%">${x.da}</span>`).join('');
+  const fL = posizione(st, st.min), fR = posizione(st, st.max);
+  box.innerHTML = `<div class="rischio">
+    <div class="riga1">
+      <span class="tot">${st.tot}</span>
+      <span class="esito" style="background:${coloreEsito(completa ? st.esito : '')}">${completa ? esc(st.esito || '—') : 'IN COMPILAZIONE'}</span>
+      <span class="info">Matrice ${st.mat} · ${st.fatte}/${st.n} voci</span>
+    </div>
+    <div class="barra">${segm}${!completa ? `<div class="forbice" style="left:${fL}%;width:${Math.max(1, fR - fL)}%"></div>` : ''}<div class="ago" style="left:${posizione(st, st.tot)}%"></div></div>
+    <div class="soglie">${lim}</div>
+    ${!completa ? `<div class="info" style="margin:0">Con le voci mancanti il totale finirà tra <b>${st.min}</b> (${esc(st.esitoMin.replace('RISCHIO ', '').toLowerCase())}) e <b>${st.max}</b> (${esc(st.esitoMax.replace('RISCHIO ', '').toLowerCase())}).</div>` : ''}
+  </div>`;
 }
 
 /* ---------------- METEO (Open-Meteo) ---------------- */
