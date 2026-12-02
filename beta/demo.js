@@ -7,7 +7,7 @@
   const MC = (id, titolo, scelte, obbl = true, extra = {}) => Object.assign({ id, tipo: 'MULTIPLE_CHOICE', titolo, obbl, scelte: scelte.map(s => typeof s === 'string' ? C(s) : s) }, extra);
   const LI = (id, titolo, scelte, obbl = true) => ({ id, tipo: 'LIST', titolo, obbl, scelte: scelte.map(s => typeof s === 'string' ? C(s) : s) });
   const TX = (id, titolo, obbl = false, aiuto = '') => ({ id, tipo: 'TEXT', titolo, obbl, aiuto });
-  const PRE = ['Effettuata prima delle 24 h dall\'addestramento', 'Effettuata nelle 24 h precedenti', 'Non effettuata'];
+  const PRE = ['Effettuata prima delle 24 h dall\'addestramento', 'Effettuata entro le 24 h dall\'addestramento'];
   const COMANDI = ['Comando Bologna', 'Comando Ferrara', 'Comando Forlì-Cesena', 'Comando Modena', 'Comando Padova', 'Comando Parma', 'Comando Piacenza',
                    'Comando Pordenone', 'Comando Ravenna', 'Comando Reggio Emilia', 'Comando Rimini', 'Comando Firenze', 'Comando Udine', 'Direzione Emilia-Romagna'];
   const TIPI = ['SAF (Speleo Alpino Fluviale) BASICO', 'SAF (Speleo Alpino Fluviale) AVANZATO', 'SFA (Soccorso Fluviale Alluvionale)', 'TPSS', 'LIFM', 'Cinofili', 'Corso di Formazione'];
@@ -32,16 +32,16 @@
       { id: 'pgA', titolo: 'Matrice di rischio - Addestramenti', descr: 'Valutazione del rischio dell\'addestramento.', dopo: { nav: 'GO_TO_PAGE', goto: 'pgC' },
         items: [
           MC('9', 'A01 - Programmazione attività', PRE), MC('10', 'A02 - Pianificazione e analisi ambientale', PRE),
-          MC('11', 'A03 - Operatori', ['Della stessa sede di servizio', 'Di sedi diverse dello stesso Comando', 'Di Comandi diversi']),
-          MC('12', 'A04 - Omogeneità delle competenze', ['Operatori con lo stesso livello operativo', 'Operatori con diversi livelli operativi']),
-          MC('13', 'A05 - Allenamento leader: ultima operazione effettuata dal leader', ['<1 mese', '1-6 mesi', '>6 mesi']),
-          MC('14', 'A06 - Allenamento squadra: ultima operazione effettuata dal componente che si è addestrato meno recentemente', ['<1 mese', '1-6 mesi', '>6 mesi']),
-          MC('15', 'A07 - Meteo', ['Condizioni stabili', 'Condizioni variabili', 'Adozione allerta meteo']),
-          MC('16', 'A08 - Temperatura dell\'aria', ['inferiore a 5 °C', 'tra 5 °C e 20 °C', 'tra 20 °C e 30 °C', 'superiore a 30 °C']),
-          MC('17', 'A09 - Attrezzature', ['Già impiegate dagli operatori', 'Nuove o poco conosciute']),
-          MC('18', 'A10 - Conoscenza del sito', ['Conosciuto da tutti', 'Conosciuto solo dal leader', 'Sconosciuto']),
-          MC('19', 'A11 - Sicurezza', ['Comunicazioni efficienti lungo tutto il percorso', 'Comunicazioni parziali', 'Assenza di comunicazioni']),
-          MC('20', 'A12 - Soccorso alla squadra', ['Autosoccorso', 'Squadra di supporto presente', 'Soccorso esterno'])
+          MC('11', 'A03 - Operatori', ['Della stessa sede di servizio', 'Da sedi di servizio diverse']),
+          MC('12', 'A04 - Omogeneità delle competenze', ['Operatori con stesso livello operativo', 'Operatori con diversi livelli operativi']),
+          MC('13', 'A05 - Allenamento leader: ultima operazione effettuata dal leader', ['< 3 mesi', '<6 mesi', '>6 mesi']),
+          MC('14', 'A06 - Allenamento squadra: ultima operazione effettuata dal componente che si è addestrato meno recentemente', ['< 3 mesi', '<6 mesi', '>6 mesi']),
+          MC('15', 'A07 - Meteo', ['sole/sereno', 'coperto/pioggia/vento', 'neve', 'adozione allerta meteo']),
+          MC('16', 'A08 - Temperatura dell\'aria', ['> 20 °C', 'tra 5 °C e 20 °C', '< 5 °C']),
+          MC('17', 'A09 - Attrezzature', ['Già impiegate dagli operatori', 'Di nuova assegnazione/primo utilizzo']),
+          MC('18', 'A10 - Conoscenza del sito', ['Conosciuto solo dal leader', 'Conosciuto da tutti gli operatori', 'Sconosciuto']),
+          MC('19', 'A11 - Sicurezza', ['Comunicazioni efficienti lungo tutto il percorso', 'Comunicazioni difficoltose']),
+          MC('20', 'A12 - Soccorso alla squadra', ['Autosoccorso', 'Struttura dedicata'])
         ] },
       { id: 'pgB', titolo: 'Matrice di rischio - Fluviale', descr: '', dopo: { nav: 'CONTINUE', goto: null },
         items: [
@@ -91,6 +91,26 @@
       await pausa(150);
       if (p.a === 'schema') return { ok: true, schema: JSON.parse(JSON.stringify(SCHEMI[p.m])) };
       if (p.a === 'bozze') return { ok: true, bozze: leggi().filter(b => b.stato === 'PIANIFICATO').map(b => Object.assign({}, b, { risposte: undefined })) };
+      if (p.a === 'persone') return { ok: true, comandi: [
+        { comando: 'Comando Forlì-Cesena', persone: [['Bianchi Marco', 'CS'], ['Pelizza Andrea', 'VE'], ['Rossi Luca', 'VC'], ['Verdi Paolo', 'CSE']] },
+        { comando: 'Comando Ravenna', persone: [['Neri Giulia', 'VF'], ['Gialli Sara', 'CS']] },
+        { comando: 'Comando Rimini', persone: [['Blu Franco', 'CR']] } ] };
+      if (p.a === 'datiPdf') return { ok: true,
+        comando: { 'Indirizzo': 'Via Guido Martin, 2, 47121, Forlì, FC', 'Telefono SO': '0543 000000', 'PEC Comando': 'com.forlicesena@cert.vigilfuoco.it', 'PEC SO': 'com.salaop.forlicesena@cert.vigilfuoco.it' },
+        sigle: { 'Comando Forlì-Cesena': 'ComFC', 'Comando Ravenna': 'ComRA', 'Comando Rimini': 'ComRN' },
+        soglie: [{ m: 'A', da: 22, a: 40, esito: 'RISCHIO BASSO' }, { m: 'A', da: 40, a: 52, esito: 'RISCHIO MEDIO' }, { m: 'A', da: 52, a: 90, esito: 'RISCHIO ALTO' }],
+        matrici: [['A01', "Effettuata prima delle 24 h dall'addestramento", 3], ['A01', "Effettuata entro le 24 h dall'addestramento", 9], ['A02', "Effettuata prima delle 24 h dall'addestramento", 9], ['A02', "Effettuata entro le 24 h dall'addestramento", 3],
+          ['A03', 'Della stessa sede di servizio', 3], ['A03', 'Da sedi di servizio diverse', 6], ['A04', 'Operatori con stesso livello operativo', 1], ['A04', 'Operatori con diversi livelli operativi', 6],
+          ['A05', '< 3 mesi', 3], ['A05', '<6 mesi', 6], ['A05', '>6 mesi', 9], ['A06', '< 3 mesi', 3], ['A06', '<6 mesi', 6], ['A06', '>6 mesi', 9],
+          ['A07', 'sole/sereno', 1], ['A07', 'coperto/pioggia/vento', 3], ['A07', 'neve', 6], ['A07', 'adozione allerta meteo', 9], ['A08', '> 20 °C', 3], ['A08', 'tra 5 °C e 20 °C', 1], ['A08', '< 5 °C', 6],
+          ['A09', 'Già impiegate dagli operatori', 1], ['A09', 'Di nuova assegnazione/primo utilizzo', 6], ['A10', 'Conosciuto solo dal leader', 6], ['A10', 'Conosciuto da tutti gli operatori', 1], ['A10', 'Sconosciuto', 9],
+          ['A11', 'Comunicazioni efficienti lungo tutto il percorso', 1], ['A11', 'Comunicazioni difficoltose', 6], ['A12', 'Autosoccorso', 6], ['A12', 'Struttura dedicata', 1]].map(([cod, risposta, punti]) => ({ m: 'A', cod, risposta, punti })),
+        personale: [
+          { nome: 'Verdi Paolo', qual: 'CSE', comando: 'Comando Forlì-Cesena', funzione: '⚪Funzione Comando (Responsabile Addestramento - IC)', cell: '333 0000000' },
+          { nome: 'Bianchi Marco', qual: 'CS', comando: 'Comando Forlì-Cesena', funzione: '⚪Funzione Comando (Responsabile Tecnico Manovre)', cell: '333 1111111' },
+          { nome: 'Rossi Luca', qual: 'VC', comando: 'Comando Forlì-Cesena', funzione: '🔴Funzione Operazioni (per la maggioranza del personale presente agli addestramenti)', cell: '' },
+          { nome: 'Pelizza Andrea', qual: 'VE', comando: 'Comando Forlì-Cesena', funzione: '🔴Funzione Operazioni (per la maggioranza del personale presente agli addestramenti)', cell: '' },
+          { nome: 'Neri Giulia', qual: 'VF', comando: 'Comando Ravenna', funzione: '🟡Funzione Logistica', cell: '' }] };
       if (p.a === 'bozza') { const b = leggi().find(b => b.id === p.id); if (!b) throw new Error('non trovata'); return { ok: true, bozza: b }; }
       return { ok: true };
     },

@@ -58,6 +58,8 @@ function doGet(e) {
       case 'schema': return betaSchema_(p.m, p.nocache === '1');
       case 'bozze':  return { bozze: betaElencoBozze_(p.stato || 'PIANIFICATO') };
       case 'bozza':  return { bozza: betaLeggiBozza_(p.id) };
+      case 'persone': return betaPersone_();
+      case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String));
       case 'ping':   return { ok: true, soloTest: BETA_SOLO_TEST, ora: new Date().toISOString() };
       default:       throw new Error('Azione non valida: ' + p.a);
     }
@@ -368,6 +370,87 @@ function betaData_(s) {
   const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
   if (!m) throw new Error('data non valida: ' + s);
   return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+}
+
+
+// ================= ACCESSO: Comando di appartenenza e nominativo =================
+// Da Elenco_Filtrato: per ogni Comando i nominativi con qualifica (niente CF, e-mail, cellulare).
+function betaPersone_() {
+  const c = betaCacheLeggi_('persone');
+  if (c) return JSON.parse(c);
+  const ss = SpreadsheetApp.openById(BETA_DB_ID);
+  const el = ss.getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues();
+  const ord = {}; ss.getSheetByName('Qualifiche').getDataRange().getDisplayValues().forEach(r => ord[String(r[0]).trim()] = Number(r[1]) || 99);
+  const per = {};
+  el.slice(1).forEach(r => {
+    const nome = String(r[1] || '').split(' - ')[0].trim(), com = String(r[2] || '').trim();
+    if (!nome || !com) return;
+    (per[com] = per[com] || {})[nome] = { nome, qual: r[3] || '', o: ord[String(r[3]).trim()] || 99 };
+  });
+  const comandi = Object.keys(per).sort((a, b) => a.localeCompare(b, 'it'));
+  const out = { comandi: comandi.map(cm => ({ comando: cm, persone: Object.values(per[cm]).sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(p => [p.nome, p.qual]) })) };
+  betaCacheScrivi_('persone', JSON.stringify(out));
+  return out;
+}
+
+
+// ================= DATI PER IL PDF DEL SITO =================
+// Stesse fonti della Scheda_Unica_Addestramento:
+//  - COMANDI_TABELLA / COMANDI_SIGLA (intestazione e piè di pagina del Comando)
+//  - VDR_Matrici (punteggi e soglie della valutazione del rischio)
+//  - Registrazione_Attivita_Semplificata + Elenco_Filtrato + Qualifiche (personale e ICS),
+//    con la regola di COR_Personale: stesso Comando organizzatore, stesso Team, stesso giorno.
+// Per riservatezza NON si restituiscono codici fiscali né e-mail; il cellulare solo per i responsabili.
+function betaDatiPdf_(comando, squadra, giorni) {
+  const ss = SpreadsheetApp.openById(BETA_DB_ID);
+  const out = { comando: null, matrici: [], soglie: [], personale: [] };
+
+  // --- Comando
+  try {
+    const tab = ss.getRangeByName('COMANDI_TABELLA').getDisplayValues();
+    const sig = ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().map(r => String(r[0]).trim());
+    const i = sig.indexOf(String(comando || '').trim());
+    if (i >= 0) { const o = {}; tab[0].forEach((h, k) => { if (h) o[String(h).trim()] = tab[i][k]; }); out.comando = o; }
+    const kS = tab[0].map(h => String(h).trim()).indexOf('Sigla');
+    if (kS >= 0) { out.sigle = {}; sig.forEach((n, r) => { if (n && r) out.sigle[n] = tab[r][kS]; }); }
+  } catch (e) { out.erroreComando = String(e); }
+
+  // --- Matrici di rischio
+  const vdr = ss.getSheetByName('VDR_Matrici').getDataRange().getDisplayValues();
+  vdr.forEach(r => {
+    if (/^[A-C]$/.test(r[0]) && /^[A-C]\d{2}$/.test(r[1])) out.matrici.push({ m: r[0], cod: r[1], voce: r[2], risposta: r[3], punti: Number(r[5]) || 0, max: Number(r[6]) || 0 });
+    else if (/^[A-C]$/.test(r[0]) && r[1] !== '' && !isNaN(Number(r[1])) && r[3]) out.soglie.push({ m: r[0], da: Number(r[1]), a: Number(r[2]), esito: r[3] });
+  });
+
+  // --- Personale registrato
+  if (comando && giorni.length) {
+    const tz = Session.getScriptTimeZone();
+    const reg = ss.getSheetByName('Registrazione_Attivita_Semplificata').getDataRange().getValues();
+    const h = reg[0].map(String);
+    const c = n => h.indexOf(n);
+    const iTs = 0, iNom = c('Personale partecipante'), iOrg = c('Comando/Direzione ORGANIZZATORE'), iTeam = c('Team'), iIcs = c('Incident Command System'), iApp = c('Comando/Direzione APPARTENENZA');
+    const visti = {};
+    for (let r = reg.length - 1; r >= 1; r--) {   // dal più recente: in caso di doppioni vale l'ultima registrazione
+      const x = reg[r];
+      if (!x[iNom] || String(x[iOrg]).trim() !== String(comando).trim()) continue;
+      if (squadra && String(x[iTeam]).trim() !== String(squadra).trim()) continue;
+      if (!(x[iTs] instanceof Date) || giorni.indexOf(Utilities.formatDate(x[iTs], tz, 'yyyy-MM-dd')) < 0) continue;
+      const chiave = String(x[iNom]).trim();
+      if (visti[chiave]) continue;
+      visti[chiave] = { chiave, funzione: String(x[iIcs] || ''), appartenenza: String(x[iApp] || '') };
+    }
+    const el = ss.getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues();
+    const per = {}; el.slice(1).forEach(r => per[String(r[1]).trim()] = { comando: r[2], qual: r[3], cell: r[5] });
+    const ord = {}; ss.getSheetByName('Qualifiche').getDataRange().getDisplayValues().forEach(r => ord[String(r[0]).trim()] = Number(r[1]) || 99);
+    out.personale = Object.values(visti).map(v => {
+      const e = per[v.chiave] || {};
+      const nome = v.chiave.split(' - ')[0].trim();
+      const resp = /responsabile/i.test(v.funzione);
+      const com = e.comando || v.appartenenza;
+      return { nome, qual: e.qual || '', ordine: ord[e.qual] || 99, comando: com, sigla: (out.sigle || {})[com] || '', funzione: v.funzione, cell: resp ? (e.cell || '') : '' };
+    }).sort((a, b) => a.ordine - b.ordine || a.nome.localeCompare(b.nome));
+  }
+  return out;
 }
 
 

@@ -135,6 +135,15 @@
   .scheda .m { color: var(--tenue); font-size: 13px; line-height: 1.45; margin: 4px 0 10px; }
   .vuoto-el { color: var(--tenue); text-align: center; padding: 30px 10px; }
 
+  /* accesso */
+  #utente { background: #2a2a2a; color: var(--gold); border: 1px solid #666; border-radius: 18px; height: 32px; padding: 0 10px; font-family: var(--ft); font-weight: 700; font-size: 12px; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .lista-scelta { background: var(--pan); border: 1px solid var(--bordo); border-radius: 10px; margin-top: 8px; max-height: 58vh; overflow-y: auto; }
+  .lista-scelta button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #333; color: var(--testo); padding: 13px 14px; font-size: 15px; font-family: var(--ff); cursor: pointer; }
+  .lista-scelta button:active { background: #3a1d1d; }
+  .lista-scelta button small { color: var(--tenue); font-size: 12px; font-family: var(--ft); font-weight: 700; }
+  .passo { font-family: var(--ft); font-weight: 800; color: var(--tenue); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; margin: 16px 0 6px; }
+  .scelto { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #3a1d1d; border: 1px solid var(--acl); border-radius: 10px; padding: 11px 13px; font-weight: 600; }
+
   /* caricamento */
   #attesa { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; color: #fff; font-family: var(--ft); font-weight: 700; text-align: center; padding: 20px; }
   #attesa.on { display: flex; }
@@ -165,6 +174,7 @@
     <h1>P.U.M.A. <small>Moduli</small> <span class="badge b-beta">BETA</span> <span class="badge b-test" id="badge-test" hidden>TEST</span></h1>
     <div class="sotto" id="sotto">Versione di collaudo · senza Moduli Google</div>
   </div>
+  <button id="utente" onclick="menuUtente()" hidden></button>
   <button class="icon-btn" id="b-home" onclick="vaiHome()" title="Home" hidden>🏠</button>
 </header>
 
@@ -179,6 +189,21 @@
       <button class="btn grigio" onclick="avviaDemo()">Prova con dati di esempio</button>
     </div>
     <div class="avviso blu" style="margin-top:16px">In <b>modalità esempio</b> la pagina usa un modulo simulato e salva solo sul telefono: niente DB, niente mail.</div>
+  </section>
+
+  <!-- ===== ACCESSO ===== -->
+  <section class="vista" id="v-login">
+    <h2 style="color:var(--gold);font-size:20px;margin:6px 0 4px">Chi sei?</h2>
+    <p class="intro" style="margin-bottom:4px">Scegli il tuo Comando di appartenenza e il tuo nominativo: moduli, pianificazioni e report si compilano con i tuoi dati. Resta salvato su questo telefono.</p>
+    <div class="passo">1 · Comando / Direzione di appartenenza</div>
+    <div id="lg-com-scelto"></div>
+    <div id="lg-com-box"><input type="search" id="lg-com-cerca" placeholder="Cerca Comando…" oninput="disegnaLogin()"><div class="lista-scelta" id="lg-comandi"></div></div>
+    <div id="lg-pers-box" hidden>
+      <div class="passo">2 · Nominativo</div>
+      <input type="search" id="lg-pers-cerca" placeholder="Cerca cognome…" oninput="disegnaLogin()">
+      <div class="lista-scelta" id="lg-persone"></div>
+    </div>
+    <div class="avviso blu" style="margin-top:16px">Non sei in elenco? Prima fai la <a href="#" onclick="nuovo('profilazione','semplice');return false"><b>Profilazione individuale</b></a> (una volta sola): dopo qualche minuto comparirai qui.</div>
   </section>
 
   <!-- ===== HOME ===== -->
@@ -214,6 +239,19 @@
       </button>
     </div>
 
+    <div class="sez-tit">La mia reportistica</div>
+    <div class="tessere">
+      <a class="tessera" style="--c:#fdd835;--cl:#fff176;text-decoration:none" id="t-rep-ind" href="#">
+        <h3>📘 Il mio Report Individuale</h3><p id="t-rep-ind-p">Libretto delle tue attività dell'anno.</p>
+      </a>
+      <a class="tessera" style="--c:#fdd835;--cl:#fff176;text-decoration:none" id="t-rep-col" href="#">
+        <h3>📊 Report Collettivo del Comando</h3><p id="t-rep-col-p">Situazione del personale del tuo Comando.</p>
+      </a>
+      <a class="tessera" style="--c:var(--ok);--cl:var(--okl);text-decoration:none" href="../personaleodierno.html">
+        <h3>🟢 Presenze odierne</h3><p>Chi è in addestramento oggi.</p>
+      </a>
+    </div>
+
     <div class="sez-tit">Strumenti</div>
     <div class="riga-btn">
       <button class="btn grigio piccolo" onclick="aggiornaModuli()">🔄 Rileggi i moduli</button>
@@ -227,6 +265,7 @@
   <section class="vista" id="v-elenco">
     <h2 style="color:var(--okl);font-size:19px;margin:6px 0 10px">✅ Addestramenti pianificati</h2>
     <input type="search" id="el-filtro" placeholder="Cerca Comando, squadra, tipologia…" oninput="disegnaElenco()">
+    <label style="display:flex;gap:8px;align-items:center;margin:10px 2px;font-size:14px"><input type="checkbox" id="el-mio" checked onchange="disegnaElenco()" style="width:20px;height:20px;accent-color:var(--ok)"> <span>Solo <b id="el-mio-com">il mio Comando</b></span></label>
     <div id="el-lista"></div>
   </section>
 
@@ -290,7 +329,7 @@ const RE = {
 };
 const TILE_OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-const LS = { api: 'puma_beta_api', wip: 'puma_beta_wip', schema: 'puma_beta_schema_', mailTest: 'puma_beta_mailtest', demo: 'puma_beta_demo' };
+const LS = { utente: 'puma_beta_utente', api: 'puma_beta_api', wip: 'puma_beta_wip', schema: 'puma_beta_schema_', mailTest: 'puma_beta_mailtest', demo: 'puma_beta_demo' };
 const CACHE_SCHEMA_MIN = 30;
 
 const $ = id => document.getElementById(id);
@@ -304,34 +343,92 @@ let API = '', DEMO = false;
 const SCHEMI = {};
 let W = null;               // compilazione in corso
 let BOZZE = [];
+let UTENTE = null;        // { comando, nome, qual }
+let PERSONE = null;
 
 /* ---------------- avvio ---------------- */
-(function avvio() {
+window.addEventListener('DOMContentLoaded', function avvio() {
   const q = new URLSearchParams(location.search);
   if (q.get('api')) { lsSet(LS.api, q.get('api')); history.replaceState(null, '', location.pathname); }
   if (q.get('demo') === '1') lsSet(LS.api, 'demo');
   API = lsGet(LS.api, '');
   if (!API) return mostra('v-config');
   if (API === 'demo') DEMO = true;
+  UTENTE = lsGet(LS.utente, null);
+  if (!UTENTE) return mostraLogin();
   vaiHome();
-})();
+});
 
 function mostra(id) {
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === id));
   $('piede').classList.toggle('on', id === 'v-wiz');
-  $('b-home').hidden = id === 'v-home' || id === 'v-config';
+  $('b-home').hidden = id === 'v-home' || id === 'v-config' || id === 'v-login';
+  $('utente').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
+  if (UTENTE) $('utente').textContent = '👤 ' + (UTENTE.qual ? UTENTE.qual + ' ' : '') + UTENTE.nome;
   window.scrollTo(0, 0);
 }
 function attesa(t) { $('attesa-txt').textContent = t || 'Attendere…'; $('attesa').classList.toggle('on', !!t); }
 let toastT;
 function toast(t, ms) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => e.style.display = 'none', ms || 2600); }
 
+/* ---------------- ACCESSO ---------------- */
+let lgCom = null;
+async function mostraLogin() {
+  mostra('v-login'); $('sotto').textContent = 'Accesso';
+  lgCom = null; $('lg-com-cerca').value = ''; $('lg-pers-cerca').value = '';
+  if (!PERSONE) {
+    $('lg-comandi').innerHTML = '<div class="vuoto-el">Carico l\'elenco del personale…</div>';
+    try { PERSONE = (await apiGet({ a: 'persone' })).comandi || []; }
+    catch (e) { $('lg-comandi').innerHTML = `<div class="avviso rosso">Elenco non disponibile: ${esc(e.message)}</div>`; return; }
+  }
+  disegnaLogin();
+}
+function disegnaLogin() {
+  const qc = $('lg-com-cerca').value.trim().toLowerCase();
+  $('lg-com-box').hidden = !!lgCom; $('lg-pers-box').hidden = !lgCom;
+  $('lg-com-scelto').innerHTML = lgCom ? `<div class="scelto"><span>🏢 ${esc(lgCom.comando)}</span><button class="btn grigio piccolo" onclick="lgCom=null;disegnaLogin()">Cambia</button></div>` : '';
+  if (!lgCom) {
+    const el = PERSONE.filter(c => !qc || c.comando.toLowerCase().includes(qc));
+    $('lg-comandi').innerHTML = el.map(c => `<button data-c="${esc(c.comando)}">${esc(c.comando)}<small>${c.persone.length}</small></button>`).join('') || '<div class="vuoto-el">Nessun Comando trovato</div>';
+    $('lg-comandi').querySelectorAll('button').forEach(b => b.onclick = () => { lgCom = PERSONE.find(c => c.comando === b.dataset.c); $('lg-pers-cerca').value = ''; disegnaLogin(); window.scrollTo(0, 0); });
+    return;
+  }
+  const qp = $('lg-pers-cerca').value.trim().toLowerCase();
+  const el = lgCom.persone.filter(p => !qp || p[0].toLowerCase().includes(qp));
+  $('lg-persone').innerHTML = el.map(p => `<button data-n="${esc(p[0])}" data-q="${esc(p[1])}">${esc(p[0])}<small>${esc(p[1])}</small></button>`).join('') || '<div class="vuoto-el">Nessun nominativo trovato</div>';
+  $('lg-persone').querySelectorAll('button').forEach(b => b.onclick = () => {
+    UTENTE = { comando: lgCom.comando, nome: b.dataset.n, qual: b.dataset.q };
+    lsSet(LS.utente, UTENTE); toast('Ciao ' + UTENTE.nome.split(' ').slice(1).join(' ') + '!'); vaiHome();
+  });
+}
+function menuUtente() {
+  if (confirm(`Sei collegato come ${UTENTE.qual} ${UTENTE.nome} (${UTENTE.comando}).\n\nVuoi cambiare utente?`)) { lsDel(LS.utente); UTENTE = null; lsDel(LS.wip); mostraLogin(); }
+}
+// Riempie in automatico le domande che riguardano chi compila
+function precompila(w) {
+  if (!UTENTE) return;
+  const scelta = (it, test) => (it.scelte || []).map(c => c.v).find(test);
+  tutteItems(w).forEach(it => {
+    if (!vuota(w.risposte[it.id]) || !eDomanda(it)) return;
+    const t = it.titolo || '';
+    let v;
+    if (/appartenenza/i.test(t)) v = scelta(it, c => c.trim().toLowerCase() === UTENTE.comando.trim().toLowerCase());
+    else if (w.m === 'piano' && RE.comando.test(t)) v = scelta(it, c => c.trim().toLowerCase() === UTENTE.comando.trim().toLowerCase());
+    else if (/personale partecipante|^\s*nominativo\s*$|cognome e nome/i.test(t)) {
+      v = it.scelte ? scelta(it, c => c.toLowerCase().startsWith(UTENTE.nome.toLowerCase() + ' - ') || c.toLowerCase() === UTENTE.nome.toLowerCase())
+                    : (it.tipo === 'TEXT' ? UTENTE.nome : undefined);
+      if (v && it.tipo === 'CHECKBOX') v = [v];
+    }
+    if (!vuota(v)) w.risposte[it.id] = v;
+  });
+}
+
 function salvaConfig() {
   const u = $('cfg-url').value.trim();
   if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(u)) return toast('Serve l\'URL /exec di Apps Script');
-  lsSet(LS.api, u); API = u; DEMO = false; vaiHome();
+  lsSet(LS.api, u); API = u; DEMO = false; PERSONE = null; UTENTE ? vaiHome() : mostraLogin();
 }
-function avviaDemo() { lsSet(LS.api, 'demo'); API = 'demo'; DEMO = true; vaiHome(); }
+function avviaDemo() { lsSet(LS.api, 'demo'); API = 'demo'; DEMO = true; PERSONE = null; UTENTE ? vaiHome() : mostraLogin(); }
 function mostraConfig() { $('cfg-url').value = DEMO ? '' : API; mostra('v-config'); }
 
 /* ---------------- API ---------------- */
@@ -370,7 +467,13 @@ async function aggiornaModuli() {
 
 /* ---------------- HOME ---------------- */
 async function vaiHome() {
+  if (!UTENTE) return mostraLogin();
   W = null; mostra('v-home');
+  $('t-rep-ind').href = '../reportindividuale.html?nome=' + encodeURIComponent(UTENTE.nome);
+  $('t-rep-ind-p').textContent = 'Libretto delle attività di ' + UTENTE.nome + '.';
+  $('t-rep-col').href = '../reportcollettivo.html?ente=' + encodeURIComponent(UTENTE.comando);
+  $('t-rep-col-p').textContent = 'Situazione del personale: ' + UTENTE.comando + '.';
+  $('el-mio-com').textContent = UTENTE.comando;
   $('sotto').textContent = DEMO ? 'Modalità esempio · nessun dato inviato' : 'Versione di collaudo · senza Moduli Google';
   $('badge-test').hidden = true;
   const av = [];
@@ -383,7 +486,7 @@ async function vaiHome() {
   try {
     const j = await apiGet({ a: 'bozze' });
     BOZZE = (j.bozze || []).filter(b => b.modulo === 'piano');
-    const n = BOZZE.filter(b => ['oggi', 'domani'].includes(quando(b.inizio).k)).length;
+    const n = BOZZE.filter(b => b.comando === UTENTE.comando && ['oggi', 'domani'].includes(quando(b.inizio).k)).length;
     $('n-oggi').hidden = !n; $('n-oggi').textContent = n;
   } catch (e) { /* elenco non disponibile: pazienza */ }
 }
@@ -408,14 +511,16 @@ async function apriElenco() {
 }
 function disegnaElenco() {
   const f = $('el-filtro').value.trim().toLowerCase();
-  const el = BOZZE.filter(b => !f || [b.comando, b.squadra, b.tipologia, b.descrizione].join(' ').toLowerCase().includes(f))
+  const mio = $('el-mio').checked && UTENTE;
+  const el = BOZZE.filter(b => !mio || b.comando === UTENTE.comando)
+    .filter(b => !f || [b.comando, b.squadra, b.tipologia, b.descrizione, b.note].join(' ').toLowerCase().includes(f))
     .sort((a, b) => (new Date(a.inizio) || 0) - (new Date(b.inizio) || 0));
   if (!el.length) { $('el-lista').innerHTML = '<div class="vuoto-el">Nessun addestramento pianificato.<br><br><button class="btn" onclick="nuovo(\'piano\',\'pianifica\')">📅 Pianificane uno</button></div>'; return; }
   $('el-lista').innerHTML = el.map(b => {
     const q = quando(b.inizio);
     return `<div class="scheda">
       <div class="t"><span class="badge ${q.c}">${q.t}</span><h4>${esc(b.comando || 'Comando ?')}${b.squadra ? ' · ' + esc(b.squadra) : ''}</h4></div>
-      <div class="m">${q.ora ? '🕗 ' + esc(q.ora) + '<br>' : ''}${b.tipologia ? '🏷️ ' + esc(b.tipologia) + '<br>' : ''}${b.descrizione ? '📝 ' + esc(b.descrizione) : ''}</div>
+      <div class="m">${q.ora ? '🕗 ' + esc(q.ora) + '<br>' : ''}${b.note ? '👤 ' + esc(b.note) + '<br>' : ''}${b.tipologia ? '🏷️ ' + esc(b.tipologia) + '<br>' : ''}${b.descrizione ? '📝 ' + esc(b.descrizione) : ''}</div>
       <div class="riga-btn">
         <button class="btn verde pieno piccolo" onclick="apriBozza('${esc(b.id)}','concludi')">✅ Concludi</button>
         <button class="btn grigio piccolo" onclick="apriBozza('${esc(b.id)}','pianifica')">✏️ Modifica</button>
@@ -460,6 +565,7 @@ async function nuovo(m, modo) {
 async function avviaWizard(m, modo, risposte, bozzaId) {
   const s = await schema(m);
   W = nuovoStato(s, modo, risposte, bozzaId);
+  precompila(W);
   // collaudo: Compilazione forzata a "Test" e mail di test ricordata
   if (s.soloTest) {
     const it = trovaItem(RE.compilazione);
@@ -597,7 +703,7 @@ function disegnaItem(it) {
   const nome = 'q' + it.id;
   const bloccaTest = W.s.soloTest && RE.compilazione.test(it.titolo);
   const filtro = n => n > 12 ? `<input type="search" class="filtro" placeholder="Filtra ${n} opzioni…" data-filtro="${it.id}">` : '';
-  const sugg = c => RE.temperatura.test(it.titolo) && W.meteo && suggTemp(c.v, W.meteo) ? '<span class="sugg">🌡 previsto</span>' : '';
+  const sugg = c => W.meteo && suggerito(it, c.v, W.meteo) ? '<span class="sugg">' + (RE.temperatura.test(it.titolo) ? '🌡' : '🌦️') + ' previsto</span>' : '';
   switch (it.tipo) {
     case 'MULTIPLE_CHOICE':
     case 'LIST': {
@@ -749,7 +855,8 @@ function testoRisposta(it, v) {
 }
 function metaBozza(w = W) {
   return { comando: valore(RE.comando, w) || '', squadra: valore(RE.squadra, w) || '', tipologia: valore(RE.tipologia, w) || '',
-           inizio: valore(RE.inizio, w) || '', descrizione: valore(RE.descrizione, w) || '' };
+           inizio: valore(RE.inizio, w) || '', descrizione: valore(RE.descrizione, w) || '',
+           note: UTENTE ? ((UTENTE.qual ? UTENTE.qual + ' ' : '') + UTENTE.nome) : '' };
 }
 function mostraFine() {
   mostra('v-fine');
@@ -901,6 +1008,21 @@ const WMO = { 0: 'Sereno', 1: 'Poco nuvoloso', 2: 'Parz. nuvoloso', 3: 'Coperto'
   56: 'Pioviggine gelata', 57: 'Pioviggine gelata', 61: 'Pioggia debole', 63: 'Pioggia', 65: 'Pioggia forte', 66: 'Pioggia gelata', 67: 'Pioggia gelata forte', 71: 'Neve debole', 73: 'Neve', 75: 'Neve forte',
   77: 'Granuli di neve', 80: 'Rovesci deboli', 81: 'Rovesci', 82: 'Rovesci violenti', 85: 'Rovesci di neve', 86: 'Rovesci di neve forti', 95: 'Temporale', 96: 'Temporale con grandine', 99: 'Temporale con grandine forte' };
 const ICO = c => c === 0 ? '☀️' : c <= 2 ? '⛅' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 67 ? '🌧️' : c <= 77 ? '❄️' : c <= 82 ? '🌦️' : c <= 86 ? '🌨️' : '⛈️';
+function suggCielo(testo, m) {   // A07/B05: sole/sereno · coperto/pioggia/vento · neve (l'allerta non si suggerisce)
+  const t = testo.toLowerCase();
+  if (/allerta/.test(t)) return false;
+  const neve = m.ore.some(o => (o.c >= 71 && o.c <= 77) || o.c === 85 || o.c === 86);
+  const brutto = !neve && (m.cPeggiore >= 3 || m.ppMax >= 40 || m.raffMax >= 40);
+  if (/neve/.test(t)) return neve;
+  if (/coperto|pioggia|vento/.test(t)) return brutto;
+  if (/sole|sereno/.test(t)) return !neve && !brutto;
+  return false;
+}
+function suggerito(it, testo, m) {
+  if (RE.temperatura.test(it.titolo)) return suggTemp(testo, m);
+  if (RE.meteo.test(it.titolo)) return suggCielo(testo, m);
+  return false;
+}
 function suggTemp(testo, m) {
   const n = (String(testo).replace(/(\d),(\d)/g, '$1.$2').match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
   if (!n.length) return false;
@@ -941,7 +1063,7 @@ async function caricaMeteo(ricaricaPag) {
     // badge "previsto" sulle opzioni di temperatura
     $('wiz-corpo').querySelectorAll('.dom').forEach(d => {
       const it = tutteItems().find(x => 'd' + x.id === d.id);
-      if (it && RE.temperatura.test(it.titolo)) d.querySelectorAll('.opz label').forEach(l => { if (suggTemp(l.textContent, m) && !l.querySelector('.sugg')) l.insertAdjacentHTML('beforeend', '<span class="sugg">🌡 previsto</span>'); });
+      if (it && (RE.temperatura.test(it.titolo) || RE.meteo.test(it.titolo))) d.querySelectorAll('.opz label').forEach(l => { if (suggerito(it, l.textContent, m) && !l.querySelector('.sugg')) l.insertAdjacentHTML('beforeend', '<span class="sugg">' + (RE.temperatura.test(it.titolo) ? '🌡' : '🌦️') + ' previsto</span>'); });
     });
   } catch (e) {
     box.innerHTML = `<div class="meteo"><h4>🌦️ Meteo previsto</h4>Previsioni non disponibili: ${esc(e.message)}. (Open-Meteo copre fino a 16 giorni.)</div>`;
@@ -966,25 +1088,28 @@ function disegnaMeteo(box, m, ll) {
     <div style="font-size:11.5px;color:#9ecbf0;margin-top:6px">Fonte Open-Meteo. Verifica sempre gli avvisi ufficiali di allerta della Protezione Civile e del Centro Funzionale regionale.</div></div>`;
 }
 
-/* ---------------- PDF DAL SITO (jsPDF + mappa da tile) ---------------- */
+/* ---------------- PDF DAL SITO: stesso schema della Scheda_Unica_Addestramento ----------------
+   Pagine: 1 Pianificazione (Funzionario di Guardia) · 2 pagina vuota · 3 Pianificazione (Sala Operativa)
+           4 Organizzazione area, attività e meteo · 5 Valutazione del rischio · 6 Schema ICS
+           7+ Registro presenze (Ufficio TEP e Formazione)                                            */
 async function pdfCorrente() {
   try {
     attesa('Preparo il PDF…');
     const w = nuovoStato(W.s, W.modo, W.risposte, W.bozzaId); w.meteo = W.meteo;
     percorsoCompleto(w);
     await creaPDF(w);
-  } catch (e) { toast('Errore PDF: ' + e.message, 6000); }
+  } catch (e) { toast('Errore PDF: ' + e.message, 6000); console.error(e); }
   finally { attesa(); }
 }
-function caricaImg(u) { return new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ko(new Error('tile')); i.src = u; }); }
-async function mappaStatica(punti, larg, alt) {   // disegna la mappa su canvas con i tile OSM
-  const lon2x = (lo, z) => (lo + 180) / 360 * 256 * 2 ** z;
-  const lat2y = (la, z) => { const r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * 2 ** z; };
+function caricaImg(u) { return new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ko(new Error('immagine')); i.src = u; }); }
+const lon2x = (lo, z) => (lo + 180) / 360 * 256 * 2 ** z;
+const lat2y = (la, z) => { const r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * 2 ** z; };
+async function mappaStatica(punti, larg, alt) {   // mappa su canvas dai tile OSM, con punti e scala
   let z = 17;
   if (punti.length > 1) {
     for (z = 17; z > 5; z--) {
       const xs = punti.map(p => lon2x(p.ll[1], z)), ys = punti.map(p => lat2y(p.ll[0], z));
-      if (Math.max(...xs) - Math.min(...xs) < larg * 0.75 && Math.max(...ys) - Math.min(...ys) < alt * 0.7) break;
+      if (Math.max(...xs) - Math.min(...xs) < larg * 0.7 && Math.max(...ys) - Math.min(...ys) < alt * 0.65) break;
     }
   }
   const xs = punti.map(p => lon2x(p.ll[1], z)), ys = punti.map(p => lat2y(p.ll[0], z));
@@ -1003,71 +1128,274 @@ async function mappaStatica(punti, larg, alt) {   // disegna la mappa su canvas 
     g.beginPath(); g.moveTo(0, 0); g.arc(0, -22, 13, Math.PI * 0.75, Math.PI * 2.25); g.closePath();
     g.fillStyle = p.col; g.strokeStyle = '#fff'; g.lineWidth = 3; g.fill(); g.stroke();
     g.fillStyle = p.txt || '#fff'; g.font = 'bold 15px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.sigla, 0, -22);
-    g.font = 'bold 13px Arial'; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(p.nome, 16, -26); g.fillStyle = '#111'; g.fillText(p.nome, 16, -26);
+    g.font = 'bold 14px Arial'; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(p.nome, 16, -26); g.fillStyle = '#111'; g.fillText(p.nome, 16, -26);
     g.restore();
   });
-  g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(larg - 150, alt - 16, 150, 16); g.fillStyle = '#333'; g.font = '11px Arial'; g.textAlign = 'right'; g.fillText('© OpenStreetMap contributors', larg - 4, alt - 4);
-  return cv.toDataURL('image/jpeg', 0.85);
+  // scala grafica [m]
+  const mpp = 156543.03392 * Math.cos(punti[0].ll[0] * Math.PI / 180) / 2 ** z;
+  const passi = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000];
+  const m = passi.find(v => v / mpp > 90) || passi[passi.length - 1], px = m / mpp;
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(8, alt - 34, px + 54, 26);
+  g.fillStyle = '#111'; g.fillRect(14, alt - 20, px, 5); g.fillStyle = '#fff'; g.fillRect(14 + px / 2, alt - 19, px / 2 - 1, 3);
+  g.fillStyle = '#111'; g.font = 'bold 12px Arial'; g.textAlign = 'left'; g.fillText(m >= 1000 ? (m / 1000) + ' km' : m + ' [m]', 18 + px, alt - 14);
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(larg - 160, alt - 16, 160, 16); g.fillStyle = '#333'; g.font = '11px Arial'; g.textAlign = 'right'; g.fillText('© OpenStreetMap contributors', larg - 4, alt - 4);
+  return cv.toDataURL('image/jpeg', 0.88);
 }
+async function datiPdf(w) {
+  const meta = metaBozza(w);
+  const giorni = new Set();
+  const g = d => { d = new Date(d); if (!isNaN(d)) giorni.add(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')); };
+  g(meta.inizio); g(new Date());
+  try { return await apiGet({ a: 'datiPdf', comando: meta.comando, squadra: meta.squadra, giorni: [...giorni].join(',') }); }
+  catch (e) { toast('Dati del Comando non disponibili: PDF parziale', 4000); return { comando: null, matrici: [], soglie: [], personale: [] }; }
+}
+async function luogoDa(ll) {   // Comune e indirizzo dalle coordinate (Nominatim)
+  try {
+    const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${ll[0]}&lon=${ll[1]}&zoom=18&addressdetails=1&accept-language=it`)).json();
+    const a = j.address || {};
+    const pr = (a['ISO3166-2-lvl6'] || '').replace(/^IT-/, '');
+    return { comune: (a.city || a.town || a.village || a.municipality || '') + (pr ? ' (' + pr + ')' : ''), indirizzo: [a.road || a.pedestrian || a.path || '', a.house_number || ''].join(' ').trim(), nomeComune: a.city || a.town || a.village || a.municipality || '' };
+  } catch (e) { return { comune: '', indirizzo: '', nomeComune: '' }; }
+}
+async function meteoPdf(ll, d0, d1) {   // fasce di 3 ore, come la scheda meteo di oggi
+  const giorno = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${ll[0]}&longitude=${ll[1]}&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_direction_10m,cloud_cover,wind_speed_10m,visibility,precipitation_probability&daily=sunrise,sunset&timezone=Europe%2FRome&start_date=${giorno(d0)}&end_date=${giorno(d1)}`;
+  const j = await (await fetch(u)).json();
+  if (j.error || !j.hourly) throw new Error(j.reason || 'meteo non disponibile');
+  const h = j.hourly, fasce = [];
+  let t = new Date(d0); t.setMinutes(0, 0, 0); t.setHours(Math.floor(t.getHours() / 3) * 3);
+  while (t < d1 && fasce.length < 6) {
+    const fine = new Date(t.getTime() + 3 * 3600000);
+    const idx = h.time.map((x, k) => [new Date(x), k]).filter(([d]) => d >= t && d < fine).map(([, k]) => k);
+    if (idx.length) {
+      const media = c => h[c] ? Math.round(idx.reduce((s, k) => s + (h[c][k] ?? 0), 0) / idx.length) : '';
+      const peg = Math.max(...idx.map(k => (h.weather_code || [])[k] || 0));
+      fasce.push({ da: new Date(t), a: fine, t: media('temperature_2m'), p: media('apparent_temperature'), u: media('relative_humidity_2m'), c: peg,
+                   dir: media('wind_direction_10m'), n: media('cloud_cover'), v: media('wind_speed_10m'), vis: media('visibility'), pp: Math.max(...idx.map(k => (h.precipitation_probability || [])[k] || 0)) });
+    }
+    t = fine;
+  }
+  const dg = j.daily || {};
+  return { fasce, alba: dg.sunrise ? new Date(dg.sunrise[0]) : null, tramonto: dg.sunset ? new Date(dg.sunset[0]) : null };
+}
+const DIR = g => { const n = ['N ↑', 'NE ↗', 'E →', 'SE ↘', 'S ↓', 'SW ↙', 'W ←', 'NW ↖']; return n[Math.round(((g % 360) + 360) % 360 / 45) % 8]; };
+const fDT = s => { const d = new Date(s); return isNaN(d) ? (s || '') : d.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(',', '').replace(/:/g, '.'); };
+const fH = d => d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
+
+function valutaRischio(w, dati) {   // punteggi da VDR_Matrici, soglie come nel foglio
+  const righe = [];
+  tutteItems(w).forEach(it => {
+    const m = (it.titolo || '').match(/^\s*([AB]\d{2})\s*-\s*(.*)$/); if (!m) return;
+    const v = w.risposte[it.id]; if (vuota(v)) return;
+    const r = (dati.matrici || []).find(x => x.cod === m[1] && x.risposta.trim().toLowerCase() === String(v).trim().toLowerCase());
+    righe.push({ cod: m[1], voce: m[2], risposta: String(v), punti: r ? r.punti : null });
+  });
+  if (!righe.length) return null;
+  const mat = righe[0].cod[0], tot = righe.reduce((s, r) => s + (r.punti || 0), 0);
+  const s = (dati.soglie || []).filter(x => x.m === mat);
+  const es = s.find(x => tot >= x.da && tot < x.a) || (s.length && tot >= s[s.length - 1].a ? s[s.length - 1] : null);
+  return { mat, righe, tot, esito: es ? es.esito : '', mancanti: righe.filter(r => r.punti == null).length };
+}
+
 async function creaPDF(w) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-  const L0 = 12, LW = 186;
-  const meta = metaBozza(w);
-  const comp = valore(RE.compilazione, w);
-  const stato = w.modo === 'pianifica' ? 'PIANIFICATO' : 'DEFINITIVO';
-  // testata
-  doc.setFillColor(198, 40, 40); doc.rect(0, 0, 210, 22, 'F');
-  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
-  doc.text('P.U.M.A. VVF - PIANO DI SICUREZZA ADDESTRAMENTO', L0, 10);
-  doc.setFontSize(9.5); doc.setFont('helvetica', 'normal');
-  doc.text([meta.comando, meta.squadra && 'Squadra ' + meta.squadra, meta.tipologia].filter(Boolean).join('  ·  '), L0, 17);
-  doc.setFont('helvetica', 'bold'); doc.text(stato + (comp && /test/i.test(comp) ? ' · TEST' : ''), 198, 17, { align: 'right' });
-  let y = 28;
-  doc.setTextColor(30);
-  const fd = s => { const d = new Date(s); return isNaN(d) ? (s || '—') : d.toLocaleString('it-IT', { dateStyle: 'full', timeStyle: 'short' }); };
-  doc.setFontSize(10); doc.setFont('helvetica', 'bold'); doc.text('Inizio:', L0, y); doc.setFont('helvetica', 'normal'); doc.text(fd(meta.inizio), L0 + 16, y);
-  doc.setFont('helvetica', 'bold'); doc.text('Fine:', L0, y + 5); doc.setFont('helvetica', 'normal'); doc.text(fd(valore(RE.fine, w)), L0 + 16, y + 5);
-  const area = valore(RE.area, w); if (area) { doc.setFont('helvetica', 'bold'); doc.text('Area:', L0, y + 10); doc.setFont('helvetica', 'normal'); doc.text(String(area), L0 + 16, y + 10); }
-  y += area ? 16 : 11;
-  // mappa
-  const punti = puntiPiano(w);
-  if (punti.length) {
-    try {
-      const img = await mappaStatica(punti, 1100, 620);
-      doc.addImage(img, 'JPEG', L0, y, LW, LW * 620 / 1100); y += LW * 620 / 1100 + 3;
-      doc.setFontSize(8.5);
-      punti.forEach(p => { doc.setFont('helvetica', 'bold'); doc.text(p.nome + ':', L0, y + 3); doc.setFont('helvetica', 'normal'); doc.text(fmtCoord(p.ll[0], p.ll[1]) + '   https://maps.google.com/?q=' + p.ll.join(','), L0 + 32, y + 3); y += 4.2; });
-      y += 3;
-    } catch (e) { doc.setFontSize(9); doc.text('Mappa non disponibile', L0, y + 4); y += 8; }
-  }
-  // meteo
-  if (w.meteo) {
-    const m = w.meteo;
-    doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.text('Meteo previsto (Open-Meteo):', L0, y + 3); doc.setFont('helvetica', 'normal');
-    doc.text(`${WMO[m.cPeggiore] || ''} · T ${m.tmin.toFixed(0)}/${m.tmax.toFixed(0)} °C · pioggia ${m.ppMax}% (${m.pTot.toFixed(1)} mm) · raffiche ${m.raffMax.toFixed(0)} km/h`, L0 + 46, y + 3);
-    y += 7;
-  }
-  // tutte le sezioni del percorso
-  w.storia.forEach(i => {
-    const p = w.s.pagine[i], righe = itemsVisibili(i, w).filter(eDomanda).map(it => [it.titolo, testoRisposta(it, w.risposte[it.id]) || '—']);
-    if (!righe.length) return;
-    doc.autoTable({
-      startY: y + 2, margin: { left: L0, right: L0 }, head: [[{ content: p.titolo || 'Sezione ' + (i + 1), colSpan: 2 }]], body: righe,
-      styles: { fontSize: 8.5, cellPadding: 1.8, valign: 'top', overflow: 'linebreak' },
-      headStyles: { fillColor: [60, 60, 60], textColor: 255, fontStyle: 'bold' },
-      columnStyles: { 0: { cellWidth: 72, fontStyle: 'bold', textColor: 70 }, 1: { cellWidth: LW - 72 } },
-      didParseCell: d => { if (d.section === 'body' && d.column.index === 1 && d.cell.raw === '—') d.cell.styles.textColor = 160; }
+  const meta = metaBozza(w), dati = await datiPdf(w);
+  const C = dati.comando || {};
+  const nomeCom = meta.comando || C['Sigla Estesa'] || '';
+  const test = /test/i.test(valore(RE.compilazione, w) || '');
+  const pian = w.modo === 'pianifica';
+  const area = puntiPiano(w).find(p => p.sigla === 'A');
+  const luogo = area ? await luogoDa(area.ll) : { comune: '', indirizzo: '', nomeComune: '' };
+  const pers = dati.personale || [];
+  const resp = re => { const p = pers.find(x => re.test(x.funzione)); return p ? `${p.qual} ${p.nome}${p.cell ? ' (' + p.cell + ')' : ''}` : ''; };
+  const respAdd = resp(/responsabile addestramento/i), respMan = resp(/responsabile tecnico manovre/i);
+  const v = re => { const x = valore(re, w); return vuota(x) ? '' : Array.isArray(x) ? x.join(', ') : String(x); };
+  const tip = meta.tipologia || '', disp = v(/disposizione di riferimento/i);
+  let emblema = null; try { const i = await caricaImg('../images/emblema_italia.png'); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); emblema = c.toDataURL('image/png'); } catch (e) {}
+
+  const L0 = 15, R0 = 195, LW = R0 - L0;
+  const pagine = [];   // { disegna, consegna }
+  const testata = (titolo2) => {
+    let y = 12;
+    if (emblema) { doc.addImage(emblema, 'PNG', 99, y, 12, 13); y += 15; }
+    doc.setTextColor(20); doc.setFont('times', 'italic'); doc.setFontSize(12); doc.text('Ministero dell’Interno', 105, y + 2, { align: 'center' });
+    doc.setFont('times', 'bold'); doc.setFontSize(9.5); doc.text('DIPARTIMENTO DEI VIGILI DEL FUOCO DEL SOCCORSO PUBBLICO E DELLA DIFESA CIVILE', 105, y + 7, { align: 'center' });
+    doc.setFont('times', 'normal'); doc.setFontSize(10.5); doc.text(nomeCom.replace(/^Comando\s+/i, 'Comando di '), 105, y + 12, { align: 'center' });
+    if (titolo2) { doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(titolo2, 105, y + 20, { align: 'center', maxWidth: LW }); }
+    if (test || pian) { doc.setTextColor(198, 40, 40); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text([test ? 'TEST' : '', pian ? 'PIANIFICATO' : ''].filter(Boolean).join(' · '), R0, 14, { align: 'right' }); doc.setTextColor(20); }
+    return y + (titolo2 ? 26 : 16);
+  };
+  const etichetta = (t, x, y) => { doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(90); doc.text(t, x, y); doc.setTextColor(20); };
+  const valoreTxt = (t, x, y, larg) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(10); const r = doc.splitTextToSize(t || '—', larg); doc.text(r, x, y); return r.length * 4.3; };
+
+  // ---- pagina di pianificazione (stampata due volte) ----
+  const mappaImg = puntiPiano(w).length ? await mappaStatica(puntiPiano(w), 1100, 560).catch(() => null) : null;
+  const paginaPianificazione = () => {
+    let y = testata(`${tip.toUpperCase()}\nPIANIFICAZIONE ADDESTRAMENTO`) + 4;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('Introduzione', L0, y);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+    const intro = doc.splitTextToSize('Si tratta di addestramento su di un’area all’aperto nella zona identificata nella seguente mappa. Come previsto dalle normative, i manuali e le circolari di settore vigenti¹, il responsabile tecnico dell’attività, prima di iniziare l’addestramento, dovrà effettuare un’analisi della zona al fine di identificare le necessarie misure di sicurezza, da attuare durante le diverse fasi, utilizzando il piano di sicurezza predisposto.', LW - 26);
+    doc.text(intro, L0 + 26, y); y += intro.length * 3.9 + 3;
+    const col = [L0, 105 + 2], cw = 88;
+    const coppie = [
+      ['Tipologia', tip + (disp ? '\n(' + disp + ')' : ''), 'Responsabile Addestramento:', respAdd],
+      ['Comune', luogo.comune, 'Responsabile manovre/Referente tecnico:', respMan],
+      ['Indirizzo', luogo.indirizzo, 'Personale impiegato', pers.length ? pers.length + ' unità totali' : ''],
+      ['Area di addestramento', v(RE.area), 'Veterinario (se previsto)', [v(/nominativo veterinario/i), v(/telefono veterinario/i)].filter(Boolean).join(' ')],
+      ['Inizio attività', fDT(meta.inizio), 'Fine attività', fDT(valore(RE.fine, w))],
+      ['Radio (UHF)', v(/radio di squadra/i), 'Radio di squadra (VHF)', v(/canale radio \(vhf\)/i)],
+      ['Automezzi e Natanti', v(/targhe|automezz/i), 'Coordinate (Lat. Lon.)', area ? fmtCoord(area.ll[0], area.ll[1]) : v(RE.coordinate)],
+      ['Ritrovo Ambulanza', v(/ambulanza/i), 'Ritrovo Elicottero', v(/elicottero/i)]
+    ];
+    coppie.forEach(([a, va, b, vb]) => {
+      etichetta(a, col[0], y); etichetta(b, col[1], y);
+      const h = Math.max(valoreTxt(va, col[0], y + 4.3, cw), valoreTxt(vb, col[1], y + 4.3, cw));
+      y += 4.3 + h + 1.5;
     });
-    y = doc.lastAutoTable.finalY + 2;
+    y += 1;
+    if (mappaImg) { const h = LW * 560 / 1100; doc.addImage(mappaImg, 'JPEG', L0, y, LW, h); doc.setDrawColor(120); doc.rect(L0, y, LW, h); y += h + 2; }
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.8); doc.setTextColor(80);
+    const nota = doc.splitTextToSize('¹ A titolo non esaustivo: > D.Lgs. 81 del 09.04.2008 > Manuali di settore > DCEMER EM-3058/3706 del 15.05.2013 “Sicurezza delle operazioni SAF in attività di soccorso ed esercitazioni” > DCEMER 16938 del 22.11.2016 “Sicurezza nelle operazioni con tecniche SAF in attività di soccorso, di addestramento e di formazione” > DCEMER 1336 del 12.01.2018 “Procedure di sicurezza nelle operazioni con tecniche SAF in attività di soccorso, addestramento e formazione”.', LW);
+    doc.text(nota, L0, Math.min(y + 3, 262)); doc.setTextColor(20);
+  };
+  pagine.push({ disegna: paginaPianificazione, consegna: 'Al Funzionario di Guardia' });
+  pagine.push({ disegna: () => { doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(150); doc.text('PAGINA VUOTA', 105, 140, { align: 'center' }); doc.setTextColor(20); }, consegna: 'Al Funzionario di Guardia' });
+  pagine.push({ disegna: paginaPianificazione, consegna: 'Alla Sala Operativa' });
+
+  // ---- organizzazione area, attività, meteo ----
+  let meteo = null;
+  if (area) { try { const d0 = new Date(meta.inizio || Date.now()), d1 = new Date(valore(RE.fine, w) || d0.getTime() + 4 * 3600000); meteo = await meteoPdf(area.ll, d0, d1); } catch (e) { meteo = { errore: e.message }; } }
+  pagine.push({ consegna: 'Alla Sala Operativa', disegna: () => {
+    let y = testata() + 4;
+    const par = (tit, txt) => { doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text(tit, L0, y); y += 5; doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); const r = doc.splitTextToSize(txt, LW); doc.text(r, L0, y); y += r.length * 4.2 + 4; };
+    par('Organizzazione dell\'area dell\'addestramento', 'Non sono previste particolari interferenze con la viabilità, se non durante l’uscita degli automezzi dalla zona di addestramento per immettersi sulla pubblica via. In caso di interferenza con altre attività estranee all’addestramento VVF dovrà essere eseguita una delimitazione dell’area con affissione di nastro bicolore. Prima dell’inizio dell’attività, si deve predisporre un piano per la gestione di eventuali situazioni di emergenza connesse alla peculiarità dell’addestramento. È importante che le indicazioni da seguire in caso di emergenza siano visibili e di facile comprensione.');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('ATTIVITÀ', L0, y); y += 5;
+    doc.setFontSize(9.5); doc.text('Tipologia:', L0, y); doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(tip + (disp ? ' (' + disp + ')' : ''), LW - 24), L0 + 24, y); y += 5;
+    doc.setFont('helvetica', 'bold'); doc.text('Descrizione:', L0, y); doc.setFont('helvetica', 'normal'); const ds = doc.splitTextToSize(meta.descrizione || '—', LW - 24); doc.text(ds, L0 + 24, y); y += ds.length * 4.2 + 3;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('ASSISTENZA PRONTO SOCCORSO', L0, y); y += 5;
+    doc.setFontSize(9.5); doc.text('Attrezzature:', L0, y); doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(v(/primo soccorso/i) || '—', LW - 24), L0 + 24, y); y += 5;
+    const amb = v(/ambulanza/i), eli = v(/elicottero/i);
+    if (amb || eli) { doc.setFont('helvetica', 'bold'); doc.text('Ritrovo 118:', L0, y); doc.setFont('helvetica', 'normal'); doc.text([amb && 'Ambulanza ' + amb, eli && 'Elicottero ' + eli].filter(Boolean).join('   ·   '), L0 + 24, y); y += 5; }
+    y += 3;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('METEO', L0, y); y += 2;
+    if (meteo && meteo.fasce && meteo.fasce.length) {
+      const f = meteo.fasce, dd = d => d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
+      doc.autoTable({ startY: y + 1, margin: { left: L0, right: 210 - R0 }, theme: 'grid',
+        styles: { fontSize: 8.5, halign: 'center', cellPadding: 1.4, lineColor: 120, lineWidth: 0.2, textColor: 20 },
+        columnStyles: { 0: { halign: 'left', fontStyle: 'bold', cellWidth: 46 } },
+        body: [
+          ['Data', ...f.map(x => dd(x.da))], ['dalle', ...f.map(x => fH(x.da))], ['alle', ...f.map(x => fH(x.a))],
+          ['Temperatura [° C]', ...f.map(x => x.t)], ['Percepita [° C]', ...f.map(x => x.p)], ['Umidità [%]', ...f.map(x => x.u)],
+          ['Condizioni Generali', ...f.map(x => WMO[x.c] || '')], ['Direzione del Vento [°]', ...f.map(x => x.dir === '' ? '' : DIR(x.dir))], ['Nuvolosità [%]', ...f.map(x => x.n)],
+          ['Velocità del Vento [km/h]', ...f.map(x => x.v)], ['Visibilità [m]', ...f.map(x => x.vis)], ['Probabilità [%]', ...f.map(x => x.pp)]
+        ] });
+      y = doc.lastAutoTable.finalY + 4;
+      doc.setFontSize(9.5); doc.setFont('helvetica', 'bold');
+      if (meteo.alba) { doc.text('Alba', L0, y); doc.setFont('helvetica', 'normal'); doc.text(fDT(meteo.alba), L0 + 24, y); y += 4.5; doc.setFont('helvetica', 'bold'); doc.text('Tramonto', L0, y); doc.setFont('helvetica', 'normal'); doc.text(fDT(meteo.tramonto), L0 + 24, y); y += 6; }
+    } else { y += 5; doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text('Previsioni non disponibili' + (meteo && meteo.errore ? ' (' + meteo.errore + ')' : '') + '.', L0, y); y += 7; }
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+    const ch = doc.splitTextToSize(`L’effettivo termine delle operazioni verrà comunicato per le vie brevi. Si prega mantenere in evidenza presso la sala operativa del Comando fino a comunicazione termine operazioni. In allegato il dettaglio del piano di sicurezza e il meteo del comune di ${luogo.comune || '—'}. Si rimane a disposizione per ogni eventuale ulteriore chiarimento e/o indicazione.`, LW);
+    doc.text(ch, L0, y + 2);
+    doc.setFontSize(7.5); doc.setTextColor(110); doc.text('Meteo: Open-Meteo (previsione al momento della stampa).', L0, y + 4 + ch.length * 4.2); doc.setTextColor(20);
+  } });
+
+  // ---- valutazione del rischio ----
+  const vr = valutaRischio(w, dati);
+  if (vr) pagine.push({ consegna: 'Alla Sala Operativa', disegna: () => {
+    let y = testata() + 4;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('Valutazione del Rischio', L0, y); y += 5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text('Si riportano di seguito i dati inseriti durante la compilazione con i relativi punteggi e i risultati ottenuti.', L0, y); y += 3;
+    doc.autoTable({ startY: y + 2, margin: { left: L0, right: 210 - R0 }, theme: 'grid',
+      styles: { fontSize: 8.8, cellPadding: 1.8, lineColor: 120, lineWidth: 0.2, textColor: 20, valign: 'middle' },
+      columnStyles: { 0: { cellWidth: 12, fontStyle: 'bold' }, 1: { cellWidth: 70 }, 2: { cellWidth: 82 }, 3: { cellWidth: 16, halign: 'center', fontStyle: 'bold' } },
+      body: vr.righe.map(r => [r.cod, r.voce, r.risposta, r.punti == null ? '?' : r.punti]) });
+    y = doc.lastAutoTable.finalY + 6;
+    const colore = /ALTO/.test(vr.esito) ? [198, 40, 40] : /MEDIO/.test(vr.esito) ? [239, 108, 0] : [46, 125, 50];
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('TOTALE: ' + vr.tot, R0, y, { align: 'right' });
+    doc.setFillColor(...colore); doc.rect(R0 - 70, y + 3, 70, 10, 'F'); doc.setTextColor(255); doc.text(vr.esito || '—', R0 - 35, y + 9.5, { align: 'center' }); doc.setTextColor(20);
+    if (vr.mancanti) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(198, 40, 40); doc.text(vr.mancanti + ' risposte senza punteggio in VDR_Matrici (testo diverso dal modulo).', L0, y + 20); doc.setTextColor(20); }
+  } });
+
+  // ---- schema ICS ----
+  pagine.push({ consegna: 'Alla Sala Operativa', disegna: () => {
+    let y = testata() + 4;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('Schema Incident Command System', 105, y, { align: 'center' }); y += 6;
+    const nomi = re => pers.filter(p => re.test(p.funzione)).map(p => `${p.qual} ${p.nome}`.trim());
+    const box = (x, yy, wd, tit, el, col) => {
+      const righe = el.length ? el : ['—'];
+      const h = 8 + righe.length * 4;
+      doc.setFillColor(...col); doc.rect(x, yy, wd, 6.5, 'F'); doc.setDrawColor(...col); doc.rect(x, yy, wd, h);
+      doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text(doc.splitTextToSize(tit, wd - 3)[0], x + wd / 2, yy + 4.5, { align: 'center' });
+      doc.setTextColor(20); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); righe.forEach((r, i) => doc.text(doc.splitTextToSize(r, wd - 3)[0], x + wd / 2, yy + 10.5 + i * 4, { align: 'center' }));
+      return h;
+    };
+    const ic = box(70, y, 70, 'COMANDO - Responsabile Addestramento (IC)', nomi(/responsabile addestramento/i), [198, 40, 40]);
+    const yS = y + ic + 6;
+    const hm = box(20, yS, 75, 'Responsabile Tecnico Manovre', nomi(/responsabile tecnico manovre/i), [198, 40, 40]);
+    const hs = box(115, yS, 75, 'Staff', nomi(/staff/i), [198, 40, 40]);
+    doc.setDrawColor(90); doc.line(105, y + ic, 105, yS - 3); doc.line(57.5, yS - 3, 152.5, yS - 3); doc.line(57.5, yS - 3, 57.5, yS); doc.line(152.5, yS - 3, 152.5, yS);
+    const yF = yS + Math.max(hm, hs) + 8;
+    const fun = [['OPERAZIONI', /operazioni/i, [229, 57, 53]], ['PIANIFICAZIONE', /pianificazione/i, [30, 136, 229]], ['LOGISTICA', /logistica/i, [253, 216, 53]], ['AMMINISTRATIVA', /amministrativa/i, [67, 160, 71]]];
+    doc.line(26, yF - 3, 184, yF - 3); doc.line(105, yS + Math.max(hm, hs), 105, yF - 3);
+    fun.forEach(([t, re, c], i) => { const x = 15 + i * 45.5; doc.line(x + 21, yF - 3, x + 21, yF); box(x, yF, 42, t, nomi(re), c); });
+    const non = pers.filter(p => !p.funzione).map(p => `${p.qual} ${p.nome}`);
+    if (non.length) { doc.setFontSize(8); doc.text(doc.splitTextToSize('Personale non assegnato: ' + non.join(', '), LW), L0, 250); }
+    if (!pers.length) { doc.setFontSize(9); doc.setTextColor(120); doc.text('Nessun nominativo registrato al momento della stampa (Registrazione attività: stesso Comando organizzatore, squadra e giorno).', 105, 250, { align: 'center', maxWidth: LW }); doc.setTextColor(20); }
+  } });
+
+  // ---- registro presenze ----
+  const PER_PAG = 24, nPag = Math.max(2, Math.ceil(pers.length / PER_PAG));
+  const dalle = meta.inizio ? fH(new Date(meta.inizio)) : '', alle = valore(RE.fine, w) ? fH(new Date(valore(RE.fine, w))) : '';
+  const giornoTxt = meta.inizio ? new Date(meta.inizio).toLocaleDateString('it-IT') : '';
+  const sigla = c => (dati.sigle && dati.sigle[c]) || (c || '').replace(/^Comando\s+/i, 'Com').replace(/^Direzione\s+/i, 'Dir').replace(/\s+/g, '').slice(0, 10);
+  for (let k = 0; k < nPag; k++) pagine.push({ consegna: 'All\'Ufficio TEP e Formazione', disegna: () => {
+    let y = 14;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('Registro Presenze ' + tip, L0, y); doc.setFontSize(9); doc.text('Pagina ' + (k + 1), R0, y, { align: 'right' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text(`del ${giornoTxt} dalle ${dalle} alle ${alle}`, L0, y + 5);
+    doc.setFont('helvetica', 'bold'); doc.text('Foglio Firme', L0, y + 11); doc.text('Rimborso Forfettario', R0, y + 11, { align: 'right' });
+    const corpo = [];
+    for (let i = 0; i < PER_PAG; i++) { const n = k * PER_PAG + i, p = pers[n]; corpo.push([String(n + 1).padStart(2, '0'), p ? `${p.qual} ${p.nome}` : '', p ? (p.sigla || sigla(p.comando)) : '', '', '', '', '', '', '']); }
+    doc.autoTable({ startY: y + 14, margin: { left: L0, right: 210 - R0 }, theme: 'grid', head: [['', 'Nominativi', 'ComApp', 'T*', 'R*', 'P*', 'V*', 'Firma Ingresso', 'Firma Uscita']],
+      headStyles: { fillColor: [230, 230, 230], textColor: 20, fontStyle: 'bold', halign: 'center', lineColor: 120, lineWidth: 0.2 },
+      styles: { fontSize: 8.3, cellPadding: 1.3, minCellHeight: 7.6, lineColor: 120, lineWidth: 0.2, textColor: 20, valign: 'middle' },
+      columnStyles: { 0: { cellWidth: 8, halign: 'center' }, 1: { cellWidth: 52 }, 2: { cellWidth: 21, halign: 'center', fontSize: 7.5 }, 3: { cellWidth: 8 }, 4: { cellWidth: 8 }, 5: { cellWidth: 8 }, 6: { cellWidth: 8 } },
+      body: corpo });
+    let yy = doc.lastAutoTable.finalY + 4;
+    doc.setFont('helvetica', 'italic'); doc.setFontSize(7.5); doc.text('T* = Personale in Turno   R* = Ore a Recupero   P* = Ore a Pagamento   V* = Disponibilità volontaria senza riconoscimento ore', L0, yy);
+    if (k === 0) {
+      yy += 14; doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+      const n1 = respAdd.replace(/\s*\(.*\)$/, ''), n2 = respMan.replace(/\s*\(.*\)$/, '');
+      doc.text(n1 || ' ', 55, yy, { align: 'center' }); doc.text(n2 || ' ', 155, yy, { align: 'center' });
+      doc.line(25, yy + 9, 85, yy + 9); doc.line(125, yy + 9, 185, yy + 9);
+      doc.setFont('helvetica', 'bold'); doc.text('Responsabile Addestramento', 55, yy + 13, { align: 'center' }); doc.text('Responsabile Manovre', 155, yy + 13, { align: 'center' });
+    }
+  } });
+
+  // ---- disegno con piè di pagina ----
+  const piede = [
+    'Dipartimento dei Vigili del Fuoco, del Soccorso Pubblico, della Difesa Civile e dell’Antincendio Boschivo',
+    (nomeCom || '').toUpperCase(),
+    [String(C['Indirizzo'] || '').replace(/, , /g, ', ').replace(/, /g, ' - '), C['Telefono SO'] ? 'tel. ' + C['Telefono SO'] : ''].filter(Boolean).join(' - '),
+    C['PEC Comando'] ? 'e-mail PEC Comando: ' + C['PEC Comando'] : '',
+    C['PEC SO'] ? 'e-mail PEC Sala Operativa: ' + C['PEC SO'] : ''
+  ].filter(Boolean);
+  const N = pagine.length;
+  pagine.forEach((p, i) => {
+    if (i) doc.addPage();
+    p.disegna();
+    doc.setDrawColor(150); doc.line(L0, 272, R0, 272);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.8); doc.setTextColor(70);
+    doc.text(piede, L0, 275.5, { lineHeightFactor: 1.25 });
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(20);
+    doc.text(['Da consegnare', p.consegna], R0, 276, { align: 'right' });
+    doc.text(`Pagina ${String(i + 1).padStart(2, '0')} di ${String(N).padStart(2, '0')}`, R0, 288, { align: 'right' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6); doc.setTextColor(150);
+    doc.text('P.U.M.A. BETA · generato dal sito il ' + new Date().toLocaleString('it-IT') + (w.bozzaId ? ' · codice ' + w.bozzaId : ''), 105, 293, { align: 'center' });
+    doc.setTextColor(20);
   });
-  const n = doc.getNumberOfPages();
-  for (let k = 1; k <= n; k++) {
-    doc.setPage(k); doc.setFontSize(7.5); doc.setTextColor(120);
-    doc.text('P.U.M.A. BETA · generato dal sito il ' + new Date().toLocaleString('it-IT') + (w.bozzaId ? ' · codice ' + w.bozzaId : ''), L0, 290);
-    doc.text(k + ' / ' + n, 198, 290, { align: 'right' });
-  }
-  const nome = ('Piano_Sicurezza_' + (meta.comando || '') + '_' + (meta.squadra || '') + '_' + (meta.inizio || '').slice(0, 10)).replace(/[^\w\-]+/g, '_') + '.pdf';
+  const dataNome = (meta.inizio || '').slice(0, 10).replace(/-/g, '');
+  const nome = ((test ? 'TEST_' : '') + (pian ? 'PIANIFICATO_' : '') + dataNome + '_' + sigla(nomeCom) + '_' + (meta.squadra || '').slice(0, 3).toUpperCase() + '_' + tip.replace(/\(.*\)/, '').trim().slice(0, 12)).replace(/[^\w\-]+/g, '_') + '.pdf';
   doc.save(nome);
 }
 </script>

@@ -7,7 +7,8 @@ Pagina: https://gesaddvvf.github.io/PUMA/beta/  ·  prova senza collegamento: ht
 - All'invio la risposta viene inviata **al Modulo Google** (FormApp): la riga in `Piano_Di_Sicurezza` e il trigger `alInvioModulo` (PDF + mail) sono quelli di sempre.
 - **Pianifica** salva il piano nella scheda `BETA_Pianificazioni` (creata da sola) senza inviare nulla. **Concludi** lo riapre direttamente su matrice di rischio e meteo.
 - Campi nuovi (solo beta): **Punto di ritrovo Ambulanza** e **Punto di ritrovo Elicottero**, salvati in `BETA_Pianificazioni` (colonna Extra) e presenti nel PDF del sito.
-- **PDF dal sito**: jsPDF + mappa disegnata dai tile OpenStreetMap con area, ambulanza ed elicottero.
+- **Accesso**: al primo avvio si sceglie Comando di appartenenza e nominativo (da `Elenco_Filtrato`, senza CF/e-mail/cellulari). Precompila appartenenza, nominativo e Comando organizzatore; filtra le pianificazioni del proprio Comando; apre Report Individuale (`?nome=`) e Collettivo (`?ente=`).
+- **PDF dal sito** con lo schema della Scheda_Unica_Addestramento: pianificazione con mappa (Funzionario di Guardia + Sala Operativa), organizzazione area e meteo a fasce di 3 ore, valutazione del rischio con punteggi `VDR_Matrici` e soglie, schema ICS e registro presenze dalle registrazioni (stessa regola di `COR_Personale`). Meteo Open-Meteo, Comune/indirizzo da Nominatim.
 - **Collaudo**: `BETA_SOLO_TEST = true` → il Piano parte sempre come *Test*, la mail va solo all'indirizzo di test.
 
 ## Installazione (una volta, dall'account gestionaleaddestramentivvf)
