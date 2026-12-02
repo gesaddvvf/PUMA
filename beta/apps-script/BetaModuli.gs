@@ -86,6 +86,9 @@ function doPost(e) {
       case 'utenti': return betaUtenti_(d);
       case 'decidi': return betaDecidi_(d);
       case 'passwordTemporanea': return betaPasswordTemporanea_(d);
+      case 'verificaIdentita': return betaVerificaIdentita_(d);
+      case 'assistenza': return betaAssistenza_(d);
+      case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
       case 'invita': { const a = betaRichiedi_(d.token, 2); if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito'); return betaInvita_(d.nome, d.comando, a.nome); }
       case 'sessione': { const x = betaSessione_(d.token); return { sessione: x ? Object.assign(x, { nomeLivello: BETA_LIVELLI[x.livello] }) : null }; }
       default:             throw new Error('Azione non valida: ' + d.a);
@@ -637,7 +640,7 @@ const BETA_SUPER_ADMIN = ['Pelizza Andrea', 'Franz Francesco'];   // nome come i
 const BETA_PROTEGGI = true;    // false = nessun controllo (solo per prove)
 const BETA_LIVELLI = ['Utente ordinario', 'Pianificatore', 'Referente di Comando', 'Referente di Direzione', 'Super amministratore'];
 const BETA_FOGLIO_UTENTI = 'BETA_Utenti';
-const BETA_COL_UTENTI = ['Nome', 'Comando', 'Livello', 'Richiesta', 'Motivo', 'Data richiesta', 'Deciso da', 'Data decisione', 'Sale', 'Impronta', 'Codice', 'Scadenza codice', 'Tentativi'];
+const BETA_COL_UTENTI = ['Nome', 'Comando', 'Livello', 'Richiesta', 'Motivo', 'Data richiesta', 'Deciso da', 'Data decisione', 'Sale', 'Impronta', 'Codice', 'Scadenza codice', 'Tentativi', 'E-mail corretta', 'Tentativi verifica'];
 const BETA_SESSIONE_GIORNI = 30;
 const BETA_URL_PAGINA = 'https://gesaddvvf.github.io/PUMA/beta/';   // pagina a cui porta il link di invito
 const BETA_INVITO_ORE = 72;
@@ -646,13 +649,14 @@ function betaFoglioUtenti_() {
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   let sh = ss.getSheetByName(BETA_FOGLIO_UTENTI);
   if (!sh) { sh = ss.insertSheet(BETA_FOGLIO_UTENTI); sh.getRange(1, 1, 1, BETA_COL_UTENTI.length).setValues([BETA_COL_UTENTI]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  else if (sh.getLastColumn() < BETA_COL_UTENTI.length) sh.getRange(1, 1, 1, BETA_COL_UTENTI.length).setValues([BETA_COL_UTENTI]).setFontWeight('bold');   // colonne nuove
   return sh;
 }
 function betaTrovaUtente_(nome, comando, crea) {
   const sh = betaFoglioUtenti_(), v = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), BETA_COL_UTENTI.length).getValues();
   for (let r = 1; r < v.length; r++) if (String(v[r][0]).trim() === String(nome).trim() && String(v[r][1]).trim() === String(comando).trim()) return { sh, riga: r + 1, r: v[r] };
   if (!crea) return { sh, riga: 0, r: null };
-  const nuova = [String(nome).trim(), String(comando).trim(), 0, '', '', '', '', '', '', '', '', '', 0];
+  const nuova = [String(nome).trim(), String(comando).trim(), 0, '', '', '', '', '', '', '', '', '', 0, '', 0];
   sh.appendRow(nuova);
   return { sh, riga: sh.getLastRow(), r: nuova };
 }
@@ -696,6 +700,24 @@ function betaRichiedi_(token, minimo) {
 
 // e-mail della persona (Elenco_Filtrato o Elenco_Filtrato_NONVVF), per il codice
 function betaEmail_(nome, comando) {
+  const u = betaTrovaUtente_(nome, comando, false);
+  if (u.r && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(u.r[13] || ''))) return String(u.r[13]).trim();   // e-mail corretta dall'utente
+  return betaEmailArchivio_(nome, comando);
+}
+function betaRigaArchivio_(nome, comando) {   // riga di Elenco_Filtrato / _NONVVF della persona
+  const ss = SpreadsheetApp.openById(BETA_DB_ID);
+  for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
+    const sh = ss.getSheetByName(f); if (!sh) continue;
+    const v = sh.getDataRange().getDisplayValues();
+    for (let r = v.length - 1; r >= 1; r--) {
+      if (String(v[r][1]).split(' - ')[0].trim() !== String(nome).trim()) continue;
+      if (f === 'Elenco_Filtrato' && String(v[r][2]).trim() !== String(comando).trim()) continue;
+      return v[r];
+    }
+  }
+  return null;
+}
+function betaEmailArchivio_(nome, comando) {
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
     const sh = ss.getSheetByName(f); if (!sh) continue;
@@ -794,7 +816,7 @@ function betaUtenti_(d) {
   const a = betaRichiedi_(d.token, 2);
   const v = betaFoglioUtenti_().getDataRange().getValues().slice(1);
   const visibili = v.filter(r => r[0] && (a.livello >= 4 || betaPuoGestire_(a, r[0], r[1], 1)));
-  return { admin: { livello: a.livello }, utenti: visibili.map(r => ({
+  return { admin: { livello: a.livello }, assistenza: betaElencoAssistenza_(a), utenti: visibili.map(r => ({
     nome: r[0], comando: r[1], livello: betaSuper_(r[0]) ? 4 : Number(r[2]) || 0, richiesta: r[3] === '' ? null : Number(r[3]), motivo: r[4],
     dataRichiesta: r[5] instanceof Date ? r[5].toISOString() : r[5], decisoDa: r[6], haPassword: !!r[9] })) };
 }
@@ -852,4 +874,92 @@ function betaPasswordTemporanea_(d) {
   u.sh.getRange(u.riga, 9, 1, 5).setValues([[sale, betaImpronta_(sale, pw), '', '', 0]]);
   Logger.log('Password temporanea per ' + d.nome + ' impostata da ' + a.nome);
   return { password: pw };
+}
+
+
+// =====================================================================
+// E-MAIL SBAGLIATA E ASSISTENZA
+// =====================================================================
+// Confronto: codice fiscale e cellulare devono coincidere con quelli in archivio.
+// Se coincidono si salva la nuova e-mail (solo per l'accesso) e il codice parte lì.
+function betaVerificaIdentita_(d) {
+  const nuova = String(d.nuovaEmail || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuova)) throw new Error('Nuova e-mail non valida');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let u;
+  try {
+    u = betaTrovaUtente_(d.nome, d.comando, true);
+    if (Number(u.r[14] || 0) >= 5) throw new Error('Troppi tentativi di verifica: contatta un amministratore');
+    const r = betaRigaArchivio_(d.nome, d.comando);
+    const cf = r ? String(r[1]).split(' - ')[1] || '' : '';
+    const cifre = x => String(x || '').replace(/\D/g, '').replace(/^(0039|39)(?=3\d{8,9}$)/, '');
+    const okCf = cf && cf.trim().toUpperCase() === String(d.cf || '').trim().toUpperCase();
+    const okCell = r && cifre(r[5]).length >= 6 && cifre(r[5]) === cifre(d.cellulare);
+    if (!okCf || !okCell) {
+      u.sh.getRange(u.riga, 15).setValue(Number(u.r[14] || 0) + 1);
+      throw new Error('I dati non coincidono con quelli registrati in P.U.M.A. (tentativi rimasti: ' + Math.max(0, 4 - Number(u.r[14] || 0)) + ')');
+    }
+    u.sh.getRange(u.riga, 14, 1, 2).setValues([[nuova, 0]]);
+    u.sh.getRange(u.riga, 11, 1, 2).setValues([['', '']]);   // il vecchio codice (mandato alla mail sbagliata) non vale più
+  } finally { lock.releaseLock(); }
+  betaAvvisaAdmin_(d.nome, d.comando, 'E-mail di accesso corretta', d.nome + ' (' + d.comando + ') ha corretto l\'e-mail di accesso in ' + nuova + ' dopo la verifica di codice fiscale e cellulare.\nSe non è stato lui, reimposta la password dalla Gestione accessi.', false);
+  return betaInviaCodice_({ nome: d.nome, comando: d.comando });
+}
+
+const BETA_FOGLIO_ASSISTENZA = 'BETA_Assistenza';
+function betaFoglioAssistenza_() {
+  const ss = SpreadsheetApp.openById(BETA_DB_ID);
+  let sh = ss.getSheetByName(BETA_FOGLIO_ASSISTENZA);
+  if (!sh) { sh = ss.insertSheet(BETA_FOGLIO_ASSISTENZA); sh.getRange(1, 1, 1, 8).setValues([['Data', 'Nome', 'Comando', 'Messaggio', 'Contatto', 'Stato', 'Chiusa da', 'Data chiusura']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+// destinatari: Super amministratori + Referenti del Comando / della Direzione della persona
+function betaDestinatariAdmin_(nome, comando) {
+  const out = new Set();
+  BETA_SUPER_ADMIN.forEach(n => {
+    const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Elenco_Filtrato');
+    const v = sh ? sh.getDataRange().getDisplayValues() : [];
+    for (let r = v.length - 1; r >= 1; r--) if (String(v[r][1]).split(' - ')[0].trim().toLowerCase() === n.toLowerCase()) { const m = betaEmail_(n, v[r][2]); if (m) out.add(m); break; }
+  });
+  const dir = betaDirezione_(comando);
+  betaFoglioUtenti_().getDataRange().getValues().slice(1).forEach(r => {
+    const liv = Number(r[2]) || 0;
+    if ((liv === 2 && String(r[1]).trim() === String(comando).trim()) || (liv === 3 && dir && betaDirezione_(r[1]) === dir)) { const m = betaEmail_(r[0], r[1]); if (m) out.add(m); }
+  });
+  return [...out];
+}
+function betaAvvisaAdmin_(nome, comando, oggetto, testo, conLink) {
+  const dest = betaDestinatariAdmin_(nome, comando);
+  if (!dest.length) return 0;
+  let api = ''; try { api = ScriptApp.getService().getUrl(); } catch (e) {}
+  MailApp.sendEmail({ to: dest.join(','), subject: 'P.U.M.A. - ' + oggetto + ': ' + nome,
+    body: testo + (conLink ? '\n\nGestisci la richiesta: ' + BETA_URL_PAGINA + (api ? '?api=' + encodeURIComponent(api) : '') + '\n(Area personale → Gestione accessi)' : '') + '\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti' });
+  return dest.length;
+}
+function betaAssistenza_(d) {
+  const msg = String(d.messaggio || '').trim().slice(0, 1000), contatto = String(d.contatto || '').trim().slice(0, 120);
+  if (!d.nome || !d.comando) throw new Error('Scegli prima il tuo nominativo');
+  if (msg.length < 5) throw new Error('Descrivi il problema');
+  const sh = betaFoglioAssistenza_(), v = sh.getDataRange().getValues();
+  const recenti = v.slice(1).filter(r => r[1] === d.nome && r[0] instanceof Date && Date.now() - r[0].getTime() < 30 * 60000).length;
+  if (recenti >= 2) throw new Error('Hai già inviato una richiesta: un amministratore ti contatterà');
+  sh.appendRow([new Date(), d.nome, d.comando, msg, contatto, 'APERTA', '', '']);
+  const n = betaAvvisaAdmin_(d.nome, d.comando, 'Problema di accesso',
+    d.nome + ' (' + d.comando + ') chiede aiuto per l\'accesso a P.U.M.A.\n\nMessaggio: ' + msg + '\nContatto: ' + (contatto || 'non indicato') +
+    '\nE-mail in archivio: ' + (betaEmailArchivio_(d.nome, d.comando) || 'nessuna'), true);
+  return { avvisati: n };
+}
+function betaElencoAssistenza_(a) {
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName(BETA_FOGLIO_ASSISTENZA);
+  if (!sh) return [];
+  return sh.getDataRange().getValues().map((r, i) => ({ r, riga: i + 1 })).slice(1)
+    .filter(x => x.r[5] === 'APERTA' && (a.livello >= 4 || betaPuoGestire_(a, x.r[1], x.r[2], 0)))
+    .map(x => ({ riga: x.riga, data: x.r[0] instanceof Date ? x.r[0].toISOString() : x.r[0], nome: x.r[1], comando: x.r[2], messaggio: x.r[3], contatto: x.r[4] }));
+}
+function betaChiudiAssistenza_(d) {
+  const a = betaRichiedi_(d.token, 2), sh = betaFoglioAssistenza_();
+  const r = sh.getRange(Number(d.riga), 1, 1, 8).getValues()[0];
+  if (!(a.livello >= 4 || betaPuoGestire_(a, r[1], r[2], 0))) throw new Error('Richiesta fuori dal tuo ambito');
+  sh.getRange(Number(d.riga), 6, 1, 3).setValues([['CHIUSA', a.nome, new Date()]]);
+  return { chiusa: true };
 }

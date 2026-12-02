@@ -159,6 +159,9 @@
         scrivi(el); return { ok: true, id: b.id };
       }
       if (d.a === 'eliminaBozza') { scrivi(el.filter(b => b.id !== d.id)); return { ok: true }; }
+      if (d.a === 'verificaIdentita') { if (!/1234567$/.test(String(d.cellulare).replace(/\D/g, ''))) throw new Error('I dati non coincidono con quelli registrati in P.U.M.A. (in esempio: cellulare che finisce con 1234567)'); return { ok: true, email: d.nuovaEmail.replace(/^(.)[^@]*/, '$1*****'), demo: '123456' }; }
+      if (d.a === 'assistenza') { if (String(d.messaggio || '').trim().length < 5) throw new Error('Descrivi il problema'); const as = JSON.parse(localStorage.getItem('puma_beta_demo_ass') || '[]'); as.push({ riga: as.length + 2, data: new Date().toISOString(), nome: d.nome, comando: d.comando, messaggio: d.messaggio, contatto: d.contatto }); localStorage.setItem('puma_beta_demo_ass', JSON.stringify(as)); return { ok: true, avvisati: 2 }; }
+      if (d.a === 'chiudiAssistenza') { serve(d.token, 2); localStorage.setItem('puma_beta_demo_ass', JSON.stringify(JSON.parse(localStorage.getItem('puma_beta_demo_ass') || '[]').filter(x => x.riga !== d.riga))); return { ok: true }; }
       if (d.a === 'codice') return { ok: true, email: d.nome[0].toLowerCase() + '*****@vigilfuoco.it', demo: '123456' };
       if (d.a === 'impostaPassword') {
         let n = d.nome, c = d.comando;
@@ -171,7 +174,7 @@
       if (d.a === 'richiediLivello') { const x = U(); x[kk(d.nome, d.comando)] = Object.assign(x[kk(d.nome, d.comando)] || {}, { richiesta: d.livello, motivo: d.motivo, nome: d.nome, comando: d.comando }); salvaU(x); return { ok: true }; }
       if (d.a === 'utenti') { const a = serve(d.token, 2); const x = U();
         SUPER.forEach(n => { if (!Object.values(x).some(u => u.nome === n)) x[kk(n, 'Comando Forlì-Cesena')] = Object.assign({ nome: n, comando: 'Comando Forlì-Cesena' }, x[kk(n, 'Comando Forlì-Cesena')]); });
-        return { ok: true, utenti: Object.entries(x).map(([k, u]) => { const [n, c] = k.split('|'); return { nome: n, comando: c, livello: liv(n, c), richiesta: u.richiesta ?? null, motivo: u.motivo || '', haPassword: !!u.pw }; })
+        return { ok: true, assistenza: JSON.parse(localStorage.getItem('puma_beta_demo_ass') || '[]'), utenti: Object.entries(x).map(([k, u]) => { const [n, c] = k.split('|'); return { nome: n, comando: c, livello: liv(n, c), richiesta: u.richiesta ?? null, motivo: u.motivo || '', haPassword: !!u.pw }; })
           .filter(u => a.livello >= 4 || u.comando === a.comando) }; }
       if (d.a === 'decidi') { const a = serve(d.token, 2); const x = U(), k = kk(d.nome, d.comando); x[k] = Object.assign(x[k] || {}, { nome: d.nome, comando: d.comando });
         if (!d.rifiuta) x[k].livello = d.livello; delete x[k].richiesta; salvaU(x); return { ok: true, livello: x[k].livello || 0, invito: !d.rifiuta && d.livello > 0 && !x[k].pw ? d.nome[0].toLowerCase() + '*****@vigilfuoco.it' : '' }; }
