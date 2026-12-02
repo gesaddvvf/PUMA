@@ -105,7 +105,8 @@
       if (p.a === 'persone') return { ok: true, comandi: [
         { comando: 'Comando Forlì-Cesena', persone: [['Bianchi Marco', 'CS'], ['Pelizza Andrea', 'VE'], ['Rossi Luca', 'VC'], ['Verdi Paolo', 'CSE']] },
         { comando: 'Comando Ravenna', persone: [['Neri Giulia', 'VF'], ['Gialli Sara', 'CS']] },
-        { comando: 'Comando Rimini', persone: [['Blu Franco', 'CR']] } ] };
+        { comando: 'Comando Rimini', persone: [['Blu Franco', 'CR']] } ],
+        nonvvf: [{ comando: 'Volontariato Croce Rossa Italiana', persone: [['Sarti Gianmarco', '']] }, { comando: 'In Quiescenza', persone: [['Ceccagnoli Francesco', '']] }] };
       if (p.a === 'datiPdf') return { ok: true,
         comando: { 'Indirizzo': 'Via Guido Martin, 2, 47121, Forlì, FC', 'Telefono SO': '0543 000000', 'PEC Comando': 'com.forlicesena@cert.vigilfuoco.it', 'PEC SO': 'com.salaop.forlicesena@cert.vigilfuoco.it' },
         tipologie: [{ t: 'TPSS', sigla: 'TPSS', soloRegistro: true }, { t: 'SAF (Speleo Alpino Fluviale) BASICO', sigla: 'BAS', soloRegistro: false }, { t: 'Corso di Formazione', sigla: 'COR', soloRegistro: false }],

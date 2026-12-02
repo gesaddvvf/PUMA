@@ -455,8 +455,17 @@ function betaPersone_() {
     if (!nome || !com) return;
     (per[com] = per[com] || {})[nome] = { nome, qual: r[3] || '', o: ord[String(r[3]).trim()] || 99 };
   });
-  const comandi = Object.keys(per).sort((a, b) => a.localeCompare(b, 'it'));
-  const out = { comandi: comandi.map(cm => ({ comando: cm, persone: Object.values(per[cm]).sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(p => [p.nome, p.qual]) })) };
+  const gruppi = m => Object.keys(m).sort((a, b) => a.localeCompare(b, 'it'))
+    .map(cm => ({ comando: cm, persone: Object.values(m[cm]).sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(p => [p.nome, p.qual]) }));
+  // Personale non VVF: raggruppato per ente (ultima colonna), altrimenti per appartenenza
+  const nv = {};
+  const shN = ss.getSheetByName('Elenco_Filtrato_NONVVF');
+  if (shN) shN.getDataRange().getDisplayValues().slice(1).forEach(r => {
+    const nome = String(r[1] || '').split(' - ')[0].trim(); if (!nome) return;
+    const ente = String(r[7] || '').trim() || String(r[2] || '').trim() || 'Altri enti';
+    (nv[ente] = nv[ente] || {})[nome] = { nome, qual: /^-+$/.test(r[3]) ? '' : (r[3] || '') };
+  });
+  const out = { comandi: gruppi(per), nonvvf: gruppi(nv) };
   betaCacheScrivi_('persone', JSON.stringify(out));
   return out;
 }
