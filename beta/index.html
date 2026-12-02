@@ -51,6 +51,7 @@
   #destra { display: flex; gap: 8px; align-items: center; }
   #turno-box { display: flex; align-items: baseline; gap: 6px; padding: 5px 12px; border: 1px solid #555; border-radius: 6px; background: #262626; white-space: nowrap; cursor: help; }
   #turno-box .t-lbl { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: .05em; }
+  #turno-box .t-tit { font-size: 10px; color: var(--gold); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; margin-right: 4px; }
   #turno-box b { font-family: var(--ft); font-size: 18px; color: #f0f0f0; margin-right: 6px; }
   #utente { background: #262626; color: var(--gold); border: 1px solid #555; border-radius: 6px; padding: 4px 10px; font-family: var(--ft); font-weight: 700; font-size: 12.5px;
             max-width: 46vw; cursor: pointer; text-align: right; line-height: 1.25; }
@@ -74,7 +75,10 @@
     #titolo { gap: 8px; } #hamburger { width: 38px; height: 34px; }
     #page-header h2 { font-size: 10.5px; }
     #destra { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 10px; display: flex; gap: 5px; align-items: stretch; }
-    #turno-box { padding: 3px 6px; display: grid; grid-template-rows: auto auto; grid-auto-flow: column; column-gap: 7px; justify-items: center; align-items: center; }
+    #turno-box { padding: 2px 6px 3px; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto auto; grid-auto-flow: row; column-gap: 7px; row-gap: 0; justify-items: center; align-items: center; }
+    #turno-box .t-tit { grid-column: 1 / span 2; font-size: 7.5px; margin: 0 0 1px; white-space: nowrap; }
+    #turno-box .t-lbl:nth-of-type(2) { grid-row: 2; grid-column: 1; } #turno-box .t-lbl:nth-of-type(3) { grid-row: 2; grid-column: 2; }
+    #turno-box #turno-lettera { grid-row: 3; grid-column: 1; } #turno-box #turno-salto { grid-row: 3; grid-column: 2; }
     #turno-box .t-lbl { font-size: 8px; line-height: 1; } #turno-box b { font-size: 15px; margin: 0; line-height: 1.1; }
     #utente { max-width: 34vw; padding: 3px 7px; font-size: 11.5px; } #utente small { font-size: 10px; }
     #titolo { padding-right: calc(34vw + 64px); width: 100%; }
@@ -113,6 +117,7 @@
   .hero h2 span { display: block; } .hero h2 b { color: var(--gold); }
   .motto { margin: 12px 0 0; font-family: var(--ft); font-size: 17px; font-weight: 700; color: var(--gold); }
   .strisce { display: flex; gap: 6px; margin: 12px 0 4px; } .strisce i { width: 34px; height: 5px; border-radius: 3px; background: var(--ac); }
+  .hero-intro { margin: 8px 0 0; color: #cfcfcf; font-size: 14px; line-height: 1.65; }
   .hero-logo img { width: clamp(96px, 26vw, 200px); border-radius: 18px; border: 1px solid #444; box-shadow: 0 12px 40px rgba(0,0,0,.55); display: block; }
 
   body.pagina-piena main { max-width: none; padding: 8px 0 0; }
@@ -262,6 +267,10 @@
   @media (max-width: 420px) { .strumenti .btn { font-size: 11px; gap: 4px; } }
   .briciole { font-size: 13px; color: var(--tenue); margin: 2px 0 10px; } .briciole a { color: var(--tenue); }
   .conf-nomi { background: var(--pan); border: 1px solid var(--bordo); border-radius: 6px; padding: 12px; margin: 10px 0; }
+  .spi-nota { font-size: 12.5px; color: #cfcfcf; margin: 6px 0 2px; }
+  .spi-chk { display: flex; align-items: center; gap: 4px; font-family: var(--ft); font-weight: 800; font-size: 11px; color: #ef9a9a; border: 1px solid #555; border-radius: 4px; padding: 3px 6px; cursor: pointer; flex-shrink: 0; }
+  .spi-chk:has(input:checked) { border-color: var(--ac); background: #3a1d1d; color: #fff; }
+  .spi-chk input { width: 16px; height: 16px; margin: 0; accent-color: var(--ac); }
   .conf-nomi ol { margin: 6px 0 8px; padding-left: 22px; } .conf-nomi li { margin: 3px 0; font-size: 14px; } .conf-nomi li small { color: var(--tenue); display: block; font-size: 11.5px; }
 
   .seg-tab { display: flex; border: 1px solid #666; border-radius: 4px; overflow: hidden; }
@@ -341,7 +350,7 @@
     </div>
   </div>
   <div id="destra">
-    <div id="turno-box" title="Turno in servizio adesso"><span class="t-lbl">Turno</span><b id="turno-lettera">–</b><span class="t-lbl">Salto</span><b id="turno-salto">–</b></div>
+    <div id="turno-box" title="Turno in servizio adesso"><span class="t-tit">Turno corrente</span><span class="t-lbl">Turno</span><b id="turno-lettera">–</b><span class="t-lbl">Salto</span><b id="turno-salto">–</b></div>
     <button id="utente" onclick="menuUtente()" title="Area personale" hidden></button>
   </div>
   <nav id="nav" hidden>
@@ -455,8 +464,8 @@
       </div>
       <div class="hero-logo"><img src="https://gesaddvvf.github.io/PUMA/images/puma.jpg" alt="Logo P.U.M.A."></div>
     </div>
-    <p class="intro">PUMA è una piattaforma unificata per la gestione completa degli addestramenti del personale.</p>
-    <p class="intro">Centralizza il monitoraggio delle competenze, il tracciamento delle attività formative e la pianificazione degli aggiornamenti, garantendo visibilità, qualità e continuità al percorso di crescita professionale.</p>
+    <p class="intro hero-intro">PUMA è una piattaforma unificata per la gestione completa degli addestramenti del personale.</p>
+    <p class="intro hero-intro">Centralizza il monitoraggio delle competenze, il tracciamento delle attività formative e la pianificazione degli aggiornamenti, garantendo visibilità, qualità e continuità al percorso di crescita professionale.</p>
     <div class="sez-tit">Aree</div>
 
     <div class="scelta2">
@@ -2047,6 +2056,12 @@ async function registraPer(persona, funzione) {
     if ($('conf-nomi')) setTimeout(caricaNominativi, 600);
   } catch (e) { attesa(); toast('Non registrato: ' + e.message, 7000); }
 }
+// Squadra di Pronto Intervento (campo della beta: x_spi, salvato con il piano e stampato nel PDF)
+function spiNomi(w, pers) {
+  const sc = Array.isArray(w.risposte.x_spi) ? w.risposte.x_spi : [];
+  return sc.map(n => { const p = (pers || []).find(x => x.nome === n); return p ? `${p.qual} ${p.nome}`.trim() : n; });
+}
+function spiScelti() { return Array.isArray(W && W.risposte.x_spi) ? W.risposte.x_spi : []; }
 // Conferma dei nominativi prima dell'invio: chi si è registrato al piano (stessa regola del registro presenze)
 async function caricaNominativi() {
   const box = $('conf-nomi'); if (!box) return;
@@ -2054,7 +2069,8 @@ async function caricaNominativi() {
   const d = await datiPdf(W), pers = d.personale || [];
   const fun = f => String(f || '').replace(/^[^\p{L}]+/u, '').replace(/\s*\(per la maggioranza.*\)$/i, '').trim();
   box.innerHTML = `<b style="font-family:var(--ft)">👥 Nominativi registrati: ${pers.length}</b>
-    ${pers.length ? `<ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><span style="flex:1">${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small>${esc(fun(p.funzione) || 'nessuna funzione ICS')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button></div></li>`).join('')}</ol>`
+    ${pers.length ? `<div class="spi-nota">🚑 Spunta <b>SPI</b> per chi fa parte della <b>Squadra di Pronto Intervento</b> · scelti: <b id="spi-n">${spiScelti().length || 'nessuno'}</b></div>
+      <ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><label class="spi-chk" title="Squadra di Pronto Intervento"><input type="checkbox" data-spi="${esc(p.nome)}"${spiScelti().includes(p.nome) ? ' checked' : ''}>SPI</label><span style="flex:1">${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small>${esc(fun(p.funzione) || 'nessuna funzione ICS')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button></div></li>`).join('')}</ol>`
       : '<div class="avviso giallo" style="margin:8px 0">Nessuno si è ancora registrato a questo addestramento. Il Piano può partire lo stesso: le regole di invio aspettano i registrati e mandano gli aggiornamenti.</div>'}
     ${pers.length && !pers.some(p => /responsabile addestramento/i.test(p.funzione)) ? '<div class="avviso giallo" style="margin:4px 0 8px">⚠️ Manca il Responsabile Addestramento (IC).</div>' : ''}
     <div class="riga-btn" style="align-items:center">
@@ -2064,6 +2080,11 @@ async function caricaNominativi() {
     <button class="btn blu piccolo" style="width:100%;margin-top:8px" onclick="apriAggiungi(-1)">➕ Aggiungi un partecipante non registrato</button>
     <div id="agg-box"></div>`;
   NOMINATIVI = pers;
+  box.querySelectorAll('[data-spi]').forEach(c => c.onchange = () => {
+    const sc = new Set(spiScelti()); c.checked ? sc.add(c.dataset.spi) : sc.delete(c.dataset.spi);
+    W.risposte.x_spi = pers.map(p => p.nome).filter(n => sc.has(n)); salvaWip();
+    $('spi-n').textContent = W.risposte.x_spi.length || 'nessuno';
+  });
   $('conf-ok').onchange = () => { const b = $('b-invia'); if (b) b.disabled = !$('conf-ok').checked; };
   const b = $('b-invia'); if (b) b.disabled = true;
 }
@@ -2589,6 +2610,8 @@ async function creaPDF(w) {
       ['Automezzi e Natanti', v(/targhe|automezz/i), 'Squadra', meta.squadra],
       ['Ritrovo Ambulanza', v(/ambulanza/i), 'Ritrovo Elicottero', v(/elicottero/i)]
     ];
+    const spiN = spiNomi(w, pers);
+    if (spiN.length) righe.push(['Squadra di Pronto Intervento', spiN.join(', '), 'Componenti SPI', spiN.length + ' unità']);
     if (contatto) righe.push(['Comunicazioni', 'Luoghi impervi: radio potenzialmente assenti', 'ORARIO DI CONTATTO CON LA S.O.', contatto + ' — in assenza di contatto si attivano i soccorsi']);
     doc.autoTable({
       startY: y, margin: { left: L0, right: 210 - R0 }, theme: 'grid',
@@ -2738,6 +2761,8 @@ async function creaPDF(w) {
     fun.forEach(([t, re, c], i) => { const x = 15 + i * 45.5; doc.line(x + 21, yF - 3, x + 21, yF); box(x, yF, 42, t, nomi(re), c); });
     const non = pers.filter(p => !p.funzione).map(p => `${p.qual} ${p.nome}`);
     if (non.length) { doc.setFontSize(8); doc.text(doc.splitTextToSize('Personale non assegnato: ' + non.join(', '), LW), L0, 250); }
+    const spiO = spiNomi(w, pers);
+    if (spiO.length) { doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(198, 40, 40); doc.text(doc.splitTextToSize('Squadra di Pronto Intervento (SPI): ' + spiO.join(', '), LW), L0, non.length ? 258 : 250); doc.setTextColor(20); doc.setFont('helvetica', 'normal'); }
     if (!pers.length) { doc.setFontSize(9); doc.setTextColor(120); doc.text('Nessun nominativo registrato al momento della stampa (Registrazione attività: stesso Comando organizzatore, squadra e giorno).', 105, 250, { align: 'center', maxWidth: LW }); doc.setTextColor(20); }
   } });
 
