@@ -164,13 +164,14 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
     async post(d) {
       if (d.a === 'salvaImpianto') {
         await pausa(300); const x = d.impianto, l = impDemo(), ora = new Date().toISOString();
-        const o = { id: x.id || 'IMP_' + Date.now(), creato: ora, aggiornato: ora, livello: x.livello, ambito: x.ambito, titolo: x.titolo, descrizione: x.descrizione, siti: x.siti,
+        const o = { id: x.id || 'IMP_' + Date.now(), creato: ora, aggiornato: ora, livello: x.livello, ambito: x.ambito, titolo: x.titolo, settore: x.settore, descrizione: x.descrizione, siti: x.siti,
                     pdfNome: x.pdf ? x.pdf.nome : (x.togliPdf ? '' : ((l.find(y => y.id === x.id) || {}).pdfNome || '')), autore: 'demo', stato: 'ATTIVO' };
         o.pdfUrl = o.pdfNome ? '#pdf-di-prova' : '';
         const i = l.findIndex(y => y.id === o.id); if (i >= 0) l[i] = o; else l.push(o); localStorage.setItem('puma_beta_demo_imp', JSON.stringify(l));
         return { ok: true, impianto: o };
       }
       if (d.a === 'archiviaImpianto') { const l = impDemo(); const y = l.find(y => y.id === d.id); if (y) y.stato = 'ARCHIVIATO'; localStorage.setItem('puma_beta_demo_imp', JSON.stringify(l)); return { ok: true }; }
+      if (d.a === 'mieiRuoli') { serve(d.token, 0); return { ok: true, ruoli: [{ ruolo: 'Funzionario di Settore', settore: 'SAF (Speleo Alpino Fluviale)' }], settori: ['SAF (Speleo Alpino Fluviale)', 'SSA (Soccorso Subacqueo e Acquatico)', 'TPSS (Tecniche di Primo Soccorso Sanitario)'] }; }
       if (d.a === 'ruoli') { serve(d.token, 2); const ST = ['SAF (Speleo Alpino Fluviale)', 'SSA (Soccorso Subacqueo e Acquatico)', 'TPSS (Tecniche di Primo Soccorso Sanitario)'], R = ['Funzionario di Settore', 'Responsabile Operativo Provinciale', 'Responsabile Operativo Regionale', 'Staff'];
         const x = JSON.parse(localStorage.getItem('puma_beta_demo_ruoli') || '{}');
         return { ok: true, comando: d.comando, ruoli: ST.flatMap(st => R.map(r => ({ ruolo: r, settore: st, nome: x[d.comando + '|' + st + '|' + r] || (st.startsWith('SAF') && r === 'Funzionario di Settore' ? 'Verdi Paolo - VRDPLA70A01D704X' : ''), modificabile: r !== 'Responsabile Operativo Regionale' }))) }; }

@@ -1,4 +1,4 @@
-/** [beta 2026-12-02 d]
+/** [beta 2026-12-02 e]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -96,6 +96,7 @@ function doPost(e) {
       case 'presaVisione': return betaPresaVisione_(d);
       case 'ruoli': return betaRuoli_(d);
       case 'nominaRuolo': return betaNominaRuolo_(d);
+      case 'mieiRuoli': { const a = betaRichiedi_(d.token, 0); return { ruoli: betaRuoliUtente_(a), settori: betaSettori_() }; }
       case 'assistenza': return betaAssistenza_(d);
       case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
       case 'invita': { const a = betaRichiedi_(d.token, 2); if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito'); return betaInvita_(d.nome, d.comando, a.nome); }
@@ -1076,7 +1077,7 @@ function betaCanali_(comando) {
 // con un PDF allegato. Si associa all'addestramento in Pianifica; in Compila le coordinate arrivano dal sito scelto.
 // Ambito: un Comando vede i suoi documenti e quelli della sua Direzione; una Direzione i suoi.
 const BETA_FOGLIO_IMPIANTI = 'BETA_Impianti';
-const BETA_COL_IMPIANTI = ['ID', 'Creato', 'Aggiornato', 'Livello', 'Ambito', 'Titolo', 'Descrizione', 'Siti', 'PDF id', 'PDF nome', 'Autore', 'Stato'];
+const BETA_COL_IMPIANTI = ['ID', 'Creato', 'Aggiornato', 'Livello', 'Ambito', 'Titolo', 'Descrizione', 'Siti', 'PDF id', 'PDF nome', 'Autore', 'Stato', 'Settore'];
 const BETA_FOGLIO_VISIONI = 'BETA_PreseVisione';
 const BETA_CARTELLA_IMPIANTI = 'PUMA BETA - Documenti d\'impianto';
 
@@ -1089,7 +1090,7 @@ function betaFoglio_(nome, colonne) {
 function betaOggettoImpianto_(r) {
   let siti = []; try { siti = JSON.parse(r[7] || '[]'); } catch (e) {}
   return { id: r[0], creato: r[1] instanceof Date ? r[1].toISOString() : r[1], aggiornato: r[2] instanceof Date ? r[2].toISOString() : r[2],
-           livello: r[3], ambito: r[4], titolo: r[5], descrizione: r[6], siti, pdfId: r[8], pdfNome: r[9], autore: r[10], stato: r[11],
+           livello: r[3], ambito: r[4], titolo: r[5], descrizione: r[6], siti, pdfId: r[8], pdfNome: r[9], autore: r[10], stato: r[11], settore: r[12] || '',
            pdfUrl: r[8] ? 'https://drive.google.com/file/d/' + r[8] + '/view' : '' };
 }
 // documenti visibili per un Comando (i suoi e quelli della sua Direzione) o per una Direzione (i suoi)
@@ -1101,18 +1102,23 @@ function betaImpianti_(comando) {
     return o.livello === 'direzione' ? (!!dir && o.ambito === dir) : o.ambito === cm;
   }).sort((a, b) => String(a.titolo).localeCompare(String(b.titolo), 'it'));
 }
-function betaPuoModificareImpianto_(a, livello, ambito) {
+function betaPuoModificareImpianto_(a, livello, ambito, settore) {
   if (a.livello >= 4) return true;
+  if (a.livello < 2) {   // Funzionario di Settore / ROP: solo il proprio Comando e i propri settori
+    if (livello === 'direzione' || String(ambito).trim() !== String(a.comando).trim()) return false;
+    return betaRuoliUtente_(a).some(r => r.ruolo !== 'Staff' && (!settore || r.settore === settore));
+  }
   const dirA = /^direzione/i.test(a.comando) ? a.comando : betaDirezione_(a.comando);
   if (livello === 'direzione') return a.livello >= 3 && !!dirA && ambito === dirA;
   if (a.livello >= 3) return !!dirA && (betaDirezione_(ambito) === dirA || ambito === dirA);
   return a.livello >= 2 && String(ambito).trim() === String(a.comando).trim();
 }
 function betaSalvaImpianto_(d) {
-  const a = betaRichiedi_(d.token, 2), x = d.impianto || {};
-  const livello = x.livello === 'direzione' ? 'direzione' : 'comando', ambito = String(x.ambito || '').trim();
+  const a = betaRichiedi_(d.token, 0), x = d.impianto || {};
+  const livello = x.livello === 'direzione' ? 'direzione' : 'comando', ambito = String(x.ambito || '').trim(), settore = String(x.settore || '').trim().slice(0, 120);
   if (!ambito) throw new Error('Indica il Comando o la Direzione');
-  if (!betaPuoModificareImpianto_(a, livello, ambito)) throw new Error('🔒 Non puoi gestire documenti d\'impianto di ' + ambito);
+  if (!settore) throw new Error('Indica il settore del documento');
+  if (!betaPuoModificareImpianto_(a, livello, ambito, settore)) throw new Error('🔒 Non puoi gestire documenti d\'impianto di ' + ambito);
   const titolo = String(x.titolo || '').trim().slice(0, 150);
   if (!titolo) throw new Error('Manca il titolo del documento');
   const siti = (x.siti || []).map(z => ({ nome: String(z.nome || '').trim().slice(0, 120), meteo: String(z.meteo || '').trim().slice(0, 120),
@@ -1123,7 +1129,7 @@ function betaSalvaImpianto_(d) {
   try {
     const sh = betaFoglio_(BETA_FOGLIO_IMPIANTI, BETA_COL_IMPIANTI), v = sh.getDataRange().getValues();
     let riga = x.id ? v.findIndex(r => r[0] === x.id) : -1, vecchio = riga > 0 ? v[riga] : null;
-    if (vecchio && !betaPuoModificareImpianto_(a, vecchio[3], vecchio[4])) throw new Error('🔒 Documento fuori dal tuo ambito');
+    if (vecchio && !betaPuoModificareImpianto_(a, vecchio[3], vecchio[4], vecchio[12])) throw new Error('🔒 Documento fuori dal tuo ambito');
     let pdfId = vecchio ? vecchio[8] : '', pdfNome = vecchio ? vecchio[9] : '';
     if (x.pdf && x.pdf.dati) {   // nuovo PDF allegato: va nella cartella dei documenti d'impianto su Drive
       const byt = Utilities.base64Decode(String(x.pdf.dati).replace(/^data:[^,]*,/, ''));
@@ -1136,15 +1142,16 @@ function betaSalvaImpianto_(d) {
       pdfId = f.getId(); pdfNome = nome;
     } else if (x.togliPdf) { pdfId = ''; pdfNome = ''; }
     const ora = new Date(), id = vecchio ? vecchio[0] : 'IMP_' + Utilities.formatDate(ora, Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-    const r = [id, vecchio ? vecchio[1] : ora, ora, livello, ambito, titolo, String(x.descrizione || '').slice(0, 3000), JSON.stringify(siti), pdfId, pdfNome, a.nome, 'ATTIVO'];
+    const r = [id, vecchio ? vecchio[1] : ora, ora, livello, ambito, titolo, String(x.descrizione || '').slice(0, 3000), JSON.stringify(siti), pdfId, pdfNome, a.nome, 'ATTIVO', settore];
+    if (sh.getLastColumn() < r.length) sh.getRange(1, r.length).setValue('Settore').setFontWeight('bold');
     if (riga > 0) sh.getRange(riga + 1, 1, 1, r.length).setValues([r]); else sh.appendRow(r);
     return { impianto: betaOggettoImpianto_(r) };
   } finally { lock.releaseLock(); }
 }
 function betaArchiviaImpianto_(d) {
-  const a = betaRichiedi_(d.token, 2), sh = betaFoglio_(BETA_FOGLIO_IMPIANTI, BETA_COL_IMPIANTI), v = sh.getDataRange().getValues();
+  const a = betaRichiedi_(d.token, 0), sh = betaFoglio_(BETA_FOGLIO_IMPIANTI, BETA_COL_IMPIANTI), v = sh.getDataRange().getValues();
   const i = v.findIndex(r => r[0] === d.id); if (i < 1) throw new Error('Documento non trovato');
-  if (!betaPuoModificareImpianto_(a, v[i][3], v[i][4])) throw new Error('🔒 Documento fuori dal tuo ambito');
+  if (!betaPuoModificareImpianto_(a, v[i][3], v[i][4], v[i][12])) throw new Error('🔒 Documento fuori dal tuo ambito');
   sh.getRange(i + 1, 12).setValue('ARCHIVIATO'); sh.getRange(i + 1, 3).setValue(new Date());
   return { archiviato: true };
 }
@@ -1239,7 +1246,24 @@ function betaNominaRuolo_(d) {
   const cApp = h.indexOf('comando/direzione appartenenza'); if (cApp >= 0) r[cApp] = comando;
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try { sh.appendRow(r); } finally { lock.releaseLock(); }
+  CacheService.getScriptCache().remove('matrRuoli');
   betaFoglio_('BETA_Log_Ruoli', ['Data', 'Comando', 'Settore', 'Ruolo', 'Nominativo', 'Nominato da'])
     .appendRow([new Date(), comando, settore, ruolo, String(riga[1]).trim(), a.nome]);
   return { nominato: String(riga[1]).split(' - ')[0] };
 }
+
+// ruoli (Funzionario di Settore, ROP, ROR, Staff) dell'utente nel proprio Comando, dalla tabella RESPONSABILI_COMANDO
+function betaMatriceRuoli_() {
+  const c = CacheService.getScriptCache(), k = 'matrRuoli';
+  const x = c.get(k); if (x) return JSON.parse(x);
+  const v = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('RESPONSABILI_COMANDO').getRange('A32:IO88').getDisplayValues();
+  try { c.put(k, JSON.stringify(v), 600); } catch (e) {}
+  return v;
+}
+function betaRuoliUtente_(a) {
+  const v = betaMatriceRuoli_(), col = v[0].findIndex(x => String(x).trim() === String(a.comando).trim());
+  if (col < 2) return [];
+  return v.slice(1).filter(r => r[0] && r[1] && String(r[col]).split(/\n|,(?=\s*[A-Z])/).some(n => n.split(' - ')[0].trim() === String(a.nome).trim()))
+    .map(r => ({ ruolo: r[0], settore: r[1] }));
+}
+function betaSettori_() { return [...new Set(betaMatriceRuoli_().slice(1).map(r => r[1]).filter(Boolean))]; }

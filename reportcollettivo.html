@@ -471,6 +471,8 @@ const TIPOLOGIA_PSM = 'Piano di Sicurezza Mancante';
 /* ===================================================================== */
 const URLP = new URLSearchParams(location.search);
 const DEBUG = URLP.has('debug');
+// ?limite=Comando X,Direzione Y : il report si limita a questi enti (usato dall'Area Comando del sito beta)
+const LIMITE = (URLP.get('limite') || '').split(',').map(x => x.trim()).filter(Boolean);
 const ANNO_OGGI = new Date().getFullYear();
 const MESI_BREVI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const csvUrl = gid => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`;
@@ -1516,9 +1518,16 @@ function preparaEnti() {
     ENTI_LISTA = [...enti].map(k => ({ k, nome: NOME_ENTE.get(k) || k, gruppo: direzioneDi(k) || 'Altri enti', n: nPers(k) }))
       .sort((a, b) => a.nome.localeCompare(b.nome, 'it'));   // ordine alfabetico
   }
+  if (LIMITE.length) {
+    const ok = new Set(LIMITE.map(comandoKey));
+    ENTI_LISTA = ENTI_LISTA.filter(e => ok.has(e.k));
+    document.querySelectorAll('.seg button[data-tipo=direzione]').forEach(b => b.hidden = !LIMITE.some(x => /^direzione/i.test(x)));
+    if (state.ente && !ok.has(state.ente)) state.ente = '';
+    if (!state.ente && ENTI_LISTA.length) state.ente = ENTI_LISTA[0].k;
+  }
   enteInput.placeholder = state.tipo === 'direzione' ? 'Scrivi la Direzione…' : 'Scrivi il Comando…';
   enteInput.value = state.ente ? (NOME_ENTE.get(state.ente) || '') : '';
-  enteInput.disabled = false;
+  enteInput.disabled = LIMITE.length > 0 && ENTI_LISTA.length <= 1;
 }
 
 /* Casella Comando / Direzione: si scrive, compare l'elenco filtrato */
@@ -1599,6 +1608,7 @@ function aggiornaUrl() {
   if (state.export === 'ridotto') q.set('export', 'ridotto');
   if (state.ordina.col !== 'nome' || state.ordina.dir < 0) { q.set('ord', state.ordina.col); if (state.ordina.dir < 0) q.set('dir', 'desc'); }
   if (DEBUG) q.set('debug', '1');
+  if (LIMITE.length) q.set('limite', LIMITE.join(','));
   history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
 }
 
