@@ -61,6 +61,8 @@
   #liv-pop .tit { font-size: 11px; color: var(--tenue); text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px 6px; }
   #liv-pop button { display: block; width: 100%; text-align: left; background: none; border: 0; color: #eee; padding: 8px 10px; border-radius: 5px; font-size: 13.5px; cursor: pointer; }
   #liv-pop button:hover { background: #333; } #liv-pop button.on { background: #3a3220; color: var(--gold); font-weight: 700; }
+  #utente.attivo { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255,215,0,.35); }
+  body.sola-lettura .blocca-pwd { opacity: .55; } body.sola-lettura .blocca-pwd::after { content: ' 🔒'; }
   #utente:hover { border-color: var(--gold); }
   #utente b, #utente small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #utente small { color: #bbb; font-weight: 600; font-size: 11px; letter-spacing: .04em; font-family: ui-monospace, Menlo, Consolas, monospace; }
@@ -424,15 +426,14 @@
     <a href="#" class="nav-btn area-doc" data-n="doc" onclick="apriArea('v-doc');return false">Didattica</a>
     <a href="#" class="nav-btn area-rep riservato" data-n="rep" onclick="apriArea('v-rep');return false">Reportistica</a>
     <a href="#" class="nav-btn area-com riservato" data-n="com" id="nav-com" onclick="apriComando();return false">🔒 Area Comando</a>
-    <a href="#" class="nav-btn area-neu riservato" data-n="pers" onclick="apriPersonale();return false">👤 Area personale</a>
-    <a href="#" class="nav-btn area-esci" onclick="esci();return false">⏻ Esci</a>
+    <a href="#" class="nav-btn area-esci" onclick="esci();return false">🚪 Esci</a>
   </nav>
 </header>
 <div id="velo" onclick="apriMenu(false)"></div>
 <aside id="menu" aria-hidden="true">
   <div class="menu-testa"><b>☰ Menu P.U.M.A.</b><button id="menu-chiudi" type="button" aria-label="Chiudi menu" onclick="apriMenu(false)">✕</button></div>
   <div class="menu-corpo" id="menu-corpo"></div>
-  <div class="menu-piede"><button type="button" onclick="apriMenu(false);esci()">⏻ Esci da P.U.M.A.</button></div>
+  <div class="menu-piede"><button type="button" onclick="apriMenu(false);esci()">🚪 Esci da P.U.M.A.</button></div>
 </aside>
 
 <main>
@@ -590,9 +591,8 @@
 
     <div class="sez-tit">Strumenti</div>
     <div class="riga-btn strumenti">
-      <button class="btn grigio piccolo" onclick="aggiornaModuli()">🔄 Rileggi moduli</button>
-      <button class="btn grigio piccolo" onclick="mostraConfig()">⚙️ Collegamento</button>
-      <a class="btn grigio piccolo" href="../sito/">🌐 Sito P.U.M.A.</a>
+      <button class="btn grigio piccolo blocca-pwd" onclick="sbloccato() && aggiornaModuli()">🔄 Rileggi moduli</button>
+      <button class="btn grigio piccolo blocca-pwd" onclick="sbloccato() && mostraConfig()">⚙️ Collegamento</button>
       <button class="btn grigio piccolo" onclick="apriGrazie()">🙏 Ringraziamenti</button>
     </div>
     <p style="color:#777;font-size:11.5px;margin-top:14px" id="info-ver"></p>
@@ -638,7 +638,6 @@
       <a class="mt" href="../trainingmaprealtime.html"><span class="ic">🗺️</span><b>Mappa Real Time</b><small>Addestramenti in corso sulla mappa</small></a>
       <a class="mt" href="../personaleodierno.html"><span class="ic">👥</span><b>Presenze Odierne</b><small>Chi è in addestramento oggi</small></a>
       <a class="mt" href="../mappariepilogocollettivi.html"><span class="ic">📍</span><b>Storico Inserimenti</b><small>Addestramenti collettivi per Comando</small></a>
-      <a class="mt" href="../sito/#presenze"><span class="ic">🌐</span><b>Sito P.U.M.A.</b><small>Real Time nel sito completo</small></a>
     </div></div>
   </section>
   <section class="vista" id="v-doc"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Didattica</b></div>
@@ -802,6 +801,7 @@ function mostra(id) {
   const fuori = !UTENTE || id === 'v-login' || id === 'v-config';
   $('hamburger').hidden = fuori; if (fuori) apriMenu(false);
   $('utente').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
+  $('utente').title = 'Area personale'; $('utente').classList.toggle('attivo', ['v-pers', 'v-dati', 'v-pwd'].includes(id));
   aggiornaLivRapido(id);
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-wiz': 'att', 'v-fine': 'att',
@@ -1584,7 +1584,6 @@ function costruisciMenu() {
     ${soloLettura() ? `<div class="sez-titolo">Accesso</div><a class="voce area-neu" href="#" data-click="entraConPassword()"><span>🔑 Accedi con la password<small>Per attività, reportistica e area personale</small></span></a>` : livEff() >= 2 ? (disegnaComando(), gruppo('Area Comando', 'com', '#v-com .mt')) : `<div class="sotto-titolo area-com">Area Comando</div><a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>`}
     ${soloLettura() ? '' : gruppo('Area personale', 'neu', '#v-pers .mt')}
     <div class="sez-titolo">Link</div>
-    <a class="voce area-neu" href="../sito/" data-sez="home"><span>🌐 Sito P.U.M.A.<small>gesaddvvf.github.io/PUMA</small></span></a>
     <a class="voce area-neu" href="#" data-click="apriGrazie()"><span>🙏 Ringraziamenti</span></a>`;
   $('menu-corpo').querySelectorAll('[data-click]').forEach(a => a.onclick = ev => { ev.preventDefault(); apriMenu(false); try { (new Function(a.dataset.click))(); } catch (e) { toast(e.message); } });
   $('menu-corpo').querySelectorAll('a[data-sez]').forEach(a => a.addEventListener('click', () => apriMenu(false)));
@@ -1796,7 +1795,9 @@ function salvaConfig() {
   lsSet(LS.api, u); API = u; DEMO = false; PERSONE = null; UTENTE ? vaiHome() : mostraLogin();
 }
 function avviaDemo() { lsSet(LS.api, 'demo'); API = 'demo'; DEMO = true; PERSONE = null; UTENTE ? vaiHome() : mostraLogin(); }
-function mostraConfig() { $('cfg-url').value = DEMO ? '' : API; mostra('v-config'); }
+// strumenti bloccati finché non si rientra con la password
+function sbloccato() { if (UTENTE && !UTENTE.token) { toast('🔒 Reinserisci la password per usarlo'); entraConPassword(); return false; } return true; }
+function mostraConfig() { if (UTENTE && !UTENTE.token && API && !DEMO) return sbloccato(); $('cfg-url').value = DEMO ? '' : API; mostra('v-config'); }
 
 /* ---------------- API ---------------- */
 async function apiGet(par) {
