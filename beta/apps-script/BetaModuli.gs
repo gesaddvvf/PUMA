@@ -1,4 +1,4 @@
-/** [beta 2026-12-03 k]
+/** [beta 2026-12-03 l]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -130,7 +130,7 @@ function betaModulo_(m) {
 
 // Allineamento UNA TANTUM: i corsi del foglio Formazione che mancano (ARB, FOR, TAST, Co.Em.) entrano nelle domande dei Moduli
 // che elencano i corsi (caselle di controllo o elenchi senza salti di pagina). Aggiunge soltanto, non toglie mai nulla.
-// Gira una sola volta per Modulo (proprietà BETA_CORSI_SINC2_<id>); i corsi futuri si aggiungono a mano nel Modulo.
+// Gira una sola volta per Modulo (proprietà BETA_CORSI_SINC3_<id>); i corsi futuri si aggiungono a mano nel Modulo.
 function betaSincronizzaCorsi_(form) {
   const ss = SpreadsheetApp.openById(BETA_DB_ID), sh = ss.getSheetByName('Formazione');
   if (!sh) return;
@@ -147,29 +147,41 @@ function betaSincronizzaCorsi_(form) {
     const ch = x.getChoices(), val = ch.map(c => c.getValue()), vn = val.map(norma);
     const presenti = noti.filter(n => vn.includes(n)).length;
     if (presenti < Math.ceil(noti.length * 0.6)) return;          // non è la domanda dei corsi
-    if (t !== T.CHECKBOX && ch.some(c => c.getPageNavigationType && String(c.getPageNavigationType() || 'CONTINUE') !== 'CONTINUE')) return; // ha salti di pagina: si aggiorna a mano
+    // con i salti di pagina il corso nuovo va dove va la maggior parte dei corsi già presenti
+    let salto = null;
+    if (t !== T.CHECKBOX) {
+      const conta = {};
+      ch.forEach((c, i) => { if (!noti.includes(vn[i])) return; const g = c.getGotoPage(), nt = c.getPageNavigationType();
+        const k = g ? 'P' + g.getId() : 'N' + String(nt || 'CONTINUE'); (conta[k] = conta[k] || { n: 0, g, nt }).n++; });
+      salto = Object.values(conta).sort((a, b) => b.n - a.n)[0] || null;
+    }
     const nuovi = corsi.filter((c, i) => !vn.includes(noti[i]));
     if (!nuovi.length) return;
-    const lista = val.slice();
+    const lista = ch.map(c => ({ v: c.getValue(), c }));
     nuovi.forEach(c => {          // inserito dopo il corso che lo precede nel foglio Formazione
       const i = corsi.indexOf(c); let pos = lista.length;
-      for (let j = i - 1; j >= 0; j--) { const k = lista.map(norma).indexOf(noti[j]); if (k >= 0) { pos = k + 1; break; } }
-      lista.splice(pos, 0, c);
+      for (let j = i - 1; j >= 0; j--) { const k = lista.map(e => norma(e.v)).indexOf(noti[j]); if (k >= 0) { pos = k + 1; break; } }
+      lista.splice(pos, 0, { v: c });
     });
-    x.setChoices(lista.map(v => x.createChoice(v)));
+    const nuova = e => {
+      if (t === T.CHECKBOX) return x.createChoice(e.v);
+      const sorg = e.c || null, g = sorg ? sorg.getGotoPage() : (salto && salto.g), nt = sorg ? sorg.getPageNavigationType() : (salto && salto.nt);
+      return g ? x.createChoice(e.v, g) : nt ? x.createChoice(e.v, nt) : x.createChoice(e.v);
+    };
+    x.setChoices(lista.map(nuova));
     Logger.log('Corsi aggiunti a "' + it.getTitle() + '": ' + nuovi.join(', '));
   });
 }
 
 function betaSchema_(m, nocache) {
-  const chiave = 'schema2_' + m;
+  const chiave = 'schema3_' + m;
   if (!nocache) {
     const c = betaCacheLeggi_(chiave);
     if (c) return { schema: JSON.parse(c), cache: true };
   }
   const { cfg, form } = betaModulo_(m);
   // una volta sola per Modulo: poi i corsi nuovi si integrano a mano
-  const pr = PropertiesService.getScriptProperties(), kc = 'BETA_CORSI_SINC2_' + form.getId();
+  const pr = PropertiesService.getScriptProperties(), kc = 'BETA_CORSI_SINC3_' + form.getId();
   if (!pr.getProperty(kc)) { try { betaSincronizzaCorsi_(form); pr.setProperty(kc, new Date().toISOString()); } catch (e) { Logger.log('Sincronizza corsi: ' + e); } }
   const T = FormApp.ItemType;
   const nav = (tipo, pagina) => {
