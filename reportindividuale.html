@@ -723,7 +723,7 @@ function elaboraFormazione(rows) {
   const ix = re => head.findIndex(h => re.test(h));
   const c = {
     sigla: ix(/^sigla$/i), tipologia: ix(/^tipologia$/i), categoria: ix(/^categoria$/i), prof: ix(/corsi\s*\(profilazione\)/i),
-    delta: ix(/delta anni/i), oreMin: ix(/ore minime/i), coll: ix(/collettive/i),
+    delta: ix(/delta anni/i), oreMin: ix(/ore minime/i), coll: ix(/collettive/i), soglia: ix(/soglia partecipazione/i),
     soloReg: ix(/stampa solo registro/i), sovra: ix(/sovraordinazione/i)
   };
   const g = (r, k) => c[k] >= 0 ? val(r[c[k]]) : '';
@@ -736,7 +736,7 @@ function elaboraFormazione(rows) {
       // "Delta anni per libretto": -1 = conta anche l'anno precedente, -2 = due anni prima… ; 0 o vuoto = solo l'anno scelto
       anniPrima: Math.max(0, -(parseInt(g(r, 'delta'), 10) || 0)),
       sovra: (() => { const n = parseFloat(g(r, 'sovra').replace(',', '.')); return isNaN(n) ? 999 : n; })(),
-      oreMin: parseOreMin(g(r, 'oreMin')), collPct: parsePct(g(r, 'coll')),
+      oreMin: parseOreMin(g(r, 'oreMin')), collPct: parsePct(g(r, 'coll')), soglia: parsePct(g(r, 'soglia')),
       soloRegistro: siNo(g(r, 'soloReg')),
       // la Sigla NON identifica il corso (NBC = NBCR 0…3): si riconosce da Tipologia e da "Corsi (Profilazione)"
       keys: new Set([normKey(tipologia), normKey(g(r, 'prof'))].filter(k => k.length >= 2)),
@@ -778,6 +778,7 @@ function elaboraManovre(rows) {
   let senzaCorso = 0, escluse = 0;
   rows.forEach(r => {
     const a = val(r[0]), uid = val(r[1]), cod = val(r[2]), ciclo = val(r[3]), man = val(r[4]), full = val(r[5]);
+    const volte = Math.max(1, parseInt(val(r[6]), 10) || 1);   // G "Volte/anno": quante sessioni servono (vuoto = 1)
     if (!man && !full) return;
     if (/associazione/i.test(a) || /^manovra$/i.test(man)) return;   // intestazione
     const testo = full || [ciclo, cod, man].filter(Boolean).join(' ');
@@ -785,7 +786,7 @@ function elaboraManovre(rows) {
     // (C) = fatta con qualunque addestramento collettivo del corso, o se scritta in un altro addestramento
     const lettera = ((testo.match(RE_LETTERA_MANOVRA) || man.match(RE_LETTERA_MANOVRA) || [])[1] || '').toUpperCase();
     const m = {
-      corsoTxt: a, uid, codice: cod, ciclo, manovra: man || testo, testo, lettera,
+      corsoTxt: a, uid, codice: cod, ciclo, manovra: man || testo, testo, lettera, volte,
       kFull: chiaveTesto(testo), kBase: chiaveManovra(testo), kMan: chiaveManovra(man),
       reUid: uid && uid.length >= 2 ? new RegExp('(^|[^A-Za-z0-9])' + escRe(uid) + '($|[^A-Za-z0-9])', 'i') : null,
       corsi: corsiDaSigla(a)
@@ -1528,7 +1529,7 @@ function disegna() {
     </tr></thead><tbody>`;
     settori.forEach(st => {
       const pct = st.minTot ? Math.min(100, st.tot / st.minTot * 100) : 0;
-      const prevTot = st.req.reduce((t, r) => t + r.c.previste.length, 0), fatteTot = st.req.reduce((t, r) => t + r.fatte.size, 0);
+      const prevTot = st.req.reduce((t, r) => t + contaManovre(r.c, r).prev, 0), fatteTot = st.req.reduce((t, r) => t + contaManovre(r.c, r).fatte, 0);
       const cc = coloreCategoria(st.nome);
       req += `<tr class="cat-row" style="--cc:${cc}">
         <td><b>${esc(st.nome)}</b><span class="t">addestramenti ${fmtH(st.oreAdd)} (${st.add.length}) + interventi ${fmtH(st.oreInt)} (${st.int.length})</span></td>
@@ -1540,7 +1541,7 @@ function disegna() {
       </tr>`;
       st.righe.forEach(r => {
         const c = r.c, id = 'c' + c.id, aperto = state.aperti.has(id);
-        const nPrev = c.previste.length, nFatte = r.fatte.size;
+        const nPrev = contaManovre(c, r).prev, nFatte = contaManovre(c, r).fatte;
         const ruolo = !r.possesso ? ''
           : c.oreMin ? `<span class="stato nd">concorre al minimo di categoria</span>`
           : c.soloRegistro ? '<span class="stato nd">solo registro</span>' : '<span class="stato nd">nessun minimo</span>';
@@ -1618,10 +1619,11 @@ function dettaglioManovre(c, r) {
   c.previste.forEach(m => push(cicli, m.ciclo || '', m));
   let h = '';
   cicli.forEach((lista, ciclo) => {
-    if (cicli.size > 1 || ciclo) h += `<div class="ciclo-title">${ciclo ? (/ciclo/i.test(ciclo) ? esc(ciclo) : 'Ciclo ' + esc(ciclo)) : 'Senza ciclo'} · ${lista.filter(m => r.fatte.has(m)).length}/${lista.length}</div>`;
+    if (cicli.size > 1 || ciclo) h += `<div class="ciclo-title">${ciclo ? (/ciclo/i.test(ciclo) ? esc(ciclo) : 'Ciclo ' + esc(ciclo)) : 'Senza ciclo'} · ${lista.reduce((t, m) => t + Math.min(r.fatte.has(m) ? r.fatte.get(m).n : 0, volteMan(m)), 0)}/${lista.reduce((t, m) => t + volteMan(m), 0)}${c.soglia ? ' · soglia ' + Math.round(c.soglia * 100) + '%' : ''}</div>`;
     h += '<div class="man-grid">' + lista.map(m => {
       const f = r.fatte.get(m);
-      return `<div class="man ${f ? 'si' : 'no'}">${m.codice ? `<b>${esc(m.codice)}</b> ` : ''}${esc(m.manovra)}${f ? ` <span class="q">· ${f.n}× · ultima ${f.ultima.toLocaleDateString('it-IT')}</span>` : ''}</div>`;
+      const ok = manovraCompleta(m, r), vv = volteMan(m);
+      return `<div class="man ${ok ? 'si' : 'no'}">${m.codice ? `<b>${esc(m.codice)}</b> ` : ''}${esc(m.manovra)}${vv > 1 ? ` <span class="q">· ${f ? f.n : 0}/${vv} volte</span>` : ''}${f ? ` <span class="q">· ${f.n}× · ultima ${f.ultima.toLocaleDateString('it-IT')}</span>` : ''}</div>`;
     }).join('') + '</div>';
   });
   // addestramenti collettivi senza documentazione correlata (nessuna manovra prevista scritta nella registrazione o nel Piano)
@@ -1639,6 +1641,14 @@ function dettaglioManovre(c, r) {
 // (foglio Stampa_Report_Collettivo, colonna M: R, Ar, A, V)
 //   ore svolte = addestramenti della tipologia nel periodo + interventi del settore (se INTERVENTI_NEL_TOTALE)
 //   na = senza corso · ko = sotto il 75% · quasi = tra il 75% e il 100% · man = da verificare · ok = idoneo
+// Manovre previste contate per sessioni: una manovra da fare 2 volte/anno vale 2; si contano al massimo le volte previste
+const volteMan = m => m.volte || 1;
+const manovraCompleta = (m, r) => { const f = r && r.fatte.get(m); return !!f && f.n >= volteMan(m); };
+function contaManovre(c, r) {
+  let prev = 0, fatte = 0;
+  c.previste.forEach(m => { prev += volteMan(m); const f = r && r.fatte.get(m); if (f) fatte += Math.min(f.n, volteMan(m)); });
+  return { prev, fatte };
+}
 function valutaTipologia(att, r, c, y, con) {
   const cat = c.categoria;
   // interventi del settore nel periodo della tipologia (gli interventi non hanno tipologia)
@@ -1650,7 +1660,7 @@ function valutaTipologia(att, r, c, y, con) {
     tot: ore + (INTERVENTI_NEL_TOTALE ? oreInt : 0),
     minTot: con && c.oreMin ? c.oreMin : 0,
     collMin: con && c.oreMin && c.collPct ? c.oreMin * c.collPct : 0,
-    fatte: r ? r.fatte.size : 0, prev: c.previste.length, motivi: []
+    fatte: contaManovre(c, r).fatte, prev: contaManovre(c, r).prev, soglia: c.soglia, motivi: []
   };
   v.pct = v.minTot ? v.tot / v.minTot : null;
   const eps = 1e-4, indMin = v.minTot - v.collMin;
@@ -1659,7 +1669,9 @@ function valutaTipologia(att, r, c, y, con) {
   else {
     if (v.ind + (INTERVENTI_NEL_TOTALE ? v.int : 0) < indMin - eps) v.motivi.push('individuali sotto ' + fmtHM(indMin));
     if (v.coll < v.collMin - eps) v.motivi.push('collettive sotto ' + fmtHM(v.collMin));
-    if (v.prev && v.fatte < v.prev) v.motivi.push(`mancano ${v.prev - v.fatte} manovre`);
+    // con una soglia di partecipazione (es. USAR M 70%) basta raggiungerla; altrimenti servono tutte le sessioni previste
+    if (v.prev && v.soglia) { if (v.fatte < v.prev * v.soglia - eps) v.motivi.push(`manovre al ${Math.round(v.fatte / v.prev * 100)}%, sotto il ${Math.round(v.soglia * 100)}%`); }
+    else if (v.prev && v.fatte < v.prev) v.motivi.push(`mancano ${v.prev - v.fatte} manovre`);
     v.stato = v.motivi.length ? 'man' : 'ok';
   }
   return v;
