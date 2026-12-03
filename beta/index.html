@@ -1788,7 +1788,7 @@ function apriPersonale() {
 // turno e salto: obbligatori per il personale VVF (pallino di notifica finché mancano)
 const turnoMancante = () => !!UTENTE && !!UTENTE.token && !UTENTE.nonvvf && (!UTENTE.turno || (/^[ABCD]$/.test(UTENTE.turno) && !UTENTE.salto));
 /* ---------- patente, visita medica, libretto, certificato INSARAG (area personale) ---------- */
-const CORSI_INSARAG = [/USAR\s*M\b/i];   // corsi che prevedono il certificato INSARAG (si possono aggiungere, es. TAST)
+const CORSI_INSARAG = [/USAR\s*M\b/i, /\bTAST\b/i];   // corsi che prevedono il certificato INSARAG
 const VACCINI_INSARAG = ['Tetano-difterite-pertosse (dTpa)', 'Epatite A', 'Epatite B', 'Febbre tifoide', 'Febbre gialla', 'Meningococco ACWY', 'Poliomielite', 'Rabbia', 'Colera'];
 const PATENTI = ['', 'I cat.', 'II cat.', 'III cat.', 'IV cat.'];
 const haInsarag = corsi => (corsi || []).some(c => CORSI_INSARAG.some(re => re.test(c)));
@@ -1818,7 +1818,7 @@ function bloccoExtra(d) {
       <label>Scadenza visita medica${stato(x.visitaMedica)}<input type="date" id="ex-vis" value="${esc(x.visitaMedica || '')}"></label>
       <label>Scadenza libretto patente${stato(x.libretto)}<input type="date" id="ex-lib" value="${esc(x.libretto || '')}"></label>
     </div>
-    ${ins ? `<div class="sez-tit" style="margin-top:18px">🌍 USAR M · Certificato INSARAG</div>
+    ${ins ? `<div class="sez-tit" style="margin-top:18px">🌍 Certificato INSARAG (USAR M · TAST)</div>
       <label class="spunta-grande"><input type="checkbox" id="ex-ins"${x.insarag ? ' checked' : ''}> Ho il <b>certificato INSARAG</b></label>
       <div id="ex-ins-box"${x.insarag ? '' : ' hidden'}>
         <div class="extra-grid"><label>Scadenza certificato${stato(x.insaragScadenza)}<input type="date" id="ex-ins-sc" value="${esc(x.insaragScadenza || '')}"></label></div>
