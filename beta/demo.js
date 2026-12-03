@@ -185,10 +185,14 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
         return { ok: true, trovato: true, completo: tutto, nonvvf: nv, cognome: p[0], nome: p.slice(1).join(' '), nominativo: d.nome,
           cf: tutto ? 'PLZNDR80A01A001X' : 'PLZ***********1X', email: tutto ? p[1].toLowerCase() + '.' + p[0].toLowerCase() + '@vigilfuoco.it' : p[1][0].toLowerCase() + '******@vigilfuoco.it',
           cellulare: tutto ? '3331234567' : '*******567', comando: d.comando, qualifica: nv ? '' : 'VE', ente: nv ? 'Volontariato Croce Rossa Italiana' : 'Corpo Nazionale dei Vigili del Fuoco',
-          corsi: ['SAF (Speleo Alpino Fluviale) BASICO', 'TPSS (Tecniche di Primo Soccorso Sanitario)', 'NBCR 0 (Nucleare Biologico Chimico Radiologico)'], categoria: nv ? '' : 'BAS', aggiornato: '02/11/2026 13.44.51' };
+          corsi: ['SAF (Speleo Alpino Fluviale) BASICO', 'TPSS (Tecniche di Primo Soccorso Sanitario)', 'NBCR 0 (Nucleare Biologico Chimico Radiologico)', 'USAR M (Urban Search And Rescue)'], categoria: nv ? '' : 'BAS', aggiornato: '02/11/2026 13.44.51',
+          extra: tutto ? JSON.parse(localStorage.getItem('puma_beta_demo_extra') || '{}') : null };
+      }
+      if (d.a === 'leggiExtra') { serve(d.token, 0); return { ok: true, extra: JSON.parse(localStorage.getItem('puma_beta_demo_extra') || '{}'), corsi: ['USAR M (Urban Search And Rescue)'] }; }
+      if (d.a === 'salvaExtra') { serve(d.token, 0); localStorage.setItem('puma_beta_demo_extra', JSON.stringify(d.extra)); return { ok: true, extra: d.extra };
       }
       await pausa(300);
-      if (['salvaBozza', 'eliminaBozza', 'cambiaFunzione'].includes(d.a) || (d.a === 'invia' && (d.m === 'piano' || d.perAltri))) serve(d.token, 1);
+      if (['salvaBozza', 'eliminaBozza', 'cambiaFunzione'].includes(d.a) || (d.a === 'invia' && (d.m === 'piano' || d.perAltri))) serve(d.token, 0);
       const el = leggi();
       if (d.a === 'salvaBozza') {
         let b = d.id && el.find(b => b.id === d.id);

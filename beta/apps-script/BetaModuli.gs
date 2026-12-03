@@ -1,4 +1,4 @@
-/** [beta 2026-12-03 b]
+/** [beta 2026-12-03 c]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -96,6 +96,8 @@ function doPost(e) {
       case 'presaVisione': return betaPresaVisione_(d);
       case 'ruoli': return betaRuoli_(d);
       case 'nominaRuolo': return betaNominaRuolo_(d);
+      case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
+      case 'salvaExtra': { const a = betaRichiedi_(d.token, 0); return betaSalvaExtra_(a.nome, a.comando, d.extra); }
       case 'mieiRuoli': { const a = betaRichiedi_(d.token, 0); return { ruoli: betaRuoliUtente_(a), settori: betaSettori_() }; }
       case 'assistenza': return betaAssistenza_(d);
       case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
@@ -555,8 +557,30 @@ function betaMieiDati_(d) {
     comando: String(r[2] || '').trim(), qualifica: /^-+$/.test(r[3]) ? '' : String(r[3] || '').trim(),
     corsi: betaDividiCorsi_(r[6]), ente: nonvvf ? (String(r[7] || '').trim() || ente) : ente,
     categoria: nonvvf ? '' : String(r[9] || '').trim(),
-    aggiornato: String(r[0] || '')
+    aggiornato: String(r[0] || ''),
+    extra: completo ? betaLeggiExtra_(nome, comando).extra : null
   };
+}
+// ---- dati aggiuntivi dell'area personale: patente, visita medica, libretto, certificato INSARAG e vaccinazioni
+const BETA_FOGLIO_EXTRA = 'BETA_DatiExtra';
+function betaLeggiExtra_(nome, comando, conCorsi) {
+  const v = betaFoglio_(BETA_FOGLIO_EXTRA, ['Nome', 'Comando', 'Aggiornato', 'Dati']).getDataRange().getValues();
+  let extra = {};
+  for (let i = v.length - 1; i >= 1; i--) if (String(v[i][0]).trim() === nome && String(v[i][1]).trim() === comando) { try { extra = JSON.parse(v[i][3] || '{}'); } catch (e) {} break; }
+  const out = { extra };
+  if (conCorsi) { const r = betaRigaArchivio_(nome, comando); out.corsi = r ? betaDividiCorsi_(r[6]) : []; }
+  return out;
+}
+function betaSalvaExtra_(nome, comando, x) {
+  const data = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? String(d) : '';
+  const vac = {}; Object.entries((x && x.vaccini) || {}).slice(0, 20).forEach(([k, v]) => { vac[String(k).slice(0, 60)] = data(v); });
+  const e = { patente: String((x && x.patente) || '').slice(0, 30), visitaMedica: data(x && x.visitaMedica), libretto: data(x && x.libretto),
+              insarag: !!(x && x.insarag), insaragScadenza: data(x && x.insaragScadenza), vaccini: vac };
+  const sh = betaFoglio_(BETA_FOGLIO_EXTRA, ['Nome', 'Comando', 'Aggiornato', 'Dati']), v = sh.getDataRange().getValues();
+  const i = v.findIndex((r, k) => k > 0 && String(r[0]).trim() === nome && String(r[1]).trim() === comando);
+  const riga = [nome, comando, new Date(), JSON.stringify(e)];
+  if (i > 0) sh.getRange(i + 1, 1, 1, 4).setValues([riga]); else sh.appendRow(riga);
+  return { extra: e };
 }
 
 // ================= PROFILO PERSONALE: turno e salto (solo personale VVF) =================
