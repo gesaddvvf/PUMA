@@ -106,6 +106,24 @@
   #b-esci { background: #2a2a2a; color: #ef9a9a; border: 1px solid #c62828; border-radius: 6px; padding: 3px 8px; font-size: 17px; line-height: 1.1; cursor: pointer; flex-shrink: 0; font-family: var(--ft); }
   #b-esci small { display: block; font-size: 10px; font-weight: 700; } #b-esci:hover { background: #c62828; color: #fff; }
   #nav { display: none !important; } #liv-rapido { white-space: nowrap; }
+  /* gruppi del menu comprimibili */
+  details.m-grp { border-left: 3px solid var(--ac, #555); margin: 4px 0; }
+  details.m-grp > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; font-family: var(--ft); font-weight: 700; font-size: 14px; color: var(--acl, #eee); }
+  details.m-grp > summary::-webkit-details-marker { display: none; }
+  details.m-grp > summary::after { content: '▸'; color: #999; transition: transform .15s; } details.m-grp[open] > summary::after { transform: rotate(90deg); }
+  details.m-grp > summary:hover { background: #2e2e2e; } details.m-grp[open] > summary { background: #282828; }
+  details.m-grp .sotto-titolo { margin-top: 2px; padding-top: 6px; font-size: 11.5px; border-left: 0; }
+  /* PC: niente hamburger, tendina espandibile dei tasti */
+  #tendina { display: none; }
+  @media (min-width: 761px) {
+    #destra #hamburger { display: none !important; }
+    #tendina:not([hidden]) { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; position: relative; }
+    .t-btn { background: #2a2a2a; color: var(--acl, var(--gold)); border: 1px solid var(--ac, var(--gold)); border-radius: 4px; padding: 7px 11px; font-family: var(--ft); font-weight: 700; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+    .t-btn::after { content: ' ▾'; opacity: .7; } .t-btn.solo::after { content: ''; }
+    .t-btn:hover, .t-btn.aperto, .t-btn.attivo { background: var(--ac, var(--gold)); color: var(--acf, var(--bg)); }
+    .t-pan { position: absolute; top: calc(100% + 6px); z-index: 200; background: #232323; border: 1px solid #555; border-top: 3px solid var(--ac, #555); border-radius: 6px; box-shadow: 0 10px 28px rgba(0,0,0,.6); min-width: 280px; max-width: 420px; max-height: 70vh; overflow-y: auto; padding: 4px 0; }
+    .t-pan .voce.liv2 { padding-left: 16px; } .t-pan .sotto-titolo { margin-top: 2px; padding-left: 16px; border-left: 0; }
+  }
   /* menu laterale */
   #velo { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 300; opacity: 0; pointer-events: none; transition: opacity .2s; }
   body.menu-aperto #velo { opacity: 1; pointer-events: auto; }
@@ -441,6 +459,7 @@
     <div id="liv-pop" hidden></div>
     <button id="b-esci" type="button" onclick="esci()" title="Esci" hidden>🚪<small>Esci</small></button>
   </div>
+  <div id="tendina" hidden></div>
   <nav id="nav" hidden>
     <a href="#" class="nav-btn area-neu" data-n="home" onclick="vaiHome();return false">Home Page</a>
     <a href="#" class="nav-btn area-att riservato" data-n="att" onclick="apriAttivita();return false">Attività</a>
@@ -651,7 +670,6 @@
           <button class="mt" onclick="apriScelta()"><span class="ic">✋</span><b>Partecipa</b><small>Registrati con il piano o il codice</small></button>
           <button class="mt" onclick="serve(0) && apriElenco()"><span class="ic">✅</span><b>Compila <span class="badge b-oggi" id="n-oggi" hidden></span></b><small>Matrice, meteo e invio del piano</small></button>
           <button class="mt" id="mt-imp" hidden onclick="apriImpianti()"><span class="ic">📑</span><b>Documenti d'impianto</b><small>Siti per settore e condizione meteo, con PDF</small></button>
-          <a class="mt" href="../mappariepilogocollettivi.html"><span class="ic">📍</span><b>Storico collettivi</b><small>Addestramenti collettivi già svolti</small></a>
         </div>
       </div>
   </section>
@@ -855,10 +873,11 @@ function mostra(id) {
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-vedi': 'att', 'v-wiz': 'att', 'v-fine': 'att',
                 'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-ruoli': 'com', 'v-org': 'com', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
-  document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
+  SEZ_ORA = sez || 'home'; document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
   const sb = livEff() >= 2; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
   const att = document.querySelector('#nav .attivo'); if (att && att.scrollIntoView) att.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  FUORI_ORA = fuori; costruisciTendina(fuori);
   if (UTENTE) { etichettaUtente(); caricaCF(); }
   aggiornaNotifiche(); caricaMieiRuoli(); caricaExtra();
   apriMenu(false);
@@ -1744,8 +1763,7 @@ function apriMenu(si) {
   $('menu').setAttribute('aria-hidden', !si);
   if (si) costruisciMenu();
 }
-function costruisciMenu() {
-  const u = UTENTE; if (!u) return;
+function gruppiMenu() {
   const voce = (el, area) => {
     const b = el.querySelector('b'), sm = el.querySelector('small');
     if (!b || el.hidden || el.closest('[hidden]')) return '';
@@ -1754,23 +1772,57 @@ function costruisciMenu() {
     const azione = el.tagName === 'A' ? `href="${esc(el.getAttribute('href'))}" data-sez="${sz}"` : `href="#" data-click="${esc(el.getAttribute('onclick') || '')}"`;
     return `<a class="voce liv2 area-${area}" ${azione}><span>${esc(testo)}${sm && sm.textContent.trim() ? `<small>${esc(sm.textContent.trim())}</small>` : ''}</span></a>`;
   };
-  const gruppo = (tit, area, sel) => `<div class="sotto-titolo area-${area}">${tit}</div>` + [...document.querySelectorAll(sel)].filter(e => !e.hidden).map(e => voce(e, area)).join('');
+  const voci = (area, sel) => [...document.querySelectorAll(sel)].filter(e => !e.hidden).map(e => voce(e, area)).join('');
+  const sotto = (tit, area, sel) => { const v = voci(area, sel); return v ? `<div class="sotto-titolo area-${area}">${tit}</div>` + v : ''; };
+  const g = [], sl = soloLettura();
+  if (!sl) g.push({ n: 'att', tit: 'Attività', area: 'att', html: sotto('Attività collettive', 'att', '#v-coll .mt') + sotto('Attività individuali', 'att', '#v-ind .mt') });
+  g.push({ n: 'rt', tit: 'Real Time', area: 'rt', html: voci('rt', '#v-rt .mt') });
+  g.push({ n: 'doc', tit: 'Didattica', area: 'doc', html: voci('doc', '#v-doc .mt') });
+  if (!sl) g.push({ n: 'rep', tit: 'Reportistica', area: 'rep', html: voci('rep', '#v-rep .mt') });
+  if (sl) g.push({ n: 'acc', tit: '🔑 Accesso', area: 'neu', html: `<a class="voce liv2 area-neu" href="#" data-click="entraConPassword()"><span>🔑 Accedi con la password<small>Per attività, reportistica e area personale</small></span></a>` });
+  else if (livEff() >= 2) { disegnaComando(); g.push({ n: 'com', tit: 'Area Comando', area: 'com', html: voci('com', '#v-com .mt') }); }
+  else g.push({ n: 'com', tit: '🔒 Area Comando', area: 'com', html: `<a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>` });
+  if (!sl) g.push({ n: 'pers', tit: 'Area personale', area: 'neu', html: voci('neu', '#v-pers .mt') });
+  g.push({ n: 'link', tit: 'Link', area: 'neu', html: `<a class="voce liv2 area-neu" href="#" data-click="apriGrazie()"><span>🙏 Ringraziamenti</span></a>` });
+  return g;
+}
+function collegaVoci(root, chiudi) {
+  root.querySelectorAll('[data-click]').forEach(a => a.onclick = ev => { ev.preventDefault(); chiudi(); try { (new Function(a.dataset.click))(); } catch (e) { toast(e.message); } });
+  root.querySelectorAll('a[data-sez]').forEach(a => a.addEventListener('click', chiudi));
+}
+let SEZ_ORA = 'home', FUORI_ORA = true; function sezioneAttuale() { return SEZ_ORA; }
+function costruisciMenu() {
+  const u = UTENTE; if (!u) return;
+  const ora = sezioneAttuale();
   $('menu-corpo').innerHTML = `
     <div class="menu-utente"><b>👤 ${esc(u.nome)}</b><small>${esc(u.cf || '')}${u.cf ? ' · ' : ''}${esc(u.comando)}</small><small>${esc(LIVELLI[livEff()] || '')}${u.turno ? ' · turno ' + esc(u.turno) + (u.salto ? ' salto ' + esc(u.salto) : '') : ''}</small></div>
-    <div class="sez-titolo">Navigazione</div>
     <a class="voce area-neu" href="#" data-click="vaiHome()"><span>🏠 Home Page</span></a>
-    ${soloLettura() ? '' : gruppo('Attività collettive', 'att', '#v-coll .mt') + gruppo('Attività individuali', 'att', '#v-ind .mt')}
-    ${gruppo('Real Time', 'rt', '#v-rt .mt')}
-    ${gruppo('Didattica', 'doc', '#v-doc .mt')}
-    ${soloLettura() ? '' : gruppo('Reportistica', 'rep', '#v-rep .mt')}
-    ${soloLettura() ? `<div class="sez-titolo">Accesso</div><a class="voce area-neu" href="#" data-click="entraConPassword()"><span>🔑 Accedi con la password<small>Per attività, reportistica e area personale</small></span></a>` : livEff() >= 2 ? (disegnaComando(), gruppo('Area Comando', 'com', '#v-com .mt')) : `<div class="sotto-titolo area-com">Area Comando</div><a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>`}
-    ${soloLettura() ? '' : gruppo('Area personale', 'neu', '#v-pers .mt')}
-    <div class="sez-titolo">Link</div>
-    <a class="voce area-neu" href="#" data-click="apriGrazie()"><span>🙏 Ringraziamenti</span></a>`;
-  $('menu-corpo').querySelectorAll('[data-click]').forEach(a => a.onclick = ev => { ev.preventDefault(); apriMenu(false); try { (new Function(a.dataset.click))(); } catch (e) { toast(e.message); } });
-  $('menu-corpo').querySelectorAll('a[data-sez]').forEach(a => a.addEventListener('click', () => apriMenu(false)));
+    ${gruppiMenu().filter(x => x.html).map(x => `<details class="m-grp area-${x.area}"${x.n === ora ? ' open' : ''}><summary>${x.tit}</summary>${x.html}</details>`).join('')}`;
+  // un gruppo aperto alla volta
+  $('menu-corpo').querySelectorAll('details.m-grp').forEach(d => d.addEventListener('toggle', () => { if (d.open) $('menu-corpo').querySelectorAll('details.m-grp[open]').forEach(o => { if (o !== d) o.open = false; }); }));
+  collegaVoci($('menu-corpo'), () => apriMenu(false));
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') apriMenu(false); });
+/* PC: tendina dei tasti, ogni tasto apre le sue voci */
+function chiudiTendina() { const p = document.querySelector('#tendina .t-pan'); if (p) p.remove(); document.querySelectorAll('#tendina .t-btn.aperto').forEach(b => b.classList.remove('aperto')); }
+function costruisciTendina(fuori) {
+  const t = $('tendina'); t.hidden = fuori || !UTENTE || !matchMedia('(min-width: 761px)').matches; if (t.hidden) { t.innerHTML = ''; return; }
+  const ora = sezioneAttuale(), G = gruppiMenu().filter(x => x.html);
+  t.innerHTML = `<button type="button" class="t-btn solo area-neu${ora === 'home' ? ' attivo' : ''}" data-i="home">🏠 Home Page</button>` +
+    G.map((x, i) => `<button type="button" class="t-btn area-${x.area}${x.n === ora ? ' attivo' : ''}" data-i="${i}">${x.tit}</button>`).join('');
+  t.querySelectorAll('.t-btn').forEach(b => b.onclick = ev => {
+    ev.stopPropagation();
+    if (b.dataset.i === 'home') { chiudiTendina(); vaiHome(); return; }
+    const gia = b.classList.contains('aperto'); chiudiTendina(); if (gia) return;
+    const x = G[+b.dataset.i], pan = document.createElement('div');
+    pan.className = 't-pan area-' + x.area; pan.innerHTML = x.html; pan.onclick = e => e.stopPropagation();
+    t.appendChild(pan); b.classList.add('aperto');
+    pan.style.left = Math.max(0, Math.min(b.offsetLeft, t.clientWidth - pan.offsetWidth)) + 'px';
+    collegaVoci(pan, chiudiTendina);
+  });
+}
+document.addEventListener('click', chiudiTendina);
+let _tendR; addEventListener('resize', () => { clearTimeout(_tendR); _tendR = setTimeout(() => { costruisciTendina(FUORI_ORA); if (matchMedia('(min-width: 761px)').matches) apriMenu(false); }, 200); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { apriMenu(false); chiudiTendina(); } });
 // ogni campo password ha l'occhio per mostrare/nascondere quello che si scrive
 function occhiPassword(root) {
   (root || document).querySelectorAll('input[type=password]:not([data-occhio])').forEach(inp => {
