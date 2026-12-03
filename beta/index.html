@@ -97,6 +97,15 @@
     #nav::-webkit-scrollbar { display: none; }
     .nav-btn { flex: 0 0 auto; padding: 7px 11px; font-size: 12px; }
   }
+  /* testata: titolo in alto, sotto menu, turno, nominativo, livello ed Esci (niente barra dei tasti colorati) */
+  #page-header { flex-direction: column; align-items: stretch; gap: 8px; }
+  #titolo { width: 100%; padding-right: 0 !important; }
+  #destra { position: static !important; width: 100%; display: flex; gap: 6px; align-items: stretch; }
+  #destra #hamburger { height: auto; min-height: 40px; width: 44px; }
+  #destra #utente { flex: 1 1 auto; max-width: none !important; min-width: 0; text-align: left; }
+  #b-esci { background: #2a2a2a; color: #ef9a9a; border: 1px solid #c62828; border-radius: 6px; padding: 3px 8px; font-size: 17px; line-height: 1.1; cursor: pointer; flex-shrink: 0; font-family: var(--ft); }
+  #b-esci small { display: block; font-size: 10px; font-weight: 700; } #b-esci:hover { background: #c62828; color: #fff; }
+  #nav { display: none !important; } #liv-rapido { white-space: nowrap; }
   /* menu laterale */
   #velo { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 300; opacity: 0; pointer-events: none; transition: opacity .2s; }
   body.menu-aperto #velo { opacity: 1; pointer-events: auto; }
@@ -419,17 +428,18 @@
 <body>
 <header id="page-header">
   <div id="titolo">
-    <button id="hamburger" type="button" aria-label="Menu" onclick="apriMenu(true)" hidden>☰</button>
     <div>
       <h1><a id="logo" href="#" onclick="vaiHome();return false" title="Torna alla Home Page"><img class="puma-icon" src="https://gesaddvvf.github.io/PUMA/images/puma.jpg" alt="PUMA">PUMA</a><span class="badge-prova" id="badge-beta">BETA</span><span class="badge-prova giallo" id="badge-test" hidden>TEST</span><span class="subtitle-divider">–</span><span id="sezione" class="area-neu"><b id="sotto">Accesso</b></span></h1>
       <h2>Piattaforma Unificata Monitoraggio Addestramenti</h2>
     </div>
   </div>
   <div id="destra">
+    <button id="hamburger" type="button" aria-label="Menu" onclick="apriMenu(true)" hidden>☰</button>
     <div id="turno-box" title="Turno in servizio adesso"><span class="t-tit">Turno corrente</span><span class="t-lbl">Turno</span><b id="turno-lettera">–</b><span class="t-lbl">Salto</span><b id="turno-salto">–</b></div>
     <button id="utente" onclick="menuUtente()" title="Area personale" hidden></button>
     <button id="liv-rapido" onclick="apriLivRapido(event)" title="Sigla del Comando · cambia rapidamente il livello di accesso" hidden></button>
     <div id="liv-pop" hidden></div>
+    <button id="b-esci" type="button" onclick="esci()" title="Esci" hidden>🚪<small>Esci</small></button>
   </div>
   <nav id="nav" hidden>
     <a href="#" class="nav-btn area-neu" data-n="home" onclick="vaiHome();return false">Home Page</a>
@@ -837,7 +847,7 @@ function mostra(id) {
   if (id !== 'v-pag' && document.body.classList.contains('pag-piena')) espandiPagina(false);
   if (id !== 'v-pag' && $('pag-frame').getAttribute('src')) $('pag-frame').removeAttribute('src');
   const fuori = !UTENTE || id === 'v-login' || id === 'v-config';
-  $('hamburger').hidden = fuori; if (fuori) apriMenu(false);
+  $('hamburger').hidden = fuori; if (fuori) apriMenu(false); $('b-esci').hidden = fuori;
   $('utente').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   $('utente').title = 'Area personale'; $('utente').classList.toggle('attivo', ['v-pers', 'v-dati', 'v-pwd'].includes(id));
   aggiornaLivRapido(id);
