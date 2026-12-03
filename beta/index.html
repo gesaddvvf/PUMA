@@ -1796,7 +1796,7 @@ const ggA = d => d ? Math.floor((new Date(d + 'T12:00:00') - new Date()) / 86400
 function avvisiExtra() {
   const x = UTENTE && UTENTE.token && UTENTE.extra; if (!x) return [];
   const out = [], sc = (d, nome) => { const g = ggA(d); if (g === null) return; if (g < 0) out.push(nome + ' scaduta'); else if (g <= 30) out.push(nome + ' in scadenza tra ' + g + ' giorni'); };
-  sc(x.visitaMedica, 'Visita medica'); sc(x.libretto, 'Libretto patente');
+  sc(x.visitaMedica, 'Visita medica'); sc(x.libretto, 'Visita patente');
   if (UTENTE.insaragPrevisto && x.insarag) {
     if (!x.insaragScadenza) out.push('INSARAG: manca la scadenza del certificato'); else sc(x.insaragScadenza, 'Certificato INSARAG');
     const manca = VACCINI_INSARAG.filter(v => !(x.vaccini || {})[v]);
@@ -1816,7 +1816,7 @@ function bloccoExtra(d) {
     <div class="extra-grid">
       <label>Livello patente VF<select id="ex-pat">${PATENTI.map(p => `<option value="${p}"${p === (x.patente || '') ? ' selected' : ''}>${p || '— nessuna —'}</option>`).join('')}</select></label>
       <label>Scadenza visita medica${stato(x.visitaMedica)}<input type="date" id="ex-vis" value="${esc(x.visitaMedica || '')}"></label>
-      <label>Scadenza libretto patente${stato(x.libretto)}<input type="date" id="ex-lib" value="${esc(x.libretto || '')}"></label>
+      <label>Scadenza visita patente (libretto)${stato(x.libretto)}<input type="date" id="ex-lib" value="${esc(x.libretto || '')}"></label>
     </div>
     ${ins ? `<div class="sez-tit" style="margin-top:18px">🌍 Certificato INSARAG (USAR M · TAST)</div>
       <label class="spunta-grande"><input type="checkbox" id="ex-ins"${x.insarag ? ' checked' : ''}> Ho il <b>certificato INSARAG</b></label>
