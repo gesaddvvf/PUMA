@@ -1,4 +1,4 @@
-/** [beta 2026-12-03 g]
+/** [beta 2026-12-03 h]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -95,6 +95,7 @@ function doPost(e) {
       case 'archiviaImpianto': return betaArchiviaImpianto_(d);
       case 'presaVisione': return betaPresaVisione_(d);
       case 'ruoli': return betaRuoli_(d);
+      case 'organigramma': return betaOrganigramma_(d);
       case 'nominaRuolo': return betaNominaRuolo_(d);
       case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
       case 'salvaExtra': { const a = betaRichiedi_(d.token, 0); return betaSalvaExtra_(a.nome, a.comando, d.extra); }
@@ -1380,3 +1381,20 @@ function betaRuoliUtente_(a) {
   return out;
 }
 function betaSettori_() { return [...new Set(betaMatriceRuoli_().slice(1).map(r => r[1]).filter(Boolean))]; }
+
+// ---- Organigramma: Referenti (da BETA_Utenti) e ruoli per settore (tabella dei responsabili), vista Comando o Direzione
+function betaOrganigramma_(d) {
+  const a = betaRichiedi_(d.token, 2), ente = String(d.comando || '').trim(), dir = /^direzione/i.test(ente);
+  if (!betaPuoRuoli_(a, ente) && !(dir && a.livello >= 2 && betaDirezione_(a.comando) === ente)) throw new Error('🔒 Non puoi vedere l\'organigramma di ' + ente);
+  const v = betaMatriceFresca_(), riga0 = v[0].map(x => String(x).trim());
+  const col = c => riga0.indexOf(c);
+  const ruoliDi = c => { const k = col(c); if (k < 2) return [];
+    return v.slice(1).filter(r => r[0] && r[1]).map(r => ({ ruolo: r[0], settore: r[1], nomi: String(r[k] || '').split('\n').map(x => x.trim().split(' - ')[0]).filter(Boolean) })).filter(r => r.nomi.length); };
+  const ut = betaFoglioUtenti_().getDataRange().getValues().slice(1);
+  const refDi = (c, livelli) => ut.filter(r => String(r[1]).trim() === c && livelli.includes(Number(r[2]) || 0)).map(r => String(r[0]).trim());
+  if (!dir) return { ente, direzione: false, referenti: refDi(ente, [2, 3]), ruoli: ruoliDi(ente) };
+  const coms = riga0.filter(c => /^comando/i.test(c) && betaDirezione_(c) === ente);
+  const refDir = ut.filter(r => (Number(r[2]) || 0) === 4 && (String(r[1]).trim() === ente || betaDirezione_(String(r[1]).trim()) === ente)).map(r => String(r[0]).trim());
+  return { ente, direzione: true, referenti: refDir, ruoli: ruoliDi(ente),
+           comandi: coms.map(c => ({ comando: c, referenti: refDi(c, [2, 3]), ruoli: ruoliDi(c).filter(r => r.ruolo !== 'Responsabile Operativo Regionale') })) };
+}

@@ -329,6 +329,11 @@
   .extra-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--tenue); }
   .extra-grid label.manca { color: #ffb74d; } .extra-grid input, .extra-grid select { width: 100%; }
   .spunta-grande { display: flex; align-items: center; gap: 10px; font-size: 15px; margin: 6px 0 10px; } .spunta-grande input { width: 20px; height: 20px; }
+  .org-ente { background: #262626; border: 1px solid #3a3a3a; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .org-ente.dir { border: 1px solid var(--gold); border-left: 5px solid var(--gold); background: #2c2818; }
+  .org-ente h3 { margin: 0 0 6px; font-family: var(--ft); font-size: 16px; } .org-ref { font-size: 13.5px; margin-bottom: 8px; color: var(--tenue); } .org-ref b { color: var(--testo); }
+  .org-set { display: flex; gap: 8px; align-items: flex-start; padding: 7px 0; border-top: 1px solid #333; font-size: 13.5px; }
+  .org-set .n { flex: 1; } .org-set .n div { margin: 1px 0; } .org-set small { color: var(--tenue); text-transform: uppercase; font-size: 11px; letter-spacing: .03em; margin-right: 4px; }
   .ruoli-set { background: #262626; border: 1px solid #3a3a3a; border-radius: 6px; margin-bottom: 8px; overflow: hidden; }
   .ruoli-set > summary { padding: 10px 12px; cursor: pointer; font-family: var(--ft); font-weight: 700; font-size: 14px; list-style: none; display: flex; justify-content: space-between; gap: 8px; }
   .ruoli-set > summary::-webkit-details-marker { display: none; } .ruoli-set > summary small { color: var(--tenue); font-weight: 600; font-family: var(--ff); }
@@ -534,6 +539,11 @@
   <!-- ===== ARCHIVIO (Area Comando) ===== -->
   <section class="vista" id="v-arch"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Archivio</b></div>
     <div id="arch-corpo"></div>
+  </section>
+
+  <!-- ===== ORGANIGRAMMA (Area Comando) ===== -->
+  <section class="vista" id="v-org"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Organigramma</b></div>
+    <div id="org-corpo"></div>
   </section>
 
   <!-- ===== GESTIONE RUOLI (Area Comando) ===== -->
@@ -834,7 +844,7 @@ function mostra(id) {
   if ($('b-collega')) $('b-collega').hidden = !!UTENTE && !!API && !DEMO && !soloLettura() && livEff() < L_SUPER;
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-vedi': 'att', 'v-wiz': 'att', 'v-fine': 'att',
-                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-ruoli': 'com', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
+                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-ruoli': 'com', 'v-org': 'com', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
   const sb = livEff() >= 2; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
@@ -1347,6 +1357,39 @@ async function apriReportComando() {
   else q.set('ente', UTENTE.comando);
   apriPagina('../reportcollettivo.html?' + q, 'Report Collettivo', 'com');
 }
+/* ================= ORGANIGRAMMA: vista Direzione o Comando ================= */
+let ORG_VISTA = 'comando', ORG_COM = '';
+async function apriOrganigramma() {
+  if (livEff() < 2) return apriComando();
+  W = null; mostra('v-org'); $('sotto').textContent = 'Organigramma';
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
+  await loghiSettori; disegnaOrganigramma();
+}
+function orgSettori(ruoli) {
+  const sett = [...new Set(ruoli.map(r => r.settore))];
+  if (!sett.length) return '<div class="vuoto-el" style="padding:6px 0">Nessun ruolo nominato.</div>';
+  return sett.map(st => `<div class="org-set">${simboloSettore(st, 20)}<div class="n"><b>${esc(st)}</b>${ruoli.filter(r => r.settore === st).map(r => `<div><small>${esc(SIGLE_RUOLO[r.ruolo] || r.ruolo)}</small>${r.nomi.map(esc).join(', ')}</div>`).join('')}</div></div>`).join('');
+}
+async function disegnaOrganigramma() {
+  const box = $('org-corpo'), amb = ambitiGestibili();
+  const miaDir = /^direzione/i.test(UTENTE.comando) ? UTENTE.comando : ((PERSONE || []).find(c => c.comando === UTENTE.comando) || {}).direzione || '';
+  const dirs = [...new Set([...amb.filter(x => x.livello === 'direzione').map(x => x.ambito), miaDir].filter(Boolean))];
+  const coms = amb.filter(x => x.livello === 'comando').map(x => x.ambito);
+  if (!coms.includes(UTENTE.comando) && /^comando/i.test(UTENTE.comando)) coms.unshift(UTENTE.comando);
+  const elenco = ORG_VISTA === 'direzione' ? dirs : coms;
+  if (!elenco.includes(ORG_COM)) ORG_COM = ORG_VISTA === 'direzione' ? (dirs.includes(miaDir) ? miaDir : dirs[0]) : (coms.includes(UTENTE.comando) ? UTENTE.comando : coms[0]);
+  box.innerHTML = `<div class="seg-tab piccolo" style="margin-bottom:10px"><button class="${ORG_VISTA === 'direzione' ? 'on' : ''}" data-v="direzione">🏛️ Direzione</button><button class="${ORG_VISTA === 'comando' ? 'on' : ''}" data-v="comando">🏢 Comando</button></div>
+    ${elenco.length > 1 ? `<select id="org-sel" style="width:100%;margin-bottom:10px">${elenco.map(x => `<option${x === ORG_COM ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
+    <div id="org-lista"><p class="nota">Carico l'organigramma…</p></div>`;
+  box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { ORG_VISTA = b.dataset.v; disegnaOrganigramma(); });
+  if ($('org-sel')) $('org-sel').onchange = e => { ORG_COM = e.target.value; disegnaOrganigramma(); };
+  if (!ORG_COM) { $('org-lista').innerHTML = '<div class="avviso giallo">Nessun ente disponibile.</div>'; return; }
+  let j; try { j = await apiPost({ a: 'organigramma', comando: ORG_COM }); } catch (e) { $('org-lista').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  const ref = (l, t) => `<div class="org-ref">${t}: ${l.length ? '<b>' + l.map(esc).join(', ') + '</b>' : '<i>non indicato</i>'}</div>`;
+  let h = `<div class="org-ente${j.direzione ? ' dir' : ''}"><h3>${j.direzione ? '🏛️' : '🏢'} ${esc(j.ente)}</h3>${ref(j.referenti, j.direzione ? 'Referente di Direzione' : 'Referente di Comando')}${orgSettori(j.ruoli)}</div>`;
+  if (j.direzione) h += (j.comandi || []).map(c => `<details class="org-ente" style="margin-left:12px"><summary style="cursor:pointer;font-family:var(--ft);font-weight:700">🏢 ${esc(c.comando)} <small style="color:var(--tenue);font-weight:400">· ${c.ruoli.length} ruoli</small></summary><div style="margin-top:8px">${ref(c.referenti, 'Referente di Comando')}${orgSettori(c.ruoli)}</div></details>`).join('');
+  $('org-lista').innerHTML = h;
+}
 /* ================= SIMBOLI DEI SETTORI (loghi P.U.M.A. in images/loghi/loghi.json) ================= */
 const LOGO_SETTORE = [[/^SAF/i, 'saf-speleo-alpino-fluviale-basico'], [/^SSA|acquatic/i, 'sa'], [/^USAR/i, 'usar-l'], [/^TPSS/i, 'tpss'], [/^OSO|gestione del soccorso/i, 'oso'], [/^TAS/i, 'tas1'],
   [/^CFBT/i, 'cfbt'], [/^NBCR/i, 'nbcr-1'], [/^APR/i, 'apr'], [/cinofil|K9/i, 'cinofilo-k9'], [/patenti terrestri|patente terrestre/i, 'patente-terrestre-i-cat'],
@@ -1650,6 +1693,7 @@ function disegnaComando() {
   $('com-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🔓 <b>${esc(LIVELLI[l])}</b> · ambito: ${amb}</p>
     <div class="area-pan" style="--c:#f5f5f5;--cl:#f5f5f5"><div class="area-testa">🏢 Area Comando</div><div class="mini">
       <button class="mt" onclick="apriAdmin()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">🛡️</span><b>Livelli di accesso</b><small>Richieste, assegnazioni, inviti e password</small></button>
+      <button class="mt" onclick="apriOrganigramma()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">🏛️</span><b>Organigramma</b><small>Referenti e ruoli, vista Direzione o Comando</small></button>
       <button class="mt" onclick="apriRuoli()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff</small></button>
       <button class="mt" onclick="apriArchivio()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">🗂️</span><b>Archivio</b><small>${l >= L_GEN ? 'Tutte le Direzioni e i Comandi' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
       <button class="mt" onclick="apriReportComando()" style="--c:#f5f5f5;--cl:#f5f5f5"><span class="ic">📊</span><b>Report Collettivo</b><small>${l >= L_GEN ? 'Tutti i Comandi e le Direzioni' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
