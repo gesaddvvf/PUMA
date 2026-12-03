@@ -1792,7 +1792,10 @@ function apriPersonale() {
 // turno e salto: obbligatori per il personale VVF (pallino di notifica finché mancano)
 const turnoMancante = () => !!UTENTE && !!UTENTE.token && !UTENTE.nonvvf && (!UTENTE.turno || (/^[ABCD]$/.test(UTENTE.turno) && !UTENTE.salto));
 /* ---------- patente, visita medica, libretto, certificato INSARAG (area personale) ---------- */
-const CORSI_INSARAG = [/USAR\s*M\b/i, /\bTAST\b/i];   // corsi che prevedono il certificato INSARAG
+const CORSI_INSARAG = [/USAR\s*M\b/i, /\bTAST\b/i, /cinofil|\bK9\b/i];
+const CORSI_K9 = [/cinofil|\bK9\b/i];   // unità cinofile: nome e vaccinazioni del cane, sempre
+const VACCINI_CANE = ['Antirabbica', 'Polivalente (cimurro, epatite, parvovirosi)', 'Leptospirosi', 'Tosse dei canili', 'Leishmaniosi'];
+const haK9 = corsi => (corsi || []).some(c => CORSI_K9.some(re => re.test(c)));   // corsi che prevedono il certificato INSARAG
 const VACCINI_INSARAG = ['Tetano-difterite-pertosse (dTpa)', 'Epatite A', 'Epatite B', 'Febbre tifoide', 'Febbre gialla', 'Meningococco ACWY', 'Poliomielite', 'Rabbia', 'Colera'];
 const PATENTI = ['', 'I cat.', 'II cat.', 'III cat.', 'IV cat.'];
 const haInsarag = corsi => (corsi || []).some(c => CORSI_INSARAG.some(re => re.test(c)));
@@ -1801,6 +1804,13 @@ function avvisiExtra() {
   const x = UTENTE && UTENTE.token && UTENTE.extra; if (!x) return [];
   const out = [], sc = (d, nome) => { const g = ggA(d); if (g === null) return; if (g < 0) out.push(nome + ' scaduta'); else if (g <= 30) out.push(nome + ' in scadenza tra ' + g + ' giorni'); };
   sc(x.visitaMedica, 'Visita medica'); sc(x.libretto, 'Visita patente');
+  if (UTENTE.k9Previsto) {
+    const c = x.cane || {};
+    if (!c.nome) out.push('K9: manca il nome del cane');
+    const manca = VACCINI_CANE.filter(v => !(c.vaccini || {})[v]);
+    if (manca.length) out.push('K9: ' + manca.length + ' vaccinazioni del cane da compilare');
+    VACCINI_CANE.forEach(v => { const d = (c.vaccini || {})[v]; if (d) sc(d, 'Vaccinazione del cane ' + v); });
+  }
   if (UTENTE.insaragPrevisto && x.insarag) {
     if (!x.insaragScadenza) out.push('INSARAG: manca la scadenza del certificato'); else sc(x.insaragScadenza, 'Certificato INSARAG');
     const manca = VACCINI_INSARAG.filter(v => !(x.vaccini || {})[v]);
@@ -1811,7 +1821,7 @@ function avvisiExtra() {
 }
 async function caricaExtra() {
   if (DEMO || !UTENTE || !UTENTE.token || UTENTE.extraLetto === UTENTE.token) return;
-  try { const j = await apiPost({ a: 'leggiExtra' }); UTENTE.extra = j.extra || {}; UTENTE.insaragPrevisto = haInsarag(j.corsi); UTENTE.extraLetto = UTENTE.token; lsSet(LS.utente, UTENTE); aggiornaNotifiche(); } catch (e) {}
+  try { const j = await apiPost({ a: 'leggiExtra' }); UTENTE.extra = j.extra || {}; UTENTE.insaragPrevisto = haInsarag(j.corsi); UTENTE.k9Previsto = haK9(j.corsi); UTENTE.extraLetto = UTENTE.token; lsSet(LS.utente, UTENTE); aggiornaNotifiche(); } catch (e) {}
 }
 function bloccoExtra(d) {
   const x = Object.assign({ vaccini: {} }, UTENTE.extra || {}), ins = haInsarag(d.corsi), oggi = new Date().toISOString().slice(0, 10);
@@ -1822,13 +1832,17 @@ function bloccoExtra(d) {
       <label>Scadenza visita medica${stato(x.visitaMedica)}<input type="date" id="ex-vis" value="${esc(x.visitaMedica || '')}"></label>
       <label>Scadenza visita patente (libretto)${stato(x.libretto)}<input type="date" id="ex-lib" value="${esc(x.libretto || '')}"></label>
     </div>
-    ${ins ? `<div class="sez-tit" style="margin-top:18px">🌍 Certificato INSARAG (USAR M · TAST)</div>
+    ${ins ? `<div class="sez-tit" style="margin-top:18px">🌍 Certificato INSARAG (USAR M · TAST · K9)</div>
       <label class="spunta-grande"><input type="checkbox" id="ex-ins"${x.insarag ? ' checked' : ''}> Ho il <b>certificato INSARAG</b></label>
       <div id="ex-ins-box"${x.insarag ? '' : ' hidden'}>
         <div class="extra-grid"><label>Scadenza certificato${stato(x.insaragScadenza)}<input type="date" id="ex-ins-sc" value="${esc(x.insaragScadenza || '')}"></label></div>
         <p class="nota" style="margin:8px 0 4px">Vaccinazioni: data fino a cui sono valide (compilale tutte).</p>
         <div class="extra-grid">${VACCINI_INSARAG.map((v, i) => `<label${(x.vaccini || {})[v] ? '' : ' class="manca"'}>${esc(v)}${stato((x.vaccini || {})[v])}<input type="date" data-vac="${i}" value="${esc((x.vaccini || {})[v] || '')}"></label>`).join('')}</div>
       </div>` : ''}
+    ${haK9(d.corsi) ? (() => { const c = Object.assign({ vaccini: {} }, x.cane || {}); return `<div class="sez-tit" style="margin-top:18px">🐕 Unità cinofila K9</div>
+      <div class="extra-grid"><label${c.nome ? '' : ' class="manca"'}>Nome del cane<input type="text" id="ex-cane" maxlength="40" value="${esc(c.nome || '')}" placeholder="es. Thor"></label></div>
+      <p class="nota" style="margin:8px 0 4px">Vaccinazioni del cane (obbligatorie): data fino a cui sono valide.</p>
+      <div class="extra-grid">${VACCINI_CANE.map((v, i) => `<label${c.vaccini[v] ? '' : ' class="manca"'}>${esc(v)}${stato(c.vaccini[v])}<input type="date" data-vcane="${i}" value="${esc(c.vaccini[v] || '')}"></label>`).join('')}</div>`; })() : ''}
     <button class="btn oro pieno" id="ex-salva" style="margin-top:12px">💾 Salva patente e visite</button>`;
 }
 function collegaExtra() {
@@ -1838,6 +1852,8 @@ function collegaExtra() {
     const vaccini = {}; document.querySelectorAll('[data-vac]').forEach(el => { vaccini[VACCINI_INSARAG[+el.dataset.vac]] = el.value; });
     const extra = { patente: $('ex-pat').value, visitaMedica: $('ex-vis').value, libretto: $('ex-lib').value,
       insarag: !!($('ex-ins') && $('ex-ins').checked), insaragScadenza: $('ex-ins-sc') ? $('ex-ins-sc').value : '', vaccini };
+    if ($('ex-cane')) { const vc = {}; document.querySelectorAll('[data-vcane]').forEach(el => { vc[VACCINI_CANE[+el.dataset.vcane]] = el.value; }); extra.cane = { nome: $('ex-cane').value.trim(), vaccini: vc }; }
+    else if (UTENTE.extra && UTENTE.extra.cane) extra.cane = UTENTE.extra.cane;
     if (extra.insarag && (!extra.insaragScadenza || VACCINI_INSARAG.some(v => !vaccini[v])) && !confirm('Mancano dati del certificato INSARAG: resterà l\'avviso in Area personale. Salvo comunque?')) return;
     try { attesa('Salvo…'); const j = await apiPost({ a: 'salvaExtra', extra }); UTENTE.extra = j.extra; lsSet(LS.utente, UTENTE); attesa(); toast('Salvato ✓'); aggiornaNotifiche(); aggiornaDati(); }
     catch (e) { attesa(); toast('Non salvato: ' + e.message, 5000); }
@@ -1872,7 +1888,7 @@ async function aggiornaDati() {
   try { d = await apiPost({ a: 'mieiDati', nome: UTENTE.nome, comando: UTENTE.comando }); }
   catch (e) { box.innerHTML = `<div class="avviso rosso">Dati non letti: ${esc(e.message)}</div>`; return; }
   MIEI_DATI = d; salvaCF(d);
-  if (d.completo && d.extra) { UTENTE.extra = d.extra; UTENTE.insaragPrevisto = haInsarag(d.corsi); lsSet(LS.utente, UTENTE); aggiornaNotifiche(); }
+  if (d.completo && d.extra) { UTENTE.extra = d.extra; UTENTE.insaragPrevisto = haInsarag(d.corsi); UTENTE.k9Previsto = haK9(d.corsi); lsSet(LS.utente, UTENTE); aggiornaNotifiche(); }
   const avv = avvisiExtra();
   const bloccoTurno = UTENTE.nonvvf ? '' : `<div class="dom${turnoMancante() ? ' errore' : ''}" id="dturno" style="margin-bottom:12px"><label class="passo" style="margin-top:0">🕐 Turno e salto turno <span style="color:#ef5350">*</span></label>
       ${turnoMancante() ? '<div class="avviso giallo" style="margin:4px 0 0">Obbligatorio: indica il tuo turno e il salto turno.</div>' : `<div style="font-size:14px">Attuale: <b>${esc(UTENTE.turno)}${UTENTE.salto ? ' · salto ' + esc(UTENTE.salto) : ''}</b></div>`}
