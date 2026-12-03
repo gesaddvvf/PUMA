@@ -1,4 +1,4 @@
-/** [beta 2026-12-03 f]
+/** [beta 2026-12-03 g]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -585,7 +585,7 @@ function betaLeggiExtra_(nome, comando, conCorsi) {
 }
 function betaSalvaExtra_(nome, comando, x) {
   const data = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? String(d) : '';
-  const vac = {}; Object.entries((x && x.vaccini) || {}).slice(0, 20).forEach(([k, v]) => { vac[String(k).slice(0, 60)] = data(v); });
+  const vac = {}; Object.entries((x && x.vaccini) || {}).slice(0, 20).forEach(([k, v]) => { vac[String(k).slice(0, 60)] = /\(tipo\)$/.test(k) ? (/^(13|23)$/.test(String(v)) ? String(v) : '') : data(v); });
   const e = { patente: String((x && x.patente) || '').slice(0, 30), visitaMedica: data(x && x.visitaMedica), libretto: data(x && x.libretto),
               insarag: !!(x && x.insarag), insaragScadenza: data(x && x.insaragScadenza), vaccini: vac };
   if (x && x.cane) { const vc = {}; Object.entries(x.cane.vaccini || {}).slice(0, 20).forEach(([k, v]) => { vc[String(k).slice(0, 60)] = data(v); });
