@@ -189,8 +189,9 @@
   input:focus, textarea:focus, select:focus { outline: none; border-color: var(--acl); }
   textarea { min-height: 90px; resize: vertical; }
   .pw-wrap { position: relative; display: block; width: 100%; } .pw-wrap input { padding-right: 48px !important; }
-  .pw-wrap input[type=password] { letter-spacing: .18em; } .pw-wrap input[type=password]::placeholder { letter-spacing: normal; }
-  .pw-occhio { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 36px; border: 0; background: none; color: #bbb; font-size: 18px; cursor: pointer; border-radius: 4px; }
+  .pw-wrap input { font-size: 19px !important; min-height: 54px; padding-top: 13px !important; padding-bottom: 13px !important; }
+  .pw-wrap input[type=password] { letter-spacing: .22em; } .pw-wrap input[type=password]::placeholder { letter-spacing: normal; }
+  .pw-occhio { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; background: none; color: #bbb; font-size: 18px; cursor: pointer; border-radius: 4px; }
   .pw-occhio:hover { background: #2a2a2a; color: #fff; }
   .opz { display: flex; flex-direction: column; gap: 6px; }
   .opz label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 11px; border: 1px solid #4a4a4a; border-radius: 4px; background: #1f1f1f; cursor: pointer; line-height: 1.35; font-size: 14.5px; }
@@ -473,6 +474,11 @@
       <div class="oppure" id="mv-oppure" hidden><span>oppure</span></div>
       <p class="intro" style="margin:8px 0 4px">Scegli il tuo ente e il tuo nominativo: moduli, pianificazioni e report si compilano con i tuoi dati.</p>
       <div class="seg-tab piccolo" style="margin-top:10px"><button id="tp-vvf" class="on" onclick="tipoPers(false)">🚒 Personale VVF</button><button id="tp-nv" onclick="tipoPers(true)">🤝 Personale non VVF</button></div>
+      <div class="passo" style="margin-top:12px">🔎 Cerca direttamente il tuo nominativo</div>
+      <input type="search" id="lg-diretto" placeholder="Cognome e nome…" oninput="cercaDiretto()" autocomplete="off" style="font-size:17px">
+      <div class="lista-scelta" id="lg-diretto-ris"></div>
+      <div id="lg-passi">
+      <div class="oppure"><span>oppure scegli il Comando</span></div>
       <div class="passo" id="lg-passo1">1 · Comando / Direzione di appartenenza</div>
       <div id="lg-com-scelto"></div>
       <div id="lg-com-box"><input type="search" id="lg-com-cerca" placeholder="Cerca…" oninput="disegnaLogin()"><div class="lista-scelta" id="lg-comandi"></div></div>
@@ -480,6 +486,7 @@
         <div class="passo">2 · Nominativo</div>
         <input type="search" id="lg-pers-cerca" placeholder="Cerca cognome…" oninput="disegnaLogin()">
         <div class="lista-scelta" id="lg-persone"></div>
+      </div>
       </div>
       <p style="font-size:13px;color:var(--tenue);margin-top:14px">Non ti trovi? <a href="#" onclick="tabLogin('reg');return false">Registrati</a>.</p>
     </div>
@@ -848,7 +855,7 @@ function tabLogin(t) {
   $('pan-accedi').hidden = t !== 'accedi'; $('pan-reg').hidden = t === 'accedi';
 }
 function tipoPers(nv) {
-  lgNonVVF = nv; lgCom = null; $('lg-com-cerca').value = '';
+  lgNonVVF = nv; lgCom = null; $('lg-com-cerca').value = ''; if ($('lg-diretto')) { $('lg-diretto').value = ''; cercaDiretto(); }
   $('tp-vvf').classList.toggle('on', !nv); $('tp-nv').classList.toggle('on', nv);
   $('lg-passo1').textContent = nv ? '1 · Ente / condizione' : '1 · Comando / Direzione di appartenenza';
   disegnaLogin();
@@ -858,13 +865,31 @@ async function mostraLogin() {
   const vvf = ACCESSO_VVF || new URLSearchParams(location.search).get('vvf') === '1';
   $('mv-box').hidden = !vvf; $('mv-oppure').hidden = !vvf;
   mostra('v-login'); $('sotto').textContent = 'Accedi o registrati'; tabLogin('accedi');
-  lgCom = null; $('lg-com-cerca').value = ''; $('lg-pers-cerca').value = '';
+  lgCom = null; $('lg-com-cerca').value = ''; $('lg-pers-cerca').value = ''; if ($('lg-diretto')) { $('lg-diretto').value = ''; cercaDiretto(); }
   if (!PERSONE) {
     $('lg-comandi').innerHTML = '<div class="vuoto-el">Carico l\'elenco del personale…</div>';
     try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; }
     catch (e) { $('lg-comandi').innerHTML = `<div class="avviso rosso">Elenco non disponibile: ${esc(e.message)}</div>`; return; }
   }
   disegnaLogin();
+}
+// ricerca del nominativo in tutti i Comandi (o enti non VVF) senza scegliere prima il Comando
+function cercaDiretto() {
+  const q = $('lg-diretto').value.trim().toLowerCase().replace(/\s+/g, ' ');
+  $('lg-passi').hidden = q.length >= 2;
+  if (q.length < 2) { $('lg-diretto-ris').innerHTML = ''; return; }
+  const parole = q.split(' ');
+  const ris = [];
+  ((lgNonVVF ? PERSONE_NV : PERSONE) || []).forEach(c => c.persone.forEach(p => {
+    const n = String(p[0]).toLowerCase();
+    if (parole.every(w => n.includes(w))) ris.push({ c, p });
+  }));
+  ris.sort((a, b) => a.p[0].localeCompare(b.p[0]));
+  $('lg-diretto-ris').innerHTML = ris.slice(0, 40).map((x, i) => `<button data-i="${i}">${esc(x.p[0])}<small>${esc([x.p[1], x.c.comando].filter(Boolean).join(' · '))}</small></button>`).join('')
+    + (ris.length > 40 ? `<div class="vuoto-el">Altri ${ris.length - 40}: scrivi anche il nome</div>` : '')
+    || '<div class="vuoto-el">Nessun nominativo trovato. Prova solo il cognome, oppure scegli il Comando.</div>';
+  $('lg-diretto-ris').querySelectorAll('button').forEach(b => b.onclick = () => { const x = ris[+b.dataset.i];
+    entraCome({ comando: x.c.comando, nome: x.p[0], qual: x.p[1], nonvvf: lgNonVVF }); });
 }
 function disegnaLogin() {
   const qc = $('lg-com-cerca').value.trim().toLowerCase();
