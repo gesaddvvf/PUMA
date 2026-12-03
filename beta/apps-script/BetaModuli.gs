@@ -1,4 +1,4 @@
-/** [beta 2026-12-03 c]
+/** [beta 2026-12-03 d]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -64,7 +64,7 @@ function doGet(e) {
       case 'canali': return betaCanali_(p.comando);
       case 'impianti': return { impianti: betaImpianti_(p.comando) };
       case 'profilo': return { profilo: betaLeggiProfilo_(p.nome, p.comando), accesso: betaStatoUtente_(p.nome, p.comando) };
-      case 'pianiGiorno': return { piani: betaPianiGiorno_(p.giorno) };
+      case 'pianiGiorno': return { piani: betaPianiGiorno_(p.giorno, p.nome) };
       case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String));
       case 'ping':   return { ok: true, soloTest: BETA_SOLO_TEST, ora: new Date().toISOString() };
       default:       throw new Error('Azione non valida: ' + p.a);
@@ -320,7 +320,7 @@ function betaCodiceAddestramento_(m, righe, idAttuale) {
 }
 
 // Piani di un giorno (per la Registrazione): pianificazioni/invii della beta + piani inviati col Modulo Google
-function betaPianiGiorno_(giorno) {
+function betaPianiGiorno_(giorno, nome) {
   const tz = Session.getScriptTimeZone();
   giorno = giorno || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   const out = [], chiavi = {};
@@ -336,7 +336,7 @@ function betaPianiGiorno_(giorno) {
   const v = sh.getDataRange().getValues(), h = v[0].map(String);
   const c = n => h.indexOf(n);
   const iC = c('Comando Organizzatore'), iS = c('Squadra'), iT = c('Tipologia addestramento'), iI = c('Giorno ed Ora Inizio'), iF = c('Giorno ed Ora Fine'),
-        iD = c('Descrizione Manovre/Attività'), iA = c('Area di Addestramento'), iComp = c('Compilazione');
+        iD = c('Descrizione Manovre/Attività'), iA = c('Area di Addestramento'), iComp = c('Compilazione'), iCo = c('Coordinate');
   for (let r = v.length - 1; r >= 1; r--) {
     const x = v[r];
     if (!(x[iI] instanceof Date) || Utilities.formatDate(x[iI], tz, 'yyyy-MM-dd') !== giorno) continue;
@@ -347,7 +347,19 @@ function betaPianiGiorno_(giorno) {
                                           inizio: x[0] instanceof Date ? Utilities.formatDate(x[0], tz, 'yyyy-MM-dd') : ini }, [], null);
     out.push({ codice: cod, riga: r + 1, fonte: 'modulo', stato: 'INVIATO', test: String(x[iComp]) === 'Test',
                comando: x[iC], squadra: x[iS], tipologia: x[iT], inizio: ini,
-               fine: x[iF] instanceof Date ? Utilities.formatDate(x[iF], tz, "yyyy-MM-dd'T'HH:mm") : '', descrizione: x[iD], area: x[iA] });
+               fine: x[iF] instanceof Date ? Utilities.formatDate(x[iF], tz, "yyyy-MM-dd'T'HH:mm") : '', descrizione: x[iD], area: x[iA], coordinate: iCo >= 0 ? String(x[iCo] || '') : '' });
+  }
+  // addestramenti a cui la persona ha già confermato la presenza quel giorno (Comando organizzatore + squadra)
+  if (nome) {
+    const reg = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Registrazione_Attivita_Semplificata'), n = reg.getLastRow();
+    const da = Math.max(2, n - 3000), rv = n >= 2 ? reg.getRange(da, 1, n - da + 1, 7).getValues() : [];   // A..G: data, appartenenza, nominativo, cosa, organizzatore, team
+    const fatti = {};
+    rv.forEach(x => {
+      if (!(x[0] instanceof Date) || Utilities.formatDate(x[0], tz, 'yyyy-MM-dd') !== giorno) return;
+      if (String(x[2]).split(' - ')[0].trim().toLowerCase() !== String(nome).trim().toLowerCase() || !/collettiv/i.test(x[3])) return;
+      fatti[String(x[4]).trim() + '|' + String(x[5]).trim()] = 1;
+    });
+    out.forEach(p => { p.iscritto = !!fatti[String(p.comando).trim() + '|' + String(p.squadra).trim()]; });
   }
   return out.sort((a, b) => String(a.inizio).localeCompare(String(b.inizio)));
 }

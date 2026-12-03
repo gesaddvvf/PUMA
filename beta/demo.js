@@ -126,6 +126,7 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
         const pi = leggi().filter(b => ['PIANIFICATO', 'CONCLUSO'].includes(b.stato) && String(b.inizio).slice(0, 10) === p.giorno)
           .map(b => ({ codice: b.id, fonte: 'beta', stato: b.stato, comando: b.comando, squadra: b.squadra, tipologia: b.tipologia, inizio: b.inizio, descrizione: b.descrizione, risposte: b.risposte }));
         pi.push({ codice: 'PDS-512', fonte: 'modulo', stato: 'INVIATO', comando: 'Comando Ravenna', squadra: 'ALFA', tipologia: 'SFA (Soccorso Fluviale Alluvionale)', inizio: p.giorno + 'T09:00', fine: p.giorno + 'T13:00', descrizione: 'Esempio da Modulo Google' });
+        pi.forEach(x => { if (x.codice === 'PDS-512') x.iscritto = !!p.nome; });
         return { ok: true, piani: pi };
       }
       if (p.a === 'profilo') { const pr = JSON.parse(localStorage.getItem('puma_beta_demo_prof') || '{}'); return { ok: true, profilo: pr[p.nome + '|' + p.comando] || null, accesso: stato(p.nome, p.comando) }; }

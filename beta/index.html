@@ -689,6 +689,10 @@
     <button class="btn grigio" style="width:100%;margin-top:12px" onclick="registrazioneLibera()">➕ Il piano non è in elenco: compila a mano</button>
   </section>
 
+  <section class="vista" id="v-vedi"><div class="briciole"><a href="#" onclick="apriAttivita();return false">Attività</a> › <a href="#" onclick="mostra('v-scegli');return false">Partecipa</a> › <b>Addestramento</b></div>
+    <div id="vedi-corpo"></div>
+  </section>
+
   <!-- ===== WIZARD ===== -->
   <section class="vista" id="v-wiz">
     <div id="barra-prog"><i></i></div>
@@ -822,7 +826,7 @@ function mostra(id) {
   aggiornaLivRapido(id);
   if ($('b-collega')) $('b-collega').hidden = !!UTENTE && !!API && !DEMO && !soloLettura() && livEff() < L_SUPER;
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
-  const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-wiz': 'att', 'v-fine': 'att',
+  const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-vedi': 'att', 'v-wiz': 'att', 'v-fine': 'att',
                 'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-ruoli': 'com', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
@@ -1133,7 +1137,7 @@ function apriPagina(url, titolo, sez) {
   f.onload = () => {
     try {   // stessa origine: nascondo la navigazione della pagina ospitata (c'è già quella della beta)
       const d = f.contentDocument, st = d.createElement('style');
-      st.textContent = '#nav-buttons,#hamburger,#menu,#velo,#turno-box{display:none!important}';
+      st.textContent = '#nav-buttons,#btn-home,#hamburger,#menu,#velo,#turno-box{display:none!important}';
       d.head.appendChild(st);
       const mappa = d.getElementById('map');
       const st2 = d.createElement('style');   // a schermo intero si vede solo la mappa
@@ -2140,7 +2144,7 @@ function apriScelta() { mostra('v-scegli'); $('sotto').textContent = 'Registrazi
 function cambiaGiorno(n) { const d = new Date($('sc-giorno').value + 'T12:00'); d.setDate(d.getDate() + n); $('sc-giorno').value = oggiISO(d); caricaPiani(); }
 async function caricaPiani() {
   $('sc-lista').innerHTML = '<div class="vuoto-el">Carico i piani…</div>';
-  try { PIANI = (await apiGet({ a: 'pianiGiorno', giorno: $('sc-giorno').value })).piani || []; disegnaPiani(); }
+  try { PIANI = (await apiGet({ a: 'pianiGiorno', giorno: $('sc-giorno').value, nome: UTENTE ? UTENTE.nome : '' })).piani || []; disegnaPiani(); }
   catch (e) { $('sc-lista').innerHTML = `<div class="avviso rosso">Piani non disponibili: ${esc(e.message)}</div>`; }
 }
 function disegnaPiani() {
@@ -2156,7 +2160,10 @@ function disegnaPiani() {
       <div class="t"><span class="codice">${esc(p.codice)}</span>${st}${p.test ? '<span class="badge b-test">TEST</span>' : ''}</div>
       <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4>
       <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>
-      <button class="btn pieno blu" style="width:100%" onclick="registraSuPiano('${esc(p.codice)}')">✋ Mi registro a questo addestramento</button></div>`;
+      ${p.iscritto ? `<div class="avviso verde" style="margin:6px 0">✅ <b>Sei già registrato</b> a questo addestramento: puoi solo consultarlo.</div>
+        <button class="btn pieno grigio" style="width:100%" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`
+      : `<button class="btn pieno blu" style="width:100%" onclick="registraSuPiano('${esc(p.codice)}')">✋ Mi registro a questo addestramento</button>
+        <button class="btn grigio piccolo" style="width:100%;margin-top:6px" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`}</div>`;
   }).join('');
 }
 async function registrazioneIndividuale(tipo) {
@@ -2175,11 +2182,43 @@ async function registrazioneIndividuale(tipo) {
 async function registrazioneLibera() { try { await avviaWizard('registrazione', 'semplice', {}, null); } catch (e) { toast('Errore: ' + e.message, 5000); } }
 async function registraSuPiano(codice) {
   const p = PIANI.find(x => x.codice === codice); if (!p) return;
+  if (p.iscritto) { toast('Sei già registrato a questo addestramento'); return vediPiano(codice); }
   try {
     // fine e area dei piani della beta: si leggono dalle risposte con lo schema del Piano
     if (p.risposte && !p.fine) { const sp = await schema('piano'); const w2 = nuovoStato(sp, 'completo', p.risposte); p.fine = valore(RE.fine, w2) || ''; p.area = valore(RE.area, w2) || ''; }
     await avviaWizard('registrazione', 'semplice', {}, null, p);
   } catch (e) { toast('Errore: ' + e.message, 5000); }
+}
+// Consultazione di un addestramento (anche per chi è già registrato): dove, chi, documenti
+async function vediPiano(codice) {
+  const p = PIANI.find(x => x.codice === codice); if (!p) return;
+  mostra('v-vedi'); $('sotto').textContent = p.codice;
+  const box = $('vedi-corpo'), giorno = String(p.inizio).slice(0, 10);
+  const ora = t => t ? new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
+  box.innerHTML = '<p class="nota">Carico l\'addestramento…</p>';
+  let area = p.area || '', coord = p.coordinate || '', fine = p.fine || '';
+  try { if (p.risposte) { const w2 = nuovoStato(await schema('piano'), 'completo', p.risposte); area = area || valore(RE.area, w2) || ''; coord = coord || valore(RE.coordinate, w2) || ''; fine = fine || valore(RE.fine, w2) || ''; } } catch (e) {}
+  const imp = await impiantoDelPiano(p).catch(() => null);
+  const sito = imp && p.risposte && p.risposte.x_sito != null ? (imp.siti || [])[p.risposte.x_sito] : null;
+  if (sito && sito.coord) coord = sito.coord;
+  const m = String(coord).match(/(-?\d+[.,]\d+)\s*[,; ]\s*(-?\d+[.,]\d+)/), ll = m ? [m[1].replace(',', '.'), m[2].replace(',', '.')] : null;
+  box.innerHTML = `<div class="scheda">
+      <div class="t"><span class="codice">${esc(p.codice)}</span>${p.iscritto ? '<span class="badge b-domani">SEI REGISTRATO</span>' : ''}</div>
+      <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4>
+      <div class="m">📅 ${esc(new Date(giorno + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }))}${ora(p.inizio) ? ' · 🕗 ' + esc(ora(p.inizio)) + (ora(fine) ? '–' + esc(ora(fine)) : '') : ''}<br>
+        ${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div></div>
+    <div class="sez-tit">📍 Dove</div>
+    <div class="scheda"><div class="m">${area ? esc(area) + '<br>' : ''}${sito ? `Sito: <b>${esc(sito.nome)}</b>${sito.meteo ? ' · ' + esc(sito.meteo) : ''}<br>` : ''}${ll ? `🧭 ${esc(ll.join(', '))}` : (area ? '' : '<i>Luogo non indicato</i>')}</div>
+      ${ll ? `<a class="btn blu piccolo" style="margin-top:6px" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ll.join(','))}" target="_blank" rel="noopener">🗺️ Apri nelle mappe</a>` : ''}</div>
+    <div class="sez-tit">👥 Chi</div><div class="scheda" id="vedi-chi"><p class="nota">Carico i partecipanti…</p></div>
+    <div class="sez-tit">📑 Documenti</div>
+    <div class="scheda">${imp ? `<b>Documento d'impianto:</b> ${esc(imp.titolo)}${imp.descrizione ? `<p style="font-size:13px;white-space:pre-wrap;margin:6px 0">${esc(imp.descrizione)}</p>` : ''}<div style="margin-top:6px">${linkPdf(imp) || '<i>nessun PDF allegato</i>'}</div>` : '<i>Nessun documento d\'impianto collegato a questo addestramento.</i>'}</div>
+    <button class="btn grigio" style="width:100%;margin-top:12px" onclick="mostra('v-scegli')">‹ Torna agli addestramenti</button>`;
+  try {
+    const j = await apiGet({ a: 'datiPdf', comando: p.comando, squadra: p.squadra || '', giorni: giorno });
+    const pers = j.personale || [];
+    $('vedi-chi').innerHTML = pers.length ? `<div class="m" style="margin-bottom:6px">${pers.length} registrati</div>` + pers.map(x => `<div style="padding:5px 0;border-top:1px solid #333;font-size:14px"><b>${esc(x.nome)}</b>${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${/responsabile|comando/i.test(x.funzione || '') ? `<br><small style="color:var(--tenue)">${esc(String(x.funzione).replace(/⚪/g, '').trim())}</small>` : ''}</div>`).join('') : '<i>Nessuno si è ancora registrato.</i>';
+  } catch (e) { $('vedi-chi').innerHTML = `<div class="avviso rosso">Partecipanti non disponibili: ${esc(e.message)}</div>`; }
 }
 function precompilaDaPiano(w, p) {
   const metti = (re, val, filtro) => {
