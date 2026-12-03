@@ -1,4 +1,4 @@
-/** [beta 2026-12-03 e]
+/** [beta 2026-12-03 f]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -589,7 +589,7 @@ function betaSalvaExtra_(nome, comando, x) {
   const e = { patente: String((x && x.patente) || '').slice(0, 30), visitaMedica: data(x && x.visitaMedica), libretto: data(x && x.libretto),
               insarag: !!(x && x.insarag), insaragScadenza: data(x && x.insaragScadenza), vaccini: vac };
   if (x && x.cane) { const vc = {}; Object.entries(x.cane.vaccini || {}).slice(0, 20).forEach(([k, v]) => { vc[String(k).slice(0, 60)] = data(v); });
-                     e.cane = { nome: String(x.cane.nome || '').slice(0, 40), vaccini: vc }; }
+                     e.cane = { nome: String(x.cane.nome || '').slice(0, 40), vaccini: vc, titolazione: data(x.cane.titolazione) }; }
   const sh = betaFoglio_(BETA_FOGLIO_EXTRA, ['Nome', 'Comando', 'Aggiornato', 'Dati']), v = sh.getDataRange().getValues();
   const i = v.findIndex((r, k) => k > 0 && String(r[0]).trim() === nome && String(r[1]).trim() === comando);
   const riga = [nome, comando, new Date(), JSON.stringify(e)];
