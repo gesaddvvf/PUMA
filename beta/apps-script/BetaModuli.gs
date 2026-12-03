@@ -1,4 +1,4 @@
-/** [beta 2026-12-03 i]
+/** [beta 2026-12-03 j]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -128,8 +128,9 @@ function betaModulo_(m) {
   return { cfg, form: FormApp.openByUrl(url) };
 }
 
-// I corsi aggiunti nel foglio Formazione (ARB, FOR, TAST, Co.Em. …) entrano da soli nelle domande dei Moduli
+// Allineamento UNA TANTUM: i corsi del foglio Formazione che mancano (ARB, FOR, TAST, Co.Em.) entrano nelle domande dei Moduli
 // che elencano i corsi (caselle di controllo o elenchi senza salti di pagina). Aggiunge soltanto, non toglie mai nulla.
+// Gira una sola volta per Modulo (proprietà BETA_CORSI_SINC_<id>); i corsi futuri si aggiungono a mano nel Modulo.
 function betaSincronizzaCorsi_(form) {
   const ss = SpreadsheetApp.openById(BETA_DB_ID), sh = ss.getSheetByName('Formazione');
   if (!sh) return;
@@ -167,7 +168,9 @@ function betaSchema_(m, nocache) {
     if (c) return { schema: JSON.parse(c), cache: true };
   }
   const { cfg, form } = betaModulo_(m);
-  try { betaSincronizzaCorsi_(form); } catch (e) { Logger.log('Sincronizza corsi: ' + e); }
+  // una volta sola per Modulo: poi i corsi nuovi si integrano a mano
+  const pr = PropertiesService.getScriptProperties(), kc = 'BETA_CORSI_SINC_' + form.getId();
+  if (!pr.getProperty(kc)) { try { betaSincronizzaCorsi_(form); pr.setProperty(kc, new Date().toISOString()); } catch (e) { Logger.log('Sincronizza corsi: ' + e); } }
   const T = FormApp.ItemType;
   const nav = (tipo, pagina) => {
     const n = tipo ? String(tipo) : 'CONTINUE';
