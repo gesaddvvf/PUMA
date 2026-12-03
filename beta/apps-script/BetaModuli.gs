@@ -1,4 +1,4 @@
-/** [beta 2026-12-03 h]
+/** [beta 2026-12-03 i]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -128,13 +128,46 @@ function betaModulo_(m) {
   return { cfg, form: FormApp.openByUrl(url) };
 }
 
+// I corsi aggiunti nel foglio Formazione (ARB, FOR, TAST, Co.Em. …) entrano da soli nelle domande dei Moduli
+// che elencano i corsi (caselle di controllo o elenchi senza salti di pagina). Aggiunge soltanto, non toglie mai nulla.
+function betaSincronizzaCorsi_(form) {
+  const ss = SpreadsheetApp.openById(BETA_DB_ID), sh = ss.getSheetByName('Formazione');
+  if (!sh) return;
+  const corsi = sh.getRange(2, 2, Math.max(1, sh.getLastRow() - 1), 2).getValues()
+    .filter(r => r[0] && !/^(varie|formazione generale|piano di sicurezza mancante)$/i.test(String(r[1]).trim()))
+    .map(r => String(r[0]).trim());
+  if (!corsi.length) return;
+  const norma = v => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase(), noti = corsi.map(norma);
+  const T = FormApp.ItemType;
+  form.getItems().forEach(it => {
+    const t = it.getType();
+    if (t !== T.CHECKBOX && t !== T.LIST && t !== T.MULTIPLE_CHOICE) return;
+    const x = t === T.CHECKBOX ? it.asCheckboxItem() : t === T.LIST ? it.asListItem() : it.asMultipleChoiceItem();
+    const ch = x.getChoices(), val = ch.map(c => c.getValue()), vn = val.map(norma);
+    const presenti = noti.filter(n => vn.includes(n)).length;
+    if (presenti < Math.ceil(noti.length * 0.6)) return;          // non è la domanda dei corsi
+    if (t !== T.CHECKBOX && ch.some(c => c.getPageNavigationType && String(c.getPageNavigationType() || 'CONTINUE') !== 'CONTINUE')) return; // ha salti di pagina: si aggiorna a mano
+    const nuovi = corsi.filter((c, i) => !vn.includes(noti[i]));
+    if (!nuovi.length) return;
+    const lista = val.slice();
+    nuovi.forEach(c => {          // inserito dopo il corso che lo precede nel foglio Formazione
+      const i = corsi.indexOf(c); let pos = lista.length;
+      for (let j = i - 1; j >= 0; j--) { const k = lista.map(norma).indexOf(noti[j]); if (k >= 0) { pos = k + 1; break; } }
+      lista.splice(pos, 0, c);
+    });
+    x.setChoices(lista.map(v => x.createChoice(v)));
+    Logger.log('Corsi aggiunti a "' + it.getTitle() + '": ' + nuovi.join(', '));
+  });
+}
+
 function betaSchema_(m, nocache) {
-  const chiave = 'schema_' + m;
+  const chiave = 'schema2_' + m;
   if (!nocache) {
     const c = betaCacheLeggi_(chiave);
     if (c) return { schema: JSON.parse(c), cache: true };
   }
   const { cfg, form } = betaModulo_(m);
+  try { betaSincronizzaCorsi_(form); } catch (e) { Logger.log('Sincronizza corsi: ' + e); }
   const T = FormApp.ItemType;
   const nav = (tipo, pagina) => {
     const n = tipo ? String(tipo) : 'CONTINUE';
