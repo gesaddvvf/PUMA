@@ -112,6 +112,10 @@
   details.m-grp > summary::-webkit-details-marker { display: none; }
   details.m-grp > summary::after { content: '▸'; color: #999; transition: transform .15s; } details.m-grp[open] > summary::after { transform: rotate(90deg); }
   details.m-grp > summary:hover { background: #2e2e2e; } details.m-grp[open] > summary { background: #282828; }
+  details.m-sub > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 9px 16px 9px 26px; font-family: var(--ft); font-weight: 700; font-size: 13px; color: var(--acl, #ccc); }
+  details.m-sub > summary::-webkit-details-marker { display: none; }
+  details.m-sub > summary::after { content: '▸'; color: #888; font-size: 12px; transition: transform .15s; } details.m-sub[open] > summary::after { transform: rotate(90deg); }
+  details.m-sub > summary:hover { background: #2e2e2e; } details.m-sub .voce.liv2 { padding-left: 44px; }
   details.m-grp .sotto-titolo { margin-top: 2px; padding-top: 6px; font-size: 11.5px; border-left: 0; }
   /* PC: niente hamburger, tendina espandibile dei tasti */
   #tendina { display: none; }
@@ -122,7 +126,7 @@
     .t-btn::after { content: ' ▾'; opacity: .7; } .t-btn.solo::after { content: ''; }
     .t-btn:hover, .t-btn.aperto, .t-btn.attivo { background: var(--ac, var(--gold)); color: var(--acf, var(--bg)); }
     .t-pan { position: absolute; top: calc(100% + 6px); z-index: 200; background: #232323; border: 1px solid #555; border-top: 3px solid var(--ac, #555); border-radius: 6px; box-shadow: 0 10px 28px rgba(0,0,0,.6); min-width: 280px; max-width: 420px; max-height: 70vh; overflow-y: auto; padding: 4px 0; }
-    .t-pan .voce.liv2 { padding-left: 16px; } .t-pan .sotto-titolo { margin-top: 2px; padding-left: 16px; border-left: 0; }
+    .t-pan .voce.liv2 { padding-left: 16px; } .t-pan details.m-sub > summary { padding-left: 16px; } .t-pan details.m-sub .voce.liv2 { padding-left: 26px; } .t-pan .sotto-titolo { margin-top: 2px; padding-left: 16px; border-left: 0; }
   }
   /* menu laterale */
   #velo { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 300; opacity: 0; pointer-events: none; transition: opacity .2s; }
@@ -1773,7 +1777,7 @@ function gruppiMenu() {
     return `<a class="voce liv2 area-${area}" ${azione}><span>${esc(testo)}${sm && sm.textContent.trim() ? `<small>${esc(sm.textContent.trim())}</small>` : ''}</span></a>`;
   };
   const voci = (area, sel) => [...document.querySelectorAll(sel)].filter(e => !e.hidden).map(e => voce(e, area)).join('');
-  const sotto = (tit, area, sel) => { const v = voci(area, sel); return v ? `<div class="sotto-titolo area-${area}">${tit}</div>` + v : ''; };
+  const sotto = (tit, area, sel) => { const v = voci(area, sel); return v ? `<details class="m-sub area-${area}"><summary>${tit}</summary>${v}</details>` : ''; };
   const g = [], sl = soloLettura();
   if (!sl) g.push({ n: 'att', tit: 'Attività', area: 'att', html: sotto('Attività collettive', 'att', '#v-coll .mt') + sotto('Attività individuali', 'att', '#v-ind .mt') });
   g.push({ n: 'rt', tit: 'Real Time', area: 'rt', html: voci('rt', '#v-rt .mt') });
@@ -1815,6 +1819,7 @@ function costruisciTendina(fuori) {
     const gia = b.classList.contains('aperto'); chiudiTendina(); if (gia) return;
     const x = G[+b.dataset.i], pan = document.createElement('div');
     pan.className = 't-pan area-' + x.area; pan.innerHTML = x.html; pan.onclick = e => e.stopPropagation();
+    pan.querySelectorAll('details').forEach(d => d.open = true);
     t.appendChild(pan); b.classList.add('aperto');
     pan.style.left = Math.max(0, Math.min(b.offsetLeft, t.clientWidth - pan.offsetWidth)) + 'px';
     collegaVoci(pan, chiudiTendina);
