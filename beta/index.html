@@ -1263,8 +1263,8 @@ async function registratiUtente() {
 }
 function turnoDa(w) {
   const v = re => { const it = tutteItems(w).find(i => re.test(i.id) && visibile(i, w)); return it ? (w.risposte[it.id] || '') : ''; };
-  const turno = v(/^x_turno/), salto = /^[ABCD]$/.test(turno) ? v(/^x_salto/) : '';
-  return turno ? { turno, salto } : {};
+  const turno = v(/^x_turno/), salto = /^[ABCD]$/.test(turno) ? v(/^x_salto/) : '', regione = v(/^x_regione/), provincia = v(/^x_provincia/);
+  return Object.assign(turno ? { turno, salto } : {}, regione ? { regione, provincia } : {});
 }
 function utenteDaProfilazione(w) {
   const t = re => { const it = tutteItems(w).find(i => eDomanda(i) && re.test(i.titolo || '')); const v = it ? w.risposte[it.id] : ''; return vuota(v) ? '' : String([].concat(v)[0]).trim(); };
@@ -2492,11 +2492,24 @@ const EXTRA_CONDIZIONATI = [
       scelte: ['A', 'B', 'C', 'D', 'Giornaliero (non turnista)'].map(v => ({ v })), cond: { padre: 'dopo', re: '^(comando|direzione)' } },
     { id: 'x_salto', tipo: 'LIST', titolo: 'Salto turno', obbl: true, extra: true, aiuto: 'Il tuo salto (da 1 a 8).', scelte: SALTI, cond: { padre: 'x_turno', re: '^[ABCD]$' } }
   ] },
+  // Altri enti (non VVF): regione e provincia in cui operano
+  { modulo: 'profilazione', dopo: /amministrazione\s*\/\s*ente/i, items: [
+    { id: 'x_regione', tipo: 'LIST', titolo: 'Regione in cui opera', obbl: true, extra: true, aiuto: 'Per gli enti diversi dai Vigili del Fuoco: la regione in cui opera la tua sede.',
+      scelte: ['Abruzzo', 'Basilicata', 'Calabria', 'Campania', 'Emilia-Romagna', 'Friuli Venezia Giulia', 'Lazio', 'Liguria', 'Lombardia', 'Marche', 'Molise', 'Piemonte', 'Puglia', 'Sardegna', 'Sicilia', 'Toscana', 'Trentino-Alto Adige', 'Umbria', "Valle d'Aosta", 'Veneto'].map(v => ({ v })),
+      cond: { padre: 'dopo', re: '^(?!\\s*vigili del fuoco)\\S' } },
+    { id: 'x_provincia', tipo: 'TEXT', titolo: 'Provincia in cui opera', obbl: true, extra: true, aiuto: 'Nome o sigla (es. Forlì-Cesena, FC).', cond: { padre: 'dopo', re: '^(?!\\s*vigili del fuoco)\\S' } }
+  ] },
   { modulo: 'profilazione', dopo: /e-?mail/i, items: [
     { id: 'x_livello', tipo: 'LIST', titolo: 'Livello di accesso richiesto', obbl: false, extra: true,
       aiuto: 'Utente ordinario: registri le tue attività. Per pianificare o gestire il Comando chiedi un livello superiore: lo approva un Referente o un amministratore e ti arriva una mail per impostare la password.',
       scelte: ['Utente ordinario', 'Referente di Comando', 'Referente di Direzione'].map(v => ({ v })) },
     { id: 'x_motivo', tipo: 'TEXT', titolo: 'Motivo della richiesta', obbl: true, extra: true, aiuto: 'Ruolo o incarico (es. Istruttore SAF, ROP, ROR…)', cond: { padre: 'x_livello', re: 'referente' } }
+  ] },
+  // Piano: interregionale → visibile in Partecipa anche al personale degli altri Comandi
+  { modulo: 'piano', dopo: /^\s*squadra\s*$/i, items: [
+    { id: 'x_interregionale', tipo: 'CHECKBOX', titolo: 'Addestramento interregionale', obbl: false, extra: true,
+      aiuto: 'Senza spunta il piano compare in Partecipa solo al personale del Comando organizzatore. Con la spunta lo vedono anche gli altri Comandi.',
+      scelte: [{ v: 'Sì: aperto anche al personale degli altri Comandi' }] }
   ] },
   { modulo: 'piano', dopo: /^\s*[AB]\d{2}\s*-\s*sicurezza/i, items: [
     { id: 'x_impervi', tipo: 'CHECKBOX', titolo: 'Luoghi impervi', obbl: false, extra: true,
@@ -2692,7 +2705,9 @@ function disegnaPiani() {
   const mioCom = UTENTE ? UTENTE.comando : '', miaDir = dirDi(mioCom);
   const mio = p => p.comando === mioCom ? 0 : miaDir && dirDi(p.comando) === miaDir ? 1 : 2;
   const GRUPPI = [`🏢 Il tuo Comando · ${esc(mioCom.replace(/^Comando /, ''))}`, `🏛️ La tua Direzione · ${esc(String(miaDir).replace(/^Direzione /, ''))}`, '🌍 Altri Comandi e Direzioni'];
-  const el = PIANI.filter(p => !q || [p.codice, p.comando, p.squadra, p.tipologia, p.descrizione].join(' ').toLowerCase().includes(q))
+  // i piani della beta di altri Comandi si vedono solo se "interregionali" (o cercandoli con il codice esatto)
+  const aperto = p => p.comando === mioCom || p.fonte !== 'beta' || !p.risposte || Object.keys(p.risposte).some(k => /^x_interregionale/.test(k) && [].concat(p.risposte[k]).filter(Boolean).length) || (q && p.codice.toLowerCase() === q);
+  const el = PIANI.filter(aperto).filter(p => !q || [p.codice, p.comando, p.squadra, p.tipologia, p.descrizione].join(' ').toLowerCase().includes(q))
     .sort((a, b) => mio(a) - mio(b) || String(a.inizio).localeCompare(String(b.inizio)));
   if (!el.length) { $('sc-lista').innerHTML = `<div class="vuoto-el">${PIANI.length ? 'Nessun piano corrisponde alla ricerca.' : 'Nessun addestramento pianificato per questo giorno.'}</div>`; return; }
   $('sc-lista').innerHTML = el.map((p, i) => {
@@ -3547,7 +3562,7 @@ async function invia() {
     if (W.m === 'profilazione') {
       const ts = turnoDa(W);
       const u = utenteDaProfilazione(W) || UTENTE;
-      if (u && ts.turno) { Object.assign(u, ts); apiPost(Object.assign({ a: 'salvaProfilo', nome: u.nome, comando: u.comando }, ts)).catch(e => toast('Turno non salvato: ' + e.message, 5000)); }
+      if (u && (ts.turno || ts.regione)) { Object.assign(u, ts); apiPost(Object.assign({ a: 'salvaProfilo', nome: u.nome, comando: u.comando }, ts)).catch(e => toast('Turno non salvato: ' + e.message, 5000)); }
       const lv = tutteItems(W).find(i => /^x_livello/.test(i.id)), mv = tutteItems(W).find(i => /^x_motivo/.test(i.id));
       const k = lv ? LIVELLI.indexOf(W.risposte[lv.id] || '') : -1;
       if (u && k > 0) { u.richiesta = { livello: k }; apiPost({ a: 'richiediLivello', nome: u.nome, comando: u.comando, livello: k, motivo: mv ? W.risposte[mv.id] || '' : '' }).catch(e => toast('Richiesta non inviata: ' + e.message, 5000)); }

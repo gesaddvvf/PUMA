@@ -1,4 +1,4 @@
-/** [beta 2026-12-04 k]
+/** [beta 2026-12-04 l]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -728,6 +728,7 @@ function betaFoglioProfili_() {
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   let sh = ss.getSheetByName(BETA_FOGLIO_PROFILI);
   if (!sh) { sh = ss.insertSheet(BETA_FOGLIO_PROFILI); sh.getRange(1, 1, 1, 5).setValues([['Nome', 'Comando', 'Turno', 'Salto', 'Aggiornato']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  if (sh.getLastColumn() < 7) sh.getRange(1, 6, 1, 2).setValues([['Regione di attività', 'Provincia di attività']]).setFontWeight('bold');   // altri enti
   return sh;
 }
 function betaLeggiProfilo_(nome, comando) {
@@ -742,8 +743,12 @@ function betaSalvaProfilo_(d) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const sh = betaFoglioProfili_(), v = sh.getDataRange().getValues();
-    const riga = [String(d.nome).trim(), String(d.comando).trim(), d.turno || '', d.salto || '', new Date()];
-    for (let r = 1; r < v.length; r++) if (v[r][0] === riga[0] && v[r][1] === riga[1]) { sh.getRange(r + 1, 1, 1, 5).setValues([riga]); return { aggiornato: true }; }
+    const riga = [String(d.nome).trim(), String(d.comando).trim(), d.turno || '', d.salto || '', new Date(),
+                  String(d.regione || '').trim().slice(0, 40), String(d.provincia || '').trim().slice(0, 40)];
+    for (let r = 1; r < v.length; r++) if (v[r][0] === riga[0] && v[r][1] === riga[1]) {
+      if (!d.regione && !d.provincia) { riga[5] = v[r][5] || ''; riga[6] = v[r][6] || ''; }
+      if (!d.turno && v[r][2]) { riga[2] = v[r][2]; riga[3] = v[r][3]; }
+      sh.getRange(r + 1, 1, 1, 7).setValues([riga]); return { aggiornato: true }; }
     sh.appendRow(riga); return { aggiornato: false };
   } finally { lock.releaseLock(); }
 }
