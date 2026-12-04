@@ -1,4 +1,4 @@
-/** [beta 2026-12-04 g]
+/** [beta 2026-12-04 h]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -133,12 +133,11 @@ const BETA_DIR_CENTRALI = [
   ['Direzione Centrale per l\'Emergenza, il Soccorso Tecnico e l\'Antincendio Boschivo', 'DCEMER'],
   ['Direzione Centrale per la Formazione', 'DCFORM'],
   ['Direzione Centrale per la Prevenzione e la Sicurezza Tecnica, Antincendio ed Energetica', 'DCPREV'],
-  ['Direzione Centrale per la Difesa Civile e le Attività di Protezione Civile', 'DCDIFC'],
-  ['Direzione Centrale per l\'Innovazione Tecnologica, la Digitalizzazione e per i Beni e le Risorse Logistiche e Strumentali', 'DCINNO'],
-  ['Direzione Centrale per le Risorse Umane', 'DCRUMA'],
-  ['Direzione Centrale per le Risorse Finanziarie', 'DCRFIN'],
-  ['Direzione Centrale per l\'Amministrazione Generale', 'DCAMMG']
 ];
+// tolte su richiesta (se un primo allineamento le aveva già aggiunte ai Moduli, si rimuovono)
+const BETA_DIR_CENTRALI_TOLTE = ['Direzione Centrale per la Difesa Civile e le Attività di Protezione Civile',
+  'Direzione Centrale per l\'Innovazione Tecnologica, la Digitalizzazione e per i Beni e le Risorse Logistiche e Strumentali',
+  'Direzione Centrale per le Risorse Umane', 'Direzione Centrale per le Risorse Finanziarie', 'Direzione Centrale per l\'Amministrazione Generale'];
 function betaAggiungiDirezioniCentrali_(form) {
   const T = FormApp.ItemType, norma = v => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
   form.getItems().forEach(it => {
@@ -146,9 +145,10 @@ function betaAggiungiDirezioniCentrali_(form) {
     const t = it.getType(); if (t !== T.LIST && t !== T.MULTIPLE_CHOICE) return;
     const x = t === T.LIST ? it.asListItem() : it.asMultipleChoiceItem(), ch = x.getChoices();
     if (ch.some(c => c.getGotoPage && c.getGotoPage())) return;           // con salti di pagina: si aggiorna a mano
-    const vn = ch.map(c => norma(c.getValue())), nuove = BETA_DIR_CENTRALI.map(d => d[0]).filter(n => !vn.includes(norma(n)));
-    if (!nuove.length) return;
-    x.setChoices(ch.map(c => x.createChoice(c.getValue())).concat(nuove.map(n => x.createChoice(n))));
+    const via = BETA_DIR_CENTRALI_TOLTE.map(norma), resta = ch.filter(c => !via.includes(norma(c.getValue())));
+    const vn = resta.map(c => norma(c.getValue())), nuove = BETA_DIR_CENTRALI.map(d => d[0]).filter(n => !vn.includes(norma(n)));
+    if (!nuove.length && resta.length === ch.length) return;
+    x.setChoices(resta.map(c => x.createChoice(c.getValue())).concat(nuove.map(n => x.createChoice(n))));
     Logger.log('Direzioni centrali aggiunte a "' + it.getTitle() + '": ' + nuove.length);
   });
 }
@@ -199,7 +199,7 @@ function betaSincronizzaCorsi_(form) {
 }
 
 function betaSchema_(m, nocache) {
-  const chiave = 'schema4_' + m;
+  const chiave = 'schema5_' + m;
   if (!nocache) {
     const c = betaCacheLeggi_(chiave);
     if (c) return { schema: JSON.parse(c), cache: true };
@@ -209,7 +209,7 @@ function betaSchema_(m, nocache) {
   const pr = PropertiesService.getScriptProperties(), kc = 'BETA_CORSI_SINC3_' + form.getId();
   if (!pr.getProperty(kc)) { try { betaSincronizzaCorsi_(form); pr.setProperty(kc, new Date().toISOString()); } catch (e) { Logger.log('Sincronizza corsi: ' + e); } }
   // Direzioni centrali del CNVVF tra gli organizzatori: aggiunte una volta sola per Modulo
-  const kd = 'BETA_DC_SINC_' + form.getId();
+  const kd = 'BETA_DC_SINC2_' + form.getId();
   if (!pr.getProperty(kd)) { try { betaAggiungiDirezioniCentrali_(form); pr.setProperty(kd, new Date().toISOString()); } catch (e) { Logger.log('Direzioni centrali: ' + e); } }
   const T = FormApp.ItemType;
   const nav = (tipo, pagina) => {
