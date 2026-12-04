@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<!-- Copia per P.U.M.A. beta di ../trainingmaprealtime.html: i link restano nella beta -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>P.U.M.A. - Mappa Real Time</title>
+  <link rel="icon" type="image/jpeg" href="https://gesaddvvf.github.io/PUMA/images/puma.jpg">
+  <!-- Google Fonts: Inter + Montserrat -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    /* Caratteri P.U.M.A.: Montserrat per titoli e pulsanti, Inter per testo e tabelle */
+    h1, h2, h3, h4, .nav-btn { font-family: 'Montserrat', sans-serif; letter-spacing: -0.01em; }
+
+    /* Barre di scorrimento in tema scuro */
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #555 #1e1e1e;
+    }
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e1e1e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background-color: #555;
+      border-radius: 5px;
+      border: 2px solid #1e1e1e;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: #ffd700;
+    }
+    ::-webkit-scrollbar-corner {
+      background: #1e1e1e;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #1e1e1e;
+      color: #f0f0f0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header a barra: titolo + pulsanti */
+    #page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      background-color: #1e1e1e;
+      border-bottom: 1px solid #444;
+      padding: 10px 16px;
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+    #page-header h1 {
+      font-size: 16px;
+      color: #ffd700;
+      margin: 0 0 2px 0;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #page-header .puma-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    #page-header .subtitle-divider {
+      color: #666;
+    }
+    #page-header h2 {
+      font-size: 13px;
+      color: #ccc;
+      font-weight: normal;
+      margin: 0;
+    }
+    #page-header #today-date {
+      color: #ffd700;
+      font-weight: bold;
+      text-transform: capitalize;
+    }
+
+    /* Layout principale: mappa + pannello dettagli */
+    #app-container {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+    }
+    #map {
+      flex: 1 1 auto;
+      height: 100%;
+      min-width: 0;
+      position: relative;
+    }
+    #details-panel {
+      width: 360px;
+      flex-shrink: 0;
+      height: 100%;
+      overflow-y: auto;
+      background-color: #1e1e1e;
+      border-left: 1px solid #444;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    #details-empty {
+      color: #888;
+      font-size: 13px;
+      padding-top: 8px;
+    }
+    #details-content { display: none; }
+
+    /* Titolo pannello con logo della tipologia */
+    .details-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 12px 0;
+    }
+    .details-title .logo-att {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+    .details-title .logo-att svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .details-title h3 {
+      color: #ffd700;
+      font-size: 15px;
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    /* Selettore quando più addestramenti sono sulle stesse coordinate */
+    .group-switch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      background-color: #262626;
+      border: 1px solid #3a3a3a;
+      border-radius: 6px;
+      padding: 6px;
+    }
+    .group-switch button {
+      flex-shrink: 0;
+      width: 38px;
+      height: 34px;
+      background-color: #1e1e1e;
+      color: #ffd700;
+      border: 1px solid #ffd700;
+      border-radius: 4px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .group-switch button:hover {
+      background-color: #ffd700;
+      color: #1e1e1e;
+    }
+    .group-switch span {
+      flex: 1;
+      text-align: center;
+      font-size: 12.5px;
+      color: #ccc;
+    }
+    .group-switch b {
+      color: #ffd700;
+    }
+
+    /* Su schermi stretti (tablet/mobile): mappa sopra, dettagli sotto */
+    @media (max-width: 900px) {
+      #app-container {
+        flex-direction: column;
+      }
+      #map {
+        height: 55%;
+        width: 100%;
+        flex: none;
+      }
+      #details-panel {
+        width: 100%;
+        height: 45%;
+        border-left: none;
+        border-top: 1px solid #444;
+      }
+    }
+
+    table {
+      font-family: 'Inter', sans-serif;
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 13px;
+    }
+    td {
+      padding: 4px 8px;
+      border: 1px solid #444;
+    }
+    tr:nth-child(even) { background-color: #2a2a2a; }
+    tr:nth-child(odd) { background-color: #1f1f1f; }
+    td.value { font-weight: bold; text-align: right; color: #ffd700; }
+    td.value.nominativi-cell { text-align: left; }
+    td.key { text-align: left; color: #f0f0f0; }
+
+    .popup-btn {
+      width: 100%;
+      box-sizing: border-box;
+      margin-bottom: 5px;
+      padding: 10px 0;
+      font-size: 16px;
+      background-color: #ffd700;
+      color: #1e1e1e;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .tel-link {
+      color: #f0f0f0;
+      text-decoration: none;
+      border-bottom: 1px dotted #999;
+      cursor: pointer;
+    }
+    .tel-link:hover { color: #ffd700; border-bottom-color: #ffd700; }
+
+    details.nominativi-list summary {
+      cursor: pointer;
+      color: #ffd700;
+      outline: none;
+      font-weight: bold;
+    }
+    details.nominativi-list summary:hover { text-decoration: underline; }
+    .nominativi-content {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .persona-item {
+      background-color: #2a2a2a;
+      border-left: 3px solid #ffd700;
+      border-radius: 3px;
+      padding: 6px 10px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .persona-nome {
+      display: block;
+      font-weight: bold;
+      color: #f0f0f0;
+    }
+    .persona-cf {
+      display: inline-block;
+      font-family: monospace;
+      color: #999;
+      margin-right: 12px;
+    }
+
+    #nav-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      display: inline-block;
+      background-color: #2a2a2a;
+      color: #ffd700;
+      border: 1px solid #ffd700;
+      border-radius: 4px;
+      padding: 8px 14px;
+      font-family: 'Inter', sans-serif;
+      font-weight: bold;
+      font-size: 13px;
+      text-decoration: none;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .nav-btn:hover {
+      background-color: #ffd700;
+      color: #1e1e1e;
+    }
+    button.nav-btn {
+      cursor: pointer;
+    }
+    button.nav-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    #meta-info {
+      font-size: 11.5px;
+      color: #999;
+      margin-top: 4px;
+    }
+
+    /* Zoom mappa a metà altezza, sul lato sinistro */
+    .leaflet-top.leaflet-left {
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    /* ---------- MARKER A GOCCIA CON LOGO ---------- */
+    /* Goccia inclinata di 45° verso destra: punta in basso a sinistra, sulle coordinate */
+    .pin-wrapper.leaflet-div-icon {
+      background: transparent;
+      border: none;
+      overflow: visible;
+    }
+    .pin {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+    }
+    .pin-drop {
+      position: absolute;
+      inset: 0;
+      box-sizing: border-box;
+      border: 2px solid #fff;
+      border-radius: 50% 50% 50% 0;
+      box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    /* Pittogramma del logo dentro la goccia (resta dritto) */
+    .pin-drop svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+    /* Contatore: attaccato alla goccia in alto a destra */
+    .pin-count {
+      position: absolute;
+      top: -9px;
+      left: 20px;   /* ancorato a sinistra: badge larghi ("1/3") crescono verso destra senza coprire il pittogramma */
+      z-index: 2;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      box-sizing: border-box;
+      border-radius: 9px;
+      background-color: #ff3b30;
+      color: #fff;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 14px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* Alone pulsante alla base del marker selezionato */
+    .marker-highlight-wrapper.leaflet-div-icon {
+      background: transparent;
+      border: none;
+    }
+    .marker-highlight-pulse {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,215,0,0.35) 0%, rgba(255,215,0,0.15) 55%, rgba(255,215,0,0) 70%);
+      box-shadow: 0 0 0 2px rgba(255,215,0,0.75);
+      animation: pulse-highlight 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse-highlight {
+      0%   { transform: scale(0.8); opacity: 0.9; }
+      50%  { transform: scale(1.2); opacity: 0.45; }
+      100% { transform: scale(0.8); opacity: 0.9; }
+    }
+    /* ---------- SELETTORE MAPPE ---------- */
+    .leaflet-control-layers {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 13px;
+    }
+    .leaflet-control-layers-expanded {
+      padding: 8px 12px 8px 8px;
+    }
+    .leaflet-control-layers-base label {
+      padding: 3px 0;
+      cursor: pointer;
+    }
+    .leaflet-control-attribution {
+      font-size: 10px;
+    }
+
+    /* ---------- LOCALIZZATORE ---------- */
+    .locate-btn {
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      width: 34px !important;
+      height: 34px !important;
+      background-color: #fff;
+      color: #333;
+      cursor: pointer;
+    }
+    .locate-btn svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+    .locate-btn.locating svg {
+      animation: locate-spin 1s linear infinite;
+    }
+    .locate-btn.active {
+      color: #1a73e8;
+    }
+    @keyframes locate-spin {
+      to { transform: rotate(360deg); }
+    }
+    /* Punto "tu sei qui" */
+    .user-dot.leaflet-div-icon {
+      background: transparent;
+      border: none;
+    }
+    .user-dot span {
+      display: block;
+      width: 16px;
+      height: 16px;
+      box-sizing: border-box;
+      border-radius: 50%;
+      background-color: #1a73e8;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+    /* Messaggio breve in basso sulla mappa */
+    #map-toast {
+      position: absolute;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 1000;
+      max-width: 85%;
+      box-sizing: border-box;
+      padding: 9px 14px;
+      background-color: rgba(30, 30, 30, 0.92);
+      color: #f0f0f0;
+      border: 1px solid #555;
+      border-radius: 6px;
+      font-size: 12.5px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    #map-toast.show {
+      opacity: 1;
+    }
+
+    /* Avviso mappa vuota, al centro della mappa */
+    #map-empty {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1000;
+      max-width: 80%;
+      box-sizing: border-box;
+      padding: 14px 18px;
+      background-color: rgba(30, 30, 30, 0.92);
+      color: #ffd700;
+      border: 1px solid #ffd700;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marker-highlight-pulse { animation: none; }
+      .locate-btn.locating svg { animation: none; }
+    }
+
+    /* Header a colonna e pulsanti a tutta larghezza su schermi stretti */
+    @media (max-width: 700px) {
+      #page-header {
+        flex-direction: column;
+      }
+      #nav-buttons {
+        width: 100%;
+      }
+      .nav-btn {
+        flex: 1 1 40%;
+        text-align: center;
+      }
+    }
+  
+    /* Pulsante Aggiorna: rosso, ben visibile */
+    #refresh-btn.nav-btn {
+      background-color: #c62828;
+      color: #fff;
+      border-color: #c62828;
+    }
+    #refresh-btn.nav-btn:hover {
+      background-color: #e53935;
+      border-color: #e53935;
+      color: #fff;
+    }
+    #refresh-btn.nav-btn:disabled {
+      background-color: #7f1d1d;
+      border-color: #7f1d1d;
+    }
+      /* Report Individuale / Collettivo: arancioni */
+    #btn-report.nav-btn, #btn-collettivo.nav-btn { background-color: #ef6c00; color: #fff; border-color: #ef6c00; }
+    #btn-report.nav-btn:hover, #btn-collettivo.nav-btn:hover { background-color: #fb8c00; border-color: #fb8c00; color: #fff; }
+  </style>
+</head>
+<body>
+<header id="page-header">
+  <div>
+    <h1><img class="puma-icon" src="https://gesaddvvf.github.io/PUMA/images/puma.jpg" alt="PUMA">PUMA <span class="subtitle-divider">–</span> Piattaforma Unificata Monitoraggio Addestramenti</h1>
+    <h2>Mappa addestramenti odierni <span id="today-date"></span></h2>
+    <div id="meta-info">Ultimo aggiornamento: <span id="last-update">—</span></div>
+  </div>
+  <div id="nav-buttons">
+    <button class="nav-btn" id="refresh-btn" type="button">⟳ Aggiorna</button>
+    <a class="nav-btn" href="./" id="btn-home">‹ P.U.M.A.</a>
+  </div>
+</header>
+
+<div id="app-container">
+  <div id="map"></div>
+  <div id="details-panel">
+    <div id="details-empty">Seleziona un addestramento sulla mappa per vederne i dettagli.</div>
+    <div id="details-content"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+// Dati in tempo reale dal foglio Real_Time_Map tramite Web App Apps Script (JSON, niente cache del CSV pubblicato)
+const API_URL = "https://script.google.com/macros/s/AKfycbyFd1iYQlwa1y_CdSSXqGRC1ap-CXP519SB176jYaunaTro62-Yayx2WnKD19CzC4q9ow/exec";
+const REFRESH_MS = 30000;   // aggiornamento automatico ogni 30 secondi
+
+// Loghi delle tipologie di addestramento (stesso file usato in Presenze Odierne)
+const LOGHI_URL = "https://gesaddvvf.github.io/PUMA/images/loghi/loghi.json";
+const TIPOLOGIA_COL = "Tipologia addestramento";
+
+// Parametri opzionali dall'URL: ?lat=..&lng=..&zoom=.. per centrare la mappa su un punto specifico
+const urlParams = new URLSearchParams(window.location.search);
+const targetLat = parseFloat(urlParams.get('lat'));
+const targetLng = parseFloat(urlParams.get('lng'));
+const targetZoom = parseFloat(urlParams.get('zoom')) || 15;
+const hasTarget = !isNaN(targetLat) && !isNaN(targetLng);
+
+const map = L.map('map', {
+    tap: true,
+    touchZoom: true
+}).setView(hasTarget ? [targetLat, targetLng] : [41.9, 12.5], hasTarget ? targetZoom : 6);
+
+// ---------- MAPPE DI BASE ----------
+const baseLayers = {
+  'Stradale': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  }),
+  'Topografica': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17,
+    attribution: '&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap (CC-BY-SA)'
+  }),
+  // Satellitare con nomi di luoghi e confini sopra le immagini
+  'Satellitare': L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: 'Immagini &copy; Esri, Maxar, Earthstar Geographics'
+    }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19
+    })
+  ])
+};
+
+// Ricorda l'ultima mappa scelta su questo dispositivo
+const BASE_KEY = 'puma-map-base';
+let savedBase = 'Stradale';
+try { savedBase = localStorage.getItem(BASE_KEY) || 'Stradale'; } catch (e) {}
+(baseLayers[savedBase] || baseLayers['Stradale']).addTo(map);
+
+L.control.layers(baseLayers, null, { position: 'topright', collapsed: true }).addTo(map);
+map.attributionControl.setPrefix(false);
+
+map.on('baselayerchange', function(e) {
+  try { localStorage.setItem(BASE_KEY, e.name); } catch (err) {}
+});
+// ---------- FINE MAPPE DI BASE ----------
+
+// Forza Leaflet a ricalcolare le dimensioni quando la finestra/iframe cambia size
+window.addEventListener('resize', function() {
+  map.invalidateSize();
+});
+// Ricalcola anche subito dopo il caricamento, utile dentro iframe di Google Sites
+setTimeout(function() { map.invalidateSize(); }, 300);
+
+// Data odierna nell'intestazione
+(function setTodayDate() {
+  const oggi = new Date();
+  const formatted = oggi.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  document.getElementById('today-date').textContent = `– ${formatted}`;
+})();
+
+const detailsEmpty = document.getElementById('details-empty');
+const NO_DATA_MSG = 'Nessun addestramento in corso nella giornata odierna.';
+
+// Nessun addestramento: avviso al centro della mappa e nel pannello
+const DEFAULT_EMPTY_MSG = 'Seleziona un addestramento sulla mappa per vederne i dettagli.';
+
+function hideNoData() {
+  const el = document.getElementById('map-empty');
+  if (el) el.style.display = 'none';
+  detailsEmpty.textContent = DEFAULT_EMPTY_MSG;
+}
+
+function showNoData() {
+  detailsContent.style.display = 'none';
+  detailsContent.innerHTML = '';
+  detailsEmpty.style.display = 'block';
+  let el = document.getElementById('map-empty');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'map-empty';
+    document.getElementById('map').appendChild(el);
+  }
+  el.textContent = NO_DATA_MSG;
+  el.style.display = 'block';
+  detailsEmpty.textContent = NO_DATA_MSG;
+}
+
+// Valori di errore/assenza dati del foglio (#N/A, #N/D, N/A...)
+const isNA = v => /^#?N\/[AD]$/i.test(String(v || '').trim());
+const detailsContent = document.getElementById('details-content');
+
+// ---------- LOGHI ----------
+let loghiIndex = [];
+
+function normKey(s) {
+  return (s || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+const loghiReady = fetch(LOGHI_URL, { cache: 'no-cache' })
+  .then(r => r.ok ? r.json() : {})
+  .then(data => {
+    Object.values(data).forEach(l => {
+      const keys = new Set([
+        normKey(l.nome),
+        normKey((l.nome || '').replace(/\(.*?\)/g, ' ')),
+        normKey(l.sigla)
+      ]);
+      // Colore di sfondo del logo, usato per la goccia del marker
+      const colorMatch = (l.svg || '').match(/<rect[^>]*fill="(#[0-9a-fA-F]{3,8})"/);
+      const color = colorMatch ? colorMatch[1] : '#6E6E6E';
+      // Solo il pittogramma (senza riquadro e sigla), per metterlo dentro la goccia
+      const gStart = (l.svg || '').indexOf('<g');
+      const gEnd = (l.svg || '').lastIndexOf('</g>');
+      const pict = gStart >= 0 && gEnd > gStart
+        ? `<svg viewBox="12 4 76 72" xmlns="http://www.w3.org/2000/svg">${l.svg.slice(gStart, gEnd + 4)}</svg>`
+        : '';
+      keys.forEach(k => { if (k) loghiIndex.push({ k, svg: l.svg, nome: l.nome, color, pict }); });
+    });
+  })
+  .catch(err => console.warn('Loghi non caricati:', err));
+
+// Prima corrispondenza esatta, poi la chiave più lunga contenuta nel testo
+function findLogo(text) {
+  const t = normKey(text);
+  if (!t || loghiIndex.length === 0) return null;
+  const exact = loghiIndex.find(e => e.k === t);
+  if (exact) return exact;
+  let best = null;
+  loghiIndex.forEach(e => {
+    if (e.k.length >= 5 && t.includes(e.k) && (!best || e.k.length > best.k.length)) best = e;
+  });
+  return best;
+}
+
+// Logo dell'addestramento: prima tipologia riconosciuta, altrimenti "Altro"
+function logoForRow(row) {
+  const voci = (row[TIPOLOGIA_COL] || '').split(/\n|;/).map(v => v.trim()).filter(Boolean);
+  for (const v of voci) {
+    const l = findLogo(v);
+    if (l) return l;
+  }
+  return findLogo('Altro');
+}
+
+// Marker a goccia inclinata: colore della famiglia, pittogramma dentro, contatore sopra
+function pinIcon(row, count, currentIdx) {
+  const logo = logoForRow(row);
+  const color = logo ? logo.color : '#6E6E6E';
+  const inner = logo ? logo.pict : '';
+  let badge = '';
+  if (count > 1) {
+    const txt = currentIdx !== null ? `${currentIdx + 1}/${count}` : `${count}`;
+    badge = `<span class="pin-count">${txt}</span>`;
+  }
+  return L.divIcon({
+    className: 'pin-wrapper',
+    html: `<div class="pin"><div class="pin-drop" style="background-color:${color}">${inner}</div>${badge}</div>`,
+    iconSize: [32, 32],
+    iconAnchor: [1, 31]   // punta in basso a sinistra
+  });
+}
+// ---------- FINE LOGHI ----------
+
+// Alone pulsante alla base del marker selezionato
+let highlightMarker = null;
+const highlightIcon = L.divIcon({
+  className: 'marker-highlight-wrapper',
+  html: '<div class="marker-highlight-pulse"></div>',
+  iconSize: [48, 48],
+  iconAnchor: [24, 24]
+});
+
+function highlightSelected(lat, lng) {
+  if (highlightMarker) {
+    map.removeLayer(highlightMarker);
+  }
+  highlightMarker = L.marker([lat, lng], {
+    icon: highlightIcon,
+    interactive: false,
+    zIndexOffset: -1000,
+    keyboard: false
+  }).addTo(map);
+}
+
+// ---------- GRUPPI (addestramenti sulle stesse coordinate) ----------
+let selectedGroup = null;
+let tableHeaders = [];
+let startCol = null;   // colonna con l'orario di inizio, individuata dalle intestazioni
+
+// Orario di inizio in millisecondi ("24/09/2026 08:30" oppure solo "08:30" = oggi); null se assente
+function startTime(row) {
+  const v = startCol ? (row[startCol] || '').trim() : '';
+  if (!v) return null;
+  const d = v.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:\s+(\d{1,2})[:.](\d{2}))?/);
+  if (d) {
+    const anno = d[3].length === 2 ? 2000 + parseInt(d[3], 10) : parseInt(d[3], 10);
+    return new Date(anno, parseInt(d[2], 10) - 1, parseInt(d[1], 10),
+      d[4] ? parseInt(d[4], 10) : 0, d[5] ? parseInt(d[5], 10) : 0).getTime();
+  }
+  const t = v.match(/(\d{1,2})[:.](\d{2})/);
+  if (t) {
+    const oggi = new Date();
+    return new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate(), parseInt(t[1], 10), parseInt(t[2], 10)).getTime();
+  }
+  return null;
+}
+
+// Ordine nel gruppo: prima chi ha un orario (dal più vecchio), poi gli altri in ordine alfabetico di tipologia
+function sortGroupRows(rows) {
+  rows.sort((a, b) => {
+    const ta = startTime(a), tb = startTime(b);
+    if (ta !== null && tb !== null && ta !== tb) return ta - tb;
+    if (ta !== null && tb === null) return -1;
+    if (ta === null && tb !== null) return 1;
+    return (a[TIPOLOGIA_COL] || '').localeCompare(b[TIPOLOGIA_COL] || '', 'it', { sensitivity: 'base' });
+  });
+}
+
+// Livello del marker: selezionato sopra tutto, poi i gruppi, poi i singoli
+function baseZ(g) {
+  if (selectedGroup === g) return 2000;
+  return g.rows.length > 1 ? 500 : 0;
+}
+
+// Chiave di raggruppamento: coordinate arrotondate a 5 decimali (~1 m)
+function coordKey(lat, lng) {
+  return `${lat.toFixed(5)},${lng.toFixed(5)}`;
+}
+
+// Il marker mostra sempre il logo dell'addestramento selezionato nel gruppo
+function refreshGroupIcon(g) {
+  const isSel = selectedGroup === g;
+  g.marker.setIcon(pinIcon(g.rows[g.idx], g.rows.length, isSel ? g.idx : null));
+  g.marker.setZIndexOffset(baseZ(g));
+}
+
+function selectGroup(g, idx, keepScroll) {
+  const prev = selectedGroup;
+  selectedGroup = g;
+  g.idx = ((idx % g.rows.length) + g.rows.length) % g.rows.length;
+  if (prev && prev !== g) refreshGroupIcon(prev);
+  refreshGroupIcon(g);
+  showDetails(g, keepScroll);
+  highlightSelected(g.lat, g.lng);
+}
+
+// Cliccando un punto vuoto della mappa si deseleziona
+function clearSelection() {
+  if (highlightMarker) {
+    map.removeLayer(highlightMarker);
+    highlightMarker = null;
+  }
+  const prev = selectedGroup;
+  selectedGroup = null;
+  if (prev) refreshGroupIcon(prev);
+  detailsContent.style.display = 'none';
+  detailsContent.innerHTML = '';
+  detailsEmpty.style.display = 'block';
+  setTimeout(function() { map.invalidateSize(); }, 50);
+}
+map.on('click', clearSelection);
+// ---------- FINE GRUPPI ----------
+
+// Copia un numero di telefono negli appunti al click, con un piccolo feedback visivo
+function copyPhone(el, number) {
+  const original = el.innerHTML;
+  const done = (ok) => {
+    el.innerHTML = ok ? '✅ Copiato!' : '⚠️ Errore copia';
+    setTimeout(() => { el.innerHTML = original; }, 1200);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(number).then(() => done(true)).catch(() => done(false));
+  } else {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = number;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      done(true);
+    } catch (e) {
+      done(false);
+    }
+  }
+}
+
+// Genera un elemento cliccabile "copia numero" invece di un link "chiama"
+function telSpan(num) {
+  return `<span class="tel-link" onclick="copyPhone(this, '${num}')" title="Clicca per copiare il numero">📞 ${num}</span>`;
+}
+
+// Trasforma il testo grezzo "> Nome   CF: ...   Tel. ..." in un elenco di card leggibili
+function renderNominativi(raw) {
+  const lines = (raw || '').split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  const persone = [];
+  let current = null;
+
+  lines.forEach(line => {
+    if (line.startsWith('>')) {
+      current = { nome: line.replace(/^>\s*/, ''), cf: '', tel: '' };
+      persone.push(current);
+    } else if (current) {
+      const cfMatch = line.match(/^CF:\s*(.+)$/i);
+      const telMatch = line.match(/^Tel\.?\s*(.+)$/i);
+      if (cfMatch) current.cf = cfMatch[1].trim();
+      else if (telMatch) current.tel = telMatch[1].trim();
+    }
+  });
+
+  if (persone.length === 0) return `<div class="persona-item">${raw}</div>`;
+
+  return persone.map(p => {
+    const cfHtml = p.cf ? `<span class="persona-cf">CF: ${p.cf}</span>` : '';
+    const telHtml = p.tel ? telSpan(p.tel) : '';
+    return `<div class="persona-item"><span class="persona-nome">${p.nome}</span>${cfHtml}${telHtml}</div>`;
+  }).join('');
+}
+
+// Mostra nel pannello laterale l'addestramento corrente del gruppo selezionato
+function showDetails(g, keepScroll) {
+  const row = g.rows[g.idx];
+  const lat = g.lat, lng = g.lng;
+  const logo = logoForRow(row);
+  const titolo = row[TIPOLOGIA_COL] || "Addestramento";
+
+  let html = `<div class="details-title">${logo ? `<span class="logo-att" title="${logo.nome}">${logo.svg}</span>` : ''}<h3>${titolo.replace(/\n/g, '<br>')}</h3></div>`;
+
+  // Più addestramenti sullo stesso punto: selettore ◀ n di N ▶
+  if (g.rows.length > 1) {
+    html += `<div class="group-switch">
+               <button type="button" id="grp-prev" aria-label="Addestramento precedente">◀</button>
+               <span>Addestramento <b>${g.idx + 1}</b> di <b>${g.rows.length}</b> su questo punto</span>
+               <button type="button" id="grp-next" aria-label="Addestramento successivo">▶</button>
+             </div>`;
+  }
+
+  html += `<button class="popup-btn" onclick="window.open('https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}','_blank')">🚒 Naviga a</button>`;
+  html += "<table>";
+  tableHeaders.forEach(key => {
+    if (row[key] !== undefined && row[key] !== "") {
+      const keyLower = key.toLowerCase();
+
+      if (keyLower.includes('nominativi')) {
+        const details = `<details class="nominativi-list"><summary>Mostra elenco</summary><div class="nominativi-content">${renderNominativi(row[key])}</div></details>`;
+        html += `<tr><td class="key">${key}</td><td class="value nominativi-cell">${details}</td></tr>`;
+      } else if (keyLower.includes('funzione comando')) {
+        html += `<tr><td class="key">${key}</td><td class="value nominativi-cell">${renderNominativi(row[key])}</td></tr>`;
+      } else {
+        let val = row[key];
+        // Numeri tra parentesi resi cliccabili per copiarli
+        val = val.replace(/\((\d+)\)/g, (match, num) => `(${telSpan(num)})`);
+        html += `<tr><td class="key">${key}</td><td class="value">${val}</td></tr>`;
+      }
+    }
+  });
+  html += "</table>";
+
+  detailsContent.innerHTML = html;
+  detailsEmpty.style.display = 'none';
+  detailsContent.style.display = 'block';
+  if (!keepScroll) document.getElementById('details-panel').scrollTop = 0;
+
+  if (g.rows.length > 1) {
+    document.getElementById('grp-prev').addEventListener('click', () => selectGroup(g, g.idx - 1));
+    document.getElementById('grp-next').addEventListener('click', () => selectGroup(g, g.idx + 1));
+  }
+
+  // Il pannello può aver cambiato dimensione alla mappa (specialmente su mobile): ricalcola
+  setTimeout(function() { map.invalidateSize(); }, 50);
+}
+
+// ---------- LOCALIZZATORE ----------
+const NEAR_KM = 25;          // raggio entro cui un addestramento è "vicino"
+const PROVINCE_ZOOM = 10;    // zoom a livello provincia se non c'è nulla di vicino
+let currentGroups = new Map();
+let userMarker = null;
+let userAccuracy = null;
+let toastTimer = null;
+let locateBtn = null;
+
+function showToast(msg) {
+  let el = document.getElementById('map-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'map-toast';
+    document.getElementById('map').appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+const LocateControl = L.Control.extend({
+  options: { position: 'topleft' },
+  onAdd: function() {
+    const bar = L.DomUtil.create('div', 'leaflet-bar');
+    const btn = L.DomUtil.create('a', 'locate-btn', bar);
+    locateBtn = btn;
+    btn.href = '#';
+    btn.title = 'Mostra la mia posizione';
+    btn.setAttribute('role', 'button');
+    btn.setAttribute('aria-label', 'Mostra la mia posizione');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>';
+    L.DomEvent.disableClickPropagation(bar);
+    L.DomEvent.on(btn, 'click', function(e) {
+      L.DomEvent.preventDefault(e);
+      locateUser(btn);
+    });
+    return bar;
+  }
+});
+map.addControl(new LocateControl());
+
+// silent = true all'avvio: se la posizione non è disponibile resta la vista generale senza avvisi
+function locateUser(btn, silent) {
+  if (!navigator.geolocation) {
+    if (!silent) showToast('Geolocalizzazione non supportata da questo browser.');
+    return;
+  }
+  btn.classList.add('locating');
+  navigator.geolocation.getCurrentPosition(function(pos) {
+    btn.classList.remove('locating');
+    btn.classList.add('active');
+    const here = L.latLng(pos.coords.latitude, pos.coords.longitude);
+
+    // Punto "tu sei qui" + cerchio di precisione
+    if (userMarker) map.removeLayer(userMarker);
+    if (userAccuracy) map.removeLayer(userAccuracy);
+    userAccuracy = L.circle(here, {
+      radius: pos.coords.accuracy,
+      color: '#1a73e8', weight: 1, fillColor: '#1a73e8', fillOpacity: 0.12, interactive: false
+    }).addTo(map);
+    userMarker = L.marker(here, {
+      icon: L.divIcon({ className: 'user-dot', html: '<span></span>', iconSize: [16, 16], iconAnchor: [8, 8] }),
+      interactive: false, keyboard: false, zIndexOffset: 3000
+    }).addTo(map);
+
+    // Addestramenti entro NEAR_KM
+    const vicini = [];
+    currentGroups.forEach(g => {
+      const km = map.distance(here, [g.lat, g.lng]) / 1000;
+      if (km <= NEAR_KM) vicini.push({ g, km });
+    });
+
+    if (vicini.length > 0) {
+      // Zoom su di te + gli addestramenti vicini
+      const bounds = L.latLngBounds([here]);
+      vicini.forEach(v => bounds.extend([v.g.lat, v.g.lng]));
+      map.fitBounds(bounds.pad(0.25), { maxZoom: 14 });
+      const n = vicini.reduce((t, v) => t + v.g.rows.length, 0);
+      const minKm = Math.min(...vicini.map(v => v.km));
+      showToast(`${n} ${n === 1 ? 'addestramento' : 'addestramenti'} entro ${NEAR_KM} km · il più vicino a ${minKm < 1 ? Math.round(minKm * 1000) + ' m' : minKm.toFixed(1).replace('.', ',') + ' km'}`);
+    } else {
+      // Niente di vicino: vista sulla provincia
+      map.setView(here, PROVINCE_ZOOM);
+      showToast(`Nessun addestramento entro ${NEAR_KM} km: vista sulla tua zona.`);
+    }
+  }, function(err) {
+    btn.classList.remove('locating');
+    if (silent) return;
+    const msg = err.code === 1
+      ? 'Posizione non autorizzata: abilita la localizzazione nel browser.'
+      : 'Posizione non disponibile. Riprova.';
+    showToast(msg);
+  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+}
+// ---------- FINE LOCALIZZATORE ----------
+
+// ---------- CARICAMENTO / AGGIORNAMENTO DATI ----------
+const markersLayer = L.featureGroup().addTo(map);
+const refreshBtn = document.getElementById('refresh-btn');
+const lastUpdateEl = document.getElementById('last-update');
+const detailsPanel = document.getElementById('details-panel');
+let firstLoad = true;
+let loading = false;
+let resolveFirstLoad;
+const firstLoadDone = new Promise(r => { resolveFirstLoad = r; });
+
+// Identità di un addestramento, per ritrovarlo dopo l'aggiornamento
+function rowId(row) {
+  return `${row[TIPOLOGIA_COL] || ''}|${startCol ? (row[startCol] || '') : ''}`;
+}
+
+function setLoading(on) {
+  loading = on;
+  refreshBtn.disabled = on;
+  refreshBtn.textContent = on ? '⟳ Aggiornamento…' : '⟳ Aggiorna';
+}
+
+// Ogni valore come testo (come arrivava dal CSV), così il resto del codice resta invariato
+function normalizeRows(rows) {
+  return (Array.isArray(rows) ? rows : []).map(r => {
+    const o = {};
+    Object.keys(r || {}).forEach(k => { o[k] = r[k] == null ? '' : String(r[k]); });
+    return o;
+  });
+}
+
+function loadData() {
+  if (loading) return;
+  setLoading(true);
+
+  // Stato da mantenere: addestramento selezionato e scorrimento del pannello
+  const selKey = selectedGroup ? coordKey(selectedGroup.lat, selectedGroup.lng) : null;
+  const selId = selectedGroup ? rowId(selectedGroup.rows[selectedGroup.idx]) : null;
+  const panelScroll = detailsPanel.scrollTop;
+
+  fetch(API_URL + '?_=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+    .then(json => onData(normalizeRows(json && json.rows), selKey, selId, panelScroll))
+    .catch(onError);
+}
+
+function onData(rows, selKey, selId, panelScroll) {
+  resolveFirstLoad();   // eseguito dopo questo blocco, quando i marker sono già sulla mappa
+  setLoading(false);
+  lastUpdateEl.textContent = new Date().toLocaleTimeString('it-IT');
+
+  // Ripulisce la mappa prima di ridisegnare
+  markersLayer.clearLayers();
+  if (highlightMarker) { map.removeLayer(highlightMarker); highlightMarker = null; }
+  selectedGroup = null;
+  hideNoData();
+
+  // Scarta le righe con errori del foglio in coordinate o tipologia
+  const data = rows.filter(r => !isNA(r["Coordinate"]) && !isNA(r[TIPOLOGIA_COL]));
+  if (data.length === 0) { currentGroups = new Map(); showNoData(); firstLoad = false; return; }
+
+  tableHeaders = Object.keys(data[0]);
+  startCol = tableHeaders.find(h => /inizio/i.test(h)) ||
+             tableHeaders.find(h => /\bora\b|orario/i.test(h)) || null;
+
+  // Raggruppa le righe per coordinate
+  const groups = new Map();
+  data.forEach(row => {
+    const coordStr = row["Coordinate"];
+    if (!coordStr) return;
+    const [lat, lng] = coordStr.split(',').map(x => parseFloat(x.trim()));
+    if (isNaN(lat) || isNaN(lng)) return;
+    const key = coordKey(lat, lng);
+    if (!groups.has(key)) groups.set(key, { lat, lng, rows: [], idx: 0, marker: null });
+    groups.get(key).rows.push(row);
+  });
+
+  currentGroups = groups;
+  if (groups.size === 0) { showNoData(); firstLoad = false; return; }
+
+  // Ordina ogni gruppo: il primo è quello che appare sul marker
+  groups.forEach(g => sortGroupRows(g.rows));
+
+  let targetGroup = null;
+  let targetDist = Infinity;
+
+  groups.forEach(g => {
+    const count = g.rows.length;
+    const marker = L.marker([g.lat, g.lng], {
+      icon: pinIcon(g.rows[0], count, null),
+      title: count > 1 ? `${count} addestramenti su questo punto` : (g.rows[0][TIPOLOGIA_COL] || 'Addestramento'),
+      zIndexOffset: baseZ(g)   // i gruppi stanno sopra agli altri marker
+    });
+    markersLayer.addLayer(marker);
+    g.marker = marker;
+
+    // Primo clic: seleziona. Clic successivi sullo stesso punto: passa all'addestramento seguente
+    marker.on('click', function() {
+      if (selectedGroup === g && count > 1) selectGroup(g, g.idx + 1);
+      else selectGroup(g, g.idx);
+    });
+
+    marker.on('mouseover', function() { this.setZIndexOffset(Math.max(1000, baseZ(g))); });
+    marker.on('mouseout', function() { this.setZIndexOffset(baseZ(g)); });
+
+    // Punto target passato via URL: individua il gruppo più vicino
+    if (firstLoad && hasTarget) {
+      const dist = Math.hypot(g.lat - targetLat, g.lng - targetLng);
+      if (dist < targetDist) {
+        targetDist = dist;
+        targetGroup = g;
+      }
+    }
+  });
+
+  if (firstLoad) {
+    // Primo caricamento: centra sul punto richiesto o su tutti i marker
+    if (hasTarget) {
+      map.setView([targetLat, targetLng], targetZoom);
+      if (targetGroup && targetDist < 0.01) { // ~1 km di tolleranza
+        selectGroup(targetGroup, 0);
+      }
+    } else {
+      map.fitBounds(markersLayer.getBounds().pad(0.2));
+    }
+  } else if (selKey && groups.has(selKey)) {
+    // Aggiornamento: la vista resta com'è e si riseleziona lo stesso addestramento
+    const g = groups.get(selKey);
+    const i = g.rows.findIndex(r => rowId(r) === selId);
+    selectGroup(g, i >= 0 ? i : 0, true);
+    detailsPanel.scrollTop = panelScroll;
+  } else {
+    // L'addestramento selezionato non c'è più
+    detailsContent.style.display = 'none';
+    detailsContent.innerHTML = '';
+    detailsEmpty.style.display = 'block';
+  }
+
+  firstLoad = false;
+  setTimeout(function() { map.invalidateSize(); }, 100);
+}
+
+function onError(err) {
+  resolveFirstLoad();
+  console.error(err);
+  setLoading(false);
+  if (firstLoad) {
+    detailsEmpty.textContent = 'Errore nel caricamento dei dati. Riprova più tardi.';
+  } else if (!/fallito/.test(lastUpdateEl.textContent)) {
+    lastUpdateEl.textContent += ' (ultimo aggiornamento fallito)';
+  }
+}
+
+refreshBtn.addEventListener('click', loadData);
+
+// Carica prima i loghi (se non rispondono si parte comunque, con marker grigi)
+loghiReady.then(loadData);
+// Posizione automatica all'avvio (non se la mappa è stata aperta su un punto preciso, es. da Presenze Odierne)
+firstLoadDone.then(() => {
+  if (!hasTarget && locateBtn) locateUser(locateBtn, true);
+});
+// Auto-refresh ogni 30 secondi
+setInterval(loadData, REFRESH_MS);
+</script>
+</body>
+</html>

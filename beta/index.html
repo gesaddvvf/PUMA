@@ -479,7 +479,7 @@
   #toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--t333333); color: #fff; padding: 10px 16px; border-radius: 8px; z-index: 400; font-size: 14px; display: none; max-width: 90vw; text-align: center; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
 
   /* mappa a schermo intero */
-  #mappa-box { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: none; flex-direction: column; }
+  #mappa-box { position: fixed; inset: 0; height: 100dvh; z-index: 200; background: var(--bg); display: none; flex-direction: column; }
   #mappa-box.on { display: flex; }
   #mappa-testa { padding: calc(8px + env(safe-area-inset-top)) 10px 8px; display: flex; gap: 6px; align-items: center; border-bottom: 1px solid var(--bordo); flex-wrap: wrap; }
   #mappa-testa b { flex: 1 1 100%; font-family: var(--ft); color: var(--gold); font-size: 14px; }
@@ -725,9 +725,9 @@
   </section>
   <section class="vista" id="v-rt"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Real Time</b></div>
     <div class="area-pan" style="--c:#43a047;--cl:var(--t81c784)"><div class="area-testa">📡 Real Time</div><div class="mini">
-      <a class="mt" href="../trainingmaprealtime.html"><span class="ic">🗺️</span><b>Mappa Real Time</b><small>Addestramenti in corso sulla mappa</small></a>
-      <a class="mt" href="../personaleodierno.html"><span class="ic">👥</span><b>Presenze Odierne</b><small>Chi è in addestramento oggi</small></a>
-      <a class="mt" href="../mappariepilogocollettivi.html"><span class="ic">📍</span><b>Storico Inserimenti</b><small>Addestramenti collettivi per Comando</small></a>
+      <a class="mt" href="mappa-realtime.html"><span class="ic">🗺️</span><b>Mappa Real Time</b><small>Addestramenti in corso sulla mappa</small></a>
+      <a class="mt" href="presenze-odierne.html"><span class="ic">👥</span><b>Presenze Odierne</b><small>Chi è in addestramento oggi</small></a>
+      <a class="mt" href="storico-inserimenti.html"><span class="ic">📍</span><b>Storico Inserimenti</b><small>Addestramenti collettivi per Comando</small></a>
     </div></div>
   </section>
   <section class="vista" id="v-doc"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Didattica</b></div>
@@ -1674,6 +1674,13 @@ async function archiviaImpianto(id) {
   try { await apiPost({ a: 'archiviaImpianto', id }); Object.keys(IMP_CACHE).forEach(k => delete IMP_CACHE[k]); toast('Documento archiviato'); disegnaImpianti(true); }
   catch (e) { toast('Errore: ' + e.message, 5000); }
 }
+/* Sul telefono la mappa cambia misura (tastiera che si chiude, barra degli indirizzi che sparisce): senza ricalcolo
+   Leaflet converte il tocco con le misure vecchie e il punto finisce spostato. Qui si ricalcola sempre, senza spostare la vista. */
+function curaMappaTelefono(m, el) {
+  if (window.ResizeObserver) new ResizeObserver(() => m.invalidateSize({ pan: false })).observe(el);
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => m.invalidateSize({ pan: false }));
+  el.addEventListener('touchstart', () => { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur(); }, { passive: true });
+}
 /* Siti di addestramento: tutti i siti dei documenti d'impianto del Comando (e della sua Direzione), in elenco e sulla mappa */
 let SITI_MAPPA = null, SITI_MARK = [], SITI_SET = '', SITI_ENTE = '';
 async function apriSiti() {
@@ -1699,7 +1706,7 @@ async function apriSiti() {
     </div>`).join('') : `<div class="avviso giallo">Nessun sito impostato per ${esc(SITI_ENTE)}${SITI_SET ? ' nel settore ' + esc(SITI_SET) : ''}. I siti si inseriscono nei <b>Documenti d'impianto</b>.</div>`}`;
   $('siti-corpo').querySelectorAll('[data-sset]').forEach(b => b.onclick = () => { SITI_SET = b.dataset.sset; apriSiti(); });
   if (!$('siti-mappa')) return;
-  SITI_MAPPA = L.map('siti-mappa');
+  SITI_MAPPA = L.map('siti-mappa'); curaMappaTelefono(SITI_MAPPA, $('siti-mappa'));
   L.tileLayer(TILE_OSM, { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(SITI_MAPPA);
   const card = k => $('siti-corpo').querySelector(`.sito-card[data-k="${k}"]`);
   const evidenzia = k => { $('siti-corpo').querySelectorAll('.sito-card.on').forEach(c => c.classList.remove('on')); const c = card(k); if (c) { c.classList.add('on'); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
@@ -1728,12 +1735,13 @@ function apriMappaLibera(titolo, att, altri, cb) {
   $('mappa-tit').textContent = titolo;
   $('mappa-box').classList.add('on'); $('mappa-ris').style.display = 'none';
   if (!MAPPA) {
-    MAPPA = L.map('mappa', { zoomControl: true }).setView([42.5, 12.5], 6);
+    MAPPA = L.map('mappa', { zoomControl: true, doubleClickZoom: false }).setView([42.5, 12.5], 6);
+    curaMappaTelefono(MAPPA, $('mappa'));
     stOSM = L.tileLayer(TILE_OSM, { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(MAPPA);
     stSAT = L.tileLayer(TILE_SAT, { maxZoom: 19, attribution: '© Esri' });
     MAPPA.on('click', e => scegliPunto([e.latlng.lat, e.latlng.lng]));
   }
-  setTimeout(() => MAPPA.invalidateSize(), 50);
+  MAPPA.invalidateSize({ pan: false }); setTimeout(() => MAPPA.invalidateSize({ pan: false }), 80);
   mappaAltri.forEach(m => m.remove()); mappaAltri = [];
   altri.forEach(p => mappaAltri.push(L.marker(p.ll, { opacity: .75 }).addTo(MAPPA).bindTooltip(p.nome)));
   if (mappaMarker) { mappaMarker.remove(); mappaMarker = null; }
@@ -1889,7 +1897,7 @@ async function installaApp() {
 function mappaLogin() {
   const f = $('rt-login-f'); if (f.src) return;
   f.onload = () => { try { const st = f.contentDocument.createElement('style'); st.textContent = '#nav-buttons,#btn-home,#hamburger,#menu,#velo,#turno-box{display:none!important}'; f.contentDocument.head.appendChild(st); } catch (e) {} };
-  f.src = '../trainingmaprealtime.html';
+  f.src = 'mappa-realtime.html';
 }
 // Le voci dei Moduli Google hanno i numeri della vecchia procedura (1, 2A, 2B, 3…): nella beta si mostrano senza (il valore inviato resta quello)
 function senzaNumero(v) { return String(v).replace(/^\s*\d+\s*[a-z]?\s*[-–.)]\s*/i, ''); }
@@ -3385,12 +3393,13 @@ function apriMappa(id) {
   $('mappa-tit').textContent = '📍 ' + (it ? it.titolo : 'Scegli il punto');
   $('mappa-box').classList.add('on'); $('mappa-ris').style.display = 'none';
   if (!MAPPA) {
-    MAPPA = L.map('mappa', { zoomControl: true }).setView([42.5, 12.5], 6);
+    MAPPA = L.map('mappa', { zoomControl: true, doubleClickZoom: false }).setView([42.5, 12.5], 6);
+    curaMappaTelefono(MAPPA, $('mappa'));
     stOSM = L.tileLayer(TILE_OSM, { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(MAPPA);
     stSAT = L.tileLayer(TILE_SAT, { maxZoom: 19, attribution: '© Esri' });
     MAPPA.on('click', e => scegliPunto([e.latlng.lat, e.latlng.lng]));
   }
-  setTimeout(() => MAPPA.invalidateSize(), 50);
+  MAPPA.invalidateSize({ pan: false }); setTimeout(() => MAPPA.invalidateSize({ pan: false }), 80);
   mappaAltri.forEach(m => m.remove()); mappaAltri = [];
   const tutti = puntiPiano();
   tutti.filter(p => p.id !== id).forEach(p => mappaAltri.push(L.marker(p.ll, { icon: iconaPin(p), opacity: .75 }).addTo(MAPPA).bindTooltip(p.nome)));
