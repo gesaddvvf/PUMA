@@ -1514,6 +1514,7 @@ async function apriArchivio() {
 function scopoReport() {
   if (!UTENTE || !UTENTE.token) return null;
   const l = livEff();
+  if (l < 1) return null;   // livello 0: solo il proprio libretto, mai i report collettivi
   if (l >= L_DIR) return { descr: l >= L_GEN ? 'Di qualsiasi nominativo' : 'Personale della tua Direzione',
                        descrColl: l >= L_GEN ? 'Tutti i Comandi e le Direzioni, per settore o tutti' : 'La tua Direzione e i suoi Comandi, per settore o tutti' };
   // ROR / Funzionario di Settore regionale: la Direzione (ROR solo i suoi settori)

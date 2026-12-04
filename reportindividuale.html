@@ -566,6 +566,8 @@ const DEBUG = URLP.has('debug');
 const SOLO = URLP.get('solo') === '1';
 const LIMITE = (URLP.get('limite') || '').split(',').map(x => x.trim()).filter(Boolean);
 const SETTORI_OK = (URLP.get('settori') || '').split('|').map(x => x.trim()).filter(Boolean);
+// aperto dalla beta (solo il proprio libretto o un ambito limitato): niente collegamenti ad altri report
+if (SOLO || LIMITE.length) document.addEventListener('DOMContentLoaded', () => { const n = document.getElementById('nav-buttons'); if (n) n.style.display = 'none'; });
 function ammesso(p) {
   if (SOLO) return !!URLP.get('nome') && normKey(p.nome) === normKey(String(URLP.get('nome')).split(' - ')[0]);
   if (LIMITE.length && !LIMITE.some(c => comandoKey(c) === comandoKey(p.comando))) return false;
