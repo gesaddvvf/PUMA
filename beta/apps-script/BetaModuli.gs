@@ -1,4 +1,4 @@
-/** [beta 2026-12-04 l]
+/** [beta 2026-12-04 m]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -101,7 +101,7 @@ function doPost(e) {
       case 'nominaRuolo': return betaNominaRuolo_(d);
       case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
       case 'salvaExtra': { const a = betaRichiedi_(d.token, 0); return betaSalvaExtra_(a.nome, a.comando, d.extra); }
-      case 'mieiRuoli': { const a = betaRichiedi_(d.token, 0); return { ruoli: betaRuoliUtente_(a), settori: betaSettori_() }; }
+      case 'mieiRuoli': { const a = betaRichiedi_(d.token, 0); return { ruoli: betaRuoliUtente_(a), settori: betaSettori_(), tipologie: betaTipologiePerSettore_() }; }
       case 'assistenza': return betaAssistenza_(d);
       case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
       case 'invita': { const a = betaRichiedi_(d.token, 2); if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito'); return betaInvita_(d.nome, d.comando, a.nome); }
@@ -1283,7 +1283,7 @@ function betaCanali_(comando) {
 // con un PDF allegato. Si associa all'addestramento in Pianifica; in Compila le coordinate arrivano dal sito scelto.
 // Ambito: un Comando vede i suoi documenti e quelli della sua Direzione; una Direzione i suoi.
 const BETA_FOGLIO_IMPIANTI = 'BETA_Impianti';
-const BETA_COL_IMPIANTI = ['ID', 'Creato', 'Aggiornato', 'Livello', 'Ambito', 'Titolo', 'Descrizione', 'Siti', 'PDF id', 'PDF nome', 'Autore', 'Stato', 'Settore'];
+const BETA_COL_IMPIANTI = ['ID', 'Creato', 'Aggiornato', 'Livello', 'Ambito', 'Titolo', 'Descrizione', 'Siti', 'PDF id', 'PDF nome', 'Autore', 'Stato', 'Settore', 'Tipologia', 'Data documento'];
 const BETA_FOGLIO_VISIONI = 'BETA_PreseVisione';
 const BETA_CARTELLA_IMPIANTI = 'PUMA BETA - Documenti d\'impianto';
 
@@ -1297,6 +1297,7 @@ function betaOggettoImpianto_(r) {
   let siti = []; try { siti = JSON.parse(r[7] || '[]'); } catch (e) {}
   return { id: r[0], creato: r[1] instanceof Date ? r[1].toISOString() : r[1], aggiornato: r[2] instanceof Date ? r[2].toISOString() : r[2],
            livello: r[3], ambito: r[4], titolo: r[5], descrizione: r[6], siti, pdfId: r[8], pdfNome: r[9], autore: r[10], stato: r[11], settore: r[12] || '',
+           tipologia: r[13] || '', data: r[14] instanceof Date ? Utilities.formatDate(r[14], Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(r[14] || ''),
            pdfUrl: r[8] ? 'https://drive.google.com/file/d/' + r[8] + '/view' : '' };
 }
 // documenti visibili per un Comando (i suoi e quelli della sua Direzione) o per una Direzione (i suoi)
@@ -1368,8 +1369,10 @@ function betaSalvaImpianto_(d) {
     const tenute = {}; siti.forEach(z => z.immagini.forEach(f => tenute[f.id] = 1));
     tutteVecchie.filter(i => !tenute[i]).forEach(i => { try { DriveApp.getFileById(i).setTrashed(true); } catch (e) {} });
     const ora = new Date(), id = vecchio ? vecchio[0] : 'IMP_' + Utilities.formatDate(ora, Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-    const r = [id, vecchio ? vecchio[1] : ora, ora, livello, ambito, titolo, String(x.descrizione || '').slice(0, 3000), JSON.stringify(siti), pdfId, pdfNome, a.nome, 'ATTIVO', settore];
-    if (sh.getLastColumn() < r.length) sh.getRange(1, r.length).setValue('Settore').setFontWeight('bold');
+    const dataDoc = /^\d{4}-\d{2}-\d{2}$/.test(String(x.data || '')) ? "'" + x.data : Utilities.formatDate(ora, Session.getScriptTimeZone(), "'yyyy-MM-dd");
+    const r = [id, vecchio ? vecchio[1] : ora, ora, livello, ambito, titolo, String(x.descrizione || '').slice(0, 3000), JSON.stringify(siti), pdfId, pdfNome, a.nome, 'ATTIVO', settore,
+               String(x.tipologia || '').trim().slice(0, 120), dataDoc];
+    if (sh.getLastColumn() < r.length) sh.getRange(1, 13, 1, 3).setValues([['Settore', 'Tipologia', 'Data documento']]).setFontWeight('bold');
     if (riga > 0) sh.getRange(riga + 1, 1, 1, r.length).setValues([r]); else sh.appendRow(r);
     return { impianto: betaOggettoImpianto_(r) };
   } finally { lock.releaseLock(); }
@@ -1542,6 +1545,13 @@ function betaRuoliUtente_(a) {
     else if (cC >= 2 && cC !== cD && io(r[cC])) out.push({ ruolo: r[0], settore: r[1], regionale: reg, ambito: reg ? dir : com });
   });
   return out;
+}
+// tipologie d'addestramento (Formazione, colonna B) raggruppate per categoria/settore (colonna C)
+function betaTipologiePerSettore_() {
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Formazione'), o = {};
+  if (!sh) return o;
+  sh.getRange(2, 2, Math.max(1, sh.getLastRow() - 1), 2).getDisplayValues().forEach(r => { const t = String(r[0]).trim(), c = String(r[1]).trim(); if (t && c) (o[c] = o[c] || []).push(t); });
+  return o;
 }
 function betaSettori_() { return [...new Set(betaMatriceRuoli_().slice(1).map(r => r[1]).filter(Boolean))]; }
 
