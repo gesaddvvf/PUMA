@@ -1,4 +1,4 @@
-/** [beta 2026-12-04 d]
+/** [beta 2026-12-04 e]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -427,10 +427,10 @@ function betaSquadraLibera_(comando, inizio, escludi, attuale, ammesse, tipologi
   const usate = {}; betaPianiGiorno_(giorno).forEach(p => {
     if (p.codice !== escludi && String(p.comando || '').trim().toLowerCase() === com && (!tip || norm(p.tipologia) === tip)) usate[norm(p.squadra)] = 1; });
   const base = (ammesse && ammesse.length ? ammesse : BETA_NATO).filter(a => BETA_NATO.includes(norm(a)));
-  const giri = [base]; for (let n = 2; n <= 9; n++) giri.push(BETA_NATO.map(x => x + ' ' + n));   // oltre ZULU: ALFA 2 … poi ALFA 3 …
+  const giri = [base];
   if (attuale && giri.some(g => g.some(a => norm(a) === norm(attuale))) && !usate[norm(attuale)]) return attuale;
   for (const g of giri) { const lib = g.filter(a => !usate[norm(a)]); if (lib.length) return lib[Math.floor(Math.random() * lib.length)]; }   // a caso tra le libere
-  throw new Error('Troppe squadre per ' + comando + ' il ' + giorno);
+  throw new Error('Tutte le 26 squadre (ALFA → ZULU) sono già usate da ' + comando + (tipologia ? ' per ' + tipologia : '') + ' il ' + giorno);
 }
 function betaSalvaBozzaSenzaLock_(d, stato) {
   {
@@ -487,18 +487,6 @@ function betaInvia_(d) {
         const sq = betaSquadraLibera_(d.meta.comando, d.meta.inizio, null, risposte[String(itS.getId())], amm, d.meta.tipologia);
         if (sq) { risposte[String(itS.getId())] = sq; d.meta.squadra = sq; }
       } finally { lock.releaseLock(); }
-    }
-  }
-
-  if (d.m === 'piano') {
-    const itS = form.getItems().find(i => /^\s*squadra\s*$/i.test(i.getTitle())), v = itS ? risposte[String(itS.getId())] : '';
-    if (itS && v && (itS.getType() === T.LIST || itS.getType() === T.MULTIPLE_CHOICE)) {
-      const x = itS.getType() === T.LIST ? itS.asListItem() : itS.asMultipleChoiceItem(), ch = x.getChoices();
-      if (!ch.some(c => String(c.getValue()).trim().toUpperCase() === String(v).trim().toUpperCase())) {
-        const lista = ch.map(c => c.getValue()); let pos = lista.length;
-        const gi = lista.findIndex(c => /giornalier/i.test(c)); if (gi >= 0) pos = gi;      // prima di "Giornaliero"
-        lista.splice(pos, 0, String(v).trim()); x.setChoices(lista.map(c => x.createChoice(c)));
-      }
     }
   }
 

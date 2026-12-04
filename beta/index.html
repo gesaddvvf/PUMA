@@ -2730,11 +2730,10 @@ async function suggerisciSquadra() {
   const usate = new Set(piani.filter(p => String(p.comando || '').trim().toLowerCase() === com.toLowerCase() && p.codice !== W.bozzaId && (!tip || norm(p.tipologia) === tip)).map(p => norm(p.squadra)));
   const ammesse = it.scelte ? it.scelte.map(c => c.v) : NATO;
   const giri = [NATO.map(n => ammesse.find(a => norm(a) === n)).filter(Boolean)];
-  for (let n = 2; n <= 9; n++) giri.push(NATO.map(x => x + ' ' + n));   // oltre ZULU: ALFA 2, BRAVO 2…
   const att = W.risposte[it.id];
   let lettera = !W.squadraProvv && att && giri.some(g => g.some(a => norm(a) === norm(att))) && !usate.has(norm(att)) ? att : null;   // se è ancora libera resta
   for (const g of giri) { if (lettera) break; const lib = g.filter(a => !usate.has(norm(a))); if (lib.length) lettera = lib[Math.floor(Math.random() * lib.length)]; }   // a caso tra le libere
-  if (!lettera) return;
+  if (!lettera) { toast('Tutte le 26 squadre (ALFA → ZULU) sono già usate per ' + com + ' con questa tipologia in quel giorno', 6000); return; }
   W.risposte[it.id] = lettera; W.squadraProvv = false; salvaWip();
   const d = $('d' + it.id); if (!d) return;
   const sel = d.querySelector('select'); if (sel) { if (![...sel.options].some(o => o.value === lettera)) sel.add(new Option(lettera, lettera)); sel.value = lettera; }
@@ -3282,6 +3281,12 @@ async function salvaBozza(finale) {
     attesa();
     if (finale === true) {
       lsDel(LS.wip);
+      // chi pianifica passa SEMPRE da Partecipa: si registra subito al proprio addestramento
+      const wp = W, piano = { codice: j.id, fonte: 'beta', stato: 'PIANIFICATO', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia,
+        inizio: meta.inizio, fine: valore(RE.fine, wp) || '', area: valore(RE.area, wp) || '', descrizione: meta.descrizione, risposte: wp.risposte };
+      toast('✅ Pianificazione salvata — codice ' + j.id + '. Ora registrati come partecipante.', 6000);
+      try { await avviaWizard('registrazione', 'semplice', {}, null, piano); W.dopoPianifica = j.id; return; }
+      catch (e) { toast('Registrazione da completare in Partecipa: ' + e.message, 6000); }
       const q = quando(meta.inizio);
       $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Pianificazione salvata</b><br>Codice addestramento: <span class="codice grande">${esc(j.id)}</span><br>
         <small>Comunicalo ai partecipanti: in <b>Registrazione attività</b> trovano il piano nell'elenco del giorno (o lo cercano con il codice).</small><br>
@@ -3314,6 +3319,7 @@ async function invia() {
     attesa(); lsDel(LS.wip);
     const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
     $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}</div>
+      ${W.dopoPianifica ? `<div class="avviso" style="margin:10px 0">📣 Comunica il codice <span class="codice">${esc(W.dopoPianifica)}</span> ai partecipanti: in <b>Partecipa</b> trovano il piano nell'elenco del giorno.<br>Il giorno dell'addestramento il Piano si completa da <b>Compila</b>.</div>` : ''}
       ${eIC() ? `<div class="avviso" style="border-color:var(--ac);margin:10px 0"><b>🧭 Sei l'IC di questo addestramento</b><br>Il Piano di Sicurezza va completato (matrice di rischio, meteo, invio).
         ${W.piano.fonte === 'beta' && W.piano.stato === 'PIANIFICATO' ? `<button class="btn pieno area-att" style="width:100%;margin-top:8px" onclick="apriBozza('${esc(W.piano.codice)}','concludi')">✅ Compila ora il Piano</button>`
           : `<button class="btn pieno area-att" style="width:100%;margin-top:8px" onclick="serve(0) && apriElenco()">✅ Vai a Compila</button>`}</div>` : ''}
