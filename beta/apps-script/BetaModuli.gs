@@ -1,4 +1,4 @@
-/** [beta 2026-12-04 j]
+/** [beta 2026-12-04 k]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -96,6 +96,8 @@ function doPost(e) {
       case 'presaVisione': return betaPresaVisione_(d);
       case 'ruoli': return betaRuoli_(d);
       case 'organigramma': return betaOrganigramma_(d);
+      case 'archivioProva': return betaArchivioProva_(d);
+      case 'archivioEsegui': return betaArchivioEsegui_(d);
       case 'nominaRuolo': return betaNominaRuolo_(d);
       case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
       case 'salvaExtra': { const a = betaRichiedi_(d.token, 0); return betaSalvaExtra_(a.nome, a.comando, d.extra); }
@@ -1554,3 +1556,87 @@ function betaOrganigramma_(d) {
   return { ente, direzione: true, referenti: refDir, ruoli: ruoliDi(ente),
            comandi: coms.map(c => ({ comando: c, referenti: refDi(c, [2, 3]), ruoli: ruoliDi(c).filter(r => r.ruolo !== 'Responsabile Operativo Regionale') })) };
 }
+
+
+// ================= RIORDINO DELL'ARCHIVIO SU DRIVE (solo Super amministratore) =================
+// Cartella Archivio → Regione → Comando/Direzione → PDF. Il riordino:
+//   · libretti (individuali e collettivi) e piani TEST → nel cestino di Drive (recuperabili per 30 giorni);
+//   · piani → sottocartella dell'anno dentro il proprio Comando, con un titolo leggibile (il codice resta in fondo al nome);
+//   · tutto il resto resta com'è.
+// Prima si fa la PROVA (elenco delle azioni nel foglio BETA_Archivio_Riordino, nessuna modifica), poi l'ESECUZIONE a blocchi.
+const BETA_ARCH_ROOT = '10LOGfBBqcJSTlAxhxZDoDM06UMDRuymq';
+const BETA_ARCH_COL = ['Regione', 'Cartella', 'File', 'Id', 'Creato', 'Azione', 'Motivo', 'Anno', 'Nuovo nome', 'Esito'];
+function betaArchivioClassifica_(nome, cartella, tip) {
+  const n = String(nome);
+  if (/^L[A-Z]{2,}_|libretto/i.test(n)) return { azione: 'CESTINO', motivo: 'libretto' };
+  if (/(^|_)TEST(_|\b)/i.test(n)) return { azione: 'CESTINO', motivo: 'piano di test' };
+  const m = n.match(/^(?:PIANIFICATO_)?(\d{4})(\d{2})(\d{2})_([A-Z]*)_([A-Za-z]{0,3})[A-Za-z]*_([A-Za-z]+)(?:_(\d+))?\.pdf$/i);
+  if (!m) return { azione: 'LASCIA', motivo: 'nome non riconosciuto' };
+  const nato = BETA_NATO.find(x => x.slice(0, 3) === m[5].toUpperCase()) || m[5].toUpperCase();
+  const t = tip[m[6].toUpperCase()] || m[6].toUpperCase();
+  const com = String(cartella).replace(/^comando\s+/i, '');
+  const titolo = [m[1] + '-' + m[2] + '-' + m[3], com, nato, t].filter(Boolean).join(' · ') + (m[7] ? ' (' + m[7] + ')' : '');
+  return { azione: 'PIANO', motivo: /^PIANIFICATO_/i.test(n) ? 'piano pianificato' : 'piano', anno: m[1], nuovo: (titolo + ' – ' + n.replace(/\.pdf$/i, '') + '.pdf').replace(/[\\/:*?"<>|]+/g, '-') };
+}
+function betaArchivioTipologie_() {
+  const ss = SpreadsheetApp.openById(BETA_DB_ID), t = {};
+  try {
+    const ft = ss.getRangeByName('FOR_TABELLA').getDisplayValues(), h = ss.getRangeByName('FOR_INTESTAZIONI').getDisplayValues()[0].map(x => String(x).trim());
+    const tp = ss.getRangeByName('FOR_TIPOLOGIA').getDisplayValues().map(r => String(r[0]).trim()), kS = h.indexOf('Sigla');
+    tp.forEach((x, i) => { const sg = String(ft[i] && ft[i][kS] || '').trim().toUpperCase(); if (i && x && sg && !t[sg]) t[sg] = x.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim(); });
+  } catch (e) {}
+  return t;
+}
+function betaArchivioProva_(d) {
+  betaRichiedi_(d.token, BETA_SUPER);
+  const tip = betaArchivioTipologie_(), righe = [], root = DriveApp.getFolderById(BETA_ARCH_ROOT);
+  const visita = (cart, regione, comando) => {
+    const fi = cart.getFiles();
+    while (fi.hasNext()) { const f = fi.next(), c = betaArchivioClassifica_(f.getName(), comando, tip);
+      // già in una cartella dell'anno giusta e già rinominato: niente da fare
+      if (c.azione === 'PIANO' && cart.getName() === c.anno && f.getName() === c.nuovo) continue;
+      righe.push([regione, comando + (cart.getName() !== comando ? ' / ' + cart.getName() : ''), f.getName(), f.getId(), f.getDateCreated(), c.azione, c.motivo, c.anno || '', c.nuovo || '', '']); }
+    const sub = cart.getFolders(); while (sub.hasNext()) visita(sub.next(), regione, comando);
+  };
+  const reg = root.getFolders();
+  while (reg.hasNext()) { const r = reg.next(), coms = r.getFolders(); while (coms.hasNext()) { const c = coms.next(); visita(c, r.getName(), c.getName()); } }
+  const ss = SpreadsheetApp.openById(BETA_DB_ID); let sh = ss.getSheetByName('BETA_Archivio_Riordino');
+  if (sh) sh.clear(); else sh = ss.insertSheet('BETA_Archivio_Riordino');
+  sh.getRange(1, 1, 1, BETA_ARCH_COL.length).setValues([BETA_ARCH_COL]).setFontWeight('bold'); sh.setFrozenRows(1);
+  if (righe.length) sh.getRange(2, 1, righe.length, BETA_ARCH_COL.length).setValues(righe);
+  const conta = {}; righe.forEach(r => { const k = r[5] + ' – ' + r[6]; conta[k] = (conta[k] || 0) + 1; });
+  return { totale: righe.length, conta, foglio: 'BETA_Archivio_Riordino' };
+}
+// esecuzione a blocchi (circa 4 minuti per chiamata): la pagina la richiama finché non resta più nulla
+function betaArchivioEsegui_(d) {
+  betaRichiedi_(d.token, BETA_SUPER);
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) throw new Error('Riordino già in corso');
+  try {
+    const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Archivio_Riordino');
+    if (!sh || sh.getLastRow() < 2) throw new Error('Prima fai la prova del riordino');
+    const v = sh.getRange(2, 1, sh.getLastRow() - 1, BETA_ARCH_COL.length).getValues(), t0 = Date.now(), anni = {};
+    let fatti = 0, errori = 0;
+    for (let i = 0; i < v.length && Date.now() - t0 < 240000; i++) {
+      const r = v[i]; if (r[9] || r[5] === 'LASCIA') continue;
+      let esito = '';
+      try {
+        const f = DriveApp.getFileById(r[3]);
+        if (r[5] === 'CESTINO') { f.setTrashed(true); esito = 'nel cestino'; }
+        else if (r[5] === 'PIANO') {
+          const padre = f.getParents().hasNext() ? f.getParents().next() : null;
+          let com = padre; if (com && /^\d{4}$/.test(com.getName()) && com.getParents().hasNext()) com = com.getParents().next();   // già in una cartella anno
+          const k = com.getId() + '|' + r[7];
+          if (!anni[k]) { const it = com.getFoldersByName(String(r[7])); anni[k] = it.hasNext() ? it.next() : com.createFolder(String(r[7])); }
+          if (!padre || padre.getId() !== anni[k].getId()) f.moveTo(anni[k]);
+          if (r[8] && f.getName() !== r[8]) f.setName(r[8]);
+          esito = 'spostato in ' + r[7] + ' e rinominato';
+        }
+        fatti++;
+      } catch (e) { esito = 'ERRORE: ' + e.message; errori++; }
+      sh.getRange(i + 2, 10).setValue(esito);
+    }
+    const restanti = sh.getRange(2, 6, sh.getLastRow() - 1, 5).getValues().filter(x => x[0] !== 'LASCIA' && !x[4]).length;
+    return { fatti, errori, restanti };
+  } finally { lock.releaseLock(); }
+}
+

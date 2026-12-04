@@ -555,6 +555,10 @@
       <button class="btn grigio" onclick="avviaDemo()">Prova con dati di esempio</button>
     </div>
     <div class="riga-btn" style="margin-top:10px"><button class="btn grigio" onclick="aggiornaModuli()">🔄 Rileggi moduli</button><button class="btn grigio" id="cfg-torna" onclick="vaiHome()">‹ Torna alla Home</button></div>
+    <div class="scheda" style="margin-top:16px"><b>🗂️ Riordino dell'archivio su Drive</b>
+      <p style="font-size:13px;line-height:1.5;margin:6px 0">Libretti (individuali e collettivi) e piani TEST nel cestino di Drive (recuperabili per 30 giorni); piani nella cartella dell'anno del proprio Comando, con titolo leggibile. Prima la <b>prova</b>: scrive le azioni nel foglio <i>BETA_Archivio_Riordino</i> senza toccare nulla.</p>
+      <div class="riga-btn"><button class="btn blu" onclick="archivioProva()">1 · Prova</button><button class="btn rosso" id="arch-esegui" disabled onclick="archivioEsegui()">2 · Esegui</button></div>
+      <div id="arch-esito" class="nota" style="margin-top:8px"></div></div>
     <div class="avviso blu" style="margin-top:16px">In <b>modalità esempio</b> la pagina usa un modulo simulato e salva solo sul telefono: niente DB, niente mail.</div>
   </section>
 
@@ -2545,6 +2549,24 @@ function rileggiInSilenzio(m) {
 }
 // dopo l'accesso si preparano in sottofondo i tre Moduli, così la prima apertura è immediata
 function preparaModuli() { if (DEMO) return; ['registrazione', 'piano', 'profilazione'].forEach(m => { const c = lsGet(LS.schema + m, null); if (!c || c.v !== SCHEMA_VER) rileggiInSilenzio(m); }); }
+async function archivioProva() {
+  try { attesa('Leggo tutto l\'archivio… (qualche minuto)'); const j = await apiPost({ a: 'archivioProva' }); attesa();
+    $('arch-esito').innerHTML = `<b>${j.totale}</b> file da trattare:<br>` + Object.entries(j.conta).map(([k, n]) => `${esc(k)}: <b>${n}</b>`).join('<br>') + '<br>Controlla il foglio <i>BETA_Archivio_Riordino</i>, poi premi Esegui.';
+    $('arch-esegui').disabled = !j.totale;
+  } catch (e) { attesa(); toast('Prova non riuscita: ' + e.message, 8000); }
+}
+async function archivioEsegui() {
+  if (!confirm('Eseguire il riordino dell\'archivio su Drive? Libretti e piani TEST vanno nel cestino (recuperabili per 30 giorni), i piani vengono spostati e rinominati.')) return;
+  $('arch-esegui').disabled = true; let tot = 0, err = 0;
+  try {
+    for (let giro = 1; giro < 200; giro++) {
+      $('arch-esito').innerHTML = `⏳ Riordino in corso, blocco ${giro}… fatti ${tot}${err ? ', errori ' + err : ''}. Tieni aperta questa pagina.`;
+      const j = await apiPost({ a: 'archivioEsegui' }); tot += j.fatti; err += j.errori;
+      if (!j.restanti) break;
+    }
+    $('arch-esito').innerHTML = `✅ Riordino finito: ${tot} file trattati${err ? `, <b>${err} errori</b> (vedi colonna Esito del foglio)` : ''}.`;
+  } catch (e) { $('arch-esito').innerHTML = `⚠️ Interrotto: ${esc(e.message)}. Premi di nuovo Esegui: riparte da dove si è fermato.`; $('arch-esegui').disabled = false; }
+}
 async function aggiornaModuli() {
   try { for (const m of ['piano', 'registrazione', 'profilazione']) await schema(m, true); toast('Moduli aggiornati ✓'); }
   catch (e) { toast('Errore: ' + e.message, 5000); }
