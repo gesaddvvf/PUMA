@@ -853,7 +853,7 @@ let W = null;               // compilazione in corso
 let BOZZE = [];
 let UTENTE = null;        // { comando, nome, qual, livello, token, haPassword, … }
 // Livelli: 1 e 3 vengono anche dai ruoli (ROP/Funzionario di Settore; ROR/Funzionario regionale)
-const LIVELLI = ['Utente ordinario', 'ROP / Funzionario di Settore', 'Referente di Comando', 'ROR / Funzionario di Settore regionale', 'Referente di Direzione', 'Referente Generale', 'Super amministratore'];
+const LIVELLI = ['Utente ordinario', 'ROP / Funzionario di Settore', 'Referente di Comando', 'ROR / Funzionario di Settore regionale', 'Referente di Direzione', 'Referente nazionale', 'Super amministratore'];
 const L_DIR = 4, L_GEN = 5, L_SUPER = 6;
 // fino a che livello si può assegnare (come betaPuoGestire_ nello script)
 const maxAssegnabile = () => { const l = livEff(); return l >= L_SUPER ? L_GEN : l >= L_GEN ? L_DIR : l === L_DIR ? 3 : l >= 2 ? 1 : -1; };
@@ -1126,7 +1126,7 @@ function richiestaLivello() {
     <select id="rl-liv">${[2, 4].filter(l => l > att).map(l => `<option value="${l}">${LIVELLI[l]}</option>`).join('')}</select>
     <div class="passo">Motivo (ruolo, incarico, disposizione…)</div><input type="text" id="rl-mot" placeholder="es. Istruttore SAF, ROP del Comando…">
     <button class="btn oro pieno" style="width:100%;margin-top:10px" onclick="inviaRichiesta()">Invia la richiesta</button>
-    <div style="font-size:12px;color:var(--tenue);margin-top:6px">Decide il Referente del tuo Comando (livello 1), il Referente della Direzione, il Referente Generale o un Super amministratore. ROP, ROR e Funzionari di Settore prendono il livello in automatico dalla Gestione ruoli. All'approvazione ricevi una mail con il link per impostare la password.</div></div>`;
+    <div style="font-size:12px;color:var(--tenue);margin-top:6px">Decide il Referente del tuo Comando (livello 2), il Referente della Direzione, il Referente nazionale o un Super amministratore. ROP, ROR e Funzionari di Settore prendono il livello in automatico dalla Gestione ruoli. All'approvazione ricevi una mail con il link per impostare la password.</div></div>`;
   if (att >= 3) box.innerHTML = '<div class="avviso blu">Hai già il livello più alto assegnabile.</div>';
   box.scrollIntoView({ behavior: 'smooth' });
 }
@@ -1841,7 +1841,7 @@ function disegnaLegendaLivelli() {
     ['Referente di Comando', 'Area Comando: ruoli, archivio, report collettivo, documenti d\'impianto; assegna fino al livello 1', 'Il proprio Comando'],
     ['ROR / Funzionario di Settore regionale', 'Dalla Gestione ruoli della Direzione. Report della Direzione (ROR: solo il suo settore)', 'La Direzione del proprio Comando'],
     ['Referente di Direzione', 'In più: ROR e ruoli regionali; assegna fino al livello 3', 'Tutti i Comandi della Direzione'],
-    ['Referente Generale', 'Tutte le Direzioni e i Comandi; assegna fino al livello 4', 'Tutti'],
+    ['Referente nazionale', 'Tutte le Direzioni e i Comandi; assegna fino al livello 4', 'Tutti'],
     ['Super amministratore', 'Tutto, anche il Collegamento; assegna fino al livello 5', 'Tutti']
   ];
   $('adm-livelli').innerHTML = `<table class="tab-livelli"><tr><th>Livello</th><th>Cosa può fare</th><th>Ambito</th></tr>${righe.map((r, i) => { const mio = i === l; return `<tr${mio ? ' class="mio"' : ''}><td><b>${i} · ${r[0]}</b>${mio ? '<br><small style="color:var(--gold)">← tu</small>' : ''}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`; }).join('')}</table>`;
@@ -2483,19 +2483,25 @@ function apriScelta() { mostra('v-scegli'); $('sotto').textContent = 'Registrazi
 function cambiaGiorno(n) { const d = new Date($('sc-giorno').value + 'T12:00'); d.setDate(d.getDate() + n); $('sc-giorno').value = oggiISO(d); caricaPiani(); }
 async function caricaPiani() {
   $('sc-lista').innerHTML = '<div class="vuoto-el">Carico i piani…</div>';
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }   // per sapere di quale Direzione è ogni Comando
   try { PIANI = (await apiGet({ a: 'pianiGiorno', giorno: $('sc-giorno').value, nome: UTENTE ? UTENTE.nome : '' })).piani || []; disegnaPiani(); }
   catch (e) { $('sc-lista').innerHTML = `<div class="avviso rosso">Piani non disponibili: ${esc(e.message)}</div>`; }
 }
 function disegnaPiani() {
   const q = $('sc-cerca').value.trim().toLowerCase();
-  const mio = p => UTENTE && p.comando === UTENTE.comando ? 0 : 1;
+  // gruppi: il tuo Comando, la tua Direzione (Direzione regionale e i suoi Comandi), gli altri (altre regioni, Direzioni centrali)
+  const dirDi = c => { if (/^direzione/i.test(c || '')) return c; const x = (PERSONE || []).find(y => y.comando === c); return x ? x.direzione || '' : ''; };
+  const mioCom = UTENTE ? UTENTE.comando : '', miaDir = dirDi(mioCom);
+  const mio = p => p.comando === mioCom ? 0 : miaDir && dirDi(p.comando) === miaDir ? 1 : 2;
+  const GRUPPI = [`🏢 Il tuo Comando · ${esc(mioCom.replace(/^Comando /, ''))}`, `🏛️ La tua Direzione · ${esc(String(miaDir).replace(/^Direzione /, ''))}`, '🌍 Altri Comandi e Direzioni'];
   const el = PIANI.filter(p => !q || [p.codice, p.comando, p.squadra, p.tipologia, p.descrizione].join(' ').toLowerCase().includes(q))
     .sort((a, b) => mio(a) - mio(b) || String(a.inizio).localeCompare(String(b.inizio)));
   if (!el.length) { $('sc-lista').innerHTML = `<div class="vuoto-el">${PIANI.length ? 'Nessun piano corrisponde alla ricerca.' : 'Nessun addestramento pianificato per questo giorno.'}</div>`; return; }
   $('sc-lista').innerHTML = el.map((p, i) => {
+    const tit = i === 0 || mio(el[i - 1]) !== mio(p) ? `<div class="sez-tit" style="margin:${i ? 18 : 4}px 0 8px">${GRUPPI[mio(p)]}</div>` : '';
     const ora = p.inizio ? new Date(p.inizio).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
     const st = p.stato === 'PIANIFICATO' ? '<span class="badge b-domani">PIANIFICATO</span>' : '<span class="badge b-fut">' + (p.fonte === 'modulo' ? 'INVIATO' : 'CONCLUSO') + '</span>';
-    return `<div class="scheda">
+    return tit + `<div class="scheda">
       <div class="t"><span class="codice">${esc(p.codice)}</span>${st}${p.test ? '<span class="badge b-test">TEST</span>' : ''}</div>
       <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4>
       <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>

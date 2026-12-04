@@ -1,4 +1,4 @@
-/** [beta 2026-12-04 f]
+/** [beta 2026-12-04 g]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -128,6 +128,31 @@ function betaModulo_(m) {
   return { cfg, form: FormApp.openByUrl(url) };
 }
 
+// Direzioni centrali del Dipartimento (organigramma vigilfuoco.it, dicembre 2026) con la sigla usata nel codice addestramento
+const BETA_DIR_CENTRALI = [
+  ['Direzione Centrale per l\'Emergenza, il Soccorso Tecnico e l\'Antincendio Boschivo', 'DCEMER'],
+  ['Direzione Centrale per la Formazione', 'DCFORM'],
+  ['Direzione Centrale per la Prevenzione e la Sicurezza Tecnica, Antincendio ed Energetica', 'DCPREV'],
+  ['Direzione Centrale per la Difesa Civile e le Attività di Protezione Civile', 'DCDIFC'],
+  ['Direzione Centrale per l\'Innovazione Tecnologica, la Digitalizzazione e per i Beni e le Risorse Logistiche e Strumentali', 'DCINNO'],
+  ['Direzione Centrale per le Risorse Umane', 'DCRUMA'],
+  ['Direzione Centrale per le Risorse Finanziarie', 'DCRFIN'],
+  ['Direzione Centrale per l\'Amministrazione Generale', 'DCAMMG']
+];
+function betaAggiungiDirezioniCentrali_(form) {
+  const T = FormApp.ItemType, norma = v => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  form.getItems().forEach(it => {
+    if (!/organizzator/i.test(it.getTitle())) return;
+    const t = it.getType(); if (t !== T.LIST && t !== T.MULTIPLE_CHOICE) return;
+    const x = t === T.LIST ? it.asListItem() : it.asMultipleChoiceItem(), ch = x.getChoices();
+    if (ch.some(c => c.getGotoPage && c.getGotoPage())) return;           // con salti di pagina: si aggiorna a mano
+    const vn = ch.map(c => norma(c.getValue())), nuove = BETA_DIR_CENTRALI.map(d => d[0]).filter(n => !vn.includes(norma(n)));
+    if (!nuove.length) return;
+    x.setChoices(ch.map(c => x.createChoice(c.getValue())).concat(nuove.map(n => x.createChoice(n))));
+    Logger.log('Direzioni centrali aggiunte a "' + it.getTitle() + '": ' + nuove.length);
+  });
+}
+
 // Allineamento UNA TANTUM: i corsi del foglio Formazione che mancano (ARB, FOR, TAST, Co.Em.) entrano nelle domande dei Moduli
 // che elencano i corsi (caselle di controllo o elenchi senza salti di pagina). Aggiunge soltanto, non toglie mai nulla.
 // Gira una sola volta per Modulo (proprietà BETA_CORSI_SINC3_<id>); i corsi futuri si aggiungono a mano nel Modulo.
@@ -174,7 +199,7 @@ function betaSincronizzaCorsi_(form) {
 }
 
 function betaSchema_(m, nocache) {
-  const chiave = 'schema3_' + m;
+  const chiave = 'schema4_' + m;
   if (!nocache) {
     const c = betaCacheLeggi_(chiave);
     if (c) return { schema: JSON.parse(c), cache: true };
@@ -183,6 +208,9 @@ function betaSchema_(m, nocache) {
   // una volta sola per Modulo: poi i corsi nuovi si integrano a mano
   const pr = PropertiesService.getScriptProperties(), kc = 'BETA_CORSI_SINC3_' + form.getId();
   if (!pr.getProperty(kc)) { try { betaSincronizzaCorsi_(form); pr.setProperty(kc, new Date().toISOString()); } catch (e) { Logger.log('Sincronizza corsi: ' + e); } }
+  // Direzioni centrali del CNVVF tra gli organizzatori: aggiunte una volta sola per Modulo
+  const kd = 'BETA_DC_SINC_' + form.getId();
+  if (!pr.getProperty(kd)) { try { betaAggiungiDirezioniCentrali_(form); pr.setProperty(kd, new Date().toISOString()); } catch (e) { Logger.log('Direzioni centrali: ' + e); } }
   const T = FormApp.ItemType;
   const nav = (tipo, pagina) => {
     const n = tipo ? String(tipo) : 'CONTINUE';
@@ -353,6 +381,8 @@ function betaCodiceAddestramento_(m, righe, idAttuale) {
     const i = sg.indexOf(String(m.comando || '').trim());
     if (i >= 0) { reg = tab[i][col('Regione')] || ''; prov = /^dir/i.test(m.comando) ? 'DR' : (tab[i][col('Provincia')] || ''); }
   } catch (e) { Logger.log('Codice: Comando non trovato ' + e); }
+  const dc = BETA_DIR_CENTRALI.find(d => d[0].toLowerCase() === String(m.comando || '').trim().toLowerCase());
+  if (dc) { reg = ''; prov = dc[1]; }
   try {
     const ft = leggi('FOR_TABELLA'), col = intest('FOR_INTESTAZIONI');
     const tp = leggi('FOR_TIPOLOGIA').map(r => String(r[0]).trim());
@@ -847,7 +877,7 @@ function betaProvaSchema() {
 // ---------------------------------------------------------------------
 // Livelli: 0 Utente ordinario · 1 ROP / Funzionario di Settore · 2 Referente di Comando
 //          3 ROR / Funzionario di Settore regionale · 4 Referente di Direzione
-//          5 Referente Generale · 6 Super amministratore (anche il Collegamento)
+//          5 Referente nazionale · 6 Super amministratore (anche il Collegamento)
 // I livelli 1 e 3 vengono anche dai ruoli nella tabella dei responsabili (Gestione ruoli).
 // - Le azioni da livello 1 in su (pianificare, inviare il Piano, gestire i
 //   partecipanti) e la gestione degli accessi richiedono l'accesso con password.
@@ -857,7 +887,7 @@ function betaProvaSchema() {
 // =====================================================================
 const BETA_SUPER_ADMIN = ['Pelizza Andrea', 'Franz Francesco'];   // nome come in Elenco_Filtrato
 const BETA_PROTEGGI = true;    // false = nessun controllo (solo per prove)
-const BETA_LIVELLI = ['Utente ordinario', 'ROP / Funzionario di Settore', 'Referente di Comando', 'ROR / Funzionario di Settore regionale', 'Referente di Direzione', 'Referente Generale', 'Super amministratore'];
+const BETA_LIVELLI = ['Utente ordinario', 'ROP / Funzionario di Settore', 'Referente di Comando', 'ROR / Funzionario di Settore regionale', 'Referente di Direzione', 'Referente nazionale', 'Super amministratore'];
 const BETA_SUPER = 6, BETA_GEN = 5, BETA_DIR = 4;
 const BETA_FOGLIO_UTENTI = 'BETA_Utenti';
 const BETA_COL_UTENTI = ['Nome', 'Comando', 'Livello', 'Richiesta', 'Motivo', 'Data richiesta', 'Deciso da', 'Data decisione', 'Sale', 'Impronta', 'Codice', 'Scadenza codice', 'Tentativi', 'E-mail corretta', 'Tentativi verifica'];
