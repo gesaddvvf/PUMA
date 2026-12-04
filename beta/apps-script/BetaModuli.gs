@@ -1,4 +1,4 @@
-/** [beta 2026-12-04 i]
+/** [beta 2026-12-04 j]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1321,7 +1321,7 @@ function betaSalvaImpianto_(d) {
   const titolo = String(x.titolo || '').trim().slice(0, 150);
   if (!titolo) throw new Error('Manca il titolo del documento');
   const siti = (x.siti || []).map(z => ({ nome: String(z.nome || '').trim().slice(0, 120), meteo: String(z.meteo || '').trim().slice(0, 120),
-    coord: String(z.coord || '').trim().slice(0, 40), note: String(z.note || '').trim().slice(0, 300), rischi: String(z.rischi || '').trim().slice(0, 1500),
+    coord: String(z.coord || '').trim().slice(0, 40), note: String(z.note || '').trim().slice(0, 300), categoria: String(z.categoria || '').trim().slice(0, 60), rischi: String(z.rischi || '').trim().slice(0, 1500),
     immagini: (z.immagini || []).filter(f => f && f.id).slice(0, 6).map(f => ({ id: String(f.id), nome: String(f.nome || '').slice(0, 100) })),
     nuove: (z.nuove || []).slice(0, 6) })).filter(z => z.nome || z.coord);
   if (!siti.length) throw new Error('Inserisci almeno un sito con le coordinate');
