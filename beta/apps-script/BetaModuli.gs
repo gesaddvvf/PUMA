@@ -1,4 +1,4 @@
-/** [beta 2026-12-03 l]
+/** [beta 2026-12-04 a]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1233,7 +1233,9 @@ function betaSalvaImpianto_(d) {
   const titolo = String(x.titolo || '').trim().slice(0, 150);
   if (!titolo) throw new Error('Manca il titolo del documento');
   const siti = (x.siti || []).map(z => ({ nome: String(z.nome || '').trim().slice(0, 120), meteo: String(z.meteo || '').trim().slice(0, 120),
-    coord: String(z.coord || '').trim().slice(0, 40), note: String(z.note || '').trim().slice(0, 300) })).filter(z => z.nome || z.coord);
+    coord: String(z.coord || '').trim().slice(0, 40), note: String(z.note || '').trim().slice(0, 300), rischi: String(z.rischi || '').trim().slice(0, 1500),
+    immagini: (z.immagini || []).filter(f => f && f.id).slice(0, 6).map(f => ({ id: String(f.id), nome: String(f.nome || '').slice(0, 100) })),
+    nuove: (z.nuove || []).slice(0, 6) })).filter(z => z.nome || z.coord);
   if (!siti.length) throw new Error('Inserisci almeno un sito con le coordinate');
   siti.forEach(z => { if (!/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(z.coord)) throw new Error('Coordinate non valide per il sito "' + (z.nome || '?') + '" (es. 44.2226, 12.0407)'); });
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -1252,6 +1254,24 @@ function betaSalvaImpianto_(d) {
       if (pdfId) { try { DriveApp.getFileById(pdfId).setTrashed(true); } catch (e) {} }
       pdfId = f.getId(); pdfNome = nome;
     } else if (x.togliPdf) { pdfId = ''; pdfNome = ''; }
+    // immagini dei siti: le nuove vanno su Drive (cartella dei documenti d'impianto), quelle tolte nel cestino
+    const tutteVecchie = []; if (vecchio) { try { JSON.parse(vecchio[7] || '[]').forEach(z => (z.immagini || []).forEach(f => tutteVecchie.push(f.id))); } catch (e) {} }
+    let cartImg = null;
+    siti.forEach(z => {
+      z.nuove.forEach(n => {
+        if (z.immagini.length >= 6 || !n || !n.dati) return;
+        const byt = Utilities.base64Decode(String(n.dati).replace(/^data:[^,]*,/, ''));
+        if (byt.length > 4 * 1024 * 1024) throw new Error('Immagine troppo grande per il sito "' + (z.nome || '?') + '" (massimo 4 MB)');
+        if (!cartImg) { const it = DriveApp.getFoldersByName(BETA_CARTELLA_IMPIANTI); cartImg = it.hasNext() ? it.next() : DriveApp.createFolder(BETA_CARTELLA_IMPIANTI); }
+        const nome = String(n.nome || 'foto.jpg').replace(/[^\w\-. àèéìòù]+/g, '_').slice(0, 100);
+        const f = cartImg.createFile(Utilities.newBlob(byt, String(n.tipo || 'image/jpeg'), nome));
+        try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { Logger.log('Condivisione immagine: ' + e); }
+        z.immagini.push({ id: f.getId(), nome });
+      });
+      delete z.nuove;
+    });
+    const tenute = {}; siti.forEach(z => z.immagini.forEach(f => tenute[f.id] = 1));
+    tutteVecchie.filter(i => !tenute[i]).forEach(i => { try { DriveApp.getFileById(i).setTrashed(true); } catch (e) {} });
     const ora = new Date(), id = vecchio ? vecchio[0] : 'IMP_' + Utilities.formatDate(ora, Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
     const r = [id, vecchio ? vecchio[1] : ora, ora, livello, ambito, titolo, String(x.descrizione || '').slice(0, 3000), JSON.stringify(siti), pdfId, pdfNome, a.nome, 'ATTIVO', settore];
     if (sh.getLastColumn() < r.length) sh.getRange(1, r.length).setValue('Settore').setFontWeight('bold');
