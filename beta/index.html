@@ -720,7 +720,7 @@
           <button class="mt" onclick="serve(0) && nuovo('piano','pianifica')"><span class="ic">📅</span><b>Pianifica</b><small>Prepara il piano, anche per oggi</small></button>
           <button class="mt" onclick="apriScelta()"><span class="ic">✋</span><b>Partecipa</b><small>Registrati con il piano o il codice</small></button>
           <button class="mt" onclick="serve(0) && apriElenco()"><span class="ic">✅</span><b>Compila <span class="badge b-oggi" id="n-oggi" hidden></span></b><small>Matrice, meteo e invio del piano</small></button>
-          <button class="mt" onclick="apriSiti()"><span class="ic">🗺️</span><b>Siti di addestramento</b><small>Elenco e mappa dei siti, con rischi e immagini</small></button>
+          <button class="mt" id="mt-siti" hidden onclick="apriSiti()"><span class="ic">🗺️</span><b>Siti di addestramento</b><small>Elenco e mappa dei siti, con rischi e immagini</small></button>
           <button class="mt" id="mt-imp" hidden onclick="apriImpianti()"><span class="ic">📑</span><b>Documenti d'impianto</b><small>Siti per settore e condizione meteo, con PDF</small></button>
         </div>
       </div>
@@ -1674,7 +1674,7 @@ const linkPdf = d => d && d.pdfUrl ? `<a class="btn blu piccolo" href="${esc(d.p
 let IMP_AMBITO = '', IMP_EDIT = null, MIEI_RUOLI = [], SETTORI = [], RUOLI_TOKEN = '';
 // Funzionario di Settore e ROP del proprio Comando (dalla tabella dei responsabili)
 const ruoliImpianto = () => MIEI_RUOLI.filter(r => r.ruolo === 'Funzionario di Settore' || r.ruolo === 'Responsabile Operativo Provinciale');
-const puoImpianti = () => livEff() >= 1 || ruoliImpianto().length > 0;   // da ROP / Funzionario di Settore in su
+const puoImpianti = () => livEff() >= 1;   // da ROP / Funzionario di Settore in su (il livello 1 arriva dai ruoli)
 async function caricaMieiRuoli() {
   const t = UTENTE && UTENTE.token;
   if (t && RUOLI_TOKEN !== t) {
@@ -1682,6 +1682,7 @@ async function caricaMieiRuoli() {
     try { const j = await apiPost({ a: 'mieiRuoli' }); MIEI_RUOLI = j.ruoli || []; SETTORI = j.settori || []; } catch (e) { RUOLI_TOKEN = ''; }
   } else if (!t) { MIEI_RUOLI = []; RUOLI_TOKEN = ''; }
   if ($('mt-imp')) $('mt-imp').hidden = !puoImpianti();
+  if ($('mt-siti')) $('mt-siti').hidden = !puoImpianti();   // l'elenco dei siti da ROP in su; gli altri vedono il sito del piano (Partecipa → Dove, chi e documenti)
   const sc = scopoReport();
   if ($('mt-repind')) { $('mt-repind').hidden = !sc; if (sc) $('mt-repind-p').textContent = sc.descr; }
   if ($('mt-repcoll')) { $('mt-repcoll').hidden = !sc; if (sc) $('mt-repcoll-p').textContent = sc.descrColl; }
@@ -1829,6 +1830,8 @@ function aggiungiSito(docs) {
   document.querySelectorAll('#box-avviso [data-ads]').forEach(b => b.onclick = () => { $('box-avviso').remove(); b.dataset.ads === 'nuovo' ? apriEditorDaSiti(null) : apriEditorDaSiti(g[+b.dataset.ads], true); });
 }
 async function apriSiti() {
+  try { await caricaMieiRuoli(); } catch (e) {}
+  if (!puoImpianti()) { toast('🔒 I siti si consultano dal piano: Partecipa → 👁 Dove, chi e documenti', 5000); return apriScelta(); }
   W = null; mostra('v-siti'); $('sotto').textContent = 'Siti di addestramento';
   SITI_ENTE = SITI_ENTE || (UTENTE && UTENTE.comando) || '';
   $('siti-corpo').innerHTML = '<p class="nota">Carico i siti…</p>';
@@ -2720,7 +2723,9 @@ async function vediPiano(codice) {
   let area = p.area || '', coord = p.coordinate || '', fine = p.fine || '';
   try { if (p.risposte) { const w2 = nuovoStato(await schema('piano'), 'completo', p.risposte); area = area || valore(RE.area, w2) || ''; coord = coord || valore(RE.coordinate, w2) || ''; fine = fine || valore(RE.fine, w2) || ''; } } catch (e) {}
   const imp = await impiantoDelPiano(p).catch(() => null);
-  const sito = imp && p.risposte && p.risposte.x_sito != null ? (imp.siti || [])[p.risposte.x_sito] : null;
+  // sito scelto in Compila; se il piano è solo pianificato, il sito previsto (così si vede anche prima)
+  const iSito = p.risposte ? (p.risposte.x_sito != null && p.risposte.x_sito !== '' ? p.risposte.x_sito : p.risposte.x_sito_previsto) : null;
+  const sito = imp && iSito != null && iSito !== '' ? (imp.siti || [])[iSito] : null;
   if (sito && sito.coord) coord = sito.coord;
   const m = String(coord).match(/(-?\d+[.,]\d+)\s*[,; ]\s*(-?\d+[.,]\d+)/), ll = m ? [m[1].replace(',', '.'), m[2].replace(',', '.')] : null;
   box.innerHTML = `<div class="scheda">
@@ -2729,7 +2734,7 @@ async function vediPiano(codice) {
       <div class="m">📅 ${esc(new Date(giorno + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }))}${ora(p.inizio) ? ' · 🕗 ' + esc(ora(p.inizio)) + (ora(fine) ? '–' + esc(ora(fine)) : '') : ''}<br>
         ${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div></div>
     <div class="sez-tit">📍 Dove</div>
-    <div class="scheda"><div class="m">${area ? esc(area) + '<br>' : ''}${sito ? `Sito: <b>${esc(sito.nome)}</b>${sito.meteo ? ' · ' + esc(sito.meteo) : ''}<br>${sito.rischi ? `<span class="rischio-sito">⚠️ ${esc(sito.rischi)}</span><br>` : ''}${htmlFotoSito(sito, 300)}` : ''}${ll ? `🧭 ${esc(ll.join(', '))}` : (area ? '' : '<i>Luogo non indicato</i>')}</div>
+    <div class="scheda"><div class="m">${area ? esc(area) + '<br>' : ''}${sito ? `Sito${p.risposte && (p.risposte.x_sito == null || p.risposte.x_sito === '') ? ' previsto' : ''}: <b>${esc(sito.nome)}</b>${sito.categoria ? ' · ' + esc(sito.categoria) : ''}${sito.meteo ? ' · ' + esc(sito.meteo) : ''}<br>${sito.rischi ? `<span class="rischio-sito">⚠️ ${esc(sito.rischi)}</span><br>` : ''}${htmlFotoSito(sito, 300)}` : ''}${ll ? `🧭 ${esc(ll.join(', '))}` : (area ? '' : '<i>Luogo non indicato</i>')}</div>
       ${ll ? `<a class="btn blu piccolo" style="margin-top:6px" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ll.join(','))}" target="_blank" rel="noopener">🗺️ Apri nelle mappe</a>` : ''}</div>
     <div class="sez-tit">👥 Chi</div><div class="scheda" id="vedi-chi"><p class="nota">Carico i partecipanti…</p></div>
     <div class="sez-tit">📑 Documenti</div>
