@@ -2554,7 +2554,7 @@ async function vediPiano(codice) {
     <div class="scheda">${imp ? `<b>Documento d'impianto:</b> ${esc(imp.titolo)}${imp.descrizione ? `<p style="font-size:13px;white-space:pre-wrap;margin:6px 0">${esc(imp.descrizione)}</p>` : ''}<div style="margin-top:6px">${linkPdf(imp) || '<i>nessun PDF allegato</i>'}</div>` : '<i>Nessun documento d\'impianto collegato a questo addestramento.</i>'}</div>
     <button class="btn grigio" style="width:100%;margin-top:12px" onclick="mostra('v-scegli')">‹ Torna agli addestramenti</button>`;
   try {
-    const j = await apiGet({ a: 'datiPdf', comando: p.comando, squadra: p.squadra || '', giorni: giorno });
+    const j = await apiGet({ a: 'datiPdf', comando: p.comando, squadra: p.squadra || '', giorni: giorno, tipologia: p.tipologia || '' });
     const pers = j.personale || [];
     $('vedi-chi').innerHTML = pers.length ? `<div class="m" style="margin-bottom:6px">${pers.length} registrati</div>` + pers.map(x => `<div style="padding:5px 0;border-top:1px solid var(--t333333);font-size:14px"><b>${esc(x.nome)}</b>${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${/responsabile|comando/i.test(x.funzione || '') ? `<br><small style="color:var(--tenue)">${esc(String(x.funzione).replace(/⚪/g, '').trim())}</small>` : ''}</div>`).join('') : '<i>Nessuno si è ancora registrato.</i>';
   } catch (e) { $('vedi-chi').innerHTML = `<div class="avviso rosso">Partecipanti non disponibili: ${esc(e.message)}</div>`; }
@@ -3193,7 +3193,8 @@ async function registraPer(persona, funzione) {
     percorsoCompleto(w);
     const mancano = [].concat(...w.storia.map(i => errorePagina(i, w))).map(e => (tutteItems(w).find(x => x.id === e.id) || {}).titolo).filter(Boolean);
     if (mancano.length) throw new Error('mancano: ' + mancano.join(', ') + '. Fatelo compilare a lui da "Partecipa".');
-    await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, risposte: risposteDelPercorso(w) });
+    await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, risposte: risposteDelPercorso(w),
+      piano: { codice: (W.piano && W.piano.codice) || W.bozzaId || '', tipologia: mp.tipologia || '', comando: mp.comando, squadra: mp.squadra, inizio: mp.inizio } });
     attesa(); toast('✅ ' + persona.nome + ' registrato');
     $('agg-box').innerHTML = '';
     if ($('agg-fatti')) $('agg-fatti').insertAdjacentHTML('beforeend', `<div style="font-size:13px;margin-top:6px">✅ ${esc(persona.nome)}${funzione ? ' · ' + esc(funzione.replace(/^[^\p{L}]+/u, '')) : ''}</div>`);
@@ -3315,7 +3316,8 @@ async function invia() {
       const it = tutteItems().find(x => x.id === k);
       if (!it || !it.cond || visibile(it)) risposte[k] = W.risposte[k];
     });
-    const j = await apiPost({ a: 'invia', m: W.m, risposte, bozzaId: W.bozzaId, meta: metaBozza() });
+    const j = await apiPost({ a: 'invia', m: W.m, risposte, bozzaId: W.bozzaId, meta: metaBozza(),
+      piano: W.m === 'registrazione' && W.piano ? { codice: W.piano.codice, tipologia: W.piano.tipologia || '', comando: W.piano.comando, squadra: W.piano.squadra, inizio: W.piano.inizio } : null });
     attesa(); lsDel(LS.wip);
     const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
     $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}</div>
@@ -3645,7 +3647,7 @@ async function datiPdf(w) {
   const giorni = new Set();
   const g = d => { d = new Date(d); if (!isNaN(d)) giorni.add(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')); };
   g(meta.inizio); g(new Date());
-  try { return await apiGet({ a: 'datiPdf', comando: meta.comando, squadra: meta.squadra, giorni: [...giorni].join(',') }); }
+  try { return await apiGet({ a: 'datiPdf', comando: meta.comando, squadra: meta.squadra, giorni: [...giorni].join(','), tipologia: meta.tipologia || '' }); }
   catch (e) { toast('Dati del Comando non disponibili: PDF parziale', 4000); return { comando: null, matrici: [], soglie: [], personale: [] }; }
 }
 async function luogoDa(ll) {   // Comune e indirizzo dalle coordinate (Nominatim)

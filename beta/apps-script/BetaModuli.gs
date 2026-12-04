@@ -1,4 +1,4 @@
-/** [beta 2026-12-04 e]
+/** [beta 2026-12-04 f]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -65,7 +65,7 @@ function doGet(e) {
       case 'impianti': return { impianti: betaImpianti_(p.comando) };
       case 'profilo': return { profilo: betaLeggiProfilo_(p.nome, p.comando), accesso: betaStatoUtente_(p.nome, p.comando) };
       case 'pianiGiorno': return { piani: betaPianiGiorno_(p.giorno, p.nome) };
-      case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String));
+      case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String), p.tipologia);
       case 'ping':   return { ok: true, soloTest: BETA_SOLO_TEST, ora: new Date().toISOString() };
       default:       throw new Error('Azione non valida: ' + p.a);
     }
@@ -401,14 +401,17 @@ function betaPianiGiorno_(giorno, nome) {
   // addestramenti a cui la persona ha già confermato la presenza quel giorno (Comando organizzatore + squadra)
   if (nome) {
     const reg = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Registrazione_Attivita_Semplificata'), n = reg.getLastRow();
-    const da = Math.max(2, n - 3000), rv = n >= 2 ? reg.getRange(da, 1, n - da + 1, 7).getValues() : [];   // A..G: data, appartenenza, nominativo, cosa, organizzatore, team
-    const fatti = {};
+    const da = Math.max(2, n - 3000), rv = n >= 2 ? reg.getRange(da, 1, n - da + 1, 8).getValues() : [];   // A..H: data, appartenenza, nominativo, cosa, organizzatore, team, ICS, data collettivo
+    const fatti = {}, tipi = betaTipiIscrizioni_(), nn = String(nome).trim().toLowerCase();
     rv.forEach(x => {
-      if (!(x[0] instanceof Date) || Utilities.formatDate(x[0], tz, 'yyyy-MM-dd') !== giorno) return;
-      if (String(x[2]).split(' - ')[0].trim().toLowerCase() !== String(nome).trim().toLowerCase() || !/collettiv/i.test(x[3])) return;
-      fatti[String(x[4]).trim() + '|' + String(x[5]).trim()] = 1;
+      const g = x[7] instanceof Date ? x[7] : x[0];
+      if (!(g instanceof Date) || Utilities.formatDate(g, tz, 'yyyy-MM-dd') !== giorno) return;
+      if (String(x[2]).split(' - ')[0].trim().toLowerCase() !== nn || !/collettiv/i.test(x[3])) return;
+      const t = tipi[[nn, String(x[4]).trim().toLowerCase(), String(x[5]).trim().toUpperCase(), giorno].join('|')];
+      fatti[String(x[4]).trim() + '|' + String(x[5]).trim()] = t ? String(t).replace(/\s+/g, ' ').trim().toLowerCase() : '*';
     });
-    out.forEach(p => { p.iscritto = !!fatti[String(p.comando).trim() + '|' + String(p.squadra).trim()]; });
+    out.forEach(p => { const f = fatti[String(p.comando).trim() + '|' + String(p.squadra).trim()];
+      p.iscritto = !!f && (f === '*' || f === String(p.tipologia || '').replace(/\s+/g, ' ').trim().toLowerCase()); });
   }
   return out.sort((a, b) => String(a.inizio).localeCompare(String(b.inizio)));
 }
@@ -551,6 +554,14 @@ function betaInvia_(d) {
       sh.getRange(x.riga, 3, 1, 2).setValues([[new Date(), 'CONCLUSO']]);
       sh.getRange(x.riga, 12, 1, 2).setValues([[JSON.stringify(risposte), ts]]);
       sh.getRange(x.riga, 15).setValue(JSON.stringify(betaSoloExtra_(risposte)));
+    }
+    // registrazione a un addestramento: si annota anche la tipologia (le registrazioni del Modulo non la hanno),
+    // così report e PDF distinguono squadre con la stessa lettera ma tipologia diversa. I dati vecchi restano abbinati come prima.
+    if (d.m === 'registrazione' && d.piano && d.piano.tipologia) {
+      const nomi = Object.keys(risposte).filter(id => /^elenco personale/i.test(titoli[id] || '')).map(id => String(risposte[id]).trim()).filter(Boolean);
+      const g = String(d.piano.inizio || '').slice(0, 10);
+      if (nomi.length) betaFoglio_('BETA_Iscrizioni', ['Data', 'Nominativo', 'Comando organizzatore', 'Squadra', 'Giorno', 'Tipologia', 'Codice addestramento'])
+        .appendRow([ts, nomi[0], d.piano.comando || '', d.piano.squadra || '', g, d.piano.tipologia, d.piano.codice || '']);
     }
     Logger.log('Inviato modulo ' + d.m + (d.bozzaId ? ' (bozza ' + d.bozzaId + ')' : '') + ' alle ' + ts);
     return { inviata: ts.toISOString(), id, foglio: cfg.foglio, test: d.m === 'piano' && BETA_SOLO_TEST };
@@ -713,7 +724,16 @@ function betaSalvaProfilo_(d) {
 //  - Registrazione_Attivita_Semplificata + Elenco_Filtrato + Qualifiche (personale e ICS),
 //    con la regola di COR_Personale: stesso Comando organizzatore, stesso Team, stesso giorno.
 // Come nel registro presenze ufficiale: codice fiscale dei partecipanti; niente e-mail; cellulare solo per i responsabili.
-function betaDatiPdf_(comando, squadra, giorni) {
+// Tipologia annotata dalla beta per ogni registrazione (nome|comando|squadra|giorno → tipologia). Le registrazioni senza annotazione
+// (vecchie o dal Modulo) restano abbinate solo con Comando, squadra e giorno, come prima.
+function betaTipiIscrizioni_() {
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Iscrizioni'), m = {};
+  if (!sh || sh.getLastRow() < 2) return m;
+  const n = v => String(v || '').split(' - ')[0].replace(/\s+/g, ' ').trim().toLowerCase();
+  sh.getRange(2, 1, sh.getLastRow() - 1, 7).getDisplayValues().forEach(r => { m[[n(r[1]), String(r[2]).trim().toLowerCase(), String(r[3]).trim().toUpperCase(), String(r[4]).slice(0, 10)].join('|')] = r[5]; });
+  m._n = n; return m;
+}
+function betaDatiPdf_(comando, squadra, giorni, tipologia) {
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   const out = { comando: null, matrici: [], soglie: [], personale: [] };
 
@@ -749,13 +769,19 @@ function betaDatiPdf_(comando, squadra, giorni) {
     const reg = ss.getSheetByName('Registrazione_Attivita_Semplificata').getDataRange().getValues();
     const h = reg[0].map(String);
     const c = n => h.indexOf(n);
-    const iTs = 0, iNom = c('Personale partecipante'), iOrg = c('Comando/Direzione ORGANIZZATORE'), iTeam = c('Team'), iIcs = c('Incident Command System'), iApp = c('Comando/Direzione APPARTENENZA');
-    const visti = {};
+    const iTs = 0, iNom = c('Personale partecipante'), iOrg = c('Comando/Direzione ORGANIZZATORE'), iTeam = c('Team'), iIcs = c('Incident Command System'), iApp = c('Comando/Direzione APPARTENENZA'), iDc = c('Data Addestramento Collettivo');
+    // giorno dell'addestramento: la data indicata nella registrazione (ci si può registrare anche il giorno prima, subito dopo Pianifica), altrimenti quella dell'invio
+    const giornoReg = x => { const v = iDc >= 0 ? x[iDc] : null; return Utilities.formatDate(v instanceof Date ? v : x[iTs], tz, 'yyyy-MM-dd'); };
+    const visti = {}, tipi = tipologia ? betaTipiIscrizioni_() : null, tN = String(tipologia || '').replace(/\s+/g, ' ').trim().toLowerCase();
     for (let r = reg.length - 1; r >= 1; r--) {   // dal più recente: in caso di doppioni vale l'ultima registrazione
       const x = reg[r];
       if (!x[iNom] || String(x[iOrg]).trim() !== String(comando).trim()) continue;
       if (squadra && String(x[iTeam]).trim() !== String(squadra).trim()) continue;
-      if (!(x[iTs] instanceof Date) || giorni.indexOf(Utilities.formatDate(x[iTs], tz, 'yyyy-MM-dd')) < 0) continue;
+      if (!(x[iTs] instanceof Date) || giorni.indexOf(giornoReg(x)) < 0) continue;
+      if (tipi) {   // stessa squadra ma altra tipologia (annotata dalla beta): non è di questo addestramento
+        const t = tipi[[tipi._n(x[iNom]), String(comando).trim().toLowerCase(), String(x[iTeam]).trim().toUpperCase(), giornoReg(x)].join('|')];
+        if (t && String(t).replace(/\s+/g, ' ').trim().toLowerCase() !== tN) continue;
+      }
       const chiave = String(x[iNom]).trim();
       if (visti[chiave]) continue;
       visti[chiave] = { chiave, funzione: String(x[iIcs] || ''), appartenenza: String(x[iApp] || '') };

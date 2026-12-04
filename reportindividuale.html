@@ -491,6 +491,7 @@
    CONFIGURAZIONE
    ===================================================================== */
 const SHEET_ID      = "1WHGKaawomU_jMuO6FnwzYidou-fmpc0ndeE0aiEMYP4"; // PUMA VVF Database Personale
+const GID_ISCR      = "1907120401";   // BETA_Iscrizioni: tipologia annotata dalla beta per le registrazioni nuove (le vecchie non ce l'hanno)
 const GID_REG       = "2031805821";   // Registrazione_Attivita_Semplificata: una persona per riga
 const GID_PIANO     = "1495276384";   // Piano_Di_Sicurezza: un addestramento collettivo per riga
 const GID_MANOVRE   = "605866354";    // Manovre_PREVISTE: A2:F
@@ -708,6 +709,11 @@ let MANOVRE = [];          // righe di Manovre_PREVISTE
 let MANOVRE_N = [];        // righe (N): attività generiche, non manovre previste
 let colReg = {}, colPiano = {}, colElenco = {}, diag = {};
 
+const ISCR = new Map();   // nome|comando|squadra|giorno → tipologia
+function caricaIscrizioni(rows) {
+  ISCR.clear();
+  (rows || []).slice(1).forEach(r => { if (r[1] && r[5]) ISCR.set([normKey(String(r[1]).split(' - ')[0]), comandoKey(r[2]), squadraKey(r[3]), String(r[4]).slice(0, 10)].join('|'), r[5]); });
+}
 function scaricaCsv(gid, header) {
   return new Promise((resolve, reject) => {
     Papa.parse(csvUrl(gid) + '&_=' + Date.now(), {
@@ -1025,6 +1031,9 @@ function elaboraReg(reg, pianoIdx) {
       // come nel foglio (Riorganizzazione_Attività_Collettive): serve il Piano con lo stesso Comando, giorno e squadra;
       // se manca, l'attività è "Piano di Sicurezza Mancante" (0 ore), senza attribuirla al Piano di un'altra squadra
       let cand = conSquadra;
+      // registrazioni nuove (dalla beta): la tipologia annotata separa squadre con la stessa lettera; le vecchie restano come prima
+      const tAnn = cand.length > 1 ? ISCR.get([normKey(separaNome(g(r, 'nome')).nome), comandoKey(g(r, 'organizzatore')), squadraKey(a.team), a.giorno].join('|')) : '';
+      if (tAnn) { const f = cand.filter(p => normKey(p.tipologia) === normKey(tAnn)); if (f.length) cand = f; }
       if (cand.length > 1 && a.attivita) {
         const ka = normKey(a.attivita);
         const f = cand.filter(p => normKey(p.tipologia).includes(ka) || ka.includes(normKey(p.tipologia)));
@@ -1111,8 +1120,8 @@ async function caricaDati() {
   refreshBtn.textContent = '⟳ Caricamento…';
   if (!state.persona) report.innerHTML = '<div class="msg">Caricamento dati…</div>';
   try {
-    const [reg, piano, manovre, formazione, elenco] = await Promise.all([
-      scaricaCsv(GID_REG, false), scaricaCsv(GID_PIANO, true), scaricaCsv(GID_MANOVRE, false),
+    const [, reg, piano, manovre, formazione, elenco] = await Promise.all([
+      scaricaCsv(GID_ISCR, false).catch(() => []).then(r => { caricaIscrizioni(r); return null; }), scaricaCsv(GID_REG, false), scaricaCsv(GID_PIANO, true), scaricaCsv(GID_MANOVRE, false),
       scaricaCsv(GID_FORMAZIONE, false), scaricaCsv(GID_ELENCO, false), loghiPronti
     ]);
     diag = {};
