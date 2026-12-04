@@ -2711,24 +2711,31 @@ function risposteDelPercorso(w = W) {   // solo le pagine davvero visitate, come
 const NATO = ['ALFA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL', 'INDIA', 'JULIETT', 'KILO', 'LIMA', 'MIKE', 'NOVEMBER', 'OSCAR', 'PAPA', 'QUEBEC', 'ROMEO', 'SIERRA', 'TANGO', 'UNIFORM', 'VICTOR', 'WHISKEY', 'XRAY', 'YANKEE', 'ZULU'];
 const PIANI_CACHE = {};
 async function suggerisciSquadra() {
-  const it = tutteItems().find(x => RE.squadra.test(x.titolo || '')); if (!it || W.squadraAuto === false) return;
-  if (W.risposte[it.id] && !W.squadraAuto) return;            // già scelta (bozza riaperta o scelta a mano)
+  const it = tutteItems().find(x => RE.squadra.test(x.titolo || '')); if (!it) return;
+  bloccaSquadra(it);
   const com = String(valore(RE.comando) || (UTENTE && UTENTE.comando) || '').trim(), giorno = String(valore(RE.inizio) || '').slice(0, 10) || new Date().toISOString().slice(0, 10);
   if (!com) return;
   let piani = PIANI_CACHE[giorno];
   if (!piani) { try { piani = PIANI_CACHE[giorno] = (await apiGet({ a: 'pianiGiorno', giorno })).piani || []; } catch (e) { return; } }
-  const norm = v => String(v || '').replace(/[^a-z]/gi, '').toUpperCase();
+  const norm = v => String(v || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
   const usate = new Set(piani.filter(p => String(p.comando || '').trim().toLowerCase() === com.toLowerCase() && p.codice !== W.bozzaId).map(p => norm(p.squadra)));
   const ammesse = it.scelte ? it.scelte.map(c => c.v) : NATO;
-  const lettera = NATO.map(n => ammesse.find(a => norm(a) === n)).find(a => a && !usate.has(norm(a)));
-  if (!lettera || W.squadraAuto === false) return;
-  W.risposte[it.id] = lettera; W.squadraAuto = true; salvaWip();
+  const lista = NATO.map(n => ammesse.find(a => norm(a) === n)).filter(Boolean);
+  for (let n = 2; n <= 9; n++) NATO.forEach(x => lista.push(x + ' ' + n));   // oltre ZULU: ALFA 2, BRAVO 2…
+  const lettera = lista.find(a => !usate.has(norm(a)));
+  if (!lettera) return;
+  W.risposte[it.id] = lettera; salvaWip();
   const d = $('d' + it.id); if (!d) return;
-  const sel = d.querySelector('select'); if (sel) sel.value = lettera;
+  const sel = d.querySelector('select'); if (sel) { if (![...sel.options].some(o => o.value === lettera)) sel.add(new Option(lettera, lettera)); sel.value = lettera; }
   d.querySelectorAll('input[type=radio]').forEach(r => r.checked = r.value === lettera);
   const tx = d.querySelector('input[type=text]'); if (tx) tx.value = lettera;
   let h = d.querySelector('.sq-auto'); if (!h) { h = document.createElement('div'); h.className = 'aiuto sq-auto'; d.appendChild(h); }
-  h.innerHTML = `🔤 Assegnata in automatico: prima squadra libera per ${esc(com)} il ${esc(new Date(giorno + 'T12:00').toLocaleDateString('it-IT'))}${usate.size ? ' (già usate: ' + esc([...usate].join(', ')) + ')' : ''}. Puoi cambiarla.`;
+  h.innerHTML = `🔤 Assegnata dal sistema: prima squadra libera per ${esc(com)} il ${esc(new Date(giorno + 'T12:00').toLocaleDateString('it-IT'))}${usate.size ? ' (già usate: ' + esc([...usate].join(', ')) + ')' : ''}. Al salvataggio si ricontrolla, per evitare doppioni.`;
+}
+function bloccaSquadra(it) {
+  const d = $('d' + it.id); if (!d) return;
+  d.querySelectorAll('select, input').forEach(x => { x.disabled = true; x.title = 'Assegnata dal sistema'; });
+  if (!W.risposte[it.id]) W.risposte[it.id] = (it.scelte && it.scelte[0] && it.scelte[0].v) || 'ALFA';   // provvisoria: il server la corregge
 }
 function disegnaPagina() {
   mostra('v-wiz');
@@ -3033,8 +3040,7 @@ function leggiCampo(id) {
   if (codiceVoce(it)) aggiornaRischio();
   if (it.coord || RE.coordinate.test(it.titolo || '')) { clearTimeout(tAnteprima); tAnteprima = setTimeout(anteprimaMappa, 700); }
   if (W.m === 'piano' && RE.comando.test(it.titolo || '')) aggiornaCanali();
-  if (W.m === 'piano' && RE.squadra.test(it.titolo || '')) W.squadraAuto = false;
-  if (W.m === 'piano' && W.squadraAuto !== false && (RE.comando.test(it.titolo || '') || RE.inizio.test(it.titolo || ''))) suggerisciSquadra();
+  if (W.m === 'piano' && (RE.comando.test(it.titolo || '') || RE.inizio.test(it.titolo || ''))) suggerisciSquadra();
   if (RE.tipologia.test(it.titolo) || tutteItems().some(x => x.cond && x.cond.padre === id)) { const y = window.scrollY; disegnaPagina(); window.scrollTo(0, y); return; }
   const d = $('d' + id); if (d) d.classList.remove('errore');
   // se cambia una risposta con salti, aggiorno il testo del pulsante
@@ -3257,8 +3263,11 @@ async function salvaBozza(finale) {
   try {
     attesa('Salvo la pianificazione…');
     // si salvano TUTTE le risposte date finora (anche fuori percorso: si possono ritrovare cambiando idea)
-    const j = await apiPost({ a: 'salvaBozza', id: W.bozzaId, m: W.m, risposte: W.risposte, meta, pagina: String(W.cur) });
+    const itSq = tutteItems().find(x => RE.squadra.test(x.titolo || ''));
+    const j = await apiPost({ a: 'salvaBozza', id: W.bozzaId, m: W.m, risposte: W.risposte, meta, pagina: String(W.cur),
+      idSquadra: itSq ? itSq.id : '', squadreAmmesse: itSq && itSq.scelte ? itSq.scelte.map(c => c.v) : null });
     W.bozzaId = j.id;
+    if (itSq && j.squadra && j.squadra !== W.risposte[itSq.id]) { W.risposte[itSq.id] = j.squadra; meta.squadra = j.squadra; salvaWip(); }
     attesa();
     if (finale === true) {
       lsDel(LS.wip);

@@ -1,4 +1,4 @@
-/** [beta 2026-12-04 a]
+/** [beta 2026-12-04 c]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -332,7 +332,7 @@ function betaLeggiBozza_(id) {
 
 function betaSalvaBozza_(d) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try { return { id: betaSalvaBozzaSenzaLock_(d, d.stato || 'PIANIFICATO') }; }
+  try { const id = betaSalvaBozzaSenzaLock_(d, d.stato || 'PIANIFICATO'); return { id, squadra: (d.meta || {}).squadra || '' }; }
   finally { lock.releaseLock(); }
 }
 
@@ -417,11 +417,31 @@ function betaSoloExtra_(r) {
   const o = {}; Object.keys(r || {}).filter(k => /^x_/.test(k)).forEach(k => o[k] = r[k]); return o;
 }
 
+// Squadra assegnata dal sistema (niente doppioni): la prima lettera NATO libera per il Comando nel giorno dell'addestramento.
+// Se la squadra attuale è già libera resta quella; i piani si confrontano con tutti quelli del giorno (beta e Modulo).
+const BETA_NATO = ['ALFA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL', 'INDIA', 'JULIETT', 'KILO', 'LIMA', 'MIKE', 'NOVEMBER', 'OSCAR', 'PAPA', 'QUEBEC', 'ROMEO', 'SIERRA', 'TANGO', 'UNIFORM', 'VICTOR', 'WHISKEY', 'XRAY', 'YANKEE', 'ZULU'];
+function betaSquadraLibera_(comando, inizio, escludi, attuale, ammesse) {
+  const giorno = String(inizio || '').slice(0, 10); if (!comando || !/^\d{4}-\d{2}-\d{2}$/.test(giorno)) return attuale || '';
+  const norm = v => String(v || '').replace(/[^a-z0-9]/gi, '').toUpperCase(), com = String(comando).trim().toLowerCase();
+  const usate = {}; betaPianiGiorno_(giorno).forEach(p => { if (p.codice !== escludi && String(p.comando || '').trim().toLowerCase() === com) usate[norm(p.squadra)] = 1; });
+  // oltre ZULU si riparte con il numero: ALFA 2 … ZULU 2, ALFA 3 … (sempre diversa da quelle già usate)
+  const base = (ammesse && ammesse.length ? ammesse : BETA_NATO).filter(a => BETA_NATO.includes(norm(a)));
+  const lista = base.slice(); for (let n = 2; n <= 9; n++) BETA_NATO.forEach(x => lista.push(x + ' ' + n));
+  if (attuale && lista.some(a => norm(a) === norm(attuale)) && !usate[norm(attuale)]) return attuale;
+  const lib = lista.find(a => !usate[norm(a)]);
+  if (!lib) throw new Error('Troppe squadre per ' + comando + ' il ' + giorno);
+  return lib;
+}
+
 function betaSalvaBozzaSenzaLock_(d, stato) {
   {
     const { sh, righe } = betaRigheBozze_();
     const ora = new Date(), m = d.meta || {};
     let x = d.id ? righe.find(x => x.r[0] === d.id) : null;
+    if ((d.m || 'piano') === 'piano' && stato !== 'CONCLUSO' && m.comando && m.inizio) {
+      const sq = betaSquadraLibera_(m.comando, m.inizio, x ? x.r[0] : null, m.squadra, d.squadreAmmesse);
+      if (sq && sq !== m.squadra) { m.squadra = sq; if (d.idSquadra) (d.risposte = d.risposte || {})[d.idSquadra] = sq; }
+    }
     if (x && x.r[3] === 'CONCLUSO') throw new Error('Questa pianificazione è già stata conclusa e inviata');
     // il codice segue i dati: se cambiano data, squadra o tipologia prima dell'invio, si aggiorna
     const id = (x && x.r[3] === 'CONCLUSO') ? x.r[0] : betaCodiceAddestramento_(m, righe, x ? x.r[0] : null);
@@ -457,6 +477,31 @@ function betaInvia_(d) {
   const resp = form.createResponse();
   const errori = [];
   const titoli = {};
+
+  // squadra senza doppioni anche quando il piano si invia senza pianificazione salvata
+  if (d.m === 'piano' && !d.bozzaId && d.meta && d.meta.comando && d.meta.inizio) {
+    const itS = form.getItems().find(i => /^\s*squadra\s*$/i.test(i.getTitle()));
+    if (itS) {
+      const lock = LockService.getScriptLock(); lock.waitLock(20000);
+      try {
+        const amm = itS.getType() === T.LIST ? itS.asListItem().getChoices().map(c => c.getValue()) : itS.getType() === T.MULTIPLE_CHOICE ? itS.asMultipleChoiceItem().getChoices().map(c => c.getValue()) : null;
+        const sq = betaSquadraLibera_(d.meta.comando, d.meta.inizio, null, risposte[String(itS.getId())], amm);
+        if (sq) { risposte[String(itS.getId())] = sq; d.meta.squadra = sq; }
+      } finally { lock.releaseLock(); }
+    }
+  }
+
+  if (d.m === 'piano') {
+    const itS = form.getItems().find(i => /^\s*squadra\s*$/i.test(i.getTitle())), v = itS ? risposte[String(itS.getId())] : '';
+    if (itS && v && (itS.getType() === T.LIST || itS.getType() === T.MULTIPLE_CHOICE)) {
+      const x = itS.getType() === T.LIST ? itS.asListItem() : itS.asMultipleChoiceItem(), ch = x.getChoices();
+      if (!ch.some(c => String(c.getValue()).trim().toUpperCase() === String(v).trim().toUpperCase())) {
+        const lista = ch.map(c => c.getValue()); let pos = lista.length;
+        const gi = lista.findIndex(c => /giornalier/i.test(c)); if (gi >= 0) pos = gi;      // prima di "Giornaliero"
+        lista.splice(pos, 0, String(v).trim()); x.setChoices(lista.map(c => x.createChoice(c)));
+      }
+    }
+  }
 
   // COLLAUDO: Piano di Sicurezza sempre "Test"
   if (d.m === 'piano' && BETA_SOLO_TEST) {
