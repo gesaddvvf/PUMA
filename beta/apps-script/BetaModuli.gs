@@ -1,4 +1,4 @@
-/** [beta 2026-12-04 c]
+/** [beta 2026-12-04 d]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -420,26 +420,25 @@ function betaSoloExtra_(r) {
 // Squadra assegnata dal sistema (niente doppioni): la prima lettera NATO libera per il Comando nel giorno dell'addestramento.
 // Se la squadra attuale è già libera resta quella; i piani si confrontano con tutti quelli del giorno (beta e Modulo).
 const BETA_NATO = ['ALFA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL', 'INDIA', 'JULIETT', 'KILO', 'LIMA', 'MIKE', 'NOVEMBER', 'OSCAR', 'PAPA', 'QUEBEC', 'ROMEO', 'SIERRA', 'TANGO', 'UNIFORM', 'VICTOR', 'WHISKEY', 'XRAY', 'YANKEE', 'ZULU'];
-function betaSquadraLibera_(comando, inizio, escludi, attuale, ammesse) {
+function betaSquadraLibera_(comando, inizio, escludi, attuale, ammesse, tipologia) {
   const giorno = String(inizio || '').slice(0, 10); if (!comando || !/^\d{4}-\d{2}-\d{2}$/.test(giorno)) return attuale || '';
-  const norm = v => String(v || '').replace(/[^a-z0-9]/gi, '').toUpperCase(), com = String(comando).trim().toLowerCase();
-  const usate = {}; betaPianiGiorno_(giorno).forEach(p => { if (p.codice !== escludi && String(p.comando || '').trim().toLowerCase() === com) usate[norm(p.squadra)] = 1; });
-  // oltre ZULU si riparte con il numero: ALFA 2 … ZULU 2, ALFA 3 … (sempre diversa da quelle già usate)
+  const norm = v => String(v || '').replace(/[^a-z0-9]/gi, '').toUpperCase(), com = String(comando).trim().toLowerCase(), tip = norm(tipologia);
+  // stessa lettera vietata solo per lo stesso Comando, stesso giorno e stessa tipologia
+  const usate = {}; betaPianiGiorno_(giorno).forEach(p => {
+    if (p.codice !== escludi && String(p.comando || '').trim().toLowerCase() === com && (!tip || norm(p.tipologia) === tip)) usate[norm(p.squadra)] = 1; });
   const base = (ammesse && ammesse.length ? ammesse : BETA_NATO).filter(a => BETA_NATO.includes(norm(a)));
-  const lista = base.slice(); for (let n = 2; n <= 9; n++) BETA_NATO.forEach(x => lista.push(x + ' ' + n));
-  if (attuale && lista.some(a => norm(a) === norm(attuale)) && !usate[norm(attuale)]) return attuale;
-  const lib = lista.find(a => !usate[norm(a)]);
-  if (!lib) throw new Error('Troppe squadre per ' + comando + ' il ' + giorno);
-  return lib;
+  const giri = [base]; for (let n = 2; n <= 9; n++) giri.push(BETA_NATO.map(x => x + ' ' + n));   // oltre ZULU: ALFA 2 … poi ALFA 3 …
+  if (attuale && giri.some(g => g.some(a => norm(a) === norm(attuale))) && !usate[norm(attuale)]) return attuale;
+  for (const g of giri) { const lib = g.filter(a => !usate[norm(a)]); if (lib.length) return lib[Math.floor(Math.random() * lib.length)]; }   // a caso tra le libere
+  throw new Error('Troppe squadre per ' + comando + ' il ' + giorno);
 }
-
 function betaSalvaBozzaSenzaLock_(d, stato) {
   {
     const { sh, righe } = betaRigheBozze_();
     const ora = new Date(), m = d.meta || {};
     let x = d.id ? righe.find(x => x.r[0] === d.id) : null;
     if ((d.m || 'piano') === 'piano' && stato !== 'CONCLUSO' && m.comando && m.inizio) {
-      const sq = betaSquadraLibera_(m.comando, m.inizio, x ? x.r[0] : null, m.squadra, d.squadreAmmesse);
+      const sq = betaSquadraLibera_(m.comando, m.inizio, x ? x.r[0] : null, m.squadra, d.squadreAmmesse, m.tipologia);
       if (sq && sq !== m.squadra) { m.squadra = sq; if (d.idSquadra) (d.risposte = d.risposte || {})[d.idSquadra] = sq; }
     }
     if (x && x.r[3] === 'CONCLUSO') throw new Error('Questa pianificazione è già stata conclusa e inviata');
@@ -485,7 +484,7 @@ function betaInvia_(d) {
       const lock = LockService.getScriptLock(); lock.waitLock(20000);
       try {
         const amm = itS.getType() === T.LIST ? itS.asListItem().getChoices().map(c => c.getValue()) : itS.getType() === T.MULTIPLE_CHOICE ? itS.asMultipleChoiceItem().getChoices().map(c => c.getValue()) : null;
-        const sq = betaSquadraLibera_(d.meta.comando, d.meta.inizio, null, risposte[String(itS.getId())], amm);
+        const sq = betaSquadraLibera_(d.meta.comando, d.meta.inizio, null, risposte[String(itS.getId())], amm, d.meta.tipologia);
         if (sq) { risposte[String(itS.getId())] = sq; d.meta.squadra = sq; }
       } finally { lock.releaseLock(); }
     }

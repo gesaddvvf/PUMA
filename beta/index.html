@@ -2718,24 +2718,27 @@ async function suggerisciSquadra() {
   let piani = PIANI_CACHE[giorno];
   if (!piani) { try { piani = PIANI_CACHE[giorno] = (await apiGet({ a: 'pianiGiorno', giorno })).piani || []; } catch (e) { return; } }
   const norm = v => String(v || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
-  const usate = new Set(piani.filter(p => String(p.comando || '').trim().toLowerCase() === com.toLowerCase() && p.codice !== W.bozzaId).map(p => norm(p.squadra)));
+  const tip = norm(valore(RE.tipologia));   // vietata solo la stessa lettera con stesso Comando, giorno e tipologia
+  const usate = new Set(piani.filter(p => String(p.comando || '').trim().toLowerCase() === com.toLowerCase() && p.codice !== W.bozzaId && (!tip || norm(p.tipologia) === tip)).map(p => norm(p.squadra)));
   const ammesse = it.scelte ? it.scelte.map(c => c.v) : NATO;
-  const lista = NATO.map(n => ammesse.find(a => norm(a) === n)).filter(Boolean);
-  for (let n = 2; n <= 9; n++) NATO.forEach(x => lista.push(x + ' ' + n));   // oltre ZULU: ALFA 2, BRAVO 2…
-  const lettera = lista.find(a => !usate.has(norm(a)));
+  const giri = [NATO.map(n => ammesse.find(a => norm(a) === n)).filter(Boolean)];
+  for (let n = 2; n <= 9; n++) giri.push(NATO.map(x => x + ' ' + n));   // oltre ZULU: ALFA 2, BRAVO 2…
+  const att = W.risposte[it.id];
+  let lettera = !W.squadraProvv && att && giri.some(g => g.some(a => norm(a) === norm(att))) && !usate.has(norm(att)) ? att : null;   // se è ancora libera resta
+  for (const g of giri) { if (lettera) break; const lib = g.filter(a => !usate.has(norm(a))); if (lib.length) lettera = lib[Math.floor(Math.random() * lib.length)]; }   // a caso tra le libere
   if (!lettera) return;
-  W.risposte[it.id] = lettera; salvaWip();
+  W.risposte[it.id] = lettera; W.squadraProvv = false; salvaWip();
   const d = $('d' + it.id); if (!d) return;
   const sel = d.querySelector('select'); if (sel) { if (![...sel.options].some(o => o.value === lettera)) sel.add(new Option(lettera, lettera)); sel.value = lettera; }
   d.querySelectorAll('input[type=radio]').forEach(r => r.checked = r.value === lettera);
   const tx = d.querySelector('input[type=text]'); if (tx) tx.value = lettera;
   let h = d.querySelector('.sq-auto'); if (!h) { h = document.createElement('div'); h.className = 'aiuto sq-auto'; d.appendChild(h); }
-  h.innerHTML = `🔤 Assegnata dal sistema: prima squadra libera per ${esc(com)} il ${esc(new Date(giorno + 'T12:00').toLocaleDateString('it-IT'))}${usate.size ? ' (già usate: ' + esc([...usate].join(', ')) + ')' : ''}. Al salvataggio si ricontrolla, per evitare doppioni.`;
+  h.innerHTML = `🔤 Assegnata dal sistema: scelta a caso tra le libere per ${esc(com)}${tip ? ' · ' + esc(valore(RE.tipologia)) : ''} il ${esc(new Date(giorno + 'T12:00').toLocaleDateString('it-IT'))}${usate.size ? ' (già usate: ' + esc([...usate].join(', ')) + ')' : ''}. Al salvataggio si ricontrolla, per evitare doppioni.`;
 }
 function bloccaSquadra(it) {
   const d = $('d' + it.id); if (!d) return;
   d.querySelectorAll('select, input').forEach(x => { x.disabled = true; x.title = 'Assegnata dal sistema'; });
-  if (!W.risposte[it.id]) W.risposte[it.id] = (it.scelte && it.scelte[0] && it.scelte[0].v) || 'ALFA';   // provvisoria: il server la corregge
+  if (!W.risposte[it.id]) { W.risposte[it.id] = (it.scelte && it.scelte[0] && it.scelte[0].v) || 'ALFA'; W.squadraProvv = true; }   // provvisoria: si sceglie appena noti Comando e giorno, e il server ricontrolla
 }
 function disegnaPagina() {
   mostra('v-wiz');
@@ -3040,7 +3043,7 @@ function leggiCampo(id) {
   if (codiceVoce(it)) aggiornaRischio();
   if (it.coord || RE.coordinate.test(it.titolo || '')) { clearTimeout(tAnteprima); tAnteprima = setTimeout(anteprimaMappa, 700); }
   if (W.m === 'piano' && RE.comando.test(it.titolo || '')) aggiornaCanali();
-  if (W.m === 'piano' && (RE.comando.test(it.titolo || '') || RE.inizio.test(it.titolo || ''))) suggerisciSquadra();
+  if (W.m === 'piano' && (RE.comando.test(it.titolo || '') || RE.inizio.test(it.titolo || '') || RE.tipologia.test(it.titolo || ''))) suggerisciSquadra();
   if (RE.tipologia.test(it.titolo) || tutteItems().some(x => x.cond && x.cond.padre === id)) { const y = window.scrollY; disegnaPagina(); window.scrollTo(0, y); return; }
   const d = $('d' + id); if (d) d.classList.remove('errore');
   // se cambia una risposta con salti, aggiorno il testo del pulsante
