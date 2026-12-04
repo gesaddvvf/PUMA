@@ -128,6 +128,11 @@
   .rt-login > summary { cursor: pointer; padding: 12px 14px; font-family: var(--ft); font-weight: 800; color: var(--okl); list-style: none; }
   .rt-login > summary small { color: var(--tenue); font-weight: 600; font-family: var(--ff); margin-left: 4px; }
   .rt-login iframe { width: 100%; height: 62vh; min-height: 360px; border: 0; display: block; background: #fff; }
+  .doc-sez { font-size: 13.5px; margin: 14px 0 6px; color: var(--cl, var(--testo)); font-family: var(--ft); }
+  .doc-lista { display: flex; flex-direction: column; gap: 4px; }
+  .doc-voce { display: block; padding: 9px 10px; background: var(--pan); border: 1px solid var(--bordo); border-radius: 6px; color: var(--testo); text-decoration: none; font-size: 13.5px; }
+  .doc-voce.sotto { margin-left: 18px; font-size: 13px; } .doc-voce:hover { border-color: var(--c, #1e88e5); }
+  #v-doc .chip-set { margin: 4px 0 8px; }
   .chip-set { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
   .chip { display: inline-flex; align-items: center; gap: 5px; background: var(--pan); color: var(--testo); border: 1px solid var(--bordo); border-radius: 999px; padding: 5px 11px; font-size: 12.5px; font-family: var(--ft); font-weight: 700; cursor: pointer; }
   .chip.on { background: var(--info); border-color: var(--info); color: #fff; }
@@ -742,19 +747,10 @@
     </div></div>
   </section>
   <section class="vista" id="v-doc"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Didattica</b></div>
-    <div class="area-pan" style="--c:#1e88e5;--cl:var(--t90caf9)"><div class="area-testa">📚 Didattica</div><div class="mini">
-      <a class="mt" href="../sito/#doc-puma"><span class="ic">📗</span><b>Manuali P.U.M.A.</b><small>Manuale operatore e gestione Comando</small></a>
-      <a class="mt" href="../sito/#doc-manuali"><span class="ic">📚</span><b>Manuali di settore</b><small>SAF, SFA, TPSS, normative…</small></a>
-      <a class="mt" href="../sito/#doc-circolari"><span class="ic">📄</span><b>Circolari di settore</b><small>Circolari e sicurezza nelle operazioni</small></a>
-      <button class="mt" onclick="apriSafe()"><span class="ic">🧗</span><b>SAFe – Supporto Operatore SAF</b><small>Manuali, schede, circolari e bugiardini · app di Francesco Franz</small></button>
-      <a class="mt" href="manuale.html"><span class="ic">📘</span><b>Manuale di P.U.M.A.</b><small>Come si usa P.U.M.A.</small></a>
-    </div></div>
-    <div class="area-pan" style="--c:#1e88e5;--cl:var(--t90caf9);margin-top:14px"><div class="area-testa">🧮 Strumenti di calcolo</div><div class="mini">
-      <a class="mt" href="calcoli-saf.html?m=paranchi"><span class="ic">⚙️</span><b>Paranco</b><small>Vantaggio meccanico con gli attriti, forze sugli ancoraggi e schema</small></a>
-      <a class="mt" href="calcoli-saf.html?m=scala"><span class="ic">🪜</span><b>Scala</b><small>Scala appoggiata al muro: piede minimo contro il ribaltamento</small></a>
-      <a class="mt" href="calcoli-saf.html?m=palo"><span class="ic">🏗️</span><b>Palo pescante</b><small>Pianta, quote e angoli degli ancoraggi, vista 3D, compressione e tiri</small></a>
-      <a class="mt" href="calcoli-saf.html?m=teleferica"><span class="ic">🚠</span><b>Teleferica</b><small>Portanti, freccia, allungamenti, traenti e pescante</small></a>
-    </div></div>
+    <div class="area-pan" style="--c:#1e88e5;--cl:var(--t90caf9)"><div class="area-testa">📚 Didattica</div>
+      <div class="chip-set" id="doc-settori"></div>
+      <div id="doc-corpo"></div>
+    </div>
   </section>
   <section class="vista" id="v-rep"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Reportistica</b></div>
     <div class="area-pan" style="--c:#fdd835;--cl:#fff176"><div class="area-testa" style="color:var(--t1e1e1e)">📊 Reportistica</div><div class="mini">
@@ -1337,6 +1333,57 @@ document.addEventListener('click', ev => {
 
 const COMPITI_HTML = `<div class="compiti"><b>Compiti dei partecipanti:</b><ul><li>uso corretto dei DPI durante tutte le fasi addestrative;</li><li>applicazione delle procedure idonee, in linea col manuale di settore;</li><li>adeguamento alle disposizioni impartite dai responsabili;</li><li>segnalazione tempestiva di eventuali criticità o situazioni di pericolo.</li></ul></div>`;
 
+/* ================= DIDATTICA: sempre per settore; senza settore scelto non si apre nulla ================= */
+// documenti dalla Didattica del sito (../sito/index.html, oggetto DOC: [titolo, id Drive, sotto-voce?])
+const DID_SETTORI = [
+  { k: 'SAF', nome: 'SAF', logo: 'SAF', re: /^SAF/i },
+  { k: 'SSA', nome: 'SSA – Acquatico', logo: 'SSA', re: /^CRA/i },
+  { k: 'USAR', nome: 'USAR', logo: 'USAR', re: /^USAR/i },
+  { k: 'TPSS', nome: 'TPSS', logo: 'TPSS', re: /^TPSS/i },
+  { k: 'TAS', nome: 'TAS', logo: 'TAS', re: /^TAS/i },
+  { k: 'APR', nome: 'APR – Aeromobili', logo: 'APR', re: /^AER/i },
+  { k: 'GDS', nome: 'Gestione del Soccorso', logo: 'Gestione del Soccorso', re: /^SOVVF/i },
+  { k: 'CFBT', nome: 'CFBT', logo: 'CFBT', re: /^CFBT/i },
+  { k: 'GEN', nome: 'Generale', logo: '', re: /^(Incidenti|Colonne Mobili|Sicurezza sui luoghi|P\.U\.M\.A\.)/i }
+];
+const DID_EXTRA = {
+  SAF: [['🧗', 'SAFe – Supporto Operatore SAF', "Manuali, schede, circolari, bugiardini e strumenti · app di Francesco Franz", 'apriSafe()'],
+        ['⚙️', 'Paranco', 'Vantaggio meccanico con gli attriti, forze sugli ancoraggi e schema', "apriPagina('calcoli-saf.html?m=paranchi','Paranco','doc')"],
+        ['🪜', 'Scala', 'Scala appoggiata al muro: piede minimo contro il ribaltamento', "apriPagina('calcoli-saf.html?m=scala','Scala','doc')"],
+        ['🏗️', 'Palo pescante', 'Pianta, quote e angoli degli ancoraggi, vista 3D, compressione e tiri', "apriPagina('calcoli-saf.html?m=palo','Palo pescante','doc')"],
+        ['🚠', 'Teleferica', 'Portanti, freccia, allungamenti, traenti e pescante', "apriPagina('calcoli-saf.html?m=teleferica','Teleferica','doc')"]],
+  GEN: [['📘', 'Manuale di P.U.M.A.', 'Come si usa P.U.M.A.', "apriPagina('manuale.html','Manuale di P.U.M.A.','doc')"]]
+};
+let DID_DOC = null, DID_SET = '';
+async function caricaDocDidattica() {
+  if (DID_DOC) return DID_DOC;
+  const t = await (await fetch('../sito/index.html', { cache: 'no-cache' })).text();
+  const i = t.indexOf('const DOC = {'), j = t.indexOf('\n};', i);
+  DID_DOC = (new Function('SITO_DOC', 'return ' + t.slice(i + 12, j + 2)))('');
+  return DID_DOC;
+}
+function apriDidattica(k) { if (k !== undefined) DID_SET = k; mostra('v-doc'); $('sotto').textContent = 'Didattica' + (DID_SET ? ' · ' + (DID_SETTORI.find(x => x.k === DID_SET) || {}).nome : ''); disegnaDidattica(); }
+async function disegnaDidattica() {
+  if (!LOGHI_SET) { try { await loghiSettori; } catch (e) {} }
+  $('doc-settori').innerHTML = DID_SETTORI.map(x => `<button class="chip${x.k === DID_SET ? ' on' : ''}" data-dset="${x.k}">${x.logo ? simboloSettore(x.logo, 18) : '📚'} ${esc(x.nome)}</button>`).join('');
+  $('doc-settori').querySelectorAll('[data-dset]').forEach(b => b.onclick = () => { DID_SET = DID_SET === b.dataset.dset ? '' : b.dataset.dset; apriDidattica(); });
+  const box = $('doc-corpo');
+  if (!DID_SET) { box.innerHTML = '<p class="nota" style="margin:6px 2px 4px">Scegli un settore per vedere manuali, circolari e strumenti.</p>'; return; }
+  const st = DID_SETTORI.find(x => x.k === DID_SET), extra = DID_EXTRA[DID_SET] || [];
+  box.innerHTML = '<p class="nota">Carico i documenti…</p>';
+  let doc = null; try { doc = await caricaDocDidattica(); } catch (e) {}
+  if (DID_SET !== st.k) return;
+  const blocchi = [];
+  if (extra.length) blocchi.push(`<div class="mini">${extra.map(e => `<button class="mt" data-dclick="${esc(e[3])}"><span class="ic">${e[0]}</span><b>${esc(e[1])}</b><small>${esc(e[2])}</small></button>`).join('')}</div>`);
+  const sezioni = (chi, tit) => { if (!doc || !doc[chi]) return; doc[chi].sezioni.filter(([n]) => st.re.test(n)).forEach(([n, voci]) => blocchi.push(`<h3 class="doc-sez">${esc(tit)} · ${esc(n.replace(/^[A-Z]+ - /, ''))}</h3>
+      <div class="doc-lista">${voci.map(v => `<a href="#" class="doc-voce${v[2] ? ' sotto' : ''}" data-drive="${esc(v[1])}" data-tit="${esc(v[0])}">📄 ${esc(v[0])}</a>`).join('')}</div>`)); };
+  if (DID_SET === 'GEN') sezioni('doc-puma', 'Manuali P.U.M.A.');
+  sezioni('doc-manuali', 'Manuali'); sezioni('doc-circolari', 'Circolari');
+  box.innerHTML = blocchi.join('') || `<div class="avviso">Ancora nessun documento per ${esc(st.nome)}.</div>`;
+  if (!doc) box.insertAdjacentHTML('beforeend', '<p class="nota">Manuali e circolari non raggiungibili ora.</p>');
+  box.querySelectorAll('[data-dclick]').forEach(b => b.onclick = () => { try { (new Function(b.dataset.dclick))(); } catch (e) { toast(e.message); } });
+  box.querySelectorAll('[data-drive]').forEach(a => a.onclick = ev => { ev.preventDefault(); apriPagina('https://drive.google.com/file/d/' + encodeURIComponent(a.dataset.drive) + '/preview', a.dataset.tit, 'doc'); });
+}
 /* ================= SAFe – Supporto Operatore SAF (dati pubblici di saf-vvf.github.io) ================= */
 const SAFE_URL = 'https://saf-vvf.github.io/saf-documenti/dati/';
 // le funzioni dell'app SAFe: si aprono qui dentro, direttamente nella sezione dell'app
@@ -1994,7 +2041,9 @@ function gruppiMenu() {
   const g = [], sl = soloLettura();
   if (!sl) g.push({ n: 'att', tit: 'Attività', area: 'att', html: sotto('Attività collettive', 'att', '#v-coll .mt') + sotto('Attività individuali', 'att', '#v-ind .mt') });
   g.push({ n: 'rt', tit: 'Real Time', area: 'rt', html: voci('rt', '#v-rt .mt') });
-  g.push({ n: 'doc', tit: 'Didattica', area: 'doc', html: voci('doc', '#v-doc .mt') });
+  g.push({ n: 'doc', tit: 'Didattica', area: 'doc', html: DID_SETTORI.map(x => { const k = 'apriDidattica(\'' + x.k + '\')';
+    VOCI[k] = { k, testo: 'Didattica ' + x.nome, sm: '', area: 'doc', azione: `href="#" data-click="${esc(k)}"`, ic: '📚' };
+    return `<a class="voce liv2 area-doc" href="#" data-click="${esc(k)}"><span>${x.logo ? simboloSettore(x.logo, 16) + ' ' : '📚 '}${esc(x.nome)}</span>${stella(k)}</a>`; }).join('') });
   if (!sl) g.push({ n: 'rep', tit: 'Reportistica', area: 'rep', html: voci('rep', '#v-rep .mt') });
   if (sl) g.push({ n: 'acc', tit: '🔑 Accesso', area: 'neu', html: `<a class="voce liv2 area-neu" href="#" data-click="entraConPassword()"><span>🔑 Accedi con la password<small>Per attività, reportistica e area personale</small></span></a>` });
   else if (livEff() >= 2) { disegnaComando(); g.push({ n: 'com', tit: 'Area Comando', area: 'com', html: voci('com', '#v-com .mt') }); }
@@ -2496,7 +2545,7 @@ function serve(min) {
   return false;
 }
 function apriAttivita() { W = null; mostra('v-attivita'); $('sotto').textContent = 'Attività'; }
-function apriArea(id) { W = null; mostra(id); $('sotto').textContent = { 'v-coll': 'Attività collettive', 'v-ind': 'Attività individuali', 'v-rt': 'Real Time', 'v-doc': 'Didattica', 'v-rep': 'Reportistica' }[id] || ''; }
+function apriArea(id) { if (id === 'v-doc') return apriDidattica(); W = null; mostra(id); $('sotto').textContent = { 'v-coll': 'Attività collettive', 'v-ind': 'Attività individuali', 'v-rt': 'Real Time', 'v-doc': 'Didattica', 'v-rep': 'Reportistica' }[id] || ''; }
 
 /* ---------------- ELENCO PIANIFICATI ---------------- */
 function quando(s) {
