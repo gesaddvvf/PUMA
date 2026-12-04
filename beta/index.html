@@ -1531,13 +1531,19 @@ function scopoReport() {
   if (rop.length) return { limite: [UTENTE.comando], settori: rop, descr: 'Personale del tuo settore (ROP)', descrColl: 'Il tuo Comando, settore ' + rop.map(x => x.split(' (')[0]).join(', ') };
   return null;
 }
+// Report individuali: da ROP / Funzionario di Settore in su TUTTO il personale del proprio ambito, senza limiti di settore
+function scopoIndividuale() {
+  if (!UTENTE || !UTENTE.token) return null;
+  const l = livEff();
+  if (l < 1) return null;
+  return l >= L_GEN ? 'Di qualsiasi nominativo' : l >= 3 ? 'Tutto il personale della tua Direzione' : 'Tutto il personale del tuo Comando';
+}
 async function apriReportIndividuale() {
   await caricaMieiRuoli();
-  const sc = scopoReport(), q = new URLSearchParams();
-  if (!sc) { q.set('solo', '1'); q.set('nome', UTENTE.nome); return apriPagina('../reportindividuale.html?' + q, 'Il mio Report Individuale', 'rep'); }
-  const ok = sc.limite || await entiAmbito();
+  const q = new URLSearchParams();
+  if (!scopoIndividuale()) { q.set('solo', '1'); q.set('nome', UTENTE.nome); return apriPagina('../reportindividuale.html?' + q, 'Il mio Report Individuale', 'rep'); }
+  const ok = await entiAmbito();
   if (ok) q.set('limite', ok.join(','));
-  if (sc.settori) q.set('settori', sc.settori.join('|'));
   apriPagina('../reportindividuale.html?' + q, 'Report Individuale', 'rep');
 }
 async function apriReportComando() {
@@ -1693,7 +1699,7 @@ async function caricaMieiRuoli() {
   if ($('mt-imp')) $('mt-imp').hidden = !puoImpianti();
   if ($('mt-siti')) $('mt-siti').hidden = !puoImpianti();   // l'elenco dei siti da ROP in su; gli altri vedono il sito del piano (Partecipa → Dove, chi e documenti)
   const sc = scopoReport();
-  if ($('mt-repind')) { $('mt-repind').hidden = !sc; if (sc) $('mt-repind-p').textContent = sc.descr; }
+  if ($('mt-repind')) { const si = scopoIndividuale(); $('mt-repind').hidden = !si; if (si) $('mt-repind-p').textContent = si; }
   if ($('mt-repcoll')) { $('mt-repcoll').hidden = !sc; if (sc) $('mt-repcoll-p').textContent = sc.descrColl; }
 }
 const settoriGestibili = () => livEff() >= 2 ? SETTORI : [...new Set(ruoliImpianto().map(r => r.settore))];
@@ -2018,7 +2024,7 @@ function disegnaLegendaLivelli() {
   const l = livEff();
   const righe = [
     ['Utente ordinario', 'Partecipa, pianifica e conclude gli addestramenti, registra le attività, il proprio libretto', '—'],
-    ['ROP / Funzionario di Settore', 'Dalla Gestione ruoli. Report individuali e collettivi (ROP: solo il suo settore), documenti d\'impianto del settore', 'Il proprio Comando'],
+    ['ROP / Funzionario di Settore', 'Dalla Gestione ruoli. Report individuali di tutto il personale del Comando, report collettivi (ROP: solo il suo settore), siti e documenti d\'impianto del settore, Archivio', 'Il proprio Comando'],
     ['Referente di Comando', 'Area Comando: ruoli, archivio, report collettivo, documenti d\'impianto; assegna fino al livello 1', 'Il proprio Comando'],
     ['ROR / Funzionario di Settore regionale', 'Dalla Gestione ruoli della Direzione. Report della Direzione (ROR: solo il suo settore)', 'La Direzione del proprio Comando'],
     ['Referente di Direzione', 'In più: ROR e ruoli regionali; assegna fino al livello 3', 'Tutti i Comandi della Direzione'],
