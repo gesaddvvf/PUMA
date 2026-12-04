@@ -894,6 +894,36 @@ window.addEventListener('DOMContentLoaded', function avvio() {
 const soloLettura = () => !!UTENTE && !UTENTE.token;
 const VISTE_LIBERE = ['v-home', 'v-rt', 'v-doc', 'v-safe', 'v-grazie', 'v-login', 'v-config', 'v-pwd'];
 function entraConPassword() { if (!UTENTE) return mostraLogin(); apriPassword(UTENTE.haPassword ? 'accedi' : 'primo'); }
+/* ---------- tasto Indietro del telefono / del browser ----------
+   Si torna alla sezione precedente e poi alla Home; dentro un modulo si torna alla pagina precedente del modulo;
+   dopo un invio riuscito Indietro porta alla Home. Dalla Home, Indietro esce come sempre. */
+let NAV = [], NAV_RIPRISTINO = false;
+function navSegna(id) {
+  if (NAV_RIPRISTINO) return;
+  if (id === 'v-home' || id === 'v-login') NAV = [];
+  else {
+    if (NAV.length && NAV[NAV.length - 1].id === id) return;
+    if (NAV.length) NAV[NAV.length - 1].sotto = $('sotto').textContent;
+    NAV.push({ id });
+  }
+  if (NAV.length && !(history.state && history.state.puma)) history.pushState({ puma: 1 }, '');
+}
+function navDopoInvio() { NAV = [{ id: 'v-fine' }]; }   // da qui Indietro porta alla Home
+addEventListener('popstate', () => {
+  const rimetti = () => { if (NAV.length) history.pushState({ puma: 1 }, ''); };
+  if ($('box-avviso')) { $('box-avviso').remove(); return rimetti(); }
+  if ($('mappa-box').classList.contains('on')) { chiudiMappa(); return rimetti(); }
+  if (document.body.classList.contains('menu-aperto') || ($('menu') && $('menu').classList.contains('on'))) { apriMenu(false); return rimetti(); }
+  if (document.querySelector('#tendina .t-pan')) { chiudiTendina(); return rimetti(); }
+  const att = NAV[NAV.length - 1];
+  if (att && att.id === 'v-wiz' && W && W.storia && W.storia.length) { indietro(); return rimetti(); }
+  NAV.pop();
+  const prec = NAV[NAV.length - 1];
+  if (!prec) { if (UTENTE && $('v-home') && !$('v-home').classList.contains('on')) vaiHome(); return; }
+  NAV_RIPRISTINO = true;
+  try { mostra(prec.id); if (prec.sotto) $('sotto').textContent = prec.sotto; } finally { NAV_RIPRISTINO = false; }
+  rimetti();
+});
 function mostra(id) {
   if (soloLettura() && !VISTE_LIBERE.includes(id) && !(id === 'v-pag' && ['rt', 'doc', 'home'].includes(PAG_SEZ))) {
     W = null; toast('🔒 Per questa sezione accedi con la password', 4000); id = 'v-home';
@@ -901,6 +931,7 @@ function mostra(id) {
   document.body.classList.toggle('sola-lettura', soloLettura());
   if ($('banner-lettura')) $('banner-lettura').hidden = !soloLettura();
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === id));
+  navSegna(id);
   $('piede').classList.toggle('on', id === 'v-wiz');
   document.body.classList.toggle('pagina-piena', id === 'v-pag');
   if (id !== 'v-pag' && document.body.classList.contains('pag-piena')) espandiPagina(false);
@@ -3325,6 +3356,7 @@ async function salvaBozza(finale) {
         ${esc(meta.comando)} ${meta.squadra ? '· ' + esc(meta.squadra) : ''}<br>${q.ora ? '🕗 ' + esc(q.ora) : ''}</div>
         <p class="intro">Il giorno dell'addestramento passa prima da <b>✋ Partecipa</b> e registrati (tutti, anche chi ha pianificato); poi da <b>✅ Compila</b> completi matrice di rischio e meteo e invii il Piano.</p>
         <div class="riga-btn">${q.k === 'oggi' ? `<button class="btn verde pieno" onclick="apriBozza('${esc(j.id)}','concludi')">✅ Concludi subito</button>` : ''}<button class="btn oro ${q.k === 'oggi' ? '' : 'pieno'}" onclick="vaiHome()">🏠 Home</button><button class="btn grigio" onclick="pdfCorrente()">📄 PDF pianificazione</button></div>`;
+      navDopoInvio();
     } else toast('Salvato ✓ — codice addestramento ' + j.id, 4000);
   } catch (e) { attesa(); toast('Non salvato: ' + e.message + ' — resta salvato sul telefono', 6000); }
 }
@@ -3349,7 +3381,7 @@ async function invia() {
     });
     const j = await apiPost({ a: 'invia', m: W.m, risposte, bozzaId: W.bozzaId, meta: metaBozza(),
       piano: W.m === 'registrazione' && W.piano ? { codice: W.piano.codice, tipologia: W.piano.tipologia || '', comando: W.piano.comando, squadra: W.piano.squadra, inizio: W.piano.inizio } : null });
-    attesa(); lsDel(LS.wip);
+    navDopoInvio(); attesa(); lsDel(LS.wip);
     const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
     $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}</div>
       ${W.dopoPianifica ? `<div class="avviso" style="margin:10px 0">📣 Comunica il codice <span class="codice">${esc(W.dopoPianifica)}</span> ai partecipanti: in <b>Partecipa</b> trovano il piano nell'elenco del giorno.<br>Il giorno dell'addestramento il Piano si completa da <b>Compila</b>.</div>` : ''}
