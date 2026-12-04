@@ -386,6 +386,13 @@
   .oppure::before, .oppure::after { content: ''; flex: 1; height: 1px; background: var(--t444444); }
   .compiti { background: var(--t262626); border: 1px solid var(--t3a3a3a); border-left: 3px solid #e53935; border-radius: 6px; padding: 10px 12px; margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; }
   .compiti b { font-family: var(--ft); color: var(--tef9a9a); } .compiti ul { margin: 6px 0 0; padding-left: 18px; } .compiti li { margin: 2px 0; }
+  .safe-tab button[data-t="manuali"], .safe-tab button[data-t="schede"] { --st: #c8102e; } .safe-tab button[data-t="circolari"] { --st: #2457c5; }
+  .safe-tab button[data-t="bugiardini"] { --st: #7a3fb5; } .safe-tab button[data-t="altri"] { --st: #7a8594; }
+  .safe-tab button[data-t] { border-color: var(--st) !important; } .safe-tab button[data-t].on { background: var(--st) !important; color: #fff !important; }
+  .safe-testa { display: flex; align-items: center; gap: 10px; background: #fdeb05; color: #14181d; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+  .safe-testa .safe-logo { font-family: var(--ft); font-weight: 900; font-size: 20px; letter-spacing: .5px; }
+  .safe-testa div { flex: 1; line-height: 1.2; } .safe-testa small { display: block; font-size: 11.5px; opacity: .8; }
+  .safe-testa .btn { background: #14181d; color: #fdeb05; border-color: #14181d; }
   .safe-tab { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; } .safe-tab button { background: var(--t2a2a2a); color: var(--t90caf9); border: 1px solid #1e88e5; border-radius: 4px; padding: 7px 10px; font-family: var(--ft); font-weight: 700; font-size: 12.5px; cursor: pointer; }
   .safe-tab button.on { background: #1e88e5; color: #fff; }
   .safe-el { background: var(--t262626); border: 1px solid var(--t3a3a3a); border-radius: 6px; padding: 9px 11px; margin-bottom: 7px; cursor: pointer; }
@@ -735,7 +742,7 @@
       <a class="mt" href="../sito/#doc-puma"><span class="ic">📗</span><b>Manuali P.U.M.A.</b><small>Manuale operatore e gestione Comando</small></a>
       <a class="mt" href="../sito/#doc-manuali"><span class="ic">📚</span><b>Manuali di settore</b><small>SAF, SFA, TPSS, normative…</small></a>
       <a class="mt" href="../sito/#doc-circolari"><span class="ic">📄</span><b>Circolari di settore</b><small>Circolari e sicurezza nelle operazioni</small></a>
-      <button class="mt" onclick="apriSafe()"><span class="ic">🧗</span><b>SAFe – documenti SAF</b><small>Manuali, schede, circolari e bugiardini</small></button>
+      <button class="mt" onclick="apriSafe()"><span class="ic">🧗</span><b>SAFe – Supporto Operatore SAF</b><small>Manuali, schede, circolari e bugiardini · app di Francesco Franz</small></button>
       <a class="mt" href="manuale.html"><span class="ic">📘</span><b>Manuale di P.U.M.A.</b><small>Come si usa P.U.M.A.</small></a>
     </div></div>
   </section>
@@ -1342,21 +1349,24 @@ function disegnaSafe() {
   const conta = { manuali: man.length, schede: schede.length, circolari: c.circolari.length, bugiardini: b.bugiardini.length, altri: altri.length };
   const q = SAFE_Q.trim().toLowerCase(), ok = t => !q || t.toLowerCase().includes(q);
   const tag = (t, col) => `<span class="tag" style="background:${col || 'var(--t555555)'}">${esc(t)}</span>`;
+  const dove = x => x.app || x.apri;
   const el = (titolo, sotto, url, tagHtml) => `<div class="safe-el" data-url="${esc(url)}" data-tit="${esc(titolo)}"><b>${tagHtml || ''}${esc(titolo)}</b><small>${sotto}</small></div>`;
   let lista = [];
-  if (SAFE_TAB === 'manuali') lista = man.filter(x => ok(x.titolo + ' ' + x.livello)).map(x => el(x.titolo, esc([x.ed, x.prot, x.pagine + ' pagine', (x.schede || []).length + ' schede'].filter(Boolean).join(' · ')), x.apri, tag(x.livello, colore[x.livello])));
+  if (SAFE_TAB === 'manuali') lista = man.filter(x => ok(x.titolo + ' ' + x.livello)).map(x => el(x.titolo, esc([x.ed, x.prot, x.pagine + ' pagine', (x.schede || []).length + ' schede'].filter(Boolean).join(' · ')), dove(x), tag(x.livello, colore[x.livello])));
   if (SAFE_TAB === 'schede') lista = schede.filter(x => ok([x.titolo, x.n, x.manuale, ...(x.argomenti || []).map(a => arg[a] || a), ...(x.norme || [])].join(' '))).slice(0, 150)
-    .map(x => el(x.titolo, esc([x.manuale, 'scheda ' + x.tipo + ' ' + x.n, 'pag. ' + (x.pagine || []).join('–'), (x.argomenti || []).map(a => arg[a] || a).join(', ')].filter(Boolean).join(' · ')), x.apri, tag(x.livello, colore[x.livello])));
-  if (SAFE_TAB === 'circolari') lista = c.circolari.filter(x => ok([x.numero, x.titolo, x.descrizione, x.ente].join(' '))).map(x => el(x.titolo, esc([x.numero, x.data && x.data.split('-').reverse().join('/'), x.ente, x.stato].filter(Boolean).join(' · ')), x.apri || x.pdf, x.stato && x.stato !== 'vigente' ? tag(x.stato, '#c62828') : ''));
-  if (SAFE_TAB === 'bugiardini') lista = b.bugiardini.filter(x => ok([x.titolo, x.produttore && x.produttore.nome, ...(x.modelli || []).map(y => y.nome + ' ' + y.ref), ...(x.norme || [])].join(' '))).map(x => el(x.titolo, esc([x.produttore && x.produttore.nome, (x.modelli || []).slice(0, 4).map(y => y.nome).join(', '), (x.norme || []).join(', ')].filter(Boolean).join(' · ')), x.apri || x.pdf, x.produttore ? tag(x.produttore.nome, '#455a64') : ''));
-  if (SAFE_TAB === 'altri') lista = altri.filter(x => ok(x.titolo)).map(x => el(x.titolo, esc([x.ed, x.pagine && x.pagine + ' pagine'].filter(Boolean).join(' · ')), x.apri));
-  const nomi = { manuali: 'Manuali SAF', schede: 'Schede', circolari: 'Circolari', bugiardini: 'Bugiardini', altri: 'Altri manuali' };
-  $('safe-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Documenti di <b>SAFe – Supporto Operatore SAF</b> (aggiornati al ${esc(m.aggiornato || '')}). I PDF restano dei rispettivi enti e produttori; si aprono qui, alla pagina giusta.</p>
+    .map(x => el(x.titolo, esc([x.manuale, 'scheda ' + x.tipo + ' ' + x.n, 'pag. ' + (x.pagine || []).join('–'), (x.argomenti || []).map(a => arg[a] || a).join(', ')].filter(Boolean).join(' · ')), dove(x), tag(x.livello, colore[x.livello])));
+  if (SAFE_TAB === 'circolari') lista = c.circolari.filter(x => ok([x.numero, x.titolo, x.descrizione, x.ente].join(' '))).map(x => el(x.titolo, esc([x.numero, x.data && x.data.split('-').reverse().join('/'), x.ente, x.stato].filter(Boolean).join(' · ')), dove(x) || x.pdf, x.stato && x.stato !== 'vigente' ? tag(x.stato, '#c62828') : ''));
+  if (SAFE_TAB === 'bugiardini') lista = b.bugiardini.filter(x => ok([x.titolo, x.produttore && x.produttore.nome, ...(x.modelli || []).map(y => y.nome + ' ' + y.ref), ...(x.norme || [])].join(' '))).map(x => el(x.titolo, esc([x.produttore && x.produttore.nome, (x.modelli || []).slice(0, 4).map(y => y.nome).join(', '), (x.norme || []).join(', ')].filter(Boolean).join(' · ')), dove(x) || x.pdf, x.produttore ? tag(x.produttore.nome, '#455a64') : ''));
+  if (SAFE_TAB === 'altri') lista = altri.filter(x => ok(x.titolo)).map(x => el(x.titolo, esc([x.ed, x.pagine && x.pagine + ' pagine'].filter(Boolean).join(' · ')), dove(x)));
+  const nomi = { manuali: 'Manuali', schede: 'Schede', circolari: 'Circolari', bugiardini: 'Bugiardini', altri: 'Altri manuali' };
+  $('safe-corpo').innerHTML = `<div class="safe-testa"><span class="safe-logo">SAFe</span><div><b>Supporto Operatore SAF</b><small>App di Francesco Franz – Comando VV.F. di Pordenone · v${esc(m.versione_app || '')}</small></div>
+      <button class="btn piccolo" onclick="apriPagina('https://saf-vvf.github.io/saf-documenti/','SAFe','doc')">Apri l'app ›</button></div>
+    <p class="intro" style="font-size:13px;margin-top:0">Gli stessi documenti dell'app SAFe (aggiornati al ${esc(m.aggiornato || '')}). Ogni voce si apre nell'app SAFe, qui dentro, con le schede e i documenti collegati. I PDF restano dei rispettivi enti e produttori.</p>
     <div class="safe-tab">${Object.keys(nomi).map(k => `<button data-t="${k}" class="${k === SAFE_TAB ? 'on' : ''}">${nomi[k]} <small>${conta[k]}</small></button>`).join('')}</div>
     <input type="search" id="safe-q" placeholder="Cerca in ${nomi[SAFE_TAB].toLowerCase()}: titolo, argomento, norma, modello…" value="${esc(SAFE_Q)}" style="width:100%;margin-bottom:8px">
     <div id="safe-lista">${lista.join('') || '<div class="vuoto-el">Nessun documento trovato</div>'}</div>
     ${SAFE_TAB === 'schede' && lista.length === 150 ? '<p class="nota">Mostro le prime 150: affina la ricerca.</p>' : ''}
-    <p class="nota" style="margin-top:10px">Fonte: <a href="#" onclick="apriPagina('https://saf-vvf.github.io/saf-documenti/','SAFe','doc');return false">saf-vvf.github.io/saf-documenti</a></p>`;
+    <p class="nota" style="margin-top:10px">Fonte: <a href="#" onclick="apriPagina('https://saf-vvf.github.io/saf-documenti/','SAFe','doc');return false">SAFe – saf-vvf.github.io/saf-documenti</a> · segnalazioni: app.safe.vvf@gmail.com</p>`;
   $('safe-corpo').querySelectorAll('[data-t]').forEach(x => x.onclick = () => { SAFE_TAB = x.dataset.t; disegnaSafe(); });
   const qi = $('safe-q'); qi.oninput = () => { SAFE_Q = qi.value; const pos = qi.selectionStart; disegnaSafe(); const n = $('safe-q'); n.focus(); n.setSelectionRange(pos, pos); };
   $('safe-corpo').querySelectorAll('.safe-el').forEach(x => x.onclick = () => apriPagina(x.dataset.url, x.dataset.tit, 'doc'));
@@ -1371,7 +1381,7 @@ function apriGrazie() {
     <p><b>Tutto il personale</b> che ogni giorno registra addestramenti, interventi e presenze: senza i vostri dati P.U.M.A. non esisterebbe.</p>
     <p><b>I Comandi e le Direzioni regionali</b> che hanno scelto di adottarla, i <b>Referenti</b> e i <b>Responsabili di settore</b> che la fanno vivere sul territorio.</p>
     <p><b>Chi ha provato la beta</b>, segnalato errori e proposto miglioramenti: ogni segnalazione ha reso P.U.M.A. più semplice e più sicura.</p>
-    <p><b>SAFe – Supporto Operatore SAF</b>, per i documenti di settore consultabili nella Didattica.</p>
+    <p><b>SAFe – Supporto Operatore SAF</b>, l'app di <b>Francesco Franz</b> (Comando VV.F. di Pordenone), per i documenti di settore consultabili nella Didattica.</p>
     <p>Andrea Antenucci · Luca Belmonte · Mirko Billi · Alberto Bruzzese · Cristian Busolini · Francesco Cafà · Enrico Camporesi · Settimio Catolino · David De Benedetto · Michele De Cian · Simone Gabrielli · Massimo Giovinazzo · Mauro Giraudo · Elio Mattielli · Alessandro Musso · Francesco Ovi · Patrick Panaro · Gabriele Perusin · Anselmo Pisu · Andrea Pizzichetti · Lorenzo Polendoni · Dimitri Rigon · Gianni Sanna · Danilo Vannini · Valerio Vielmi, <b>per le idee, gli spunti e per averci creduto</b>.</p>
     <h3>Sviluppo e amministrazione</h3>
     <p>Andrea Pelizza · Francesco Franz</p>
