@@ -960,7 +960,7 @@ function mostra(id) {
                 'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-ruoli': 'com', 'v-org': 'com', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   SEZ_ORA = sez || 'home'; document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
-  const sb = livEff() >= 2; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
+  const sb = livEff() >= 1; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
   const att = document.querySelector('#nav .attivo'); if (att && att.scrollIntoView) att.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   FUORI_ORA = fuori; costruisciTendina(fuori); if (id === 'v-home') setTimeout(() => disegnaPreferiti(), 0);
   if (UTENTE) { etichettaUtente(); caricaCF(); }
@@ -1468,12 +1468,14 @@ async function entiAmbito() {
   if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
   const l = livEff();
   if (l >= L_GEN) return null;   // nessun filtro
+  if (l === 3 && PERSONE) { const c = PERSONE.find(x => x.comando === UTENTE.comando), dir = c && c.direzione;
+    if (dir) return [dir, ...PERSONE.filter(x => x.direzione === dir).map(x => x.comando)]; }
   if (l === L_DIR) { const dir = ambitiGestibili().filter(x => x.livello === 'direzione').map(x => x.ambito); return [...dir, ...ambitiGestibili().filter(x => x.livello === 'comando').map(x => x.ambito)]; }
   return [UTENTE.comando];
 }
 let ARCH_DATI = null;
 async function apriArchivio() {
-  if (livEff() < 2) return apriComando();
+  if (livEff() < 1) return apriComando();   // Archivio: da ROP / Funzionario di Settore in su
   W = null; mostra('v-arch'); $('sotto').textContent = 'Archivio';
   const box = $('arch-corpo'); box.innerHTML = '<p class="nota">Carico l\'archivio…</p>';
   try {
@@ -1934,9 +1936,16 @@ function collegaPresaVisione() {
 /* ---------- AREA COMANDO: si apre in base al livello di accesso ---------- */
 function disegnaComando() {
   const l = livEff();
+  if (l === 1 || l === 3) {   // ROP / Funzionario di Settore (e regionali): in Area Comando solo l'Archivio
+    $('com-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🔓 <b>${esc(LIVELLI[l])}</b> · ambito: ${l === 3 ? 'la tua Direzione e i suoi Comandi' : esc(UTENTE.comando)}</p>
+      <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🏢 Area Comando</div><div class="mini">
+        <button class="mt" onclick="apriArchivio()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Archivio</b><small>${l === 3 ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
+      </div></div>`;
+    return;
+  }
   if (l < 2) {
     $('com-corpo').innerHTML = `<div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🔒 Area Comando</div><div style="padding:14px">
-      <p style="margin:0 0 10px;font-size:14px;line-height:1.5">Riservata ai <b>Referenti di Comando</b>, ai <b>Referenti di Direzione</b> e agli <b>amministratori</b>.</p>
+      <p style="margin:0 0 10px;font-size:14px;line-height:1.5">Riservata a <b>ROP</b> e <b>Funzionari di Settore</b> (solo Archivio), ai <b>Referenti di Comando</b>, ai <b>Referenti di Direzione</b> e agli <b>amministratori</b>. Gli addestramenti di oggi si consultano da <b>Partecipa</b> (👁 Dove, chi e documenti).</p>
       <p style="margin:0 0 12px;color:var(--tenue);font-size:13px">Il tuo livello: <b>${esc(LIVELLI[l])}</b>${UTENTE.livello >= 2 && !UTENTE.token ? ' — hai un livello superiore: entra con la password per usarlo' : ''}.</p>
       <div class="riga-btn">${UTENTE.livello >= 2 && !UTENTE.token ? `<button class="btn oro pieno" onclick="apriPassword(UTENTE.haPassword?'accedi':'codice')">🔑 Accedi con la password</button>` : `<button class="btn grigio" onclick="apriPersonale();richiestaLivello()">⬆️ Richiedi un livello superiore</button>`}</div></div></div>`;
     return;
@@ -2046,7 +2055,7 @@ function gruppiMenu() {
     return `<a class="voce liv2 area-doc" href="#" data-click="${esc(k)}"><span>${x.logo ? simboloSettore(x.logo, 16) + ' ' : '📚 '}${esc(x.nome)}</span>${stella(k)}</a>`; }).join('') });
   if (!sl) g.push({ n: 'rep', tit: 'Reportistica', area: 'rep', html: voci('rep', '#v-rep .mt') });
   if (sl) g.push({ n: 'acc', tit: '🔑 Accesso', area: 'neu', html: `<a class="voce liv2 area-neu" href="#" data-click="entraConPassword()"><span>🔑 Accedi con la password<small>Per attività, reportistica e area personale</small></span></a>` });
-  else if (livEff() >= 2) { disegnaComando(); g.push({ n: 'com', tit: 'Area Comando', area: 'com', html: voci('com', '#v-com .mt') }); }
+  else if (livEff() >= 1) { disegnaComando(); g.push({ n: 'com', tit: 'Area Comando', area: 'com', html: voci('com', '#v-com .mt') }); }
   else g.push({ n: 'com', tit: '🔒 Area Comando', area: 'com', html: `<a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>` });
   if (!sl) { VOCI['apriPersonale()'] = { k: 'apriPersonale()', testo: 'Area personale', sm: 'Libretto, pianificazioni, dati', area: 'neu', azione: 'href="#" data-click="apriPersonale()"', ic: '👤' };
     g.push({ n: 'pers', tit: 'Area personale', area: 'neu', html: `<a class="voce liv2 area-neu" href="#" data-click="apriPersonale()"><span>👤 Area personale<small>Libretto, pianificazioni, dati</small></span>${stella('apriPersonale()')}</a>` + voci('neu', '#v-pers .mt') }); }
