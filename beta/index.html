@@ -712,7 +712,7 @@
       <button class="grande-att" style="--c:var(--ac);--cl:var(--acl)" onclick="apriArea('v-coll')">
         <span class="ic">👥</span><span><b>Attività collettive</b><small>Pianifica, partecipa, compila il Piano di Sicurezza</small></span><span class="freccia">›</span>
       </button>
-      <button class="grande-att" style="--c:var(--info);--cl:var(--t90caf9)" onclick="apriArea('v-ind')">
+      <button class="grande-att" data-solovvf style="--c:var(--info);--cl:var(--t90caf9)" onclick="apriArea('v-ind')">
         <span class="ic"><img class="emo" src="pompiera.svg" alt="👩‍🚒"></span><span><b>Attività individuali</b><small>Addestramenti individuali e interventi di soccorso</small></span><span class="freccia">›</span>
       </button>
     </div>
@@ -721,11 +721,11 @@
       <div class="area-pan" style="--c:var(--ac);--cl:var(--acl)">
         <div class="area-testa">👥 Attività collettive</div>
         <div class="mini">
-          <button class="mt" onclick="serve(0) && nuovo('piano','pianifica')"><span class="ic">📅</span><b>Pianifica</b><small>Prepara il piano, anche per oggi</small></button>
+          <button class="mt" data-solovvf onclick="serve(0) && nuovo('piano','pianifica')"><span class="ic">📅</span><b>Pianifica</b><small>Prepara il piano, anche per oggi</small></button>
           <button class="mt" onclick="apriScelta()"><span class="ic">✋</span><b>Partecipa</b><small>Registrati con il piano o il codice</small></button>
-          <button class="mt" onclick="serve(0) && apriElenco()"><span class="ic">✅</span><b>Compila <span class="badge b-oggi" id="n-oggi" hidden></span></b><small>Matrice, meteo e invio del piano</small></button>
-          <button class="mt" id="mt-siti" hidden onclick="apriSiti()"><span class="ic">🗺️</span><b>Siti di addestramento</b><small>Elenco e mappa dei siti, con rischi e immagini</small></button>
-          <button class="mt" id="mt-imp" hidden onclick="apriImpianti()"><span class="ic">📑</span><b>Documenti d'impianto</b><small>Siti per settore e condizione meteo, con PDF</small></button>
+          <button class="mt" data-solovvf onclick="serve(0) && apriElenco()"><span class="ic">✅</span><b>Compila <span class="badge b-oggi" id="n-oggi" hidden></span></b><small>Matrice, meteo e invio del piano</small></button>
+          <button class="mt" data-solovvf id="mt-siti" hidden onclick="apriSiti()"><span class="ic">🗺️</span><b>Siti di addestramento</b><small>Elenco e mappa dei siti, con rischi e immagini</small></button>
+          <button class="mt" data-solovvf id="mt-imp" hidden onclick="apriImpianti()"><span class="ic">📑</span><b>Documenti d'impianto</b><small>Siti per settore e condizione meteo, con PDF</small></button>
         </div>
       </div>
   </section>
@@ -733,8 +733,8 @@
       <div class="area-pan" style="--c:var(--info);--cl:var(--t90caf9)">
         <div class="area-testa"><img class="emo" src="pompiera.svg" alt="👩‍🚒"> Attività individuali</div>
         <div class="mini">
-          <button class="mt" onclick="registrazioneIndividuale('addestramento')"><span class="ic">🏋️</span><b>Addestramento</b><small>Addestramento individuale</small></button>
-          <button class="mt" onclick="registrazioneIndividuale('intervento')"><span class="ic">🚒</span><b>Intervento</b><small>Intervento di soccorso</small></button>
+          <button class="mt" data-solovvf onclick="registrazioneIndividuale('addestramento')"><span class="ic">🏋️</span><b>Addestramento</b><small>Addestramento individuale</small></button>
+          <button class="mt" data-solovvf onclick="registrazioneIndividuale('intervento')"><span class="ic">🚒</span><b>Intervento</b><small>Intervento di soccorso</small></button>
 
         </div>
       </div>
@@ -941,6 +941,9 @@ addEventListener('popstate', () => {
   try { mostra(prec.id); if (prec.sotto) $('sotto').textContent = prec.sotto; } finally { NAV_RIPRISTINO = false; }
   rimetti();
 });
+// personale di altri enti (non VVF): può solo partecipare agli addestramenti
+function altroEnte() { return !!(UTENTE && UTENTE.comando && !/^(comando|direzione)/i.test(String(UTENTE.comando).trim())); }
+function soloPartecipa() { if (!altroEnte()) return false; toast('Il personale di altri enti può solo partecipare agli addestramenti (Partecipa)', 5000); return true; }
 function mostra(id) {
   if (soloLettura() && !VISTE_LIBERE.includes(id) && !(id === 'v-pag' && ['rt', 'doc', 'home'].includes(PAG_SEZ))) {
     W = null; toast('🔒 Per questa sezione accedi con la password', 4000); id = 'v-home';
@@ -949,6 +952,7 @@ function mostra(id) {
   if ($('banner-lettura')) $('banner-lettura').hidden = !soloLettura();
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === id));
   navSegna(id);
+  if (altroEnte()) document.querySelectorAll('[data-solovvf]').forEach(e => e.hidden = true);   // altri enti: solo Partecipa
   $('piede').classList.toggle('on', id === 'v-wiz');
   document.body.classList.toggle('pagina-piena', id === 'v-pag');
   if (id !== 'v-pag' && document.body.classList.contains('pag-piena')) espandiPagina(false);
@@ -1678,7 +1682,7 @@ const linkPdf = d => d && d.pdfUrl ? `<a class="btn blu piccolo" href="${esc(d.p
 let IMP_AMBITO = '', IMP_EDIT = null, MIEI_RUOLI = [], SETTORI = [], RUOLI_TOKEN = '';
 // Funzionario di Settore e ROP del proprio Comando (dalla tabella dei responsabili)
 const ruoliImpianto = () => MIEI_RUOLI.filter(r => r.ruolo === 'Funzionario di Settore' || r.ruolo === 'Responsabile Operativo Provinciale');
-const puoImpianti = () => livEff() >= 1;   // da ROP / Funzionario di Settore in su (il livello 1 arriva dai ruoli)
+const puoImpianti = () => livEff() >= 1 && !altroEnte();   // da ROP / Funzionario di Settore in su (il livello 1 arriva dai ruoli)
 async function caricaMieiRuoli() {
   const t = UTENTE && UTENTE.token;
   if (t && RUOLI_TOKEN !== t) {
@@ -1704,6 +1708,7 @@ function ambitiGestibili() {
   const visti = new Set(); return out.filter(x => { const k = x.livello + x.ambito; if (visti.has(k)) return false; visti.add(k); return true; });
 }
 async function apriImpianti() {
+  if (soloPartecipa()) return apriScelta();
   await caricaMieiRuoli(); await loghiSettori;
   if (!puoImpianti()) return toast("🔒 Riservato a Referenti, Funzionari di Settore e ROP");
   W = null; IMP_EDIT = null; IMP_DA_SITI = false; mostra('v-imp'); $('sotto').textContent = "Documenti d'impianto";
@@ -2638,6 +2643,7 @@ function quando(s) {
   return { k: 'fut', t: 'tra ' + diff + ' gg', c: 'b-fut', ora };
 }
 async function apriElenco(mie) {
+  if (soloPartecipa()) return apriScelta();
   mostra('v-elenco'); $('el-mie').checked = !!mie; if (mie) $('el-mio').checked = false; $('el-lista').innerHTML = '<div class="vuoto-el">Carico…</div>';
   try { BOZZE = ((await apiGet({ a: 'bozze' })).bozze || []).filter(b => b.modulo === 'piano'); disegnaElenco(); }
   catch (e) { $('el-lista').innerHTML = `<div class="avviso rosso">Non riesco a leggere i piani pianificati: ${esc(e.message)}</div>`; }
@@ -2706,7 +2712,10 @@ function disegnaPiani() {
   const mio = p => p.comando === mioCom ? 0 : miaDir && dirDi(p.comando) === miaDir ? 1 : 2;
   const GRUPPI = [`🏢 Il tuo Comando · ${esc(mioCom.replace(/^Comando /, ''))}`, `🏛️ La tua Direzione · ${esc(String(miaDir).replace(/^Direzione /, ''))}`, '🌍 Altri Comandi e Direzioni'];
   // i piani della beta di altri Comandi si vedono solo se "interregionali" (o cercandoli con il codice esatto)
-  const aperto = p => p.comando === mioCom || p.fonte !== 'beta' || !p.risposte || Object.keys(p.risposte).some(k => /^x_interregionale/.test(k) && [].concat(p.risposte[k]).filter(Boolean).length) || (q && p.codice.toLowerCase() === q);
+  // altri enti: vedono anche i piani dei Comandi della provincia e della regione in cui operano
+  const nn = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+  const delMioTerritorio = p => altroEnte() && ((UTENTE.provincia && nn(p.comando).includes(nn(UTENTE.provincia))) || (UTENTE.regione && nn(dirDi(p.comando)).includes(nn(UTENTE.regione))));
+  const aperto = p => p.comando === mioCom || delMioTerritorio(p) || p.fonte !== 'beta' || !p.risposte || Object.keys(p.risposte).some(k => /^x_interregionale/.test(k) && [].concat(p.risposte[k]).filter(Boolean).length) || (q && p.codice.toLowerCase() === q);
   const el = PIANI.filter(aperto).filter(p => !q || [p.codice, p.comando, p.squadra, p.tipologia, p.descrizione].join(' ').toLowerCase().includes(q))
     .sort((a, b) => mio(a) - mio(b) || String(a.inizio).localeCompare(String(b.inizio)));
   if (!el.length) { $('sc-lista').innerHTML = `<div class="vuoto-el">${PIANI.length ? 'Nessun piano corrisponde alla ricerca.' : 'Nessun addestramento pianificato per questo giorno.'}</div>`; return; }
@@ -2727,6 +2736,7 @@ function disegnaPiani() {
   }).join('');
 }
 async function registrazioneIndividuale(tipo) {
+  if (soloPartecipa()) return apriScelta();
   try {
     const s = await schema('registrazione');
     const w0 = nuovoStato(s, 'semplice', {}), r = {};
@@ -2813,6 +2823,7 @@ function nuovoStato(s, modo, risposte, bozzaId) {
   return { m: s.modulo, s, modo, risposte: risposte || {}, bozzaId: bozzaId || null, cur: 0, storia: [], idx, autoSalta: modo === 'concludi', meteo: null, bloccati: new Set() };
 }
 async function nuovo(m, modo) {
+  if (m === 'piano' && soloPartecipa()) return apriScelta();
   try { await avviaWizard(m, modo, {}, null); } catch (e) { toast('Errore: ' + e.message, 6000); }
 }
 let BLOCCA_AVVIO = [];
