@@ -838,7 +838,9 @@ const RE = {
 const TILE_OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const LS = { utente: 'puma_beta_utente', api: 'puma_beta_api', wip: 'puma_beta_wip', schema: 'puma_beta_schema_', mailTest: 'puma_beta_mailtest', demo: 'puma_beta_demo' };
-const CACHE_SCHEMA_MIN = 30;
+// I Moduli Google non cambiano più: lo schema salvato sul telefono si usa SUBITO, senza aspettare la rete.
+// Si rilegge in silenzio al massimo una volta al giorno; SCHEMA_VER si alza quando va riletto per forza (es. dopo una modifica ai Moduli).
+const CACHE_SCHEMA_MIN = 24 * 60, SCHEMA_VER = 1;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2363,18 +2365,29 @@ async function schema(m, forza) {
 }
 async function schemaGrezzo(m, forza) {
   if (SCHEMI[m] && !forza) return SCHEMI[m];
-  const c = lsGet(LS.schema + m, null);
-  if (c && !forza && (Date.now() - c.t) < CACHE_SCHEMA_MIN * 60000 && !DEMO) return (SCHEMI[m] = c.s);
+  const c = lsGet(LS.schema + m, null), valida = c && c.v === SCHEMA_VER && !DEMO;
+  if (valida && !forza) {
+    if ((Date.now() - c.t) > CACHE_SCHEMA_MIN * 60000) rileggiInSilenzio(m);
+    return (SCHEMI[m] = c.s);
+  }
   attesa('Leggo il modulo…');
   try {
     const j = await apiGet({ a: 'schema', m, nocache: forza ? '1' : '0' });
-    lsSet(LS.schema + m, { t: Date.now(), s: j.schema });
+    lsSet(LS.schema + m, { t: Date.now(), v: SCHEMA_VER, s: j.schema });
     return (SCHEMI[m] = j.schema);
   } catch (e) {
     if (c) { toast('Senza rete: uso il modulo salvato'); return (SCHEMI[m] = c.s); }
     throw e;
   } finally { attesa(); }
 }
+// aggiornamento in sottofondo: nessuna attesa per chi usa l'app
+const _rilettura = {};
+function rileggiInSilenzio(m) {
+  if (_rilettura[m] || DEMO) return; _rilettura[m] = 1;
+  apiGet({ a: 'schema', m }).then(j => { if (j && j.schema) { lsSet(LS.schema + m, { t: Date.now(), v: SCHEMA_VER, s: j.schema }); SCHEMI[m] = j.schema; } }).catch(() => {});
+}
+// dopo l'accesso si preparano in sottofondo i tre Moduli, così la prima apertura è immediata
+function preparaModuli() { if (DEMO) return; ['registrazione', 'piano', 'profilazione'].forEach(m => { const c = lsGet(LS.schema + m, null); if (!c || c.v !== SCHEMA_VER) rileggiInSilenzio(m); }); }
 async function aggiornaModuli() {
   try { for (const m of ['piano', 'registrazione', 'profilazione']) await schema(m, true); toast('Moduli aggiornati ✓'); }
   catch (e) { toast('Errore: ' + e.message, 5000); }
@@ -2382,6 +2395,7 @@ async function aggiornaModuli() {
 
 /* ---------------- HOME ---------------- */
 async function vaiHome() {
+  if (UTENTE) setTimeout(preparaModuli, 1200);
   if (!UTENTE) return mostraLogin();
   W = null; mostra('v-home');
   $('t-rep-ind').href = '../reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome);

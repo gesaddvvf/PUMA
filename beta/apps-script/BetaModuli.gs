@@ -1,4 +1,4 @@
-/** [beta 2026-12-04 h]
+/** [beta 2026-12-04 i]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -46,7 +46,7 @@ const BETA_EXTRA = {
   ]
 };
 
-const BETA_CACHE_SEC    = 1800;   // lo schema resta in cache 30 minuti (?nocache=1 per rileggerlo)
+const BETA_CACHE_SEC    = 21600;  // lo schema resta in cache 6 ore, il massimo consentito (?nocache=1 per rileggerlo)
 const BETA_COL_BOZZE    = ['ID', 'Creata', 'Aggiornata', 'Stato', 'Modulo', 'Comando', 'Squadra',
                            'Tipologia', 'Inizio', 'Descrizione', 'Pagina', 'Risposte', 'Inviata', 'Note', 'Extra'];
 
