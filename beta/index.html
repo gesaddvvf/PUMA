@@ -2501,6 +2501,8 @@ function disegnaPiani() {
       <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>
       ${p.iscritto ? `<div class="avviso verde" style="margin:6px 0">✅ <b>Sei già registrato</b> a questo addestramento: puoi solo consultarlo.</div>
         <button class="btn pieno grigio" style="width:100%" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`
+      : String(p.inizio || '').slice(0, 10) !== oggiISO() ? `<div class="avviso" style="margin:6px 0">📅 Ci si registra il giorno dell'addestramento.</div>
+        <button class="btn grigio piccolo" style="width:100%" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`
       : `<button class="btn pieno blu" style="width:100%" onclick="registraSuPiano('${esc(p.codice)}')">✋ Mi registro a questo addestramento</button>
         <button class="btn grigio piccolo" style="width:100%;margin-top:6px" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`}</div>`;
   }).join('');
@@ -2522,6 +2524,7 @@ async function registrazioneLibera() { try { await avviaWizard('registrazione', 
 async function registraSuPiano(codice) {
   const p = PIANI.find(x => x.codice === codice); if (!p) return;
   if (p.iscritto) { toast('Sei già registrato a questo addestramento'); return vediPiano(codice); }
+  if (String(p.inizio || '').slice(0, 10) !== oggiISO()) { toast('Ci si registra il giorno dell\'addestramento'); return vediPiano(codice); }
   try {
     // fine e area dei piani della beta: si leggono dalle risposte con lo schema del Piano
     if (p.risposte && !p.fine) { const sp = await schema('piano'); const w2 = nuovoStato(sp, 'completo', p.risposte); p.fine = valore(RE.fine, w2) || ''; p.area = valore(RE.area, w2) || ''; }
@@ -3282,17 +3285,20 @@ async function salvaBozza(finale) {
     attesa();
     if (finale === true) {
       lsDel(LS.wip);
-      // chi pianifica passa SEMPRE da Partecipa: si registra subito al proprio addestramento
-      const wp = W, piano = { codice: j.id, fonte: 'beta', stato: 'PIANIFICATO', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia,
+      // chi pianifica passa SEMPRE da Partecipa: se l'addestramento è oggi si registra subito; se è un altro giorno, lo farà quel giorno
+      const wp = W;
+      if (String(meta.inizio || '').slice(0, 10) === oggiISO()) {
+      const piano = { codice: j.id, fonte: 'beta', stato: 'PIANIFICATO', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia,
         inizio: meta.inizio, fine: valore(RE.fine, wp) || '', area: valore(RE.area, wp) || '', descrizione: meta.descrizione, risposte: wp.risposte };
       toast('✅ Pianificazione salvata — codice ' + j.id + '. Ora registrati come partecipante.', 6000);
       try { await avviaWizard('registrazione', 'semplice', {}, null, piano); W.dopoPianifica = j.id; return; }
       catch (e) { toast('Registrazione da completare in Partecipa: ' + e.message, 6000); }
+      }
       const q = quando(meta.inizio);
       $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Pianificazione salvata</b><br>Codice addestramento: <span class="codice grande">${esc(j.id)}</span><br>
         <small>Comunicalo ai partecipanti: in <b>Registrazione attività</b> trovano il piano nell'elenco del giorno (o lo cercano con il codice).</small><br>
         ${esc(meta.comando)} ${meta.squadra ? '· ' + esc(meta.squadra) : ''}<br>${q.ora ? '🕗 ' + esc(q.ora) : ''}</div>
-        <p class="intro">Il giorno dell'addestramento apri <b>✅ Concludi addestramento</b> dalla Home: trovi il piano in elenco, compili matrice di rischio e meteo e lo invii.</p>
+        <p class="intro">Il giorno dell'addestramento passa prima da <b>✋ Partecipa</b> e registrati (tutti, anche chi ha pianificato); poi da <b>✅ Compila</b> completi matrice di rischio e meteo e invii il Piano.</p>
         <div class="riga-btn">${q.k === 'oggi' ? `<button class="btn verde pieno" onclick="apriBozza('${esc(j.id)}','concludi')">✅ Concludi subito</button>` : ''}<button class="btn oro ${q.k === 'oggi' ? '' : 'pieno'}" onclick="vaiHome()">🏠 Home</button><button class="btn grigio" onclick="pdfCorrente()">📄 PDF pianificazione</button></div>`;
     } else toast('Salvato ✓ — codice addestramento ' + j.id, 4000);
   } catch (e) { attesa(); toast('Non salvato: ' + e.message + ' — resta salvato sul telefono', 6000); }
