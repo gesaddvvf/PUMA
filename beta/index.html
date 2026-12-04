@@ -1366,7 +1366,7 @@ function disegnaSafe() {
     <input type="search" id="safe-q" placeholder="Cerca in ${nomi[SAFE_TAB].toLowerCase()}: titolo, argomento, norma, modello…" value="${esc(SAFE_Q)}" style="width:100%;margin-bottom:8px">
     <div id="safe-lista">${lista.join('') || '<div class="vuoto-el">Nessun documento trovato</div>'}</div>
     ${SAFE_TAB === 'schede' && lista.length === 150 ? '<p class="nota">Mostro le prime 150: affina la ricerca.</p>' : ''}
-    <p class="nota" style="margin-top:10px">Fonte: <a href="#" onclick="apriPagina('https://saf-vvf.github.io/saf-documenti/','SAFe','doc');return false">SAFe – saf-vvf.github.io/saf-documenti</a> · segnalazioni: app.safe.vvf@gmail.com</p>`;
+`;
   $('safe-corpo').querySelectorAll('[data-t]').forEach(x => x.onclick = () => { SAFE_TAB = x.dataset.t; disegnaSafe(); });
   const qi = $('safe-q'); qi.oninput = () => { SAFE_Q = qi.value; const pos = qi.selectionStart; disegnaSafe(); const n = $('safe-q'); n.focus(); n.setSelectionRange(pos, pos); };
   $('safe-corpo').querySelectorAll('.safe-el').forEach(x => x.onclick = () => apriPagina(x.dataset.url, x.dataset.tit, 'doc'));
