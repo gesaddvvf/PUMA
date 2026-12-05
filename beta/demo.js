@@ -122,6 +122,13 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
       }
       if (p.a === 'schema') return { ok: true, schema: JSON.parse(JSON.stringify(SCHEMI[p.m])) };
       if (p.a === 'bozze') return { ok: true, bozze: leggi().filter(b => b.stato === 'PIANIFICATO').map(b => Object.assign({}, b, { risposte: undefined })) };
+      if (p.a === 'pianiPeriodo') {
+        const pi = leggi().filter(b => ['PIANIFICATO', 'CONCLUSO'].includes(b.stato) && String(b.inizio).slice(0, 10) >= p.da && String(b.inizio).slice(0, 10) <= p.al)
+          .map(b => ({ codice: b.id, fonte: 'beta', stato: b.stato, comando: b.comando, squadra: b.squadra, tipologia: b.tipologia, inizio: b.inizio, giorni: [String(b.inizio).slice(0, 10)], descrizione: b.descrizione, risposte: b.risposte }));
+        const d = new Date(); d.setDate(d.getDate() + 3); const g = d.toISOString().slice(0, 10);
+        if (g >= p.da && g <= p.al) pi.push({ codice: g.replace(/-/g, '') + '_EMIFC_BRA_SFA', fonte: 'beta', stato: 'PIANIFICATO', comando: 'Comando Forlì-Cesena', squadra: 'BRAVO', tipologia: 'SFA (Soccorritore Fluviale Alluvionale)', inizio: g + 'T09:00', giorni: [g], descrizione: 'Esercitazione regionale fiume Ronco', risposte: { x_impianto: 'IMP_DEMO_RONCO', x_impianto_titolo: 'Fiume Ronco', x_sito_previsto: 0 } });
+        return { ok: true, piani: pi };
+      }
       if (p.a === 'pianiGiorno') {
         const pi = leggi().filter(b => ['PIANIFICATO', 'CONCLUSO'].includes(b.stato) && String(b.inizio).slice(0, 10) === p.giorno)
           .map(b => ({ codice: b.id, fonte: 'beta', stato: b.stato, comando: b.comando, squadra: b.squadra, tipologia: b.tipologia, inizio: b.inizio, descrizione: b.descrizione, risposte: b.risposte }));

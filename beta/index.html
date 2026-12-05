@@ -138,6 +138,17 @@
   .or-tab tr.or-festivo td { color: var(--tenue); text-decoration: line-through; } .or-tab tr.or-festivo td:last-child, .or-tab tr.or-festivo td:nth-last-child(2) { text-decoration: none; }
   .or-tab small { color: var(--warn); text-decoration: none; } .or-fest { white-space: nowrap; }
   .or-tab input { padding: 4px 5px !important; min-height: 0 !important; font-size: 13px !important; } .or-tab th { color: var(--tenue); font-weight: 600; font-size: 11.5px; }
+  .cal-testa { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-nav { display: flex; align-items: center; gap: 6px; } .cal-nav b { min-width: 130px; text-align: center; font-family: var(--ft); }
+  .cal-mese { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 10px; }
+  .cal-dn { text-align: center; font-size: 11px; color: var(--tenue); font-weight: 700; }
+  .cal-g { position: relative; aspect-ratio: 1 / .9; background: var(--pan); border: 1px solid var(--bordo); border-radius: 6px; color: var(--testo); cursor: pointer; font-size: 13px; padding: 4px; text-align: left; }
+  .cal-g span { font-weight: 700; } .cal-g.fest span { color: #e53935; } .cal-g.oggi { border-color: var(--gold); } .cal-g.sel { background: var(--info); color: #fff; } .cal-g.sel span { color: #fff; }
+  .cal-g i { position: absolute; right: 4px; bottom: 4px; background: #43a047; color: #fff; font-style: normal; font-size: 11px; font-weight: 800; border-radius: 999px; min-width: 18px; height: 18px; line-height: 18px; text-align: center; padding: 0 4px; }
+  .cal-anno { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .cal-m { background: var(--pan); border: 1px solid var(--bordo); border-radius: 8px; padding: 9px 10px; text-align: left; color: var(--testo); cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-height: 86px; }
+  .cal-m .n { font-size: 22px; font-weight: 800; font-family: var(--ft); color: var(--tenue); } .cal-m.pieno .n { color: #43a047; } .cal-m small { color: var(--tenue); font-size: 11px; line-height: 1.3; }
+  .cal-sch small { display: block; color: var(--tenue); } .cal-imp { font-size: 13px; margin-top: 4px; }
   .chip-set { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
   .chip { display: inline-flex; align-items: center; gap: 5px; background: var(--pan); color: var(--testo); border: 1px solid var(--bordo); border-radius: 999px; padding: 5px 11px; font-size: 12.5px; font-family: var(--ft); font-weight: 700; cursor: pointer; }
   .chip.on { background: var(--info); border-color: var(--info); color: #fff; }
@@ -730,6 +741,7 @@
           <button class="mt" data-solovvf onclick="serve(0) && nuovo('piano','pianifica')"><span class="ic">📅</span><b>Pianifica</b><small>Prepara il piano, anche per oggi</small></button>
           <button class="mt" onclick="apriScelta()"><span class="ic">✋</span><b>Partecipa</b><small>Registrati con il piano o il codice</small></button>
           <button class="mt" data-solovvf onclick="serve(0) && apriElenco()"><span class="ic">✅</span><b>Compila <span class="badge b-oggi" id="n-oggi" hidden></span></b><small>Matrice, meteo e invio del piano</small></button>
+          <button class="mt" data-solovvf onclick="apriCalendario()"><span class="ic">📅</span><b>Calendario addestramenti</b><small>Programma del Comando e della Direzione, mese o anno, con documenti e siti previsti</small></button>
           <button class="mt" data-solovvf id="mt-siti" hidden onclick="apriSiti()"><span class="ic">🗺️</span><b>Siti di addestramento</b><small>Elenco e mappa dei siti, con rischi e immagini</small></button>
           <button class="mt" data-solovvf id="mt-imp" hidden onclick="apriImpianti()"><span class="ic">📑</span><b>Documenti d'impianto</b><small>Siti per settore e condizione meteo, con PDF</small></button>
         </div>
@@ -746,6 +758,9 @@
       </div>
   </section>
 
+  <section class="vista" id="v-cal"><div class="briciole"><a href="#" onclick="apriAttivita();return false">Attività</a> › <b>Calendario addestramenti</b></div>
+    <div id="cal-corpo"></div>
+  </section>
   <section class="vista" id="v-siti"><div class="briciole"><a href="#" onclick="apriAttivita();return false">Attività</a> › <b>Siti di addestramento</b></div>
     <div id="siti-corpo"></div>
   </section>
@@ -971,7 +986,7 @@ function mostra(id) {
   if ($('b-collega')) $('b-collega').hidden = !!UTENTE && !!API && !DEMO && !soloLettura() && livEff() < L_SUPER;
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-vedi': 'att', 'v-wiz': 'att', 'v-fine': 'att',
-                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-ruoli': 'com', 'v-org': 'com', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
+                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-cal': 'att', 'v-ruoli': 'com', 'v-org': 'com', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   SEZ_ORA = sez || 'home'; document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
   const sb = livEff() >= 1; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
@@ -1829,6 +1844,86 @@ async function archiviaImpianto(id) {
   if (!confirm("Archiviare questo documento d'impianto? Non sarà più proposto in Pianifica (i piani già fatti restano come sono).")) return;
   try { await apiPost({ a: 'archiviaImpianto', id }); Object.keys(IMP_CACHE).forEach(k => delete IMP_CACHE[k]); toast('Documento archiviato'); disegnaImpianti(true); }
   catch (e) { toast('Errore: ' + e.message, 5000); }
+}
+/* ================= CALENDARIO ADDESTRAMENTI: programma del Comando e della sua Direzione, per mese o per anno ================= */
+const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+const CAL = { vista: 'mese', anno: 0, mese: 0, ente: 'tutti', giorno: '', piani: [], chiave: '' };
+const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+async function apriCalendario() {
+  if (altroEnte()) return soloPartecipa(), apriScelta();
+  W = null; mostra('v-cal'); $('sotto').textContent = 'Calendario addestramenti';
+  if (!CAL.anno) { const o = new Date(); CAL.anno = o.getFullYear(); CAL.mese = o.getMonth(); CAL.giorno = oggiISO(); }
+  disegnaCalendario();
+}
+async function caricaCalendario() {
+  const da = CAL.vista === 'anno' ? CAL.anno + '-01-01' : isoD(new Date(CAL.anno, CAL.mese, 1)), a = CAL.vista === 'anno' ? CAL.anno + '-12-31' : isoD(new Date(CAL.anno, CAL.mese + 1, 0));
+  const k = da + '|' + a; if (CAL.chiave === k) return;
+  CAL.piani = (await apiGet({ a: 'pianiPeriodo', da, al: a, comando: UTENTE.comando })).piani || []; CAL.chiave = k;
+}
+async function disegnaCalendario() {
+  const box = $('cal-corpo');
+  box.innerHTML = '<p class="nota">Carico il calendario…</p>';
+  try { await caricaCalendario(); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  const mio = UTENTE.comando, dirN = /^direzione/i.test(mio) ? mio : '';
+  const filtro = p => CAL.ente === 'tutti' || (CAL.ente === 'com' ? p.comando === mio : /^direzione/i.test(p.comando));
+  const piani = CAL.piani.filter(filtro), perGiorno = {};
+  piani.forEach(p => (p.giorni || [String(p.inizio).slice(0, 10)]).forEach(g => (perGiorno[g] = perGiorno[g] || []).push(p)));
+  const testa = `<div class="cal-testa">
+      <div class="seg-tab"><button class="${CAL.vista === 'mese' ? 'on' : ''}" data-cv="mese">Mese</button><button class="${CAL.vista === 'anno' ? 'on' : ''}" data-cv="anno">Anno</button></div>
+      <div class="cal-nav"><button class="btn grigio piccolo" data-cn="-1">‹</button><b>${CAL.vista === 'anno' ? CAL.anno : MESI[CAL.mese] + ' ' + CAL.anno}</b><button class="btn grigio piccolo" data-cn="1">›</button><button class="btn grigio piccolo" data-cn="0">Oggi</button></div>
+    </div>
+    <div class="chip-set"><button class="chip${CAL.ente === 'tutti' ? ' on' : ''}" data-ce="tutti">Tutti</button><button class="chip${CAL.ente === 'com' ? ' on' : ''}" data-ce="com">🏢 ${esc(mio.replace(/^Comando /, 'Comando '))}</button><button class="chip${CAL.ente === 'dir' ? ' on' : ''}" data-ce="dir">🏛️ Direzione regionale</button></div>`;
+  let corpo = '';
+  if (CAL.vista === 'anno') {
+    corpo = '<div class="cal-anno">' + MESI.map((m, i) => {
+      const pre = `${CAL.anno}-${String(i + 1).padStart(2, '0')}`, n = piani.filter(p => (p.giorni || []).some(g => g.startsWith(pre)));
+      const tip = {}; n.forEach(p => { const t = String(p.tipologia || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(); tip[t] = (tip[t] || 0) + 1; });
+      return `<button class="cal-m${n.length ? ' pieno' : ''}" data-cm="${i}"><b>${m}</b><span class="n">${n.length || '–'}</span><small>${Object.entries(tip).slice(0, 3).map(([t, c]) => esc(t) + (c > 1 ? ' ×' + c : '')).join('<br>')}</small></button>`;
+    }).join('') + '</div>';
+  } else {
+    const primo = new Date(CAL.anno, CAL.mese, 1), off = (primo.getDay() + 6) % 7, ult = new Date(CAL.anno, CAL.mese + 1, 0).getDate();
+    let celle = ['Lu', 'Ma', 'Me', 'Gi', 'Ve', 'Sa', 'Do'].map(x => `<div class="cal-dn">${x}</div>`).join('') + '<div class="cal-v"></div>'.repeat(off);
+    for (let d = 1; d <= ult; d++) {
+      const g = isoD(new Date(CAL.anno, CAL.mese, d)), n = (perGiorno[g] || []).length, fe = festaNazionale(g) || [5, 6].includes((new Date(CAL.anno, CAL.mese, d).getDay() + 6) % 7);
+      celle += `<button class="cal-g${g === oggiISO() ? ' oggi' : ''}${g === CAL.giorno ? ' sel' : ''}${fe ? ' fest' : ''}" data-cg="${g}"><span>${d}</span>${n ? `<i>${n}</i>` : ''}</button>`;
+    }
+    const lista = (perGiorno[CAL.giorno] || []);
+    corpo = `<div class="cal-mese">${celle}</div>
+      <h3 class="doc-sez">${esc(new Date(CAL.giorno + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }))}${festaNazionale(CAL.giorno) ? ' · 🎉 ' + esc(festaNazionale(CAL.giorno)) : ''}</h3>
+      ${lista.length ? lista.map(p => schedaCal(p)).join('') : '<p class="nota">Nessun addestramento in programma.</p>'}`;
+  }
+  box.innerHTML = testa + corpo + `<p class="nota" style="margin-top:10px">${piani.length} addestrament${piani.length === 1 ? 'o' : 'i'} nel periodo · piani pianificati in P.U.M.A. e inviati.</p>`;
+  box.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { CAL.vista = b.dataset.cv; disegnaCalendario(); });
+  box.querySelectorAll('[data-ce]').forEach(b => b.onclick = () => { CAL.ente = b.dataset.ce; disegnaCalendario(); });
+  box.querySelectorAll('[data-cn]').forEach(b => b.onclick = () => { const n = +b.dataset.cn;
+    if (!n) { const o = new Date(); CAL.anno = o.getFullYear(); CAL.mese = o.getMonth(); CAL.giorno = oggiISO(); }
+    else if (CAL.vista === 'anno') CAL.anno += n; else { const d = new Date(CAL.anno, CAL.mese + n, 1); CAL.anno = d.getFullYear(); CAL.mese = d.getMonth(); CAL.giorno = isoD(d); }
+    disegnaCalendario(); });
+  box.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { CAL.vista = 'mese'; CAL.mese = +b.dataset.cm; CAL.giorno = isoD(new Date(CAL.anno, CAL.mese, 1)); disegnaCalendario(); });
+  box.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { CAL.giorno = b.dataset.cg; disegnaCalendario(); });
+  box.querySelectorAll('[data-cvedi]').forEach(b => b.onclick = () => { PIANI = CAL.piani; vediPiano(b.dataset.cvedi); });
+  completaSitiCal(box);
+}
+function schedaCal(p) {
+  const r = p.risposte || {}, ora = String(p.inizio || '').slice(11, 16), dir = /^direzione/i.test(p.comando);
+  const giorni = (p.giorni || []).length > 1 ? `🗓️ ${p.giorni.length} giorni (${esc(new Date(p.giorni[0] + 'T12:00').toLocaleDateString('it-IT'))} → ${esc(new Date(p.giorni[p.giorni.length - 1] + 'T12:00').toLocaleDateString('it-IT'))})` : '';
+  return `<div class="scheda cal-sch">
+    <div class="t"><span class="codice">${esc(p.codice)}</span> ${p.stato === 'PIANIFICATO' ? '<span class="pill p-blu">Pianificato</span>' : '<span class="pill p-verde">Inviato</span>'}</div>
+    <div><b>${esc(p.tipologia || '')}</b></div>
+    <small>${dir ? '🏛️' : '🏢'} ${esc(p.comando)}${p.squadra ? ' · squadra ' + esc(p.squadra) : ''}${ora ? ' · ore ' + esc(ora) : ''}</small>
+    ${giorni ? `<small>${giorni}</small>` : ''}
+    ${r.x_impianto ? `<div class="cal-imp" data-cimp="${esc(r.x_impianto)}" data-ccom="${esc(p.comando)}" data-csito="${esc(r.x_sito_previsto != null ? r.x_sito_previsto : '')}">📑 ${esc(r.x_impianto_titolo || 'Documento d\'impianto')}</div>` : p.area ? `<small>📍 ${esc(p.area)}</small>` : ''}
+    ${p.descrizione ? `<div style="font-size:13px;margin-top:4px">${esc(String(p.descrizione).slice(0, 160))}</div>` : ''}
+    <button class="btn grigio piccolo" style="margin-top:6px" data-cvedi="${esc(p.codice)}">👁 Dove, chi e documenti</button>
+  </div>`;
+}
+async function completaSitiCal(box) {
+  for (const el of box.querySelectorAll('[data-cimp]')) {
+    try { const docs = await impiantiDi(el.dataset.ccom), d = docs.find(x => x.id === el.dataset.cimp); if (!d) continue;
+      const z = el.dataset.csito !== '' ? (d.siti || [])[+el.dataset.csito] : null;
+      el.innerHTML = `📑 ${esc(d.titolo)}${d.tipologia ? ' · ' + esc(d.tipologia) : ''}${z ? `<br>📍 Sito previsto: <b>${esc(z.nome || '')}</b>${z.categoria ? ' · ' + esc(z.categoria) : ''}${z.rischi ? `<br><span class="rischio-sito">⚠️ ${esc(z.rischi)}</span>` : ''}` : ''}`;
+    } catch (e) {}
+  }
 }
 /* Sul telefono la mappa cambia misura (tastiera che si chiude, barra degli indirizzi che sparisce): senza ricalcolo
    Leaflet converte il tocco con le misure vecchie e il punto finisce spostato. Qui si ricalcola sempre, senza spostare la vista. */

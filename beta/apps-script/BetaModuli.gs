@@ -1,4 +1,4 @@
-/** [beta 2026-12-05 b]
+/** [beta 2026-12-05 c]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -65,6 +65,7 @@ function doGet(e) {
       case 'impianti': return { impianti: betaImpianti_(p.comando) };
       case 'profilo': return { profilo: betaLeggiProfilo_(p.nome, p.comando), accesso: betaStatoUtente_(p.nome, p.comando) };
       case 'pianiGiorno': return { piani: betaPianiGiorno_(p.giorno, p.nome) };
+      case 'pianiPeriodo': return { piani: betaPianiPeriodo_(p.da, p.al, p.comando) };
       case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String), p.tipologia);
       case 'ping':   return { ok: true, soloTest: BETA_SOLO_TEST, ora: new Date().toISOString() };
       default:       throw new Error('Azione non valida: ' + p.a);
@@ -401,6 +402,34 @@ function betaCodiceAddestramento_(m, righe, idAttuale) {
 }
 
 // Piani di un giorno (per la Registrazione): pianificazioni/invii della beta + piani inviati col Modulo Google
+// Calendario: piani del Comando e della sua Direzione regionale tra due date (beta pianificati/conclusi e Modulo)
+function betaPianiPeriodo_(da, a, comando) {
+  const tz = Session.getScriptTimeZone(), com = String(comando || '').trim(), dir = /^direzione/i.test(com) ? com : betaDirezione_(com);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(da)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(a))) throw new Error('Periodo non valido');
+  const enti = {}; [com, dir].filter(Boolean).forEach(x => enti[x.toLowerCase()] = 1);
+  const dentro = g => g >= da && g <= a, out = [], chiavi = {};
+  const k = (c, s, i) => [String(c).trim(), String(s).trim(), String(i).slice(0, 16)].join('|');
+  betaRigheBozze_().righe.forEach(x => {
+    const b = betaOggettoBozza_(x.r, true);
+    if (!['PIANIFICATO', 'CONCLUSO'].includes(b.stato) || !enti[String(b.comando || '').trim().toLowerCase()]) return;
+    let giorni = [String(b.inizio).slice(0, 10)];
+    try { const o = JSON.parse((b.risposte || {}).x_orario || 'null'); if (o && o.giorni && o.giorni.length) giorni = o.giorni.filter(g => !g.festivo).map(g => String(g.data)); } catch (e) {}
+    if (!giorni.some(dentro)) return;
+    out.push({ codice: b.id, fonte: 'beta', stato: b.stato, comando: b.comando, squadra: b.squadra, tipologia: b.tipologia, inizio: b.inizio, giorni, descrizione: b.descrizione, risposte: b.risposte });
+    chiavi[k(b.comando, b.squadra, b.inizio)] = 1;
+  });
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Piano_Di_Sicurezza'), v = sh.getDataRange().getValues(), h = v[0].map(String), c = n => h.indexOf(n);
+  const iC = c('Comando Organizzatore'), iS = c('Squadra'), iT = c('Tipologia addestramento'), iI = c('Giorno ed Ora Inizio'), iF = c('Giorno ed Ora Fine'), iD = c('Descrizione Manovre/Attività'), iA = c('Area di Addestramento'), iComp = c('Compilazione'), iCo = c('Coordinate');
+  for (let r = v.length - 1; r >= 1; r--) {
+    const x = v[r]; if (!(x[iI] instanceof Date) || String(x[iComp]) === 'Test' || !enti[String(x[iC] || '').trim().toLowerCase()]) continue;
+    const g = Utilities.formatDate(x[iI], tz, 'yyyy-MM-dd'); if (!dentro(g)) continue;
+    const ini = Utilities.formatDate(x[iI], tz, "yyyy-MM-dd'T'HH:mm"); if (chiavi[k(x[iC], x[iS], ini)]) continue; chiavi[k(x[iC], x[iS], ini)] = 1;
+    out.push({ codice: betaCodiceAddestramento_({ comando: x[iC], squadra: x[iS], tipologia: x[iT], inizio: x[0] instanceof Date ? Utilities.formatDate(x[0], tz, 'yyyy-MM-dd') : ini }, [], null),
+               fonte: 'modulo', stato: 'INVIATO', comando: x[iC], squadra: x[iS], tipologia: x[iT], inizio: ini, giorni: [g],
+               fine: x[iF] instanceof Date ? Utilities.formatDate(x[iF], tz, "yyyy-MM-dd'T'HH:mm") : '', descrizione: x[iD], area: x[iA], coordinate: iCo >= 0 ? String(x[iCo] || '') : '' });
+  }
+  return out.sort((p, q) => String(p.inizio).localeCompare(String(q.inizio)));
+}
 function betaPianiGiorno_(giorno, nome) {
   const tz = Session.getScriptTimeZone();
   giorno = giorno || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
