@@ -135,6 +135,8 @@
   #v-doc .chip-set { margin: 4px 0 8px; }
   #orario-box { background: var(--t232323); border: 1px dashed var(--t777777); border-radius: 6px; padding: 10px 11px; margin: 0 0 12px; }
   .or-tab { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; } .or-tab th, .or-tab td { padding: 4px 4px; border-bottom: 1px solid var(--bordo); text-align: left; }
+  .or-tab tr.or-festivo td { color: var(--tenue); text-decoration: line-through; } .or-tab tr.or-festivo td:last-child, .or-tab tr.or-festivo td:nth-last-child(2) { text-decoration: none; }
+  .or-tab small { color: var(--warn); text-decoration: none; } .or-fest { white-space: nowrap; }
   .or-tab input { padding: 4px 5px !important; min-height: 0 !important; font-size: 13px !important; } .or-tab th { color: var(--tenue); font-weight: 600; font-size: 11.5px; }
   .chip-set { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
   .chip { display: inline-flex; align-items: center; gap: 5px; background: var(--pan); color: var(--testo); border: 1px solid var(--bordo); border-radius: 999px; padding: 5px 11px; font-size: 12.5px; font-family: var(--ft); font-weight: 700; cursor: pointer; }
@@ -2996,19 +2998,33 @@ function risposteDelPercorso(w = W) {   // solo le pagine davvero visitate, come
 const eCorso = w => /corso di (formazione|aggiornamento)/i.test(String(valore(RE.tipologia, w) || ''));
 function orarioDi(w) { try { return JSON.parse((w || W).risposte.x_orario || 'null'); } catch (e) { return null; } }
 function giorniOrario(p) {   // giorni in cui si svolge un piano (per Partecipa)
-  try { const o = typeof p.risposte.x_orario === 'string' ? JSON.parse(p.risposte.x_orario) : p.risposte.x_orario; if (o && o.giorni && o.giorni.length) return o.giorni.map(g => g.data); } catch (e) {}
+  try { const o = typeof p.risposte.x_orario === 'string' ? JSON.parse(p.risposte.x_orario) : p.risposte.x_orario; if (o && o.giorni && o.giorni.length) return o.giorni.filter(g => !g.festivo).map(g => g.data); } catch (e) {}
   return [String(p.inizio || '').slice(0, 10)];
 }
-const oreGiorno = g => { const m = t => { const [h, mi] = String(t || '0:0').split(':').map(Number); return h * 60 + (mi || 0); }; return Math.max(0, m(g.alle) - m(g.dalle) - (+g.pausa || 0)) / 60; };
+// festività nazionali (con Pasqua e Pasquetta): segnalate e, nell'orario standard, segnate da sole come festivo
+function festaNazionale(iso) {
+  const [y, m, d] = iso.split('-').map(Number), md = m * 100 + d;
+  const fisse = { 101: 'Capodanno', 106: 'Epifania', 425: 'Festa della Liberazione', 501: 'Festa del Lavoro', 602: 'Festa della Repubblica', 815: 'Ferragosto', 1101: 'Ognissanti', 1208: 'Immacolata', 1225: 'Natale', 1226: 'Santo Stefano' };
+  if (fisse[md]) return fisse[md];
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, dd = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - dd - g + 15) % 30,
+        i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, mm = Math.floor((a + 11 * h + 22 * l) / 451), pm = Math.floor((h + l - 7 * mm + 114) / 31), pd = ((h + l - 7 * mm + 114) % 31) + 1;
+  const pas = new Date(Date.UTC(y, pm - 1, pd)), lun = new Date(pas); lun.setUTCDate(pas.getUTCDate() + 1);
+  if (iso === pas.toISOString().slice(0, 10)) return 'Pasqua';
+  if (iso === lun.toISOString().slice(0, 10)) return "Lunedì dell'Angelo";
+  return '';
+}
+const oreGiorno = g => { if (g.festivo) return 0; return oreGiornoLorde(g); };
+const oreGiornoLorde = g => { const m = t => { const [h, mi] = String(t || '0:0').split(':').map(Number); return h * 60 + (mi || 0); }; return Math.max(0, m(g.alle) - m(g.dalle) - (+g.pausa || 0)) / 60; };
 function orarioStandard(lunedi, ora, settimane) {
   const d0 = new Date(lunedi + 'T12:00'), h = +(ora || '08:30').split(':')[0], mm = (ora || '08:30').split(':')[1] || '00', pad = n => String(n).padStart(2, '0'), out = [];
   for (let w = 0; w < Math.max(1, +settimane || 1); w++) [0, 1, 2, 3, 4].forEach(k => { const d = new Date(d0); d.setDate(d0.getDate() + w * 7 + k);
-    out.push({ data: d.toISOString().slice(0, 10), dalle: pad(h) + ':' + mm, alle: pad(h + (k < 4 ? 9 : 4)) + ':' + mm, pausa: k < 4 ? 60 : 0 }); });
+    const iso = d.toISOString().slice(0, 10), fn = festaNazionale(iso);
+    out.push({ data: iso, dalle: pad(h) + ':' + mm, alle: pad(h + (k < 4 ? 9 : 4)) + ':' + mm, pausa: k < 4 ? 60 : 0, festivo: !!fn, nota: fn }); });
   return out;
 }
 function applicaOrario(o) {
   W.risposte.x_orario = JSON.stringify(o);
-  const g = o.giorni.filter(x => x.data && x.dalle && x.alle).sort((a, b) => (a.data + a.dalle).localeCompare(b.data + b.dalle));
+  const g = o.giorni.filter(x => x.data && x.dalle && x.alle && !x.festivo).sort((a, b) => (a.data + a.dalle).localeCompare(b.data + b.dalle));
   const itI = tutteItems().find(i => RE.inizio.test(i.titolo || '')), itF = tutteItems().find(i => RE.fine.test(i.titolo || ''));
   if (g.length && itI) { W.risposte[itI.id] = g[0].data + 'T' + g[0].dalle; const e = document.querySelector(`[data-id="${itI.id}"]`); if (e) e.value = W.risposte[itI.id]; }
   if (g.length && itF) { const u = g[g.length - 1]; W.risposte[itF.id] = u.data + 'T' + u.alle; const e = document.querySelector(`[data-id="${itF.id}"]`); if (e) e.value = W.risposte[itF.id]; }
@@ -3024,17 +3040,22 @@ function disegnaOrario() {
     ${o.tipo === 'standard' ? `<div class="aiuto" style="margin-bottom:6px">Ogni settimana: lunedì–giovedì 8 ore al giorno con 1 ora di pausa, venerdì 4 ore: <b>36 ore a settimana</b>.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1;min-width:150px">Settimana del (lunedì)<input type="date" id="or-lun" value="${esc(o.giorni[0].data)}"></label><label style="flex:1;min-width:110px">Ora di inizio<input type="time" id="or-ora" value="${esc(o.ora || '08:30')}" step="900"></label><label style="flex:1;min-width:110px">Settimane<input type="number" id="or-sett" min="1" max="12" value="${esc(o.settimane || 1)}"></label></div>`
       : `<div class="aiuto" style="margin-bottom:6px">Aggiungi i giorni del corso con orario e minuti di pausa.</div>`}
-    <table class="or-tab"><tr><th>Giorno</th><th>Dalle</th><th>Alle</th><th>Pausa (min)</th><th>Ore</th>${o.tipo !== 'standard' ? '<th></th>' : ''}</tr>
-      ${o.giorni.map((g, i) => o.tipo === 'standard' ? `<tr><td>${esc(gg(g.data))}</td><td>${esc(g.dalle)}</td><td>${esc(g.alle)}</td><td>${g.pausa}</td><td>${oreGiorno(g)}</td></tr>`
+    <table class="or-tab"><tr><th>Giorno</th><th>Dalle</th><th>Alle</th><th>Pausa (min)</th><th>Ore</th><th>Festivo</th>${o.tipo !== 'standard' ? '<th></th>' : ''}</tr>
+      ${o.giorni.map((g, i) => { const fn = festaNazionale(g.data), fest = `<td><label class="or-fest" title="${esc(g.nota || fn || 'Segna come festivo')}"><input type="checkbox" data-ofest="${i}"${g.festivo ? ' checked' : ''}> ${fn ? '🎉' : ''}</label></td>`;
+        return o.tipo === 'standard' ? `<tr class="${g.festivo ? 'or-festivo' : ''}"><td>${esc(gg(g.data))}${fn ? `<br><small>🎉 ${esc(fn)}</small>` : g.festivo && g.nota ? `<br><small>${esc(g.nota)}</small>` : ''}</td><td>${esc(g.dalle)}</td><td>${esc(g.alle)}</td><td>${g.pausa}</td><td>${oreGiorno(g)}</td>${fest}</tr>`
         : `<tr><td><input type="date" data-og="${i}" data-ok="data" value="${esc(g.data)}"></td><td><input type="time" data-og="${i}" data-ok="dalle" value="${esc(g.dalle)}" step="900"></td><td><input type="time" data-og="${i}" data-ok="alle" value="${esc(g.alle)}" step="900"></td>
-            <td><input type="number" min="0" step="15" data-og="${i}" data-ok="pausa" value="${esc(g.pausa)}" style="width:70px"></td><td>${oreGiorno(g)}</td><td><button type="button" class="btn grigio piccolo" data-otogli="${i}">✕</button></td></tr>`).join('')}
-      <tr><td colspan="4" style="text-align:right"><b>Totale</b></td><td><b>${tot}</b></td>${o.tipo !== 'standard' ? '<td></td>' : ''}</tr></table>
+            <td><input type="number" min="0" step="15" data-og="${i}" data-ok="pausa" value="${esc(g.pausa)}" style="width:70px"></td><td>${oreGiorno(g)}</td>${fest}<td><button type="button" class="btn grigio piccolo" data-otogli="${i}">✕</button></td></tr>`
+          .replace('<tr>', `<tr class="${g.festivo ? 'or-festivo' : ''}">`).replace(`value="${esc(g.data)}"></td>`, `value="${esc(g.data)}">${fn ? `<br><small>🎉 ${esc(fn)}</small>` : ''}</td>`); }).join('')}
+      <tr><td colspan="4" style="text-align:right"><b>Totale</b></td><td><b>${tot}</b></td><td></td>${o.tipo !== 'standard' ? '<td></td>' : ''}</tr></table>
+    ${o.giorni.some(g => g.festivo) ? `<div class="avviso giallo" style="margin:4px 0">🎉 Festivi: ${o.giorni.filter(g => g.festivo).map(g => esc(gg(g.data)) + (g.nota ? ' (' + esc(g.nota) + ')' : '')).join(', ')} — nessuna ora e nessuna registrazione in quei giorni.</div>` : ''}
+    ${o.giorni.some(g => !g.festivo && festaNazionale(g.data)) ? '<div class="avviso rosso" style="margin:4px 0">⚠️ Nel calendario c\'è un festivo nazionale non segnato: controlla.</div>' : ''}
     ${o.tipo !== 'standard' ? '<button type="button" class="btn grigio piccolo" id="or-agg">➕ Aggiungi giorno</button>' : ''}
     <div class="aiuto">Inizio e fine del piano si compilano da soli: primo giorno all'ora d'inizio, ultimo giorno all'ora di fine.</div>`;
   box.querySelectorAll('[data-ot]').forEach(b => b.onclick = () => { o.tipo = b.dataset.ot; if (o.tipo === 'standard') { const l = new Date((o.giorni[0] || {}).data + 'T12:00'); if (isNaN(l)) l.setTime(Date.now()); l.setDate(l.getDate() - ((l.getDay() + 6) % 7)); o.giorni = orarioStandard(l.toISOString().slice(0, 10), o.ora, o.settimane); } applicaOrario(o); disegnaOrario(); });
   const ricalcola = () => { const l = new Date($('or-lun').value + 'T12:00'); if (isNaN(l)) return; l.setDate(l.getDate() - ((l.getDay() + 6) % 7)); o.ora = $('or-ora').value || '08:30'; o.settimane = Math.min(12, Math.max(1, +$('or-sett').value || 1)); o.giorni = orarioStandard(l.toISOString().slice(0, 10), o.ora, o.settimane); applicaOrario(o); disegnaOrario(); };
   if ($('or-lun')) { $('or-lun').onchange = ricalcola; $('or-ora').onchange = ricalcola; $('or-sett').onchange = ricalcola; }
   box.querySelectorAll('[data-og]').forEach(e => e.onchange = () => { o.giorni[+e.dataset.og][e.dataset.ok] = e.dataset.ok === 'pausa' ? +e.value || 0 : e.value; applicaOrario(o); disegnaOrario(); });
+  box.querySelectorAll('[data-ofest]').forEach(c => c.onchange = () => { const g = o.giorni[+c.dataset.ofest]; g.festivo = c.checked; if (c.checked && !g.nota) g.nota = festaNazionale(g.data) || 'Festivo'; if (!c.checked) g.nota = ''; applicaOrario(o); disegnaOrario(); });
   box.querySelectorAll('[data-otogli]').forEach(b => b.onclick = () => { o.giorni.splice(+b.dataset.otogli, 1); if (!o.giorni.length) o.giorni.push({ data: oggiISO(), dalle: '08:30', alle: '17:30', pausa: 60 }); applicaOrario(o); disegnaOrario(); });
   if ($('or-agg')) $('or-agg').onclick = () => { const u = o.giorni[o.giorni.length - 1], d = new Date((u ? u.data : oggiISO()) + 'T12:00'); d.setDate(d.getDate() + 1);
     o.giorni.push({ data: d.toISOString().slice(0, 10), dalle: u ? u.dalle : '08:30', alle: u ? u.alle : '17:30', pausa: u ? u.pausa : 60 }); applicaOrario(o); disegnaOrario(); };
