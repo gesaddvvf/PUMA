@@ -1,4 +1,4 @@
-/** [beta 2026-12-05 c]
+/** [beta 2026-12-05 d]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -82,6 +82,9 @@ function doPost(e) {
       case 'invia':        if (d.m !== 'profilazione') betaRichiedi_(d.token, 0); return betaInvia_(d);
       case 'cambiaFunzione': betaRichiedi_(d.token, 0); return betaCambiaFunzione_(d);
       case 'salvaProfilo': return betaSalvaProfilo_(d);
+      case 'associaStato': return betaAssociaStato_(d);
+      case 'associaRichiedi': return betaAssociaRichiedi_(d);
+      case 'associaConferma': return betaAssociaConferma_(d);
       case 'accedi': return betaAccedi_(d);
       case 'codice': return betaInviaCodice_(d);
       case 'impostaPassword': return betaImpostaPassword_(d);
@@ -1684,6 +1687,58 @@ function betaArchivioEsegui_(d) {
     }
     const restanti = sh.getRange(2, 6, sh.getLastRow() - 1, 5).getValues().filter(x => x[0] !== 'LASCIA' && !x[4]).length;
     return { fatti, errori, restanti };
+  } finally { lock.releaseLock(); }
+}
+
+
+// ================= ASSOCIAZIONE A P.U.M.A. DIPVVF (futura versione sul dominio vigilfuoco.it) =================
+// L'utente attuale (nominativo + Comando) si associa al suo indirizzo @vigilfuoco.it con DOPPIA conferma:
+// un codice all'e-mail già registrata in P.U.M.A. e uno all'e-mail @vigilfuoco.it. A conferma fatta resta una
+// chiave di importazione: P.U.M.A. DIPVVF la userà per portarsi dietro i dati già inseriti.
+const BETA_FOGLIO_ASSOC = 'BETA_Associazioni';
+const BETA_COL_ASSOC = ['Nome', 'Comando', 'E-mail P.U.M.A.', 'E-mail VVF', 'Stato', 'Impronta codice P.U.M.A.', 'Impronta codice VVF', 'Scadenza', 'Tentativi', 'Richiesta', 'Confermata', 'Chiave importazione'];
+function betaAssocRiga_(nome, comando) {
+  const sh = betaFoglio_(BETA_FOGLIO_ASSOC, BETA_COL_ASSOC), v = sh.getDataRange().getValues();
+  for (let r = 1; r < v.length; r++) if (String(v[r][0]).trim() === String(nome).trim() && String(v[r][1]).trim() === String(comando).trim()) return { sh, riga: r + 1, r: v[r] };
+  return { sh, riga: 0, r: null };
+}
+function betaAssociaStato_(d) {
+  const a = betaRichiedi_(d.token, 0), x = betaAssocRiga_(a.nome, a.comando);
+  if (!x.r) return { stato: '' };
+  return { stato: x.r[4], emailVvf: x.r[3], emailPuma: betaMaschera_(String(x.r[2] || '')), confermata: x.r[10] instanceof Date ? x.r[10].toISOString() : '' };
+}
+function betaAssociaRichiedi_(d) {
+  const a = betaRichiedi_(d.token, 0), vvf = String(d.emailVvf || '').trim().toLowerCase();
+  if (!/^[a-z0-9._%+-]+@vigilfuoco\.it$/.test(vvf)) throw new Error('Serve un indirizzo @vigilfuoco.it');
+  const vecchia = betaEmail_(a.nome, a.comando);
+  if (!vecchia) throw new Error('Nessuna e-mail registrata in P.U.M.A. per te: aggiorna prima "I miei dati"');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const x = betaAssocRiga_(a.nome, a.comando);
+    if (x.r && x.r[4] === 'CONFERMATA' && String(x.r[3]).toLowerCase() === vvf) throw new Error('Associazione già confermata con questo indirizzo');
+    if (x.r && x.r[9] instanceof Date && Date.now() - x.r[9].getTime() < 60000) throw new Error('Codici appena inviati: attendi un minuto');
+    const cA = String(Math.floor(100000 + Math.random() * 900000)), cB = String(Math.floor(100000 + Math.random() * 900000)), ora = new Date();
+    const riga = [a.nome, a.comando, vecchia, vvf, 'IN ATTESA', betaImpronta_('assocA', cA), betaImpronta_('assocB', cB), new Date(Date.now() + 30 * 60000), 0, ora, '', ''];
+    if (x.riga) x.sh.getRange(x.riga, 1, 1, riga.length).setValues([riga]); else x.sh.appendRow(riga);
+    const testo = (c, dove) => 'Ciao ' + a.nome + ',\n\nè stata chiesta l\'associazione del tuo utente P.U.M.A. (' + a.comando + ') all\'indirizzo ' + vvf +
+      ', per portare i tuoi dati nella futura P.U.M.A. DIPVVF.\n\nIl codice da inserire nel campo "' + dove + '" è:\n\n    ' + c +
+      '\n\nVale 30 minuti e serve insieme al codice inviato all\'altro indirizzo. Se non l\'hai chiesto tu, ignora questo messaggio: senza entrambi i codici non succede nulla.\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti';
+    MailApp.sendEmail(vecchia, 'P.U.M.A. - associazione: codice 1 di 2', testo(cA, 'Codice dall\'e-mail P.U.M.A.'));
+    MailApp.sendEmail(vvf, 'P.U.M.A. - associazione: codice 2 di 2', testo(cB, 'Codice dall\'e-mail @vigilfuoco.it'));
+    return { emailPuma: betaMaschera_(vecchia), emailVvf: vvf };
+  } finally { lock.releaseLock(); }
+}
+function betaAssociaConferma_(d) {
+  const a = betaRichiedi_(d.token, 0), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const x = betaAssocRiga_(a.nome, a.comando);
+    if (!x.r || x.r[4] !== 'IN ATTESA') throw new Error('Nessuna associazione in attesa: invia prima i codici');
+    if (!(x.r[7] instanceof Date) || x.r[7].getTime() < Date.now()) throw new Error('Codici scaduti: inviane di nuovi');
+    if (Number(x.r[8]) >= 5) throw new Error('Troppi tentativi: invia nuovi codici');
+    const okA = betaImpronta_('assocA', String(d.codicePuma || '').trim()) === x.r[5], okB = betaImpronta_('assocB', String(d.codiceVvf || '').trim()) === x.r[6];
+    if (!okA || !okB) { x.sh.getRange(x.riga, 9).setValue(Number(x.r[8] || 0) + 1); throw new Error(!okA && !okB ? 'Entrambi i codici sono errati' : !okA ? 'Codice dell\'e-mail P.U.M.A. errato' : 'Codice dell\'e-mail @vigilfuoco.it errato'); }
+    x.sh.getRange(x.riga, 5, 1, 8).setValues([['CONFERMATA', '', '', '', 0, x.r[9], new Date(), Utilities.getUuid()]]);
+    return { stato: 'CONFERMATA', emailVvf: x.r[3] };
   } finally { lock.releaseLock(); }
 }
 
