@@ -1,4 +1,4 @@
-/** [beta 2026-12-05 j]
+/** [beta 2026-12-05 k]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1637,6 +1637,7 @@ function betaArchivioClassifica_(nome, cartella, tip) {
   // senza separatori, turni vari: TR20240326TVADDSAF.pdf
   if (!m && (m = n.match(/^[A-Z]{2}(\d{8})TV(?:ADD)?([A-Za-z]+)\.pdf$/i))) { g = m[1]; sq = 'Turno ABCD'; ti = tipDi(m[2]); }
   if (!m) return { azione: 'LASCIA', motivo: 'nome non riconosciuto' };
+  if (/^00\d{6}$/.test(g)) g = '20' + g.slice(2);   // anno scritto male nel nome (VT_00250514 → 2025-05-14)
   const titolo = [g.slice(0, 4) + '-' + g.slice(4, 6) + '-' + g.slice(6, 8), com, sq, ti].filter(Boolean).join(' · ') + (ver ? ' (agg. ' + ver + ')' : '');
   return { azione: 'PIANO', motivo: /^PIANIFICATO_/i.test(n) ? 'piano pianificato' : 'piano', anno: g.slice(0, 4), chiave: [com, g, sq, ti].join('|').toUpperCase(), ver: Number(ver) || 0, nuovo: (titolo + ' – ' + n.replace(/\.pdf$/i, '') + '.pdf').replace(/[\\/:*?"<>|]+/g, '-') };
 }
