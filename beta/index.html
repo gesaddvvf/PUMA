@@ -1701,6 +1701,19 @@ async function rimuoviRuolo(i, nome) {
 // Facoltativi: un documento raggruppa più siti (uno per condizione meteo), con un PDF allegato.
 // Si associa al piano in Pianifica; in Compila le coordinate arrivano dal sito scelto.
 const IMP_CACHE = {};
+// menu a tendina con le voci + "Altro…" (le datalist sui telefoni spesso non mostrano l'elenco): il valore vero sta nel campo di testo
+function sceltaAltro(i, k, voci, val, ph) {
+  val = val || ''; const altro = !!val && !voci.includes(val);
+  return `<select data-sel="${i}|${k}"><option value="">— scegli —</option>${voci.map(x => `<option${x === val ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__altro"${altro ? ' selected' : ''}>✏️ Altro…</option></select>
+    <input data-s="${i}" data-k="${k}" value="${esc(val)}" placeholder="${esc(ph)}" style="margin-top:6px${altro ? '' : ';display:none'}">`;
+}
+function collegaSceltaAltro(box) {
+  box.querySelectorAll('select[data-sel]').forEach(sel => sel.onchange = () => {
+    const [i, k] = sel.dataset.sel.split('|'), inp = box.querySelector(`input[data-s="${i}"][data-k="${k}"]`); if (!inp) return;
+    if (sel.value === '__altro') { inp.style.display = ''; if (inp.value && [...sel.options].some(o => o.value === inp.value)) inp.value = ''; inp.focus(); }
+    else { inp.style.display = 'none'; inp.value = sel.value; }
+  });
+}
 const METEO_SITI = ['Qualsiasi condizione', 'Sereno / variabile', 'Pioggia', 'Vento forte', 'Neve / ghiaccio', 'Regime idrico di magra', 'Regime idrico ordinario', 'Regime idrico di piena', 'Nebbia / scarsa visibilità', 'Temperature elevate'];
 async function impiantiDi(comando, forza) {
   const k = String(comando || '').trim(); if (!k) return [];
@@ -1793,13 +1806,11 @@ function disegnaEditorImpianto() {
       ${e.pdf ? `<div class="nota">📎 ${esc(e.pdf.nome)} (${Math.round(e.pdf.peso / 1024)} kB) — verrà caricato al salvataggio</div>` : ''}
       <input type="file" id="ie-pdf" accept="application/pdf"></div>
     <div class="passo" style="display:flex;justify-content:space-between;align-items:center">Siti (${e.siti.length}) <span class="pm"><button class="meno" id="ie-meno" title="Togli l'ultimo sito">−</button><button class="piu" id="ie-piu" title="Aggiungi un sito">+</button></span></div>
-    <datalist id="dl-meteo">${METEO_SITI.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
-    <datalist id="dl-cat">${CATEGORIE_SITI.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     ${e.siti.map((z, i) => `<div class="sito-riga">
       <div class="pieno" style="display:flex;justify-content:space-between;align-items:center"><span class="sito-num">Sito ${i + 1}</span><span class="pm"><button class="meno" data-tsito="${i}" title="Togli questo sito">−</button></span></div>
       <div><label>Nome del sito</label><input data-s="${i}" data-k="nome" value="${esc(z.nome)}" placeholder="es. Ponte di San Martino"></div>
-      <div><label>Condizione meteo</label><input data-s="${i}" data-k="meteo" list="dl-meteo" value="${esc(z.meteo)}" placeholder="Scrivi o scegli"></div>
-      <div class="pieno"><label>Categoria del sito</label><input data-s="${i}" data-k="categoria" list="dl-cat" value="${esc(z.categoria || '')}" placeholder="Scrivi o scegli (es. Parete rocciosa, Fiume, Edificio…)"></div>
+      <div><label>Condizione meteo</label>${sceltaAltro(i, 'meteo', METEO_SITI, z.meteo, 'Scrivi la condizione')}</div>
+      <div class="pieno"><label>Categoria del sito</label>${sceltaAltro(i, 'categoria', CATEGORIE_SITI, z.categoria, 'Scrivi la categoria')}</div>
       <div class="pieno"><label>Coordinate *</label><input data-s="${i}" data-k="coord" inputmode="decimal" value="${esc(z.coord)}" placeholder="44.222600, 12.040700">
         <div class="coord-btns"><button class="btn blu piccolo" data-sgps="${i}">📍 La mia posizione</button><button class="btn blu piccolo" data-smappa="${i}">🗺️ Scegli sulla mappa</button></div>
         <div class="coord-info" data-amm="${i}">${z.comune ? '🏛️ ' + esc(testoAmm(z)) : leggiCoord(z.coord) ? '🏛️ Cerco Comune, Provincia e Regione…' : ''}</div></div>
@@ -1809,6 +1820,7 @@ function disegnaEditorImpianto() {
         ${((z.immagini || []).length + (z.nuove || []).length) < 6 ? `<label class="sf piu-foto">➕<input type="file" accept="image/*" multiple data-sfoto="${i}" hidden></label>` : ''}</div></div>
     </div>`).join('')}
     <div class="riga-btn" style="margin-top:10px"><button class="btn oro pieno" id="ie-salva">💾 Salva il documento</button><button class="btn grigio" onclick="IMP_EDIT=null;disegnaImpianti()">Annulla</button></div>`;
+  collegaSceltaAltro($('imp-corpo'));
   const leggi = () => { e.settore = $('ie-set').value; e.tipologia = $('ie-tip').value; e.data = $('ie-data').value; e.titolo = $('ie-tit').value; e.descrizione = $('ie-des').value; const [lv, ...am] = $('ie-amb').value.split('|'); e.livello = lv; e.ambito = am.join('|');
     $('imp-corpo').querySelectorAll('[data-s]').forEach(x => e.siti[+x.dataset.s][x.dataset.k] = x.value); };
   // Comune / Provincia / Regione: ricalcolati quando cambiano le coordinate
