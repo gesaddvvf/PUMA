@@ -1,4 +1,4 @@
-/** [beta 2026-12-05 i]
+/** [beta 2026-12-05 j]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1617,7 +1617,8 @@ function betaOrganigramma_(d) {
 const BETA_ARCH_ROOT = '10LOGfBBqcJSTlAxhxZDoDM06UMDRuymq';
 const BETA_ARCH_COL = ['Regione', 'Cartella', 'File', 'Id', 'Creato', 'Azione', 'Motivo', 'Anno', 'Nuovo nome', 'Esito'];
 function betaArchivioClassifica_(nome, cartella, tip) {
-  const n = String(nome);
+  // già rinominato ("2026-10-13 · La Spezia · CHARLIE · … – 20261013_LIGSP_CHA_AVA.pdf"): si legge il codice originale in fondo
+  const n = String(nome).replace(/^\d{4}-\d{2}-\d{2} · .* – (?=[^–]+$)/, '');
   if (/^L[A-Z]{2,}_|libretto/i.test(n)) return { azione: 'CESTINO', motivo: 'libretto' };
   if (/(^|_)TEST(_|\b)/i.test(n)) return { azione: 'CESTINO', motivo: 'piano di test' };
   const com = String(cartella).replace(/^comando\s+/i, '');
