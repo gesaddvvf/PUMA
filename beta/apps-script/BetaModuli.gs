@@ -1,4 +1,4 @@
-/** [beta 2026-12-04 m]
+/** [beta 2026-12-05 a]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -408,7 +408,10 @@ function betaPianiGiorno_(giorno, nome) {
   const k = (c, s, i) => [String(c).trim(), String(s).trim(), String(i).slice(0, 16)].join('|');
   betaRigheBozze_().righe.forEach(x => {
     const b = betaOggettoBozza_(x.r, true);
-    if (!['PIANIFICATO', 'CONCLUSO'].includes(b.stato) || String(b.inizio).slice(0, 10) !== giorno) return;
+    // corsi su più giorni (orario in x_orario): il piano compare in ognuno dei giorni del corso
+    let giorni = [String(b.inizio).slice(0, 10)];
+    try { const o = JSON.parse((b.risposte || {}).x_orario || 'null'); if (o && o.giorni && o.giorni.length) giorni = o.giorni.map(g => String(g.data)); } catch (e) {}
+    if (!['PIANIFICATO', 'CONCLUSO'].includes(b.stato) || giorni.indexOf(giorno) < 0) return;
     // le risposte servono alla pagina per ricavare orario di fine e area (le legge con lo schema del modulo)
     out.push({ codice: b.id, fonte: 'beta', stato: b.stato, comando: b.comando, squadra: b.squadra, tipologia: b.tipologia, inizio: b.inizio, descrizione: b.descrizione, autore: b.note, risposte: b.risposte });
     chiavi[k(b.comando, b.squadra, b.inizio)] = 1;

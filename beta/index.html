@@ -133,6 +133,9 @@
   .doc-voce { display: block; padding: 9px 10px; background: var(--pan); border: 1px solid var(--bordo); border-radius: 6px; color: var(--testo); text-decoration: none; font-size: 13.5px; }
   .doc-voce.sotto { margin-left: 18px; font-size: 13px; } .doc-voce:hover { border-color: var(--c, #1e88e5); }
   #v-doc .chip-set { margin: 4px 0 8px; }
+  #orario-box { background: var(--t232323); border: 1px dashed var(--t777777); border-radius: 6px; padding: 10px 11px; margin: 0 0 12px; }
+  .or-tab { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; } .or-tab th, .or-tab td { padding: 4px 4px; border-bottom: 1px solid var(--bordo); text-align: left; }
+  .or-tab input { padding: 4px 5px !important; min-height: 0 !important; font-size: 13px !important; } .or-tab th { color: var(--tenue); font-weight: 600; font-size: 11.5px; }
   .chip-set { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
   .chip { display: inline-flex; align-items: center; gap: 5px; background: var(--pan); color: var(--testo); border: 1px solid var(--bordo); border-radius: 999px; padding: 5px 11px; font-size: 12.5px; font-family: var(--ft); font-weight: 700; cursor: pointer; }
   .chip.on { background: var(--info); border-color: var(--info); color: #fff; }
@@ -2766,7 +2769,7 @@ function disegnaPiani() {
       <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>
       ${p.iscritto ? `<div class="avviso verde" style="margin:6px 0">✅ <b>Sei già registrato</b> a questo addestramento: puoi solo consultarlo.</div>
         <button class="btn pieno grigio" style="width:100%" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`
-      : String(p.inizio || '').slice(0, 10) !== oggiISO() ? `<div class="avviso" style="margin:6px 0">📅 Ci si registra il giorno dell'addestramento.</div>
+      : !giorniOrario(p).includes(oggiISO()) ? `<div class="avviso" style="margin:6px 0">📅 Ci si registra il giorno dell'addestramento.</div>
         <button class="btn grigio piccolo" style="width:100%" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`
       : `<button class="btn pieno blu" style="width:100%" onclick="registraSuPiano('${esc(p.codice)}')">✋ Mi registro a questo addestramento</button>
         <button class="btn grigio piccolo" style="width:100%;margin-top:6px" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`}</div>`;
@@ -2790,7 +2793,7 @@ async function registrazioneLibera() { try { await avviaWizard('registrazione', 
 async function registraSuPiano(codice) {
   const p = PIANI.find(x => x.codice === codice); if (!p) return;
   if (p.iscritto) { toast('Sei già registrato a questo addestramento'); return vediPiano(codice); }
-  if (String(p.inizio || '').slice(0, 10) !== oggiISO()) { toast('Ci si registra il giorno dell\'addestramento'); return vediPiano(codice); }
+  if (!giorniOrario(p).includes(oggiISO())) { toast('Ci si registra il giorno dell\'addestramento'); return vediPiano(codice); }
   try {
     // fine e area dei piani della beta: si leggono dalle risposte con lo schema del Piano
     if (p.risposte && !p.fine) { const sp = await schema('piano'); const w2 = nuovoStato(sp, 'completo', p.risposte); p.fine = valore(RE.fine, w2) || ''; p.area = valore(RE.area, w2) || ''; }
@@ -2987,6 +2990,54 @@ function risposteDelPercorso(w = W) {   // solo le pagine davvero visitate, come
 }
 
 /* ---------------- WIZARD: disegno ---------------- */
+/* ---------- Corsi di formazione e di aggiornamento: orario su più giorni ----------
+   Standard: lunedì–giovedì 8 ore (con 1 ora di pausa), venerdì 4 ore = 36 ore. Non standard: giorni e orari a scelta.
+   L'orario si salva in x_orario (JSON); Giorno e ora di inizio/fine del Modulo diventano il primo inizio e l'ultima fine. */
+const eCorso = w => /corso di (formazione|aggiornamento)/i.test(String(valore(RE.tipologia, w) || ''));
+function orarioDi(w) { try { return JSON.parse((w || W).risposte.x_orario || 'null'); } catch (e) { return null; } }
+function giorniOrario(p) {   // giorni in cui si svolge un piano (per Partecipa)
+  try { const o = typeof p.risposte.x_orario === 'string' ? JSON.parse(p.risposte.x_orario) : p.risposte.x_orario; if (o && o.giorni && o.giorni.length) return o.giorni.map(g => g.data); } catch (e) {}
+  return [String(p.inizio || '').slice(0, 10)];
+}
+const oreGiorno = g => { const m = t => { const [h, mi] = String(t || '0:0').split(':').map(Number); return h * 60 + (mi || 0); }; return Math.max(0, m(g.alle) - m(g.dalle) - (+g.pausa || 0)) / 60; };
+function orarioStandard(lunedi, ora) {
+  const d0 = new Date(lunedi + 'T12:00'), h = +(ora || '08:00').split(':')[0], mm = (ora || '08:00').split(':')[1] || '00', pad = n => String(n).padStart(2, '0');
+  return [0, 1, 2, 3, 4].map(k => { const d = new Date(d0); d.setDate(d0.getDate() + k);
+    return { data: d.toISOString().slice(0, 10), dalle: pad(h) + ':' + mm, alle: pad(h + (k < 4 ? 9 : 4)) + ':' + mm, pausa: k < 4 ? 60 : 0 }; });
+}
+function applicaOrario(o) {
+  W.risposte.x_orario = JSON.stringify(o);
+  const g = o.giorni.filter(x => x.data && x.dalle && x.alle).sort((a, b) => (a.data + a.dalle).localeCompare(b.data + b.dalle));
+  const itI = tutteItems().find(i => RE.inizio.test(i.titolo || '')), itF = tutteItems().find(i => RE.fine.test(i.titolo || ''));
+  if (g.length && itI) { W.risposte[itI.id] = g[0].data + 'T' + g[0].dalle; const e = document.querySelector(`[data-id="${itI.id}"]`); if (e) e.value = W.risposte[itI.id]; }
+  if (g.length && itF) { const u = g[g.length - 1]; W.risposte[itF.id] = u.data + 'T' + u.alle; const e = document.querySelector(`[data-id="${itF.id}"]`); if (e) e.value = W.risposte[itF.id]; }
+  salvaWip(); suggerisciSquadra();
+}
+function disegnaOrario() {
+  const box = $('orario-box'); if (!box) return;
+  let o = orarioDi();
+  if (!o) { const lun = new Date(); lun.setDate(lun.getDate() + ((8 - lun.getDay()) % 7 || 7)); o = { tipo: 'standard', ora: '08:00', giorni: orarioStandard(lun.toISOString().slice(0, 10), '08:00') }; applicaOrario(o); }
+  const tot = o.giorni.reduce((a, g) => a + oreGiorno(g), 0), gg = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  box.innerHTML = `<div class="passo">🗓️ Orario del corso</div>
+    <div class="seg-tab" style="margin-bottom:8px"><button type="button" class="${o.tipo === 'standard' ? 'on' : ''}" data-ot="standard">Orario standard</button><button type="button" class="${o.tipo !== 'standard' ? 'on' : ''}" data-ot="libero">Orario non standard</button></div>
+    ${o.tipo === 'standard' ? `<div class="aiuto" style="margin-bottom:6px">Lunedì–giovedì 8 ore al giorno con 1 ora di pausa, venerdì 4 ore: <b>36 ore</b>.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1;min-width:150px">Settimana del (lunedì)<input type="date" id="or-lun" value="${esc(o.giorni[0].data)}"></label><label style="flex:1;min-width:110px">Ora di inizio<input type="time" id="or-ora" value="${esc(o.ora || '08:00')}" step="900"></label></div>`
+      : `<div class="aiuto" style="margin-bottom:6px">Aggiungi i giorni del corso con orario e minuti di pausa.</div>`}
+    <table class="or-tab"><tr><th>Giorno</th><th>Dalle</th><th>Alle</th><th>Pausa (min)</th><th>Ore</th>${o.tipo !== 'standard' ? '<th></th>' : ''}</tr>
+      ${o.giorni.map((g, i) => o.tipo === 'standard' ? `<tr><td>${esc(gg(g.data))}</td><td>${esc(g.dalle)}</td><td>${esc(g.alle)}</td><td>${g.pausa}</td><td>${oreGiorno(g)}</td></tr>`
+        : `<tr><td><input type="date" data-og="${i}" data-ok="data" value="${esc(g.data)}"></td><td><input type="time" data-og="${i}" data-ok="dalle" value="${esc(g.dalle)}" step="900"></td><td><input type="time" data-og="${i}" data-ok="alle" value="${esc(g.alle)}" step="900"></td>
+            <td><input type="number" min="0" step="15" data-og="${i}" data-ok="pausa" value="${esc(g.pausa)}" style="width:70px"></td><td>${oreGiorno(g)}</td><td><button type="button" class="btn grigio piccolo" data-otogli="${i}">✕</button></td></tr>`).join('')}
+      <tr><td colspan="4" style="text-align:right"><b>Totale</b></td><td><b>${tot}</b></td>${o.tipo !== 'standard' ? '<td></td>' : ''}</tr></table>
+    ${o.tipo !== 'standard' ? '<button type="button" class="btn grigio piccolo" id="or-agg">➕ Aggiungi giorno</button>' : ''}
+    <div class="aiuto">Inizio e fine del piano si compilano da soli: primo giorno all'ora d'inizio, ultimo giorno all'ora di fine.</div>`;
+  box.querySelectorAll('[data-ot]').forEach(b => b.onclick = () => { o.tipo = b.dataset.ot; if (o.tipo === 'standard') { const l = new Date((o.giorni[0] || {}).data + 'T12:00'); if (isNaN(l)) l.setTime(Date.now()); l.setDate(l.getDate() - ((l.getDay() + 6) % 7)); o.giorni = orarioStandard(l.toISOString().slice(0, 10), o.ora); } applicaOrario(o); disegnaOrario(); });
+  const ricalcola = () => { const l = new Date($('or-lun').value + 'T12:00'); if (isNaN(l)) return; l.setDate(l.getDate() - ((l.getDay() + 6) % 7)); o.ora = $('or-ora').value || '08:00'; o.giorni = orarioStandard(l.toISOString().slice(0, 10), o.ora); applicaOrario(o); disegnaOrario(); };
+  if ($('or-lun')) { $('or-lun').onchange = ricalcola; $('or-ora').onchange = ricalcola; }
+  box.querySelectorAll('[data-og]').forEach(e => e.onchange = () => { o.giorni[+e.dataset.og][e.dataset.ok] = e.dataset.ok === 'pausa' ? +e.value || 0 : e.value; applicaOrario(o); disegnaOrario(); });
+  box.querySelectorAll('[data-otogli]').forEach(b => b.onclick = () => { o.giorni.splice(+b.dataset.otogli, 1); if (!o.giorni.length) o.giorni.push({ data: oggiISO(), dalle: '08:00', alle: '17:00', pausa: 60 }); applicaOrario(o); disegnaOrario(); });
+  if ($('or-agg')) $('or-agg').onclick = () => { const u = o.giorni[o.giorni.length - 1], d = new Date((u ? u.data : oggiISO()) + 'T12:00'); d.setDate(d.getDate() + 1);
+    o.giorni.push({ data: d.toISOString().slice(0, 10), dalle: u ? u.dalle : '08:00', alle: u ? u.alle : '17:00', pausa: u ? u.pausa : 60 }); applicaOrario(o); disegnaOrario(); };
+}
 /* Squadra automatica: la prima lettera NATO (ALFA → ZULU) non ancora usata dal Comando nel giorno dell'addestramento */
 const NATO = ['ALFA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL', 'INDIA', 'JULIETT', 'KILO', 'LIMA', 'MIKE', 'NOVEMBER', 'OSCAR', 'PAPA', 'QUEBEC', 'ROMEO', 'SIERRA', 'TANGO', 'UNIFORM', 'VICTOR', 'WHISKEY', 'XRAY', 'YANKEE', 'ZULU'];
 const PIANI_CACHE = {};
@@ -3040,6 +3091,7 @@ function disegnaPagina() {
   if (its.some(it => RE.meteo.test(it.titolo) || RE.temperatura.test(it.titolo))) h += '<div id="meteo-box"></div>';
   const pezzi = its.map(disegnaItem);
   if (w.m === 'piano') { const ic = its.findIndex(it => !it.extra && RE.coordinate.test(it.titolo || '')); if (ic >= 0) pezzi.splice(ic, 0, '<div id="imp-box"><small class="nota">📑 Carico i documenti d\'impianto…</small></div>'); }
+  if (w.m === 'piano' && eCorso(w)) { const ii = its.findIndex(it => RE.inizio.test(it.titolo || '')); if (ii >= 0) pezzi.splice(ii, 0, '<div id="orario-box"></div>'); }
   if (w.piano && w.m !== 'piano' && !w.storia.length) h += COMPITI_HTML;
   if (w.piano && w.impianto && w.m !== 'piano') h += htmlPresaVisione(w);
   const ultimaCoord = its.map(it => !!(it.coord || RE.coordinate.test(it.titolo || ''))).lastIndexOf(true);
@@ -3050,6 +3102,7 @@ function disegnaPagina() {
   collegaEventi();
   if (W.m === 'piano') suggerisciSquadra();
   if ($('imp-box')) riempiImpianto();
+  if ($('orario-box')) disegnaOrario();
   collegaPresaVisione();
   if ($('meteo-box')) caricaMeteo();
   aggiornaRischio();
@@ -3556,7 +3609,7 @@ async function salvaBozza(finale) {
       lsDel(LS.wip);
       // chi pianifica passa SEMPRE da Partecipa: se l'addestramento è oggi si registra subito; se è un altro giorno, lo farà quel giorno
       const wp = W;
-      if (String(meta.inizio || '').slice(0, 10) === oggiISO()) {
+      if (giorniOrario({ inizio: meta.inizio, risposte: wp.risposte }).includes(oggiISO())) {
       const piano = { codice: j.id, fonte: 'beta', stato: 'PIANIFICATO', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia,
         inizio: meta.inizio, fine: valore(RE.fine, wp) || '', area: valore(RE.area, wp) || '', descrizione: meta.descrizione, risposte: wp.risposte };
       toast('✅ Pianificazione salvata — codice ' + j.id + '. Ora registrati come partecipante.', 6000);
