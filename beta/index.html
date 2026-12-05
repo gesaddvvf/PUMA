@@ -4115,7 +4115,7 @@ const lon2x = (lo, z) => (lo + 180) / 360 * 256 * 2 ** z;
 const lat2y = (la, z) => { const r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * 2 ** z; };
 // sede VVF operativa più vicina (archivio sedi di FireOps, convalidate)
 const SEDI_URL = 'https://vvfsendwhatsapp.github.io/FireOps/db/sedi/sedi_vvf_convalidate.geojson';
-const SEDI_TIPI = { centrale: 'Sede centrale', permanente: 'Distaccamento permanente', volontario: 'Distaccamento volontario', stagionale: 'Presidio stagionale', rurale: 'Presidio rurale', presidio: 'Presidio' };
+const SEDI_TIPI = { centrale: 'Sede centrale', permanente: 'Distaccamento permanente', volontario: 'Distaccamento volontario', portuale: 'Distaccamento portuale', sommozzatori: 'Nucleo sommozzatori', stagionale: 'Presidio stagionale', rurale: 'Presidio rurale', presidio: 'Presidio' };
 const SEDE_MAX_MAPPA_KM = 12;   // oltre questa distanza la sede non va sulla mappa (la mappa diventerebbe illeggibile)
 let SEDI_VVF = null;
 async function sediVicine(ll) {   // la più vicina, più la seconda se quasi alla stessa distanza (< 500 m di differenza)
@@ -4126,7 +4126,12 @@ async function sediVicine(ll) {   // la più vicina, più la seconda se quasi al
     const rad = x => x * Math.PI / 180, km = (a, b) => { const dl = rad(b[0] - a[0]), dn = rad(b[1] - a[1]), q = Math.sin(dl / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(q)); };
     const l = SEDI_VVF.map(x => Object.assign({}, x, { km: km(ll, x.ll) })).sort((a, b) => a.km - b.km);
     // se la seconda è a meno di 500 m in più della prima, si danno entrambe
-    return l.length ? l.filter((x, i) => i < 2 && x.km - l[0].km < 0.5) : null;
+    if (!l.length) return null;
+    const out = l.filter((x, i) => i < 2 && x.km - l[0].km < 0.5);
+    // portuale / sommozzatori: si aggiunge anche la sede permanente più vicina (non nelle Province autonome di Trento e Bolzano)
+    if (out.some(x => /portuale|sommozzatori/.test(x.tipo)) && !/^(TN|BZ)$/.test(String(l[0].sigla || '').toUpperCase())) {
+      const p = l.find(x => /^(permanente|centrale)$/.test(x.tipo)); if (p && !out.includes(p)) out.push(Object.assign(p, { permanente: true })); }
+    return out;
   } catch (e) { return null; }
 }
 async function mappaStatica(punti, larg, alt) {   // mappa su canvas dai tile OSM, con punti e scala
@@ -4353,7 +4358,7 @@ async function creaPDF(w) {
       ['Automezzi e Natanti', v(/targhe|automezz/i), 'Squadra', meta.squadra],
       ['Ritrovo Ambulanza', v(/ambulanza/i), 'Ritrovo Elicottero', v(/elicottero/i)]
     ];
-    sediVvf.forEach((x, i) => righe.push([sediVvf.length > 1 ? 'Sede VVF più vicina (' + (i + 1) + ')' : 'Sede VVF più vicina', x.nome + (x.comune && !x.nome.includes(x.comune) ? ' – ' + x.comune : '') + (x.sigla ? ' (' + x.sigla + ')' : '') + (x.telefono ? ' · tel. ' + x.telefono : ''),
+    sediVvf.forEach((x, i) => righe.push([x.permanente ? 'Sede permanente più vicina' : sediVvf.filter(y => !y.permanente).length > 1 ? 'Sede VVF più vicina (' + (i + 1) + ')' : 'Sede VVF più vicina', x.nome + (x.comune && !x.nome.includes(x.comune) ? ' – ' + x.comune : '') + (x.sigla ? ' (' + x.sigla + ')' : '') + (x.telefono ? ' · tel. ' + x.telefono : ''),
       'Distanza (in linea d’aria)', (x.km < 10 ? x.km.toFixed(1).replace('.', ',') : Math.round(x.km)) + ' km' + (x.km <= SEDE_MAX_MAPPA_KM ? ' – VF sulla mappa' : '')]));
     if (w.risposte.x_impianto) { const zs = (w.risposte.x_impianto_siti || [])[w.risposte.x_sito]; righe.push(["Documento d'impianto", w.risposte.x_impianto_titolo || w.risposte.x_impianto, 'Sito', zs ? [zs.nome, zs.meteo].filter(Boolean).join(' – ') : '—']); }
     const spiN = spiNomi(w, pers);
