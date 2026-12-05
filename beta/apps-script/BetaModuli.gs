@@ -1,4 +1,4 @@
-/** [beta 2026-12-05 l]
+/** [beta 2026-12-05 m]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -102,6 +102,7 @@ function doPost(e) {
       case 'organigramma': return betaOrganigramma_(d);
       case 'archivioProva': return betaArchivioProva_(d);
       case 'archivioEsegui': return betaArchivioEsegui_(d);
+      case 'archivioAuto': return betaArchivioAutoImposta_(d);
       case 'nominaRuolo': return betaNominaRuolo_(d);
       case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
       case 'salvaExtra': { const a = betaRichiedi_(d.token, 0); return betaSalvaExtra_(a.nome, a.comando, d.extra); }
@@ -1621,6 +1622,7 @@ function betaArchivioClassifica_(nome, cartella, tip) {
   // già rinominato ("2026-10-13 · La Spezia · CHARLIE · … – 20261013_LIGSP_CHA_AVA.pdf"): si legge il codice originale in fondo
   const n = String(nome).replace(/^\d{4}-\d{2}-\d{2} · .* – (?=[^–]+$)/, '');
   if (/^L[A-Z]{2,}_|libretto/i.test(n)) return { azione: 'CESTINO', motivo: 'libretto' };
+  if (/report|^R[A-Z]{1,}_Coll|riepilogo/i.test(n)) return { azione: 'CESTINO', motivo: 'report collettivo' };
   if (/(^|_)TEST(_|\b)/i.test(n)) return { azione: 'CESTINO', motivo: 'piano di test' };
   const com = String(cartella).replace(/^comando\s+/i, '');
   const natoDi = x => { x = String(x || '').toUpperCase(); return x ? (BETA_NATO.find(y => y.slice(0, 3) === x.slice(0, 3)) || x) : ''; };
@@ -1678,6 +1680,64 @@ function betaArchivioProva_(d) {
   const conta = {}; righe.forEach(r => { const k = r[5] + ' – ' + r[6]; conta[k] = (conta[k] || 0) + 1; });
   return { totale: righe.length, conta, foglio: 'BETA_Archivio_Riordino' };
 }
+// ---- riordino AUTOMATICO (timer ogni 10 minuti): i file nuovi dell'archivio vengono sistemati subito
+//   libretti/report → cestino; piani → Comando › anno con titolo leggibile; doppioni (Comando, giorno, squadra, tipologia) → si tiene il più recente
+function betaArchivioAutomatico() {
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(1000)) return;
+  try {
+    const pr = PropertiesService.getScriptProperties(), ora = Date.now();
+    const da = Number(pr.getProperty('BETA_ARCH_ULTIMO')) || (ora - 86400000);
+    const iso = new Date(da - 5 * 60000).toISOString().replace(/\.\d+Z$/, '');
+    const tip = betaArchivioTipologie_(), visti = {};
+    const it = DriveApp.searchFiles("mimeType = 'application/pdf' and trashed = false and (createdDate > '" + iso + "' or modifiedDate > '" + iso + "')");
+    let n = 0;
+    while (it.hasNext() && Date.now() - ora < 300000) {
+      const f = it.next(); if (visti[f.getId()]) continue;
+      const pos = betaArchivioPosizione_(f); if (!pos) continue;   // fuori dall'archivio
+      const c = betaArchivioClassifica_(f.getName(), pos.comando.getName(), tip);
+      try {
+        if (c.azione === 'CESTINO') { f.setTrashed(true); n++; continue; }
+        if (c.azione !== 'PIANO') continue;
+        // stesso piano già presente? (cartella del Comando e cartelle anno)
+        const gruppo = [], cartelle = [pos.comando], sub = pos.comando.getFolders();
+        while (sub.hasNext()) { const x = sub.next(); if (/^\d{2,4}$/.test(x.getName())) cartelle.push(x); }
+        cartelle.forEach(ca => { const fi = ca.getFiles(); while (fi.hasNext()) { const g = fi.next(), k = betaArchivioClassifica_(g.getName(), pos.comando.getName(), tip);
+          if (k.azione === 'PIANO' && k.chiave === c.chiave) gruppo.push({ f: g, k, t: g.getDateCreated().getTime() }); } });
+        gruppo.sort((a, b) => (b.t - a.t) || (b.k.ver - a.k.ver));
+        gruppo.slice(1).forEach(x => { visti[x.f.getId()] = 1; try { x.f.setTrashed(true); n++; } catch (e) {} });
+        const tieni = gruppo[0] || { f, k: c }; visti[tieni.f.getId()] = 1;
+        const anno = betaArchivioCartellaAnno_(pos.comando, tieni.k.anno), padre = tieni.f.getParents().next();
+        if (padre.getId() !== anno.getId()) tieni.f.moveTo(anno);
+        if (tieni.f.getName() !== tieni.k.nuovo) tieni.f.setName(tieni.k.nuovo);
+        n++;
+      } catch (e) { console.warn('riordino automatico: ' + f.getName() + ': ' + e.message); }
+    }
+    pr.setProperty('BETA_ARCH_ULTIMO', String(ora));
+    return n;
+  } finally { lock.releaseLock(); }
+}
+// { regione, comando } se il file sta nell'archivio (Archivio › Regione › Comando [› anno]), altrimenti null
+function betaArchivioPosizione_(f) {
+  const ps = f.getParents(); if (!ps.hasNext()) return null;
+  let cart = ps.next(); const catena = [cart];
+  for (let i = 0; i < 4 && cart.getParents().hasNext(); i++) { cart = cart.getParents().next(); catena.push(cart); if (cart.getId() === BETA_ARCH_ROOT) break; }
+  const k = catena.findIndex(x => x.getId() === BETA_ARCH_ROOT); if (k < 2) return null;
+  return { regione: catena[k - 1], comando: catena[k - 2] };
+}
+function betaArchivioCartellaAnno_(com, anno) { const it = com.getFoldersByName(String(anno)); return it.hasNext() ? it.next() : com.createFolder(String(anno)); }
+// accende/spegne il timer (solo Super amministratore); va anche lanciata una volta dall'editor per dare il permesso
+function betaArchivioAutoImposta_(d) {
+  betaRichiedi_(d.token, BETA_SUPER);
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'betaArchivioAutomatico').forEach(t => ScriptApp.deleteTrigger(t));
+  if (d.acceso === false) return { acceso: false };
+  ScriptApp.newTrigger('betaArchivioAutomatico').timeBased().everyMinutes(10).create();
+  return { acceso: true, sistemati: betaArchivioAutomatico() || 0 };
+}
+function betaInstallaRiordinoAutomatico() {   // da lanciare dall'editor di Apps Script (concede anche il permesso)
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'betaArchivioAutomatico').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('betaArchivioAutomatico').timeBased().everyMinutes(10).create();
+  return betaArchivioAutomatico();
+}
 // esecuzione a blocchi (circa 4 minuti per chiamata): la pagina la richiama finché non resta più nulla
 function betaArchivioEsegui_(d) {
   betaRichiedi_(d.token, BETA_SUPER);
@@ -1695,7 +1755,7 @@ function betaArchivioEsegui_(d) {
         if (r[5] === 'CESTINO') { f.setTrashed(true); esito = 'nel cestino'; }
         else if (r[5] === 'PIANO') {
           const padre = f.getParents().hasNext() ? f.getParents().next() : null;
-          let com = padre; if (com && /^\d{4}$/.test(com.getName()) && com.getParents().hasNext()) com = com.getParents().next();   // già in una cartella anno
+          let com = padre; if (com && /^\d{2,4}$/.test(com.getName()) && com.getParents().hasNext()) com = com.getParents().next();   // già in una cartella anno
           const k = com.getId() + '|' + r[7];
           if (!anni[k]) { const it = com.getFoldersByName(String(r[7])); anni[k] = it.hasNext() ? it.next() : com.createFolder(String(r[7])); }
           if (!padre || padre.getId() !== anni[k].getId()) f.moveTo(anni[k]);

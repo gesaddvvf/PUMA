@@ -574,7 +574,9 @@
     <div class="scheda" style="margin-top:16px"><b>🗂️ Riordino dell'archivio su Drive</b>
       <p style="font-size:13px;line-height:1.5;margin:6px 0">Libretti (individuali e collettivi) e piani TEST nel cestino di Drive (recuperabili per 30 giorni); piani nella cartella dell'anno del proprio Comando, con titolo leggibile. Prima la <b>prova</b>: scrive le azioni nel foglio <i>BETA_Archivio_Riordino</i> senza toccare nulla.</p>
       <div class="riga-btn"><button class="btn blu" onclick="archivioProva()">1 · Prova</button><button class="btn rosso" id="arch-esegui" disabled onclick="archivioEsegui()">2 · Esegui</button></div>
-      <div id="arch-esito" class="nota" style="margin-top:8px"></div></div>
+      <div id="arch-esito" class="nota" style="margin-top:8px"></div>
+      <p style="font-size:13px;line-height:1.5;margin:10px 0 6px"><b>Automatico</b>: ogni 10 minuti i file nuovi vengono sistemati da soli (libretti e report nel cestino, piani rinominati e nella cartella dell'anno, doppioni tolti tenendo il più recente).</p>
+      <div class="riga-btn"><button class="btn blu" onclick="archivioAuto(true)">⏱️ Accendi automatico</button><button class="btn grigio" onclick="archivioAuto(false)">Spegni</button></div></div>
     <div class="avviso blu" style="margin-top:16px">In <b>modalità esempio</b> la pagina usa un modulo simulato e salva solo sul telefono: niente DB, niente mail.</div>
   </section>
 
@@ -2745,6 +2747,11 @@ async function archivioProva() {
     $('arch-esito').innerHTML = `<b>${j.totale}</b> file da trattare:<br>` + Object.entries(j.conta).map(([k, n]) => `${esc(k)}: <b>${n}</b>`).join('<br>') + '<br>Controlla il foglio <i>BETA_Archivio_Riordino</i>, poi premi Esegui.';
     $('arch-esegui').disabled = !j.totale;
   } catch (e) { attesa(); toast('Prova non riuscita: ' + e.message, 8000); }
+}
+async function archivioAuto(on) {
+  try { attesa(on ? 'Accendo il riordino automatico…' : 'Spengo…'); const j = await apiPost({ a: 'archivioAuto', acceso: on }); attesa();
+    $('arch-esito').innerHTML = j.acceso ? `✅ Riordino automatico acceso (ogni 10 minuti)${j.sistemati ? ', sistemati ora ' + j.sistemati + ' file' : ''}.` : 'Riordino automatico spento.';
+  } catch (e) { attesa(); $('arch-esito').innerHTML = `⚠️ ${esc(e.message)}`; }
 }
 async function archivioEsegui() {
   if (!confirm('Eseguire il riordino dell\'archivio su Drive? Libretti e piani TEST vanno nel cestino (recuperabili per 30 giorni), i piani vengono spostati e rinominati.')) return;
