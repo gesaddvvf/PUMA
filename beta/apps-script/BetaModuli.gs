@@ -1849,6 +1849,7 @@ function betaDestinatariPiano_(comando, tipologia, personale) {
     const ss = SpreadsheetApp.openById(BETA_DB_ID), tab = ss.getRangeByName('COMANDI_TABELLA').getDisplayValues(), h = ss.getRangeByName('COMANDI_INTESTAZIONI').getDisplayValues()[0].map(x => String(x).trim());
     const sg = ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().map(r => String(r[0]).trim()), i = sg.indexOf(String(comando).trim()), k = h.indexOf('email SO');
     if (i >= 0 && k >= 0) String(tab[i][k] || '').split(/[\s,;]+/).forEach(e => metti(a, 'Sala Operativa ' + String(comando).replace(/^comando\s+/i, ''), e));
+    var soDir = i >= 0 && h.indexOf('email SO DIR') >= 0 ? String(tab[i][h.indexOf('email SO DIR')] || '') : '';   // in CC, più sotto
   } catch (e) { Logger.log('email SO non letta: ' + e); }
   (personale || []).forEach(p => { if (/responsabile addestramento|responsabile tecnico manovre/i.test(p.funzione || '')) metti(a, (p.funzione.match(/responsabile[^)]*/i) || [''])[0] + ': ' + p.nome, betaEmailDaNome_(p.nome, p.appartenenza || comando)); });
   if (settore) {
@@ -1857,6 +1858,7 @@ function betaDestinatariPiano_(comando, tipologia, personale) {
     if (cD && cD.ror) betaNomiRuolo_(v, dir, 'Responsabile Operativo Regionale', settore).forEach(n => metti(cc, 'ROR ' + settore.split(' (')[0] + ': ' + n, betaEmailDaNome_(n)));
     if (cD && cD.funzionario) betaNomiRuolo_(v, dir, 'Funzionario di Settore', settore).forEach(n => metti(cc, 'Funzionario regionale: ' + n, betaEmailDaNome_(n)));
   }
+  if (typeof soDir === 'string') soDir.split(/[\s,;]+/).forEach(e => metti(cc, 'SO DIR (tabella Comandi)', e));
   (cC.uffici || []).forEach(u => metti(cc, u.nome || 'Ufficio', u.email));
   (cD ? cD.uffici || [] : []).forEach(u => metti(cc, (u.nome || 'Ufficio') + ' (Direzione)', u.email));
   if (!a.length && cc.length) { a.push(cc.shift()); elenco.forEach(x => { if (x.email === a[0]) x.a = true; }); }
