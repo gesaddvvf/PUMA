@@ -13,12 +13,12 @@
   const TIPI = ['SAF (Speleo Alpino Fluviale) BASICO', 'SAF (Speleo Alpino Fluviale) AVANZATO', 'SFA (Soccorso Fluviale Alluvionale)', 'TPSS', 'LIFM', 'Cinofili', 'Corso di Formazione'];
 
   const SCHEMA_PIANO = {
-    modulo: 'piano', titoloModulo: 'Piano di Sicurezza', titolo: 'P.U.M.A. VVF - MODULO PIANIFICAZIONE ADDESTRAMENTO (ESEMPIO)', bozze: true, soloTest: true,
+    modulo: 'piano', titoloModulo: 'Piano delle Operazioni', titolo: 'P.U.M.A. VVF - MODULO PIANIFICAZIONE ADDESTRAMENTO (ESEMPIO)', bozze: true, soloTest: true,
     pagine: [
       { id: 'p0', titolo: 'P.U.M.A. VVF - MODULO PIANIFICAZIONE ADDESTRAMENTO', descr: 'Da compilare a cura del responsabile dell\'addestramento o suo delegato.', dopo: null,
         items: [MC('1', 'Compilazione', [G('Reale', 'pg2'), G('Test', 'pgT')])] },
       { id: 'pgT', titolo: 'Prova', descr: 'Il PDF viene inviato solo all\'indirizzo indicato.', dopo: { nav: 'CONTINUE', goto: null },
-        items: [TX('56', 'Destinatario Piano di Sicurezza - TEST', true)] },
+        items: [TX('56', 'Destinatario Piano delle Operazioni - TEST', true)] },
       { id: 'pg2', titolo: 'Dati dell\'addestramento', descr: '', dopo: { nav: 'CONTINUE', goto: null },
         items: [
           LI('2', 'Comando Organizzatore', COMANDI),

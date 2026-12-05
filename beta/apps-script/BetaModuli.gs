@@ -1,4 +1,4 @@
-/** [beta 2026-12-05 n]
+/** [beta 2026-12-05 o]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -21,14 +21,14 @@
 const BETA_DB_ID        = '1WHGKaawomU_jMuO6FnwzYidou-fmpc0ndeE0aiEMYP4';
 const BETA_FOGLIO_BOZZE = 'BETA_Pianificazioni';
 
-// COLLAUDO: true = il Piano di Sicurezza parte SEMPRE come "Test"
+// COLLAUDO: true = il Piano delle Operazioni parte SEMPRE come "Test"
 // (mail solo all'indirizzo di test). A collaudo finito: false.
 const BETA_SOLO_TEST    = true;
 
 // Moduli gestiti: la chiave è quella usata dalla pagina, "foglio" è la scheda
 // risposte del DB a cui è collegato il Modulo Google.
 const BETA_MODULI = {
-  piano:         { foglio: 'Piano_Di_Sicurezza',                  titolo: 'Piano di Sicurezza',     bozze: true  },
+  piano:         { foglio: 'Piano_Di_Sicurezza',                  titolo: 'Piano delle Operazioni', bozze: true  },
   // il modulo scrive in Registrazione_Attivita; Registrazione_Attivita_Semplificata la riempie lo script esistente
   registrazione: { foglio: 'Registrazione_Attivita', titolo: 'Registrazione attività', bozze: false },
   profilazione:  { foglio: 'Profilazione',                        titolo: 'Profilazione individuale', bozze: false }
@@ -562,7 +562,7 @@ function betaInvia_(d) {
     }
   }
 
-  // COLLAUDO: Piano di Sicurezza sempre "Test"
+  // COLLAUDO: Piano delle Operazioni sempre "Test"
   if (d.m === 'piano' && BETA_SOLO_TEST) {
     const comp = form.getItems().find(i => /^\s*compilazione\s*$/i.test(i.getTitle()));
     if (comp) risposte[String(comp.getId())] = 'Test';
