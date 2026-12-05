@@ -1,4 +1,4 @@
-/** [beta 2026-12-05 o]
+/** [beta 2026-12-05 p]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -9,9 +9,9 @@
  *               (domande, opzioni, sezioni e salti) e lo passa alla pagina beta;
  *  - a=bozze / salvaBozza / eliminaBozza
  *               gestisce le pianificazioni nella scheda BETA_Pianificazioni;
- *  - a=invia    invia la risposta AL MODULO GOOGLE con FormApp:
- *               Google scrive la riga nella scheda come oggi e parte
- *               il trigger "All'invio del modulo" (alInvioModulo) già esistente.
+ *  - a=invia    scrive la risposta DIRETTAMENTE nella scheda del DB (stesse colonne del Modulo Google);
+ *               le domande vengono dallo schema salvato in BETA_Schema (fotografato una volta dai Moduli).
+ *               Il Piano delle Operazioni: PDF della beta archiviato e inviato ai destinatari (BETA_Destinatari).
  *
  * Distribuzione (dall'account proprietario dei moduli, gestionaleaddestramentivvf):
  *   Esegui come: Me · Chi ha accesso: Chiunque
@@ -48,7 +48,7 @@ const BETA_EXTRA = {
 
 const BETA_CACHE_SEC    = 21600;  // lo schema resta in cache 6 ore, il massimo consentito (?nocache=1 per rileggerlo)
 const BETA_COL_BOZZE    = ['ID', 'Creata', 'Aggiornata', 'Stato', 'Modulo', 'Comando', 'Squadra',
-                           'Tipologia', 'Inizio', 'Descrizione', 'Pagina', 'Risposte', 'Inviata', 'Note', 'Extra'];
+                           'Tipologia', 'Inizio', 'Descrizione', 'Pagina', 'Risposte', 'Inviata', 'Note', 'Extra', 'PDF'];
 
 
 // ================= INGRESSI WEB =================
@@ -66,6 +66,7 @@ function doGet(e) {
       case 'profilo': return { profilo: betaLeggiProfilo_(p.nome, p.comando), accesso: betaStatoUtente_(p.nome, p.comando) };
       case 'pianiGiorno': return { piani: betaPianiGiorno_(p.giorno, p.nome) };
       case 'pianiPeriodo': return { piani: betaPianiPeriodo_(p.da, p.al, p.comando) };
+      case 'pdfPiano': return betaPdfPiano_(p);
       case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String), p.tipologia);
       case 'ping':   return { ok: true, soloTest: BETA_SOLO_TEST, ora: new Date().toISOString() };
       default:       throw new Error('Azione non valida: ' + p.a);
@@ -103,6 +104,9 @@ function doPost(e) {
       case 'archivioProva': return betaArchivioProva_(d);
       case 'archivioEsegui': return betaArchivioEsegui_(d);
       case 'archivioAuto': return betaArchivioAutoImposta_(d);
+      case 'schemaDaModuli': return betaSchemaDaModuli_(d);
+      case 'destinatari': return betaDestinatari_(d);
+      case 'salvaDestinatari': return betaSalvaDestinatari_(d);
       case 'nominaRuolo': return betaNominaRuolo_(d);
       case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
       case 'salvaExtra': { const a = betaRichiedi_(d.token, 0); return betaSalvaExtra_(a.nome, a.comando, d.extra); }
@@ -206,19 +210,63 @@ function betaSincronizzaCorsi_(form) {
   });
 }
 
+// ---- SCHEMA DEI MODULI: fotografato una volta dai Moduli Google e salvato nel DB (scheda BETA_Schema).
+// Da lì in poi la beta NON legge più i Moduli: le domande si cambiano nella scheda (JSON) o rifotografando (Super).
+const BETA_FOGLIO_SCHEMA = 'BETA_Schema';
+function betaSchemaSalvato_(m) {
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName(BETA_FOGLIO_SCHEMA); if (!sh || sh.getLastRow() < 2) return null;
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().filter(r => r[0] === m).sort((a, b) => a[1] - b[1]);
+  if (!v.length) return null;
+  try { return JSON.parse(v.map(r => r[2]).join('')); } catch (e) { throw new Error('Schema salvato di ' + m + ' non leggibile: ' + e.message); }
+}
+function betaSchemaSalva_(m, base) {
+  const ss = SpreadsheetApp.openById(BETA_DB_ID);
+  let sh = ss.getSheetByName(BETA_FOGLIO_SCHEMA);
+  if (!sh) { sh = ss.insertSheet(BETA_FOGLIO_SCHEMA); sh.getRange(1, 1, 1, 4).setValues([['Modulo', 'Parte', 'JSON', 'Salvato']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  const v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues() : [];
+  for (let r = v.length - 1; r >= 0; r--) if (v[r][0] === m) sh.deleteRow(r + 2);
+  const js = JSON.stringify(base), pezzi = []; for (let k = 0; k < js.length; k += 45000) pezzi.push(js.slice(k, k + 45000));
+  const ora = new Date();
+  sh.getRange(sh.getLastRow() + 1, 1, pezzi.length, 4).setValues(pezzi.map((x, k) => [m, k, x, ora]));
+}
+// base dello schema: quella salvata; se manca (prima volta) si fotografa dal Modulo Google
+function betaSchemaBase_(m, daModulo) {
+  if (!BETA_MODULI[m]) throw new Error('Modulo sconosciuto: ' + m);
+  let b = daModulo ? null : betaSchemaSalvato_(m);
+  if (!b) { b = betaSchemaDaModulo_(m); betaSchemaSalva_(m, b); }
+  return b;
+}
 function betaSchema_(m, nocache) {
-  const chiave = 'schema5_' + m;
+  const chiave = 'schema6_' + m;
   if (!nocache) {
     const c = betaCacheLeggi_(chiave);
     if (c) return { schema: JSON.parse(c), cache: true };
   }
-  const { cfg, form } = betaModulo_(m);
-  // una volta sola per Modulo: poi i corsi nuovi si integrano a mano
-  const pr = PropertiesService.getScriptProperties(), kc = 'BETA_CORSI_SINC3_' + form.getId();
-  if (!pr.getProperty(kc)) { try { betaSincronizzaCorsi_(form); pr.setProperty(kc, new Date().toISOString()); } catch (e) { Logger.log('Sincronizza corsi: ' + e); } }
-  // Direzioni centrali del CNVVF tra gli organizzatori: aggiunte una volta sola per Modulo
-  const kd = 'BETA_DC_SINC2_' + form.getId();
-  if (!pr.getProperty(kd)) { try { betaAggiungiDirezioniCentrali_(form); pr.setProperty(kd, new Date().toISOString()); } catch (e) { Logger.log('Direzioni centrali: ' + e); } }
+  const cfg = BETA_MODULI[m]; if (!cfg) throw new Error('Modulo sconosciuto: ' + m);
+  const base = betaSchemaBase_(m);
+  const pagine = JSON.parse(JSON.stringify(base.pagine));
+  // campi in più della beta
+  (BETA_EXTRA[m] || []).slice().reverse().forEach(x => {
+    for (const pg of pagine) {
+      const i = pg.items.findIndex(it => x.dopo.test(it.titolo));
+      if (i >= 0) { pg.items.splice(i + 1, 0, { id: x.id, tipo: x.tipo, titolo: x.titolo, aiuto: x.aiuto, obbl: !!x.obbl, coord: !!x.coord, extra: true }); return; }
+    }
+    pagine[pagine.length - 1].items.push({ id: x.id, tipo: x.tipo, titolo: x.titolo, aiuto: x.aiuto, obbl: !!x.obbl, coord: !!x.coord, extra: true });
+  });
+  const schema = { modulo: m, titoloModulo: cfg.titolo, titolo: base.titolo, pagine, bozze: !!cfg.bozze,
+    soloTest: m === 'piano' && BETA_SOLO_TEST, letto: base.letto, senzaModuli: true };
+  betaCacheScrivi_(chiave, JSON.stringify(schema));
+  return { schema, cache: false };
+}
+// Super amministratore: rifotografa le domande dal Modulo Google (solo se si è cambiato il Modulo)
+function betaSchemaDaModuli_(d) {
+  betaRichiedi_(d.token, BETA_SUPER);
+  const out = {}; Object.keys(BETA_MODULI).forEach(m => { const b = betaSchemaBase_(m, true); out[m] = b.pagine.reduce((a, p) => a + p.items.length, 0); });
+  return { domande: out };
+}
+// fotografia dal Modulo Google (domande, opzioni, sezioni e salti)
+function betaSchemaDaModulo_(m) {
+  const { form } = betaModulo_(m);
   const T = FormApp.ItemType;
   const nav = (tipo, pagina) => {
     const n = tipo ? String(tipo) : 'CONTINUE';
@@ -285,23 +333,7 @@ function betaSchema_(m, nocache) {
     pagine[pagine.length - 1].items.push(d);
   });
 
-  // campi in più della beta
-  (BETA_EXTRA[m] || []).slice().reverse().forEach(x => {
-    for (const pg of pagine) {
-      const i = pg.items.findIndex(it => x.dopo.test(it.titolo));
-      if (i >= 0) { pg.items.splice(i + 1, 0, { id: x.id, tipo: x.tipo, titolo: x.titolo, aiuto: x.aiuto, obbl: !!x.obbl, coord: !!x.coord, extra: true }); return; }
-    }
-    pagine[pagine.length - 1].items.push({ id: x.id, tipo: x.tipo, titolo: x.titolo, aiuto: x.aiuto, obbl: !!x.obbl, coord: !!x.coord, extra: true });
-  });
-
-  const schema = {
-    modulo: m, titoloModulo: cfg.titolo, titolo: form.getTitle(),
-    pagine, bozze: !!cfg.bozze,
-    soloTest: m === 'piano' && BETA_SOLO_TEST,
-    letto: new Date().toISOString()
-  };
-  betaCacheScrivi_(chiave, JSON.stringify(schema));
-  return { schema, cache: false };
+  return { titolo: form.getTitle(), pagine, letto: new Date().toISOString(), modulo: form.getId() };
 }
 
 // La cache di Apps Script accetta 100 KB per voce: lo schema si divide in pezzi
@@ -540,76 +572,194 @@ function betaEliminaBozza_(id) {
 }
 
 
-// ================= INVIO AL MODULO GOOGLE =================
+// ================= INVIO: righe scritte DIRETTAMENTE nelle schede del DB (niente più Moduli Google) =================
+// Stesse colonne che scriveva il Modulo (intestazione = titolo della domanda; griglie "Titolo [riga]").
+function betaItemsSchema_(m) { return [].concat(...betaSchemaBase_(m).pagine.map(p => p.items)); }
+function betaValoreCella_(it, v) {
+  const testo = x => { x = String(x); return /^[=+\-@]/.test(x) ? "'" + x : x; };   // niente formule dagli utenti
+  switch (it.tipo) {
+    case 'CHECKBOX': return [].concat(v).filter(x => x != null && x !== '').map(String).join(', ');
+    case 'DATE': case 'DATETIME': return betaData_(v);
+    case 'TIME': { const [h, mi] = String(v).split(':').map(Number); return new Date(1899, 11, 30, h || 0, mi || 0); }
+    case 'DURATION': { const [h, mi, se] = String(v).split(':').map(Number); return new Date(1899, 11, 30, h || 0, mi || 0, se || 0); }
+    case 'SCALE': return Number(v);
+    default: return testo(v);
+  }
+}
+// scrive una risposta in una scheda; restituisce { riga, ts, valori: { titolo: valore } }
+function betaScriviRisposta_(m, risposte) {
+  const cfg = BETA_MODULI[m], items = betaItemsSchema_(m), perId = {}; items.forEach(it => perId[it.id] = it);
+  const norma = x => String(x).replace(/\s+/g, ' ').trim().toLowerCase();
+  const esatta = (scelte, v) => { const t = scelte.find(c => c === v) || scelte.find(c => norma(c) === norma(v)); return t != null ? t : v; };
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName(cfg.foglio);
+  if (!sh) throw new Error('Scheda non trovata: ' + cfg.foglio);
+  const ts = new Date(), valori = {}, errori = [];
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    let h = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(x => String(x).trim());
+    const usate = new Set([0]), riga = new Array(h.length).fill('');
+    riga[0] = ts;
+    const colonna = titolo => {   // prima colonna libera con quel titolo; se manca si aggiunge in fondo (come faceva il Modulo)
+      let k = h.findIndex((x, n) => !usate.has(n) && x === titolo);
+      if (k < 0) k = h.findIndex((x, n) => !usate.has(n) && norma(x) === norma(titolo));
+      if (k < 0) { k = h.length; h.push(titolo); riga.push(''); sh.getRange(1, k + 1).setValue(titolo); }
+      usate.add(k); return k;
+    };
+    items.forEach(it => {
+      if (it.extra || /^(PAGE_BREAK|SECTION_HEADER|IMAGE|VIDEO)$/.test(it.tipo) || it.nonGestito) return;
+      let v = risposte[it.id];
+      if (v == null || v === '' || (Array.isArray(v) && !v.length)) {
+        // colonna già presente: la si "consuma" comunque, così le domande con lo stesso titolo restano nell'ordine del Modulo
+        if (it.tipo === 'GRID' || it.tipo === 'CHECKBOX_GRID') (it.righe || []).forEach(r => { const k = h.findIndex((x, n) => !usate.has(n) && x === it.titolo + ' [' + r + ']'); if (k >= 0) usate.add(k); });
+        else { const k = h.findIndex((x, n) => !usate.has(n) && x === it.titolo); if (k >= 0) usate.add(k); }
+        return;
+      }
+      try {
+        if (it.scelte) { const sc = it.scelte.map(c => c.v); v = Array.isArray(v) ? v.map(y => esatta(sc, String(y))) : esatta(sc, String(v)); }
+        if (it.tipo === 'GRID' || it.tipo === 'CHECKBOX_GRID') {
+          (it.righe || []).forEach((r, n) => { const x = [].concat(v)[n]; const k = colonna(it.titolo + ' [' + r + ']');
+            riga[k] = x == null ? '' : Array.isArray(x) ? x.join(', ') : String(x); });
+          valori[it.titolo] = v; return;
+        }
+        const k = colonna(it.titolo), c = betaValoreCella_(it, v);
+        riga[k] = c; valori[it.titolo] = valori[it.titolo] ? [].concat(valori[it.titolo], v) : v;
+      } catch (err) { errori.push('"' + it.titolo + '": ' + (err && err.message || err)); }
+    });
+    Object.keys(risposte).forEach(id => { if (!/^x_/.test(id) && !perId[id] && !(risposte[id] == null || risposte[id] === '')) errori.push('domanda ' + id + ' non più presente'); });
+    if (errori.length) throw new Error('Risposte non valide → ' + errori.join(' · '));
+    const n = sh.getLastRow() + 1;
+    sh.getRange(n, 1, 1, riga.length).setValues([riga]);
+    return { riga: n, ts, valori };
+  } finally { lock.releaseLock(); }
+}
+// Registrazione_Attivita_Semplificata: una riga per persona (prima la scriveva lo script del Modulo Registrazione)
+function betaScriviSemplificata_(ts, valori) {
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Registrazione_Attivita_Semplificata'); if (!sh) return 0;
+  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim());
+  const norma = x => String(x).replace(/\s+/g, ' ').trim().toLowerCase(), tit = Object.keys(valori);
+  const persone = [].concat(...tit.filter(t => /^elenco personale/i.test(t)).map(t => [].concat(valori[t]))).map(x => String(x).trim()).filter(Boolean);
+  const giorno = new Date(ts.getFullYear(), ts.getMonth(), ts.getDate());
+  const righe = (persone.length ? persone : ['']).map(p => h.map((col, k) => {
+    if (k === 0) return ts;
+    if (col === 'Personale partecipante') return /^[=+\-@]/.test(p) ? "'" + p : p;
+    if (col === 'Data') return giorno;
+    if (k === h.length - 1 && col.indexOf(',') > 0) return '';            // ultima colonna di servizio (elenco intestazioni)
+    const t = tit.filter(x => norma(x) === norma(col)); if (!t.length) return '';
+    const vs = [].concat(...t.map(x => [].concat(valori[x])));
+    if (vs.length === 1 && /^\d{4}-\d{2}-\d{2}/.test(String(vs[0])) ) { try { return betaData_(vs[0]); } catch (e) {} }
+    const x = vs.map(String).join(', '); return /^[=+\-@]/.test(x) ? "'" + x : x;
+  }));
+  sh.getRange(sh.getLastRow() + 1, 1, righe.length, h.length).setValues(righe);
+  return righe.length;
+}
+
+// ---- PDF del Piano (fatto dalla pagina) → archivio Drive (Regione › Comando › anno) e mail ai destinatari
+const BETA_CARTELLA_PROVE = 'PUMA BETA - Piani di prova';
+function betaCartellaComando_(comando) {
+  const nC = x => String(x || '').toLowerCase().replace(/^comando\s+(provinciale\s+)?(vv\.?\s*f\.?\s+)?(di\s+)?/, '').replace(/[^a-z]/g, '');
+  const root = DriveApp.getFolderById(BETA_ARCH_ROOT), cerca = nC(comando), regs = root.getFolders(), tutte = [];
+  while (regs.hasNext()) { const r = regs.next(); tutte.push(r); const cs = r.getFolders(); while (cs.hasNext()) { const c = cs.next(); if (nC(c.getName()) === cerca) return c; } }
+  // Comando senza cartella: si crea nella cartella della sua regione (dal nome della Direzione)
+  const dir = betaDirezione_(comando), nR = x => String(x || '').toLowerCase().replace(/[^a-z]/g, '');
+  const reg = tutte.find(r => dir && nR(dir).indexOf(nR(r.getName())) >= 0) || root.createFolder(String(dir || 'Altri enti').replace(/^direzione\s+(inter)?regionale\s+(vv\.?f\.?\s+)?(per\s+(il|la|le|l')\s*)?/i, '') || 'Altri enti');
+  return reg.createFolder(String(comando).replace(/^comando\s+/i, ''));
+}
+function betaInviaPdfPiano_(d, ts, id) {
+  if (!d.pdf || !d.pdf.dati) return { pdf: false };
+  const m = d.meta || {}, giorno = String(m.inizio || '').slice(0, 10) || Utilities.formatDate(ts, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const dati = Utilities.base64Decode(String(d.pdf.dati).replace(/^data:[^,]*,/, ''));
+  const titolo = [giorno, String(m.comando || '').replace(/^comando\s+/i, ''), m.squadra, m.tipologia].filter(Boolean).join(' · ');
+  const nome = (titolo + ' – ' + (id || 'piano') + '.pdf').replace(/[\\/:*?"<>|]+/g, '-');
+  const blob = Utilities.newBlob(dati, 'application/pdf', nome);
+  const giorni = [giorno];
+  let personale = [];
+  try { personale = betaDatiPdf_(m.comando, m.squadra, giorni, m.tipologia).personale || []; } catch (e) { Logger.log('Personale per i destinatari: ' + e); }
+  const dest = betaDestinatariPiano_(m.comando, m.tipologia, personale);
+  const oggetto = 'Piano delle Operazioni – ' + [m.tipologia, m.comando, giorno.split('-').reverse().join('/'), m.squadra ? 'Squadra ' + m.squadra : ''].filter(Boolean).join(' – ');
+  const corpo = '<p>In allegato il <b>Piano delle Operazioni</b> dell\'addestramento:</p><ul>' +
+    [['Tipologia', m.tipologia], ['Comando organizzatore', m.comando], ['Squadra', m.squadra], ['Inizio', String(m.inizio || '').replace('T', ' ')], ['Codice', id]]
+      .filter(x => x[1]).map(x => '<li>' + x[0] + ': <b>' + x[1] + '</b></li>').join('') + '</ul><p style="color:#666;font-size:12px">Inviato da P.U.M.A. (beta)</p>';
+  const nomeMitt = 'Gestionale Addestramenti Vigili del fuoco';
+  const itC = betaItemsSchema_('piano').find(i => /^\s*compilazione\s*$/i.test(i.titolo || ''));
+  if (BETA_SOLO_TEST || /test/i.test(String(itC ? (d.risposte || {})[itC.id] || '' : ''))) {
+    const it = betaItemsSchema_('piano').find(i => /destinatario.*test/i.test(i.titolo || ''));
+    const test = String(it ? (d.risposte || {})[it.id] || '' : '').split(/[\s,;]+/).filter(x => BETA_EMAIL_RE.test(x));
+    const itP = DriveApp.getFoldersByName(BETA_CARTELLA_PROVE), cart = itP.hasNext() ? itP.next() : DriveApp.createFolder(BETA_CARTELLA_PROVE);
+    const f = cart.createFile(blob.setName('TEST ' + nome));
+    if (test.length) MailApp.sendEmail({ to: test.join(','), subject: '[TEST] ' + oggetto, name: nomeMitt, attachments: [f.getAs(MimeType.PDF)],
+      htmlBody: '<p><b>PIANO DI TEST</b>: la mail arriva solo all\'indirizzo di test. Destinatari veri:</p><p>A: ' + (dest.a.join(', ') || '—') + '<br>CC: ' + (dest.cc.join(', ') || '—') +
+        (dest.altri.length ? '<br>Altri enti (solo informativa): ' + dest.altri.join(', ') : '') + '</p><ul>' + dest.elenco.map(x => '<li>' + x.chi + ' &lt;' + x.email + '&gt;</li>').join('') + '</ul><hr>' + corpo });
+    return { pdf: true, test: true, file: f.getUrl(), destinatari: dest.elenco, inviataA: test };
+  }
+  const anno = betaArchivioCartellaAnno_(betaCartellaComando_(m.comando), giorno.slice(0, 4));
+  const f = anno.createFile(blob);
+  if (!dest.a.length) return { pdf: true, file: f.getUrl(), destinatari: [], avviso: 'Nessun destinatario impostato: il PDF è solo nell\'archivio. Imposta i destinatari del Comando (Area Comando → Destinatari).' };
+  const op = { to: dest.a.join(','), subject: oggetto, name: nomeMitt, htmlBody: corpo, attachments: [f.getAs(MimeType.PDF)] };
+  if (dest.cc.length) op.cc = dest.cc.join(',');
+  MailApp.sendEmail(op);
+  if (dest.altri.length) MailApp.sendEmail({ to: dest.altri.join(','), subject: 'Informativa addestramento – ' + [m.comando, giorno.split('-').reverse().join('/')].join(' – '), name: nomeMitt,
+    body: dest.testoAltri || ('Si informa che in data ' + giorno.split('-').reverse().join('/') + ' il ' + m.comando + ' svolgerà un addestramento (' + (m.tipologia || '') + ').') });
+  return { pdf: true, file: f.getUrl(), destinatari: dest.elenco };
+}
+
+// PDF del piano di un addestramento (per la mappa Real Time): prima quello della beta, poi cercato nell'archivio Drive
+function betaPdfPiano_(p) {
+  const com = String(p.comando || '').trim(), sq = String(p.squadra || '').trim().toUpperCase(), g = String(p.giorno || '').slice(0, 10);
+  if (!com || !/^\d{4}-\d{2}-\d{2}$/.test(g)) throw new Error('Servono Comando e giorno (aaaa-mm-gg)');
+  const tz = Session.getScriptTimeZone(), gg = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v || '').slice(0, 10);
+  const nT = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const { righe } = betaRigheBozze_();
+  const b = righe.filter(x => x.r[4] === 'piano' && x.r[3] === 'CONCLUSO' && String(x.r[5]).trim() === com && (!sq || String(x.r[6]).trim().toUpperCase() === sq)
+    && gg(x.r[8]) === g && x.r[15] && (!p.tipologia || nT(x.r[7]) === nT(p.tipologia))).pop();
+  if (b) return { url: String(b.r[15]), fonte: 'beta' };
+  // archivio: titoli nuovi "2026-12-05 · Forlì-Cesena · ALFA · …" e codici vecchi "20261205_EMIFC_ALF_…"
+  const corto = com.replace(/^comando\s+/i, ''), q = [];
+  q.push("title contains '" + g + " · " + corto.replace(/'/g, "\\'") + "'");
+  if (sq) q.push("title contains '" + g.replace(/-/g, '') + "_' and title contains '_" + sq.slice(0, 3) + "_'");
+  for (const x of q) {
+    const it = DriveApp.searchFiles("mimeType = 'application/pdf' and trashed = false and " + x), trovati = [];
+    while (it.hasNext()) { const f = it.next(), pos = betaArchivioPosizione_(f); if (!pos) continue;
+      if (sq && f.getName().toUpperCase().indexOf(sq) < 0 && f.getName().toUpperCase().indexOf('_' + sq.slice(0, 3) + '_') < 0) continue;
+      if (betaArchivioClassifica_(f.getName(), pos.comando.getName(), {}).azione !== 'PIANO') continue;
+      trovati.push(f); }
+    trovati.sort((a, b) => b.getDateCreated() - a.getDateCreated());
+    if (trovati.length) return { url: trovati[0].getUrl(), fonte: 'archivio', nome: trovati[0].getName() };
+  }
+  return { url: '' };
+}
 function betaInvia_(d) {
-  const { cfg, form } = betaModulo_(d.m);
-  const risposte = d.risposte || {};
-  const T = FormApp.ItemType;
-  const resp = form.createResponse();
-  const errori = [];
-  const titoli = {};
+  const cfg = BETA_MODULI[d.m]; if (!cfg) throw new Error('Modulo sconosciuto: ' + d.m);
+  const risposte = d.risposte || {}, items = betaItemsSchema_(d.m);
+  const trova = re => items.find(i => re.test(i.titolo || ''));
 
   // squadra senza doppioni anche quando il piano si invia senza pianificazione salvata
   if (d.m === 'piano' && !d.bozzaId && d.meta && d.meta.comando && d.meta.inizio) {
-    const itS = form.getItems().find(i => /^\s*squadra\s*$/i.test(i.getTitle()));
+    const itS = trova(/^\s*squadra\s*$/i);
     if (itS) {
       const lock = LockService.getScriptLock(); lock.waitLock(20000);
       try {
-        const amm = itS.getType() === T.LIST ? itS.asListItem().getChoices().map(c => c.getValue()) : itS.getType() === T.MULTIPLE_CHOICE ? itS.asMultipleChoiceItem().getChoices().map(c => c.getValue()) : null;
-        const sq = betaSquadraLibera_(d.meta.comando, d.meta.inizio, null, risposte[String(itS.getId())], amm, d.meta.tipologia);
-        if (sq) { risposte[String(itS.getId())] = sq; d.meta.squadra = sq; }
+        const amm = itS.scelte ? itS.scelte.map(c => c.v) : null;
+        const sq = betaSquadraLibera_(d.meta.comando, d.meta.inizio, null, risposte[itS.id], amm, d.meta.tipologia);
+        if (sq) { risposte[itS.id] = sq; d.meta.squadra = sq; }
       } finally { lock.releaseLock(); }
     }
   }
 
   // COLLAUDO: Piano delle Operazioni sempre "Test"
   if (d.m === 'piano' && BETA_SOLO_TEST) {
-    const comp = form.getItems().find(i => /^\s*compilazione\s*$/i.test(i.getTitle()));
-    if (comp) risposte[String(comp.getId())] = 'Test';
-    const mailTest = form.getItems().find(i => /destinatario.*test/i.test(i.getTitle()));
-    if (mailTest && !String(risposte[String(mailTest.getId())] || '').includes('@'))
-      throw new Error('Beta in collaudo: serve l\'indirizzo e-mail di test ("' + mailTest.getTitle() + '")');
+    const comp = trova(/^\s*compilazione\s*$/i);
+    if (comp) risposte[comp.id] = 'Test';
+    const mailTest = trova(/destinatario.*test/i);
+    if (mailTest && !String(risposte[mailTest.id] || '').includes('@'))
+      throw new Error('Beta in collaudo: serve l\'indirizzo e-mail di test ("' + mailTest.titolo + '")');
   }
-
-  // le opzioni si confrontano ignorando spazi doppi e maiuscole, poi si usa il testo ESATTO del modulo
-  const norma = x => String(x).replace(/\s+/g, ' ').trim().toLowerCase();
-  const esatta = (scelte, v) => { const t = scelte.find(c => c === v) || scelte.find(c => norma(c) === norma(v)); return t != null ? t : v; };
-  Object.keys(risposte).forEach(id => {
-    let v = risposte[id];
-    if (/^x_/.test(id)) return;            // campi in più: non vanno al Modulo Google
-    if (v == null || v === '' || (Array.isArray(v) && !v.length)) return;
-    let it;
-    try { it = form.getItemById(Number(id)); } catch (e) { it = null; }
-    if (!it) { errori.push('domanda ' + id + ' non più presente nel modulo'); return; }
-    titoli[id] = it.getTitle();
-    try {
-      let r = null;
-      switch (it.getType()) {
-        case T.MULTIPLE_CHOICE: { const x = it.asMultipleChoiceItem(); r = x.createResponse(esatta(x.getChoices().map(c => c.getValue()), String(v))); break; }
-        case T.LIST:            { const x = it.asListItem(); r = x.createResponse(esatta(x.getChoices().map(c => c.getValue()), String(v))); break; }
-        case T.CHECKBOX:        { const x = it.asCheckboxItem(), sc = x.getChoices().map(c => c.getValue()); r = x.createResponse([].concat(v).map(y => esatta(sc, String(y)))); break; }
-        case T.TEXT:            r = it.asTextItem().createResponse(String(v)); break;
-        case T.PARAGRAPH_TEXT:  r = it.asParagraphTextItem().createResponse(String(v)); break;
-        case T.DATE:            r = it.asDateItem().createResponse(betaData_(v)); break;
-        case T.DATETIME:        r = it.asDateTimeItem().createResponse(betaData_(v)); break;
-        case T.TIME: { const [h, mi] = String(v).split(':').map(Number); r = it.asTimeItem().createResponse(h, mi); break; }
-        case T.DURATION: { const [h, mi, s] = String(v).split(':').map(Number); r = it.asDurationItem().createResponse(h || 0, mi || 0, s || 0); break; }
-        case T.SCALE:           r = it.asScaleItem().createResponse(Number(v)); break;
-        case T.GRID:            r = it.asGridItem().createResponse([].concat(v).map(x => x || null)); break;
-        case T.CHECKBOX_GRID:   r = it.asCheckboxGridItem().createResponse([].concat(v).map(x => (x && x.length) ? x : null)); break;
-        default: return;
-      }
-      resp.withItemResponse(r);
-    } catch (err) {
-      errori.push('"' + it.getTitle() + '": ' + (err && err.message || err));
-    }
-  });
-  if (errori.length) throw new Error('Risposte non valide → ' + errori.join(' · '));
+  const titoli = {}; items.forEach(i => titoli[i.id] = i.titolo);
+  const scritto = betaScriviRisposta_(d.m, risposte), ts = scritto.ts;
+  let avviso = '';
+  if (d.m === 'registrazione') { try { betaScriviSemplificata_(ts, scritto.valori); } catch (e) { Logger.log('Semplificata non scritta: ' + e); avviso = 'Registrazione salvata, ma non nel foglio semplificato (' + e.message + '): avvisa l\'amministratore'; } }
 
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    const inviata = resp.submit();
-    const ts = inviata.getTimestamp();
     // ogni invio dalla beta lascia una riga in BETA_Pianificazioni (anche senza pianificazione),
     // così restano salvati i campi in più (punti di ritrovo) e l'ora di invio
     let id = d.bozzaId || null;
@@ -633,8 +783,16 @@ function betaInvia_(d) {
         .appendRow([ts, nomi[0], d.piano.comando || '', d.piano.squadra || '', g, d.piano.tipologia, d.piano.codice || '']);
     }
     Logger.log('Inviato modulo ' + d.m + (d.bozzaId ? ' (bozza ' + d.bozzaId + ')' : '') + ' alle ' + ts);
-    return { inviata: ts.toISOString(), id, foglio: cfg.foglio, test: d.m === 'piano' && BETA_SOLO_TEST };
+    var esito = { inviata: ts.toISOString(), id, foglio: cfg.foglio, riga: scritto.riga, avviso, test: d.m === 'piano' && BETA_SOLO_TEST };
   } finally { lock.releaseLock(); }
+  if (d.m === 'piano') {   // PDF della pagina: archivio e mail (fuori dal lock: può richiedere qualche secondo)
+    try { esito.invio = betaInviaPdfPiano_(d, ts, esito.id); if (esito.invio.avviso) esito.avviso = esito.invio.avviso;
+      if (esito.invio.file && esito.id) { const { sh, righe } = betaRigheBozze_(), x = righe.find(x => x.r[0] === esito.id);
+        if (sh.getRange(1, 16).getValue() !== 'PDF') sh.getRange(1, 16).setValue('PDF').setFontWeight('bold');
+        if (x) sh.getRange(x.riga, 16).setValue(esito.invio.file); } }
+    catch (e) { Logger.log('PDF/mail del piano: ' + (e && e.stack || e)); esito.avviso = 'Piano registrato, ma PDF o mail non partiti: ' + e.message; }
+  }
+  return esito;
 }
 
 // "2026-12-03T08:00" o "2026-12-03" → Date nel fuso del progetto (Europe/Rome)
@@ -1610,6 +1768,94 @@ function betaOrganigramma_(d) {
            comandi: coms.map(c => ({ comando: c, referenti: refDi(c, [2, 3]), ruoli: ruoliDi(c).filter(r => r.ruolo !== 'Responsabile Operativo Regionale') })) };
 }
 
+
+
+// ================= DESTINATARI DEL PIANO DELLE OPERAZIONI (al posto delle formule di Riepilogo_Stampa) =================
+// Una configurazione per ente (scheda BETA_Destinatari), uguale per tutti nel Comando:
+//   Comando   (la imposta il Referente di Comando): uffici a cui inviare (es. Sala Operativa, Ufficio Addestramento),
+//             ROP e Funzionario di Settore del settore del piano, altri enti (solo informativa, senza PDF);
+//   Direzione (la imposta il Referente di Direzione): ROR (e Funzionario regionale) del settore, uffici (es. SO DIR).
+// All'invio: A = Responsabile Addestramento (IC) e Responsabile Manovre; CC = tutti gli altri.
+const BETA_FOGLIO_DEST = 'BETA_Destinatari';
+const BETA_EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+function betaDestDefault_(dir) { return dir ? { uffici: [], ror: true, funzionario: true } : { uffici: [], rop: true, funzionario: true, altriEnti: [], testoAltriEnti: '' }; }
+function betaDestLeggi_(ente) {
+  const dir = /^direzione/i.test(ente), sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName(BETA_FOGLIO_DEST);
+  if (sh && sh.getLastRow() > 1) {
+    const r = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().find(x => String(x[0]).trim() === String(ente).trim());
+    if (r) try { return Object.assign(betaDestDefault_(dir), JSON.parse(r[1])); } catch (e) {}
+  }
+  return betaDestDefault_(dir);
+}
+// nomi (senza CF) di un ruolo per settore nella colonna di un ente della tabella dei responsabili
+function betaNomiRuolo_(v, ente, ruolo, settore) {
+  const k = v[0].findIndex(x => String(x).trim() === String(ente).trim()); if (k < 2) return [];
+  const nS = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return [].concat(...v.slice(1).filter(r => r[0] === ruolo && (!settore || nS(r[1]) === nS(settore)))
+    .map(r => String(r[k] || '').split('\n').map(x => x.trim().split(' - ')[0].trim()).filter(Boolean)));
+}
+// e-mail di una persona cercata per nome in tutto l'archivio (i ruoli regionali possono essere di qualsiasi Comando)
+function betaEmailDaNome_(nome, comando) {
+  let m = comando ? betaEmail_(nome, comando) : '';
+  if (m) return m;
+  const ss = SpreadsheetApp.openById(BETA_DB_ID);
+  for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
+    const sh = ss.getSheetByName(f); if (!sh) continue;
+    const v = sh.getDataRange().getDisplayValues();
+    for (let r = v.length - 1; r >= 1; r--) if (String(v[r][1]).split(' - ')[0].trim() === String(nome).trim() && BETA_EMAIL_RE.test(String(v[r][4]).trim())) return String(v[r][4]).trim();
+  }
+  return '';
+}
+function betaSettoreDi_(tipologia) {
+  const t = String(tipologia || '').replace(/\s+/g, ' ').trim().toLowerCase(), o = betaTipologiePerSettore_();
+  return Object.keys(o).find(k => o[k].some(x => String(x).replace(/\s+/g, ' ').trim().toLowerCase() === t)) || '';
+}
+function betaDestinatari_(d) {
+  const a = betaRichiedi_(d.token, 2), ente = String(d.ente || '').trim(), dir = /^direzione/i.test(ente);
+  if (!ente) throw new Error('Indica il Comando o la Direzione');
+  if (!betaPuoRuoli_(a, ente)) throw new Error('🔒 Non puoi gestire i destinatari di ' + ente);
+  const v = betaMatriceFresca_(), settori = betaSettori_();
+  const ruoli = settori.map(st => dir
+    ? { settore: st, ror: betaNomiRuolo_(v, ente, 'Responsabile Operativo Regionale', st), funzionario: betaNomiRuolo_(v, ente, 'Funzionario di Settore', st) }
+    : { settore: st, rop: betaNomiRuolo_(v, ente, 'Responsabile Operativo Provinciale', st), funzionario: betaNomiRuolo_(v, ente, 'Funzionario di Settore', st) });
+  return { ente, direzione: dir, config: betaDestLeggi_(ente), ruoli: ruoli.filter(r => (r.ror || r.rop || []).length || r.funzionario.length) };
+}
+function betaSalvaDestinatari_(d) {
+  const a = betaRichiedi_(d.token, 2), ente = String(d.ente || '').trim(), dir = /^direzione/i.test(ente);
+  if (!betaPuoRuoli_(a, ente)) throw new Error('🔒 Non puoi gestire i destinatari di ' + ente);
+  const c = d.config || {}, pul = l => (l || []).map(u => ({ nome: String(u.nome || '').trim().slice(0, 80), email: String(u.email || '').trim().toLowerCase().slice(0, 120), soloPrimo: !!u.soloPrimo }))
+    .filter(u => u.nome || u.email);
+  const uffici = pul(c.uffici), altri = pul(c.altriEnti);
+  const bad = uffici.concat(altri).find(u => !BETA_EMAIL_RE.test(u.email)); if (bad) throw new Error('E-mail non valida per "' + (bad.nome || bad.email) + '"');
+  const cfg = dir ? { uffici, ror: c.ror !== false, funzionario: c.funzionario !== false }
+                  : { uffici, rop: c.rop !== false, funzionario: c.funzionario !== false, altriEnti: altri, testoAltriEnti: String(c.testoAltriEnti || '').slice(0, 2000) };
+  const sh = betaFoglio_(BETA_FOGLIO_DEST, ['Ente', 'Configurazione', 'Aggiornato', 'Da']);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const v = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues() : [];
+    const i = v.findIndex(r => String(r[0]).trim() === ente), riga = [ente, JSON.stringify(cfg), new Date(), a.nome];
+    if (i >= 0) sh.getRange(i + 2, 1, 1, 4).setValues([riga]); else sh.appendRow(riga);
+  } finally { lock.releaseLock(); }
+  return { config: cfg };
+}
+// destinatari di un piano: { a: [...], cc: [...], altri: [...], testoAltri, elenco: [{ chi, email }] }
+function betaDestinatariPiano_(comando, tipologia, personale) {
+  const settore = betaSettoreDi_(tipologia), dir = betaDirezione_(comando), v = betaMatriceFresca_();
+  const cC = betaDestLeggi_(comando), cD = dir ? betaDestLeggi_(dir) : null;
+  const a = [], cc = [], elenco = [], visti = {};
+  const metti = (lista, chi, email) => { email = String(email || '').trim().toLowerCase(); if (!BETA_EMAIL_RE.test(email) || visti[email]) return; visti[email] = 1; lista.push(email); elenco.push({ chi, email, a: lista === a }); };
+  (personale || []).forEach(p => { if (/responsabile addestramento|responsabile tecnico manovre/i.test(p.funzione || '')) metti(a, (p.funzione.match(/responsabile[^)]*/i) || [''])[0] + ': ' + p.nome, betaEmailDaNome_(p.nome, p.appartenenza || comando)); });
+  if (settore) {
+    if (cC.rop) betaNomiRuolo_(v, comando, 'Responsabile Operativo Provinciale', settore).forEach(n => metti(cc, 'ROP ' + settore.split(' (')[0] + ': ' + n, betaEmailDaNome_(n, comando)));
+    if (cC.funzionario) betaNomiRuolo_(v, comando, 'Funzionario di Settore', settore).forEach(n => metti(cc, 'Funzionario di Settore: ' + n, betaEmailDaNome_(n, comando)));
+    if (cD && cD.ror) betaNomiRuolo_(v, dir, 'Responsabile Operativo Regionale', settore).forEach(n => metti(cc, 'ROR ' + settore.split(' (')[0] + ': ' + n, betaEmailDaNome_(n)));
+    if (cD && cD.funzionario) betaNomiRuolo_(v, dir, 'Funzionario di Settore', settore).forEach(n => metti(cc, 'Funzionario regionale: ' + n, betaEmailDaNome_(n)));
+  }
+  (cC.uffici || []).forEach(u => metti(cc, u.nome || 'Ufficio', u.email));
+  (cD ? cD.uffici || [] : []).forEach(u => metti(cc, (u.nome || 'Ufficio') + ' (Direzione)', u.email));
+  if (!a.length && cc.length) a.push(cc.shift());
+  return { a, cc, altri: (cC.altriEnti || []).map(x => x.email).filter(e => BETA_EMAIL_RE.test(e)), testoAltri: cC.testoAltriEnti || '', elenco, settore };
+}
 
 // ================= RIORDINO DELL'ARCHIVIO SU DRIVE (solo Super amministratore) =================
 // Cartella Archivio → Regione → Comando/Direzione → PDF. Il riordino:

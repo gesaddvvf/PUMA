@@ -570,7 +570,7 @@
       <button class="btn pieno" onclick="salvaConfig()">Collega</button>
       <button class="btn grigio" onclick="avviaDemo()">Prova con dati di esempio</button>
     </div>
-    <div class="riga-btn" style="margin-top:10px"><button class="btn grigio" onclick="aggiornaModuli()">🔄 Rileggi moduli</button><button class="btn grigio" id="cfg-torna" onclick="vaiHome()">‹ Torna alla Home</button></div>
+    <div class="riga-btn" style="margin-top:10px"><button class="btn grigio" onclick="aggiornaModuli()">🔄 Rileggi le domande</button><button class="btn grigio" onclick="rifotografaModuli()" title="Solo se si è modificato un Modulo Google">📸 Rifotografa dai Moduli Google</button><button class="btn grigio" id="cfg-torna" onclick="vaiHome()">‹ Torna alla Home</button></div>
     <div class="scheda" style="margin-top:16px"><b>🗂️ Riordino dell'archivio su Drive</b>
       <p style="font-size:13px;line-height:1.5;margin:6px 0">Libretti (individuali e collettivi) e piani TEST nel cestino di Drive (recuperabili per 30 giorni); piani nella cartella dell'anno del proprio Comando, con titolo leggibile. Prima la <b>prova</b>: scrive le azioni nel foglio <i>BETA_Archivio_Riordino</i> senza toccare nulla.</p>
       <div class="riga-btn"><button class="btn blu" onclick="archivioProva()">1 · Prova</button><button class="btn rosso" id="arch-esegui" disabled onclick="archivioEsegui()">2 · Esegui</button></div>
@@ -662,6 +662,11 @@
   <!-- ===== ARCHIVIO (Area Comando) ===== -->
   <section class="vista" id="v-arch"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Archivio</b></div>
     <div id="arch-corpo"></div>
+  </section>
+
+  <!-- ===== DESTINATARI DEL PIANO (Area Comando) ===== -->
+  <section class="vista" id="v-dest"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Destinatari del Piano</b></div>
+    <div id="dest-corpo"></div>
   </section>
 
   <!-- ===== ORGANIGRAMMA (Area Comando) ===== -->
@@ -992,7 +997,7 @@ function mostra(id) {
   if ($('b-collega')) $('b-collega').hidden = !!UTENTE && !!API && !DEMO && !soloLettura() && livEff() < L_SUPER;
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-vedi': 'att', 'v-wiz': 'att', 'v-fine': 'att',
-                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-cal': 'att', 'v-asso': 'pers', 'v-ruoli': 'com', 'v-org': 'com', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
+                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-cal': 'att', 'v-asso': 'pers', 'v-ruoli': 'com', 'v-org': 'com', 'v-dest': 'com', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   SEZ_ORA = sez || 'home'; document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
   const sb = livEff() >= 1; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
@@ -1622,6 +1627,60 @@ async function disegnaOrganigramma() {
   if (j.direzione) h += (j.comandi || []).map(c => `<details class="org-ente" style="margin-left:12px"><summary style="cursor:pointer;font-family:var(--ft);font-weight:700">🏢 ${esc(c.comando)} <small style="color:var(--tenue);font-weight:400">· ${c.ruoli.length} ruoli</small></summary><div style="margin-top:8px">${ref(c.referenti, 'Referente di Comando')}${orgSettori(c.ruoli)}</div></details>`).join('');
   $('org-lista').innerHTML = h;
 }
+/* ================= DESTINATARI DEL PIANO DELLE OPERAZIONI =================
+   Uno per ente, uguale per tutti: il Comando (Referente di Comando) sceglie uffici, ROP e Funzionario di Settore;
+   la Direzione (Referente di Direzione) sceglie ROR, Funzionario regionale e i suoi uffici (es. SO DIR). */
+let DEST_VISTA = 'comando', DEST_ENTE = '', DEST = null;
+async function apriDestinatari() {
+  if (livEff() < 2) return apriComando();
+  W = null; mostra('v-dest'); $('sotto').textContent = 'Destinatari del Piano';
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
+  disegnaDestinatari();
+}
+async function disegnaDestinatari() {
+  const box = $('dest-corpo'), amb = ambitiGestibili(), l = livEff();
+  const miaDir = /^direzione/i.test(UTENTE.comando) ? UTENTE.comando : ((PERSONE || []).find(c => c.comando === UTENTE.comando) || {}).direzione || '';
+  const dirs = l >= L_DIR ? [...new Set([...amb.filter(x => x.livello === 'direzione').map(x => x.ambito), miaDir].filter(Boolean))] : [];
+  const coms = amb.filter(x => x.livello === 'comando').map(x => x.ambito);
+  if (!coms.includes(UTENTE.comando) && /^comando/i.test(UTENTE.comando)) coms.unshift(UTENTE.comando);
+  if (!dirs.length) DEST_VISTA = 'comando';
+  const elenco = DEST_VISTA === 'direzione' ? dirs : coms;
+  if (!elenco.includes(DEST_ENTE)) DEST_ENTE = DEST_VISTA === 'direzione' ? (dirs.includes(miaDir) ? miaDir : dirs[0]) : (coms.includes(UTENTE.comando) ? UTENTE.comando : coms[0]);
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">All'invio da <b>Compila</b> il PDF del Piano delle Operazioni va <b>in A</b> al Responsabile Addestramento (IC) e al Responsabile Manovre, <b>in CC</b> a quanto scegli qui. Vale per tutti i piani ${DEST_VISTA === 'direzione' ? 'dei Comandi della Direzione' : 'organizzati dal Comando'}.</p>
+    ${dirs.length ? `<div class="seg-tab piccolo" style="margin-bottom:10px"><button class="${DEST_VISTA === 'direzione' ? 'on' : ''}" data-dv="direzione">🏛️ Direzione</button><button class="${DEST_VISTA === 'comando' ? 'on' : ''}" data-dv="comando">🏢 Comando</button></div>` : ''}
+    ${elenco.length > 1 ? `<select id="dest-sel" style="width:100%;margin-bottom:10px">${elenco.map(x => `<option${x === DEST_ENTE ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
+    <div id="dest-ed"><p class="nota">Carico…</p></div>`;
+  box.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => { DEST_VISTA = b.dataset.dv; disegnaDestinatari(); });
+  if ($('dest-sel')) $('dest-sel').onchange = e => { DEST_ENTE = e.target.value; disegnaDestinatari(); };
+  if (!DEST_ENTE) { $('dest-ed').innerHTML = '<div class="avviso giallo">Nessun ente disponibile.</div>'; return; }
+  try { DEST = await apiPost({ a: 'destinatari', ente: DEST_ENTE }); } catch (e) { $('dest-ed').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  editorDestinatari();
+}
+function editorDestinatari() {
+  const c = DEST.config, dir = DEST.direzione;
+  const righeUff = (k, ph) => (c[k] || []).map((u, i) => `<div class="dest-riga" style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:6px;margin-bottom:6px">
+      <input data-dk="${k}" data-di="${i}" data-df="nome" value="${esc(u.nome)}" placeholder="${ph}"><input data-dk="${k}" data-di="${i}" data-df="email" type="email" inputmode="email" value="${esc(u.email)}" placeholder="indirizzo@vigilfuoco.it">
+      <span class="pm"><button class="meno" data-dtogli="${k}|${i}" title="Togli">−</button></span></div>`).join('') || '<div class="vuoto-el" style="padding:4px 0 8px">Nessuno.</div>';
+  const nomi = (r, k) => (r[k] || []).length ? r[k].map(esc).join(', ') : '<i>non nominato</i>';
+  const ruoli = (DEST.ruoli || []).map(r => `<div style="font-size:12.5px;margin:3px 0">${simboloSettore(r.settore, 14)} <b>${esc(r.settore.split(' (')[0])}</b>: ${dir ? 'ROR ' + nomi(r, 'ror') : 'ROP ' + nomi(r, 'rop')} · Funz. ${nomi(r, 'funzionario')}</div>`).join('');
+  $('dest-ed').innerHTML = `<div class="scheda"><b>🎖️ Ruoli del settore del piano</b>
+      <label class="spunta" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="dc-r1"${(dir ? c.ror : c.rop) !== false ? ' checked' : ''}> ${dir ? 'ROR (Responsabile Operativo Regionale)' : 'ROP (Responsabile Operativo Provinciale)'} del settore</label>
+      <label class="spunta" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="dc-r2"${c.funzionario !== false ? ' checked' : ''}> Funzionario di Settore${dir ? ' regionale' : ''} del settore</label>
+      <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;color:var(--tenue)">Chi sono oggi (dalla Gestione ruoli)</summary>${ruoli || '<p class="nota">Nessun ruolo nominato.</p>'}</details></div>
+    <div class="scheda"><b>🏢 Uffici${dir ? ' della Direzione' : ' del Comando'}</b><p class="nota" style="margin:4px 0 8px">${dir ? 'Es. Sala Operativa della Direzione (SO DIR), Ufficio Addestramento regionale.' : 'Es. Sala Operativa, Ufficio Addestramento / TEP, Funzionario di guardia.'}</p>
+      ${righeUff('uffici', 'Ufficio')}<button class="btn blu piccolo" data-dpiu="uffici">➕ Aggiungi ufficio</button></div>
+    ${dir ? '' : `<div class="scheda"><b>📨 Altri enti (solo informativa, senza PDF)</b><p class="nota" style="margin:4px 0 8px">Es. Carabinieri forestali, Ente parco, Prefettura: ricevono una mail breve con data e tipologia.</p>
+      ${righeUff('altriEnti', 'Ente')}<button class="btn blu piccolo" data-dpiu="altriEnti">➕ Aggiungi ente</button>
+      <label style="display:block;margin-top:10px">Testo dell'informativa (facoltativo)</label><textarea id="dc-testo" rows="3" placeholder="Se vuoto: «Si informa che in data … il Comando … svolgerà un addestramento (…).»">${esc(c.testoAltriEnti || '')}</textarea></div>`}
+    <button class="btn oro pieno" id="dc-salva" style="width:100%">💾 Salva i destinatari di ${esc(DEST.ente)}</button>`;
+  const leggi = () => { $('dest-ed').querySelectorAll('[data-dk]').forEach(x => { c[x.dataset.dk][+x.dataset.di][x.dataset.df] = x.value.trim(); });
+    if (dir) c.ror = $('dc-r1').checked; else c.rop = $('dc-r1').checked; c.funzionario = $('dc-r2').checked; if ($('dc-testo')) c.testoAltriEnti = $('dc-testo').value; };
+  $('dest-ed').querySelectorAll('[data-dpiu]').forEach(b => b.onclick = () => { leggi(); (c[b.dataset.dpiu] = c[b.dataset.dpiu] || []).push({ nome: '', email: '' }); editorDestinatari(); });
+  $('dest-ed').querySelectorAll('[data-dtogli]').forEach(b => b.onclick = () => { leggi(); const [k, i] = b.dataset.dtogli.split('|'); c[k].splice(+i, 1); editorDestinatari(); });
+  $('dc-salva').onclick = async () => { leggi();
+    try { attesa('Salvo…'); const j = await apiPost({ a: 'salvaDestinatari', ente: DEST.ente, config: c }); DEST.config = j.config; attesa(); toast('✅ Destinatari salvati'); editorDestinatari(); }
+    catch (e) { attesa(); toast(e.message, 6000); } };
+}
 /* ================= SIMBOLI DEI SETTORI (loghi P.U.M.A. in images/loghi/loghi.json) ================= */
 const LOGO_SETTORE = [[/^SAF/i, 'saf-speleo-alpino-fluviale-basico'], [/^SSA|acquatic/i, 'sa'], [/^USAR/i, 'usar-l'], [/^TPSS/i, 'tpss'], [/^OSO|gestione del soccorso/i, 'oso'], [/^TAS/i, 'tas1'],
   [/^CFBT/i, 'cfbt'], [/^NBCR/i, 'nbcr-1'], [/^APR/i, 'apr'], [/cinofil|K9/i, 'cinofilo-k9'], [/patenti terrestri|patente terrestre/i, 'patente-terrestre-i-cat'],
@@ -2183,7 +2242,8 @@ function disegnaComando() {
       <button class="mt" onclick="apriAdmin()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🛡️</span><b>Livelli di accesso</b><small>Richieste, assegnazioni, inviti e password</small></button>
       <button class="mt" onclick="apriOrganigramma()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🏛️</span><b>Organigramma</b><small>Referenti e ruoli, vista Direzione o Comando</small></button>
       <button class="mt" onclick="apriRuoli()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff</small></button>
-      <button class="mt" onclick="apriArchivio()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Archivio</b><small>${l >= L_GEN ? 'Tutte le Direzioni e i Comandi' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
+      <button class="mt" onclick="apriDestinatari()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📧</span><b>Destinatari del Piano</b><small>A chi arriva il PDF del Piano delle Operazioni</small></button>
+      <button class="mt" onclick="apriArchivio()"" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Archivio</b><small>${l >= L_GEN ? 'Tutte le Direzioni e i Comandi' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
       <button class="mt" onclick="apriReportComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📊</span><b>Report Collettivo</b><small>${l >= L_GEN ? 'Tutti i Comandi e le Direzioni' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
     </div></div>`;
 }
@@ -2795,6 +2855,12 @@ async function archivioEsegui() {
     }
     $('arch-esito').innerHTML = `✅ Riordino finito: ${tot} file trattati${err ? `, <b>${err} errori</b> (vedi colonna Esito del foglio)` : ''}.`;
   } catch (e) { $('arch-esito').innerHTML = `⚠️ Interrotto: ${esc(e.message)}. Premi di nuovo Esegui: riparte da dove si è fermato.`; $('arch-esegui').disabled = false; }
+}
+async function rifotografaModuli() {
+  if (!confirm('Rileggere le domande dai Moduli Google e sostituire quelle salvate nella beta? Serve solo se hai cambiato un Modulo.')) return;
+  try { attesa('Leggo i Moduli Google…'); const j = await apiPost({ a: 'schemaDaModuli' }); attesa(); await aggiornaModuli();
+    toast('📸 Domande salvate: ' + Object.entries(j.domande || {}).map(([k, n]) => k + ' ' + n).join(' · '), 6000); }
+  catch (e) { attesa(); toast('Errore: ' + e.message, 6000); }
 }
 async function aggiornaModuli() {
   try { for (const m of ['piano', 'registrazione', 'profilazione']) await schema(m, true); toast('Moduli aggiornati ✓'); }
@@ -3709,9 +3775,9 @@ async function registraPer(persona, funzione) {
     percorsoCompleto(w);
     const mancano = [].concat(...w.storia.map(i => errorePagina(i, w))).map(e => (tutteItems(w).find(x => x.id === e.id) || {}).titolo).filter(Boolean);
     if (mancano.length) throw new Error('mancano: ' + mancano.join(', ') + '. Fatelo compilare a lui da "Partecipa".');
-    await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, risposte: risposteDelPercorso(w),
+    const jr = await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, risposte: risposteDelPercorso(w),
       piano: { codice: (W.piano && W.piano.codice) || W.bozzaId || '', tipologia: mp.tipologia || '', comando: mp.comando, squadra: mp.squadra, inizio: mp.inizio } });
-    attesa(); toast('✅ ' + persona.nome + ' registrato');
+    attesa(); toast('✅ ' + persona.nome + ' registrato' + (jr && jr.avviso ? ' · ⚠️ ' + jr.avviso : ''), jr && jr.avviso ? 8000 : 3000);
     $('agg-box').innerHTML = '';
     if ($('agg-fatti')) $('agg-fatti').insertAdjacentHTML('beforeend', `<div style="font-size:13px;margin-top:6px">✅ ${esc(persona.nome)}${funzione ? ' · ' + esc(funzione.replace(/^[^\p{L}]+/u, '')) : ''}</div>`);
     if ($('conf-nomi')) setTimeout(caricaNominativi, 600);
@@ -3825,6 +3891,13 @@ function eIC() {
   const v = it ? String(W.risposte[it.id] || '') : '';
   return /\bIC\b|responsabile addestramento/i.test(v);
 }
+function esitoInvioPiano(j) {
+  const x = j.invio || {};
+  if (!x.pdf) return '<p class="intro">Il PDF non è partito: scaricalo con "📄 PDF dal sito" e mandalo a mano.</p>';
+  const el = (x.destinatari || []).map(d => `<li>${d.a ? '<b>A</b> · ' : ''}${esc(d.chi)} <small style="color:var(--tenue)">${esc(d.email)}</small></li>`).join('');
+  return x.test ? `<div class="avviso">🧪 Piano di <b>Test</b>: PDF mandato solo a ${esc((x.inviataA || []).join(', ') || 'nessuno (manca l\'indirizzo di test)')}.${el ? `<br>Con un piano vero sarebbe andato a:<ul style="margin:6px 0 0 18px">${el}</ul>` : ''}</div>`
+    : `<div class="avviso verde">📧 PDF archiviato e inviato${el ? `:<ul style="margin:6px 0 0 18px">${el}</ul>` : ''}</div>`;
+}
 async function invia() {
   if (W.m === 'piano' && !($('conf-ok') && $('conf-ok').checked)) return toast('Prima conferma i nominativi');
   const b = $('b-invia'); if (b) b.disabled = true;
@@ -3836,7 +3909,10 @@ async function invia() {
       const it = tutteItems().find(x => x.id === k);
       if (!it || !it.cond || visibile(it)) risposte[k] = W.risposte[k];
     });
-    const j = await apiPost({ a: 'invia', m: W.m, risposte, bozzaId: W.bozzaId, meta: metaBozza(),
+    // Piano delle Operazioni: il PDF lo fa la pagina e lo script lo archivia e lo manda ai destinatari
+    let pdf = null;
+    if (W.m === 'piano') { attesa('Preparo il PDF del Piano…'); try { pdf = await creaPDF(W, true); } catch (e) { toast('PDF non preparato: ' + e.message, 6000); } attesa('Invio in corso… (può servire qualche secondo)'); }
+    const j = await apiPost({ a: 'invia', m: W.m, risposte, bozzaId: W.bozzaId, meta: metaBozza(), pdf,
       piano: W.m === 'registrazione' && W.piano ? { codice: W.piano.codice, tipologia: W.piano.tipologia || '', comando: W.piano.comando, squadra: W.piano.squadra, inizio: W.piano.inizio } : null });
     navDopoInvio(); attesa(); lsDel(LS.wip);
     const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
@@ -3848,7 +3924,7 @@ async function invia() {
       ${W.m === 'registrazione' && W.piano && UTENTE.token ? `<div class="conf-nomi" style="border-color:var(--info)"><b style="font-family:var(--ft);color:var(--t90caf9)">👥 Registra anche altri partecipanti</b>
         <p style="font-size:13px;margin:4px 0 8px;color:var(--tcfcfcf)">Come ${esc(LIVELLI[livEff()])} puoi registrare altri colleghi a questo addestramento.</p>
         <button class="btn blu piccolo" style="width:100%" onclick="apriAggiungi(-1)">➕ Aggiungi partecipante</button><div id="agg-box"></div><div id="agg-fatti"></div></div>` : ''}
-      ${W.m === 'piano' ? `<p class="intro">${j.test ? 'È un piano di <b>Test</b>: il PDF arriva solo all\'indirizzo di test, come con il modulo Google.' : 'Il PDF del Piano parte con le regole di sempre (attesa dei registrati, IC, aggiornamenti).'}</p>` : ''}
+      ${W.m === 'piano' ? esitoInvioPiano(j) : ''}${j.avviso ? `<div class="avviso giallo">⚠️ ${esc(j.avviso)}</div>` : ''}
       <div class="riga-btn"><button class="btn oro pieno" onclick="vaiHome()">🏠 Home</button>${W.m === 'piano' ? '<button class="btn grigio" onclick="pdfCorrente()">📄 PDF dal sito</button>' : ''}</div>`;
     W.cur = 'FINE';
     if (W.m === 'profilazione') {
@@ -4306,7 +4382,7 @@ function valutaRischio(w, dati) {   // punteggi da VDR_Matrici, soglie come nel 
   return { mat, righe, tot, esito: es ? es.esito : '', mancanti: righe.filter(r => r.punti == null).length };
 }
 
-async function creaPDF(w) {
+async function creaPDF(w, comeDati) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const meta = metaBozza(w), dati = await datiPdf(w);
@@ -4588,6 +4664,7 @@ async function creaPDF(w) {
   });
   const dataNome = (meta.inizio || '').slice(0, 10).replace(/-/g, '');
   const nome = (pian ? 'PIANIFICATO_' : '') + (w.bozzaId || ((test ? 'TEST_' : '') + dataNome + '_' + (meta.squadra || '').slice(0, 3))).replace(/[^\w\-]+/g, '_') + '.pdf';
+  if (comeDati) return { nome, dati: doc.output('datauristring') };
   doc.save(nome);
 }
 </script>

@@ -184,6 +184,11 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
         localStorage.setItem('puma_beta_demo_asso', JSON.stringify({ stato: 'IN ATTESA', emailVvf: d.emailVvf, emailPuma: 'a***@gmail.com' })); return { ok: true, emailPuma: 'a***@gmail.com', emailVvf: d.emailVvf }; }
       if (d.a === 'associaConferma') { serve(d.token, 0); if (d.codicePuma !== '111111' || d.codiceVvf !== '222222') throw new Error('Codici di prova: 111111 e 222222');
         const x = JSON.parse(localStorage.getItem('puma_beta_demo_asso') || '{}'); x.stato = 'CONFERMATA'; x.confermata = new Date().toISOString(); localStorage.setItem('puma_beta_demo_asso', JSON.stringify(x)); return { ok: true, stato: 'CONFERMATA' }; }
+      if (d.a === 'destinatari') { serve(d.token, 2); const dir = /^direzione/i.test(d.ente);
+        const c = JSON.parse(localStorage.getItem('puma_beta_demo_dest_' + d.ente) || 'null') || (dir ? { uffici: [], ror: true, funzionario: true } : { uffici: [{ nome: 'Sala Operativa', email: 'so.forlicesena@vigilfuoco.it' }], rop: true, funzionario: true, altriEnti: [], testoAltriEnti: '' });
+        return { ok: true, ente: d.ente, direzione: dir, config: c, ruoli: [{ settore: 'SAF (Speleo Alpino Fluviale)', rop: ['Rossi Mario'], ror: ['Bianchi Luca'], funzionario: ['Verdi Anna'] }] }; }
+      if (d.a === 'salvaDestinatari') { serve(d.token, 2); if ((d.config.uffici || []).concat(d.config.altriEnti || []).some(u => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.email))) throw new Error('E-mail non valida');
+        localStorage.setItem('puma_beta_demo_dest_' + d.ente, JSON.stringify(d.config)); return { ok: true, config: d.config }; }
       if (d.a === 'mieiRuoli') { serve(d.token, 0); return { ok: true, tipologie: { 'SAF (Speleo Alpino Fluviale)': ['SAF (Speleo Alpino Fluviale) BASICO', 'SAF (Speleo Alpino Fluviale) AVANZATO'], 'SSA (Soccorso Subacqueo e Acquatico)': ['SFA (Soccorritore Fluviale Alluvionale)'] }, ruoli: [{ ruolo: 'Funzionario di Settore', settore: 'SAF (Speleo Alpino Fluviale)' }], settori: ['SAF (Speleo Alpino Fluviale)', 'SSA (Soccorso Subacqueo e Acquatico)', 'TPSS (Tecniche di Primo Soccorso Sanitario)'] }; }
       if (d.a === 'organigramma') { serve(d.token, 2); const r = [{ ruolo: 'Funzionario di Settore', settore: 'SAF (Speleo Alpino Fluviale)', nomi: ['Verdi Paolo'] }, { ruolo: 'Responsabile Operativo Provinciale', settore: 'SAF (Speleo Alpino Fluviale)', nomi: ['Pelizza Andrea'] }, { ruolo: 'Staff', settore: 'TPSS (Tecniche di Primo Soccorso Sanitario)', nomi: ['Rossi Luca', 'Bianchi Marco'] }];
         if (/^direzione/i.test(d.comando)) return { ok: true, ente: d.comando, direzione: true, referenti: ['Camporesi Enrico'], ruoli: [{ ruolo: 'Responsabile Operativo Regionale', settore: 'SAF (Speleo Alpino Fluviale)', nomi: ['Camporesi Enrico'] }], comandi: ['Comando Forlì-Cesena', 'Comando Ravenna', 'Comando Rimini'].map(c => ({ comando: c, referenti: c.includes('Forl') ? ['Pelizza Andrea'] : [], ruoli: c.includes('Forl') ? r : [] })) };
@@ -264,7 +269,8 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
           ag.push({ nome, cf: '', qual: '', comando: val(/appartenenza/i), funzione: val(/incident command/i) || '' });
           localStorage.setItem('puma_beta_demo_reg', JSON.stringify(ag));
         }
-        return { ok: true, inviata: new Date().toISOString(), foglio: '(esempio: nessun dato inviato)', test: d.m === 'piano' };
+        const invio = d.m === 'piano' ? { pdf: !!(d.pdf && d.pdf.dati), test: true, inviataA: ['test@esempio.it'], destinatari: [{ chi: 'Responsabile Addestramento - IC: Pelizza Andrea', email: 'andrea.pelizza@vigilfuoco.it', a: true }, { chi: 'Sala Operativa', email: 'so.forlicesena@vigilfuoco.it' }] } : null;
+        return { ok: true, inviata: new Date().toISOString(), foglio: '(esempio: nessun dato inviato)', test: d.m === 'piano', invio, pdfKb: d.pdf && d.pdf.dati ? Math.round(d.pdf.dati.length / 1365) : 0 };
       }
       throw new Error('azione sconosciuta');
     }
