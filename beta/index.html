@@ -4115,7 +4115,7 @@ const lon2x = (lo, z) => (lo + 180) / 360 * 256 * 2 ** z;
 const lat2y = (la, z) => { const r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * 2 ** z; };
 // sede VVF operativa più vicina (archivio sedi di FireOps, convalidate)
 const SEDI_URL = 'https://vvfsendwhatsapp.github.io/FireOps/db/sedi/sedi_vvf_convalidate.geojson';
-const SEDI_TIPI = { centrale: 'Sede centrale', permanente: 'Distaccamento permanente', volontario: 'Distaccamento volontario', portuale: 'Distaccamento portuale', stagionale: 'Presidio stagionale', rurale: 'Presidio rurale', presidio: 'Presidio' };
+const SEDI_TIPI = { centrale: 'Sede centrale', permanente: 'Distaccamento permanente', volontario: 'Distaccamento volontario', stagionale: 'Presidio stagionale', rurale: 'Presidio rurale', presidio: 'Presidio' };
 const SEDE_MAX_MAPPA_KM = 12;   // oltre questa distanza la sede non va sulla mappa (la mappa diventerebbe illeggibile)
 let SEDI_VVF = null;
 async function sediVicine(ll) {   // la più vicina, più la seconda se quasi alla stessa distanza (< 500 m di differenza)
