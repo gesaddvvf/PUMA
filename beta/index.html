@@ -1632,7 +1632,7 @@ async function disegnaOrganigramma() {
    la Direzione (Referente di Direzione) sceglie ROR, Funzionario regionale e i suoi uffici (es. SO DIR). */
 let DEST_VISTA = 'comando', DEST_ENTE = '', DEST = null;
 async function apriDestinatari() {
-  if (livEff() < 2) return apriComando();
+  if (livEff() < 1) return apriComando();
   W = null; mostra('v-dest'); $('sotto').textContent = 'Destinatari del Piano';
   if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
   disegnaDestinatari();
@@ -1640,7 +1640,7 @@ async function apriDestinatari() {
 async function disegnaDestinatari() {
   const box = $('dest-corpo'), amb = ambitiGestibili(), l = livEff();
   const miaDir = /^direzione/i.test(UTENTE.comando) ? UTENTE.comando : ((PERSONE || []).find(c => c.comando === UTENTE.comando) || {}).direzione || '';
-  const dirs = l >= L_DIR ? [...new Set([...amb.filter(x => x.livello === 'direzione').map(x => x.ambito), miaDir].filter(Boolean))] : [];
+  const dirs = l >= 3 ? [...new Set([...amb.filter(x => x.livello === 'direzione').map(x => x.ambito), miaDir].filter(Boolean))] : [];
   const coms = amb.filter(x => x.livello === 'comando').map(x => x.ambito);
   if (!coms.includes(UTENTE.comando) && /^comando/i.test(UTENTE.comando)) coms.unshift(UTENTE.comando);
   if (!dirs.length) DEST_VISTA = 'comando';
@@ -2222,10 +2222,11 @@ function collegaPresaVisione() {
 /* ---------- AREA COMANDO: si apre in base al livello di accesso ---------- */
 function disegnaComando() {
   const l = livEff();
-  if (l === 1 || l === 3) {   // ROP / Funzionario di Settore (e regionali): in Area Comando solo l'Archivio
+  if (l === 1 || l === 3) {   // ROP / Funzionario di Settore (e regionali): in Area Comando Archivio e Destinatari del Piano
     $('com-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🔓 <b>${esc(LIVELLI[l])}</b> · ambito: ${l === 3 ? 'la tua Direzione e i suoi Comandi' : esc(UTENTE.comando)}</p>
       <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🏢 Area Comando</div><div class="mini">
         <button class="mt" onclick="apriArchivio()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Archivio</b><small>${l === 3 ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
+        <button class="mt" onclick="apriDestinatari()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📧</span><b>Destinatari del Piano</b><small>Uffici, ruoli e altri enti ${l === 3 ? 'della Direzione' : 'del Comando'}</small></button>
       </div></div>`;
     return;
   }

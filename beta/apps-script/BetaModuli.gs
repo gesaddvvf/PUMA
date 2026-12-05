@@ -1772,9 +1772,9 @@ function betaOrganigramma_(d) {
 
 // ================= DESTINATARI DEL PIANO DELLE OPERAZIONI (al posto delle formule di Riepilogo_Stampa) =================
 // Una configurazione per ente (scheda BETA_Destinatari), uguale per tutti nel Comando:
-//   Comando   (la imposta il Referente di Comando): uffici a cui inviare (es. Sala Operativa, Ufficio Addestramento),
+//   Comando   (la imposta ROP / Funzionario di Settore o il Referente di Comando): uffici a cui inviare (es. Sala Operativa, Ufficio Addestramento),
 //             ROP e Funzionario di Settore del settore del piano, altri enti (solo informativa, senza PDF);
-//   Direzione (la imposta il Referente di Direzione): ROR (e Funzionario regionale) del settore, uffici (es. SO DIR).
+//   Direzione (la imposta ROR / Funzionario regionale o il Referente di Direzione): ROR (e Funzionario regionale) del settore, uffici (es. SO DIR).
 // All'invio: A = Sala Operativa del Comando organizzatore, Responsabile Addestramento (IC) e Responsabile Manovre; CC = tutti gli altri.
 const BETA_FOGLIO_DEST = 'BETA_Destinatari';
 const BETA_EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
@@ -1810,10 +1810,16 @@ function betaSettoreDi_(tipologia) {
   const t = String(tipologia || '').replace(/\s+/g, ' ').trim().toLowerCase(), o = betaTipologiePerSettore_();
   return Object.keys(o).find(k => o[k].some(x => String(x).replace(/\s+/g, ' ').trim().toLowerCase() === t)) || '';
 }
+// chi imposta i destinatari: ROP e Funzionario di Settore del Comando (livello 1) in su; per la Direzione ROR / Funzionario regionale (livello 3) in su
+function betaPuoDest_(a, ente) {
+  if (betaPuoRuoli_(a, ente)) return true;
+  if (/^direzione/i.test(ente)) return a.livello >= 3 && betaDirezione_(a.comando) === ente;
+  return a.livello >= 1 && String(ente).trim() === String(a.comando).trim();
+}
 function betaDestinatari_(d) {
-  const a = betaRichiedi_(d.token, 2), ente = String(d.ente || '').trim(), dir = /^direzione/i.test(ente);
+  const a = betaRichiedi_(d.token, 1), ente = String(d.ente || '').trim(), dir = /^direzione/i.test(ente);
   if (!ente) throw new Error('Indica il Comando o la Direzione');
-  if (!betaPuoRuoli_(a, ente)) throw new Error('🔒 Non puoi gestire i destinatari di ' + ente);
+  if (!betaPuoDest_(a, ente)) throw new Error('🔒 Non puoi gestire i destinatari di ' + ente);
   const v = betaMatriceFresca_(), settori = betaSettori_();
   const ruoli = settori.map(st => dir
     ? { settore: st, ror: betaNomiRuolo_(v, ente, 'Responsabile Operativo Regionale', st), funzionario: betaNomiRuolo_(v, ente, 'Funzionario di Settore', st) }
@@ -1821,8 +1827,8 @@ function betaDestinatari_(d) {
   return { ente, direzione: dir, config: betaDestLeggi_(ente), ruoli: ruoli.filter(r => (r.ror || r.rop || []).length || r.funzionario.length) };
 }
 function betaSalvaDestinatari_(d) {
-  const a = betaRichiedi_(d.token, 2), ente = String(d.ente || '').trim(), dir = /^direzione/i.test(ente);
-  if (!betaPuoRuoli_(a, ente)) throw new Error('🔒 Non puoi gestire i destinatari di ' + ente);
+  const a = betaRichiedi_(d.token, 1), ente = String(d.ente || '').trim(), dir = /^direzione/i.test(ente);
+  if (!betaPuoDest_(a, ente)) throw new Error('🔒 Non puoi gestire i destinatari di ' + ente);
   const c = d.config || {}, pul = l => (l || []).map(u => ({ nome: String(u.nome || '').trim().slice(0, 80), email: String(u.email || '').trim().toLowerCase().slice(0, 120), soloPrimo: !!u.soloPrimo }))
     .filter(u => u.nome || u.email);
   const uffici = pul(c.uffici), altri = pul(c.altriEnti);
