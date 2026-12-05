@@ -1,4 +1,4 @@
-/** [beta 2026-12-05 p]
+/** [beta 2026-12-05 q]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
