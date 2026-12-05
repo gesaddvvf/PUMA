@@ -127,7 +127,7 @@
   .rt-login { margin-top: 18px; border: 1px solid #43a047; border-radius: 8px; overflow: hidden; background: var(--pan); }
   .rt-login > summary { cursor: pointer; padding: 12px 14px; font-family: var(--ft); font-weight: 800; color: var(--okl); list-style: none; }
   .rt-login > summary small { color: var(--tenue); font-weight: 600; font-family: var(--ff); margin-left: 4px; }
-  .rt-login iframe { width: 100%; height: 62vh; min-height: 360px; border: 0; display: block; background: #fff; }
+  .rt-login iframe, #rt-login-f { width: 100%; height: calc(100dvh - 190px); min-height: 360px; border: 0; display: block; background: #fff; border-radius: 8px; }
   .doc-sez { font-size: 13.5px; margin: 14px 0 6px; color: var(--cl, var(--testo)); font-family: var(--ft); }
   .doc-lista { display: flex; flex-direction: column; gap: 4px; }
   .doc-voce { display: block; padding: 9px 10px; background: var(--pan); border: 1px solid var(--bordo); border-radius: 6px; color: var(--testo); text-decoration: none; font-size: 13.5px; }
@@ -563,7 +563,7 @@
   </section>
 
   <!-- ===== ACCESSO ===== -->
-  <section class="vista" id="v-login">
+  <section class="vista" id="v-login"><div id="lg-pan-acc">
     <h2 style="color:var(--gold);font-size:21px;margin:6px 0 10px">Benvenuto in P.U.M.A.</h2>
     <div class="seg-tab"><button id="tab-accedi" class="on" onclick="tabLogin('accedi')">Accedi</button><button id="tab-reg" onclick="tabLogin('reg')">Registrati</button></div>
 
@@ -601,10 +601,11 @@
       <button class="btn blu pieno" style="width:100%" onclick="registratiUtente()">🆕 Registrati a P.U.M.A.</button>
       <p style="font-size:13px;color:var(--tenue);margin-top:14px">Sei già registrato? <a href="#" onclick="tabLogin('accedi');return false">Accedi</a>.</p>
     </div>
-    <details class="rt-login" ontoggle="if(this.open)mappaLogin()">
-      <summary>🗺️ Addestramenti in corso · Mappa Real Time <small>sola consultazione</small></summary>
-      <iframe id="rt-login-f" title="Mappa Real Time" loading="lazy"></iframe>
-    </details>
+    </div>
+    <div id="lg-pan-map" hidden>
+      <h2 style="color:var(--okl);font-size:19px;margin:6px 0 8px">🗺️ Addestramenti in corso <small style="color:var(--tenue);font-size:12px;font-weight:600">· sola consultazione</small></h2>
+      <iframe id="rt-login-f" title="Mappa Real Time"></iframe>
+    </div>
   </section>
 
   <!-- ===== PASSWORD ===== -->
@@ -958,7 +959,7 @@ function mostra(id) {
   if (id !== 'v-pag' && document.body.classList.contains('pag-piena')) espandiPagina(false);
   if (id !== 'v-pag' && $('pag-frame').getAttribute('src')) $('pag-frame').removeAttribute('src');
   const fuori = !UTENTE || id === 'v-login' || id === 'v-config';
-  $('hamburger').hidden = fuori; if (fuori) apriMenu(false); $('b-esci').hidden = fuori;
+  $('hamburger').hidden = fuori && id !== 'v-login'; if (fuori) apriMenu(false); $('b-esci').hidden = fuori;   // nella pagina di accesso il menu ha Accesso e Mappa
   $('utente').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   $('utente').title = 'Area personale'; $('utente').classList.toggle('attivo', ['v-pers', 'v-dati', 'v-pwd'].includes(id));
   aggiornaLivRapido(id);
@@ -2152,8 +2153,23 @@ function collegaVoci(root, chiudi) {
   root.querySelectorAll('a[data-sez]').forEach(a => a.addEventListener('click', chiudi));
 }
 let SEZ_ORA = 'home', FUORI_ORA = true; function sezioneAttuale() { return SEZ_ORA; }
+/* pagina di accesso: due voci, Accesso e Mappa Real Time (telefono: menu ☰; PC: due tasti) */
+let LOGIN_VISTA = 'acc';
+function vistaLogin(v) {
+  LOGIN_VISTA = v; $('lg-pan-acc').hidden = v !== 'acc'; $('lg-pan-map').hidden = v !== 'map';
+  if (v === 'map') mappaLogin();
+  $('sotto').textContent = v === 'map' ? 'Mappa Real Time' : 'Accesso';
+  costruisciTendina(true); apriMenu(false);
+}
 function costruisciMenu() {
-  const u = UTENTE; if (!u) return;
+  const u = UTENTE;
+  if (!u && $('v-login').classList.contains('on')) {
+    $('menu-corpo').innerHTML = `<a class="voce area-neu${LOGIN_VISTA === 'acc' ? ' attiva' : ''}" href="#" data-click="vistaLogin('acc')"><span>🔑 Accesso<small>Entra o registrati</small></span></a>
+      <a class="voce area-rt${LOGIN_VISTA === 'map' ? ' attiva' : ''}" href="#" data-click="vistaLogin('map')"><span>🗺️ Mappa Real Time<small>Addestramenti in corso, sola consultazione</small></span></a>`;
+    $('menu-corpo').querySelectorAll('[data-click]').forEach(a => a.onclick = ev => { ev.preventDefault(); (new Function(a.dataset.click))(); });
+    return;
+  }
+  if (!u) return;
   const ora = sezioneAttuale();
   $('menu-corpo').innerHTML = `
     <div class="menu-utente"><b>👤 ${esc(u.nome)}</b><small>${esc(u.cf || '')}${u.cf ? ' · ' : ''}${esc(u.comando)}</small><small>${esc(LIVELLI[livEff()] || '')}${u.turno ? ' · turno ' + esc(u.turno) + (u.salto ? ' salto ' + esc(u.salto) : '') : ''}</small></div>
@@ -2166,7 +2182,12 @@ function costruisciMenu() {
 /* PC: tendina dei tasti, ogni tasto apre le sue voci */
 function chiudiTendina() { const p = document.querySelector('#tendina .t-pan'); if (p) p.remove(); document.querySelectorAll('#tendina .t-btn.aperto').forEach(b => b.classList.remove('aperto')); }
 function costruisciTendina(fuori) {
-  const t = $('tendina'); t.hidden = fuori || !UTENTE || !matchMedia('(min-width: 761px)').matches; if (t.hidden) { t.innerHTML = ''; return; }
+  const t = $('tendina');
+  if (!UTENTE && $('v-login').classList.contains('on') && matchMedia('(min-width: 761px)').matches) {
+    t.hidden = false;
+    t.innerHTML = `<button type="button" class="t-btn solo area-neu${LOGIN_VISTA === 'acc' ? ' attivo' : ''}" onclick="vistaLogin('acc')">🔑 Accesso</button><button type="button" class="t-btn solo area-rt${LOGIN_VISTA === 'map' ? ' attivo' : ''}" onclick="vistaLogin('map')">🗺️ Mappa Real Time</button>`;
+    return;
+  } t.hidden = fuori || !UTENTE || !matchMedia('(min-width: 761px)').matches; if (t.hidden) { t.innerHTML = ''; return; }
   const ora = sezioneAttuale(), G = gruppiMenu().filter(x => x.html);
   t.innerHTML = `<button type="button" class="t-btn solo area-neu${ora === 'home' ? ' attivo' : ''}" data-i="home">🏠 Home Page</button>` +
     G.map((x, i) => `<button type="button" class="t-btn area-${x.area}${x.n === ora ? ' attivo' : ''}" data-i="${i}">${x.tit}</button>`).join('');
