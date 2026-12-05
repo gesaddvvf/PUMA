@@ -749,7 +749,7 @@
           <button class="mt" data-solovvf onclick="serve(0) && apriElenco()"><span class="ic">✅</span><b>Compila <span class="badge b-oggi" id="n-oggi" hidden></span></b><small>Matrice, meteo e invio del piano</small></button>
           <button class="mt" data-solovvf onclick="apriCalendario()"><span class="ic">📅</span><b>Calendario addestramenti</b><small>Programma del Comando e della Direzione, mese o anno, con documenti e siti previsti</small></button>
           <button class="mt" data-solovvf id="mt-siti" hidden onclick="apriSiti()"><span class="ic">🗺️</span><b>Siti di addestramento</b><small>Elenco e mappa dei siti, con rischi e immagini</small></button>
-          <button class="mt" data-solovvf id="mt-imp" hidden onclick="apriImpianti()"><span class="ic">📑</span><b>Documenti d'impianto</b><small>Siti per settore e condizione meteo, con PDF</small></button>
+          <button class="mt" data-solovvf id="mt-imp" hidden onclick="apriImpianti()"><span class="ic">📑</span><b>Documenti d'impianto</b><small>Siti per settore e condizioni meteo consigliate, con PDF</small></button>
         </div>
       </div>
   </section>
@@ -1767,7 +1767,7 @@ async function apriImpianti() {
 }
 async function disegnaImpianti(forza) {
   const box = $('imp-corpo'), amb = ambitiGestibili();
-  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Documento facoltativo, legato a un settore: raggruppa i siti di addestramento del territorio, uno per condizione meteo, con il PDF del documento. Si sceglie in Pianifica; in Compila le coordinate arrivano dal sito scelto. Ogni Comando vede i suoi documenti e quelli della sua Direzione.</p>
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Documento facoltativo, legato a un settore: raggruppa i siti di addestramento del territorio, ognuno consigliato per certe condizioni meteo, con il PDF del documento. Si sceglie in Pianifica; in Compila le coordinate arrivano dal sito scelto. Ogni Comando vede i suoi documenti e quelli della sua Direzione.</p>
     ${amb.length > 1 ? `<label class="passo" for="imp-amb">Comando / Direzione</label><select id="imp-amb" style="width:100%;margin-bottom:10px">${amb.map(x => `<option value="${esc(x.ambito)}"${x.ambito === IMP_AMBITO ? ' selected' : ''}>${esc(x.ambito)}</option>`).join('')}</select>` : ''}
     <button class="btn oro pieno" style="width:100%;margin-bottom:12px" onclick="modificaImpianto()">➕ Nuovo documento d'impianto</button>
     <div id="imp-lista"><p class="nota">Carico i documenti…</p></div>`;
@@ -1809,7 +1809,7 @@ function disegnaEditorImpianto() {
     ${e.siti.map((z, i) => `<div class="sito-riga">
       <div class="pieno" style="display:flex;justify-content:space-between;align-items:center"><span class="sito-num">Sito ${i + 1}</span><span class="pm"><button class="meno" data-tsito="${i}" title="Togli questo sito">−</button></span></div>
       <div><label>Nome del sito</label><input data-s="${i}" data-k="nome" value="${esc(z.nome)}" placeholder="es. Ponte di San Martino"></div>
-      <div><label>Condizione meteo</label>${sceltaAltro(i, 'meteo', METEO_SITI, z.meteo, 'Scrivi la condizione')}</div>
+      <div><label>Consigliato in caso di</label>${sceltaAltro(i, 'meteo', METEO_SITI, z.meteo, 'Scrivi le condizioni meteo')}</div>
       <div class="pieno"><label>Categoria del sito</label>${sceltaAltro(i, 'categoria', CATEGORIE_SITI, z.categoria, 'Scrivi la categoria')}</div>
       <div class="pieno"><label>Coordinate *</label><input data-s="${i}" data-k="coord" inputmode="decimal" value="${esc(z.coord)}" placeholder="44.222600, 12.040700">
         <div class="coord-btns"><button class="btn blu piccolo" data-sgps="${i}">📍 La mia posizione</button><button class="btn blu piccolo" data-smappa="${i}">🗺️ Scegli sulla mappa</button></div>
@@ -2035,7 +2035,7 @@ async function apriSiti() {
     ${vis.length ? vis.map((z, k) => `<div class="sito-card" data-k="${k}">
       <h4>${z.ll ? '📍' : '❔'} ${esc(z.nome || 'Sito ' + z.n)}</h4>
       ${z.comune ? `<div style="font-size:13px;color:var(--tenue)">🏛️ ${esc(testoAmm(z))}</div>` : ''}
-      <small>${z.categoria ? '🏷️ ' + esc(z.categoria) + ' · ' : ''}${z.doc.settore ? simboloSettore(z.doc.settore, 14) + ' ' : ''}📑 ${esc(z.doc.titolo)}${z.doc.tipologia ? ' · ' + esc(z.doc.tipologia) : ''}${z.doc.data ? ' · 📅 ' + esc(new Date(z.doc.data + 'T12:00').toLocaleDateString('it-IT')) : ''}${z.meteo ? ' · 🌦️ ' + esc(z.meteo) : ''}</small>
+      <small>${z.categoria ? '🏷️ ' + esc(z.categoria) + ' · ' : ''}${z.doc.settore ? simboloSettore(z.doc.settore, 14) + ' ' : ''}📑 ${esc(z.doc.titolo)}${z.doc.tipologia ? ' · ' + esc(z.doc.tipologia) : ''}${z.doc.data ? ' · 📅 ' + esc(new Date(z.doc.data + 'T12:00').toLocaleDateString('it-IT')) : ''}${z.meteo ? ' · 🌦️ consigliato in caso di ' + esc(z.meteo.toLowerCase()) : ''}</small>
       ${z.note ? `<div style="font-size:13px;margin-top:4px">${esc(z.note)}</div>` : ''}
       ${z.rischi ? `<div class="rischio-sito" style="font-size:13px;margin-top:4px">⚠️ ${esc(z.rischi)}</div>` : ''}
       ${htmlFotoSito(z, 300)}
@@ -2992,7 +2992,7 @@ async function vediPiano(codice) {
       <div class="m">📅 ${esc(new Date(giorno + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }))}${ora(p.inizio) ? ' · 🕗 ' + esc(ora(p.inizio)) + (ora(fine) ? '–' + esc(ora(fine)) : '') : ''}<br>
         ${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div></div>
     <div class="sez-tit">📍 Dove</div>
-    <div class="scheda"><div class="m">${area ? esc(area) + '<br>' : ''}${sito ? `Sito${p.risposte && (p.risposte.x_sito == null || p.risposte.x_sito === '') ? ' previsto' : ''}: <b>${esc(sito.nome)}</b>${sito.categoria ? ' · ' + esc(sito.categoria) : ''}${sito.meteo ? ' · ' + esc(sito.meteo) : ''}<br>${sito.rischi ? `<span class="rischio-sito">⚠️ ${esc(sito.rischi)}</span><br>` : ''}${htmlFotoSito(sito, 300)}` : ''}${ll ? `🧭 ${esc(ll.join(', '))}` : (area ? '' : '<i>Luogo non indicato</i>')}</div>
+    <div class="scheda"><div class="m">${area ? esc(area) + '<br>' : ''}${sito ? `Sito${p.risposte && (p.risposte.x_sito == null || p.risposte.x_sito === '') ? ' previsto' : ''}: <b>${esc(sito.nome)}</b>${sito.categoria ? ' · ' + esc(sito.categoria) : ''}${sito.meteo ? ' · consigliato in caso di ' + esc(sito.meteo.toLowerCase()) : ''}<br>${sito.rischi ? `<span class="rischio-sito">⚠️ ${esc(sito.rischi)}</span><br>` : ''}${htmlFotoSito(sito, 300)}` : ''}${ll ? `🧭 ${esc(ll.join(', '))}` : (area ? '' : '<i>Luogo non indicato</i>')}</div>
       ${ll ? `<a class="btn blu piccolo" style="margin-top:6px" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ll.join(','))}" target="_blank" rel="noopener">🗺️ Apri nelle mappe</a>` : ''}</div>
     <div class="sez-tit">👥 Chi</div><div class="scheda" id="vedi-chi"><p class="nota">Carico i partecipanti…</p></div>
     <div class="sez-tit">📑 Documenti</div>
@@ -4372,7 +4372,7 @@ async function creaPDF(w) {
     ];
     sediVvf.forEach((x, i) => righe.push([x.permanente ? 'Sede permanente più vicina' : sediVvf.filter(y => !y.permanente).length > 1 ? 'Sede VVF più vicina (' + (i + 1) + ')' : 'Sede VVF più vicina', x.nome + (x.comune && !x.nome.includes(x.comune) ? ' – ' + x.comune : '') + (x.sigla ? ' (' + x.sigla + ')' : '') + (x.telefono ? ' · tel. ' + x.telefono : ''),
       'Distanza (in linea d’aria)', (x.km < 10 ? x.km.toFixed(1).replace('.', ',') : Math.round(x.km)) + ' km' + (x.km <= SEDE_MAX_MAPPA_KM ? ' – VF sulla mappa' : '')]));
-    if (w.risposte.x_impianto) { const zs = (w.risposte.x_impianto_siti || [])[w.risposte.x_sito]; righe.push(["Documento d'impianto", w.risposte.x_impianto_titolo || w.risposte.x_impianto, 'Sito', zs ? [zs.nome, zs.meteo].filter(Boolean).join(' – ') : '—']); }
+    if (w.risposte.x_impianto) { const zs = (w.risposte.x_impianto_siti || [])[w.risposte.x_sito]; righe.push(["Documento d'impianto", w.risposte.x_impianto_titolo || w.risposte.x_impianto, 'Sito', zs ? [zs.nome, zs.meteo ? 'consigliato in caso di ' + zs.meteo.toLowerCase() : ''].filter(Boolean).join(' – ') : '—']); }
     const spiN = spiNomi(w, pers);
     if (spiN.length) righe.push(['Squadra di Pronto Intervento', spiN.join(', '), 'Componenti SPI', spiN.length + ' unità']);
     if (contatto) righe.push(['Comunicazioni', 'Luoghi impervi: radio potenzialmente assenti', 'ORARIO DI CONTATTO CON LA S.O.', contatto + ' — in assenza di contatto si attivano i soccorsi']);
