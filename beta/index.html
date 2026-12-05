@@ -3001,7 +3001,7 @@ function giorniOrario(p) {   // giorni in cui si svolge un piano (per Partecipa)
 }
 const oreGiorno = g => { const m = t => { const [h, mi] = String(t || '0:0').split(':').map(Number); return h * 60 + (mi || 0); }; return Math.max(0, m(g.alle) - m(g.dalle) - (+g.pausa || 0)) / 60; };
 function orarioStandard(lunedi, ora) {
-  const d0 = new Date(lunedi + 'T12:00'), h = +(ora || '08:00').split(':')[0], mm = (ora || '08:00').split(':')[1] || '00', pad = n => String(n).padStart(2, '0');
+  const d0 = new Date(lunedi + 'T12:00'), h = +(ora || '08:30').split(':')[0], mm = (ora || '08:30').split(':')[1] || '00', pad = n => String(n).padStart(2, '0');
   return [0, 1, 2, 3, 4].map(k => { const d = new Date(d0); d.setDate(d0.getDate() + k);
     return { data: d.toISOString().slice(0, 10), dalle: pad(h) + ':' + mm, alle: pad(h + (k < 4 ? 9 : 4)) + ':' + mm, pausa: k < 4 ? 60 : 0 }; });
 }
@@ -3016,12 +3016,12 @@ function applicaOrario(o) {
 function disegnaOrario() {
   const box = $('orario-box'); if (!box) return;
   let o = orarioDi();
-  if (!o) { const lun = new Date(); lun.setDate(lun.getDate() + ((8 - lun.getDay()) % 7 || 7)); o = { tipo: 'standard', ora: '08:00', giorni: orarioStandard(lun.toISOString().slice(0, 10), '08:00') }; applicaOrario(o); }
+  if (!o) { const lun = new Date(); lun.setDate(lun.getDate() + ((8 - lun.getDay()) % 7 || 7)); o = { tipo: 'standard', ora: '08:30', giorni: orarioStandard(lun.toISOString().slice(0, 10), '08:30') }; applicaOrario(o); }
   const tot = o.giorni.reduce((a, g) => a + oreGiorno(g), 0), gg = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' });
   box.innerHTML = `<div class="passo">🗓️ Orario del corso</div>
     <div class="seg-tab" style="margin-bottom:8px"><button type="button" class="${o.tipo === 'standard' ? 'on' : ''}" data-ot="standard">Orario standard</button><button type="button" class="${o.tipo !== 'standard' ? 'on' : ''}" data-ot="libero">Orario non standard</button></div>
     ${o.tipo === 'standard' ? `<div class="aiuto" style="margin-bottom:6px">Lunedì–giovedì 8 ore al giorno con 1 ora di pausa, venerdì 4 ore: <b>36 ore</b>.</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1;min-width:150px">Settimana del (lunedì)<input type="date" id="or-lun" value="${esc(o.giorni[0].data)}"></label><label style="flex:1;min-width:110px">Ora di inizio<input type="time" id="or-ora" value="${esc(o.ora || '08:00')}" step="900"></label></div>`
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1;min-width:150px">Settimana del (lunedì)<input type="date" id="or-lun" value="${esc(o.giorni[0].data)}"></label><label style="flex:1;min-width:110px">Ora di inizio<input type="time" id="or-ora" value="${esc(o.ora || '08:30')}" step="900"></label></div>`
       : `<div class="aiuto" style="margin-bottom:6px">Aggiungi i giorni del corso con orario e minuti di pausa.</div>`}
     <table class="or-tab"><tr><th>Giorno</th><th>Dalle</th><th>Alle</th><th>Pausa (min)</th><th>Ore</th>${o.tipo !== 'standard' ? '<th></th>' : ''}</tr>
       ${o.giorni.map((g, i) => o.tipo === 'standard' ? `<tr><td>${esc(gg(g.data))}</td><td>${esc(g.dalle)}</td><td>${esc(g.alle)}</td><td>${g.pausa}</td><td>${oreGiorno(g)}</td></tr>`
@@ -3031,12 +3031,12 @@ function disegnaOrario() {
     ${o.tipo !== 'standard' ? '<button type="button" class="btn grigio piccolo" id="or-agg">➕ Aggiungi giorno</button>' : ''}
     <div class="aiuto">Inizio e fine del piano si compilano da soli: primo giorno all'ora d'inizio, ultimo giorno all'ora di fine.</div>`;
   box.querySelectorAll('[data-ot]').forEach(b => b.onclick = () => { o.tipo = b.dataset.ot; if (o.tipo === 'standard') { const l = new Date((o.giorni[0] || {}).data + 'T12:00'); if (isNaN(l)) l.setTime(Date.now()); l.setDate(l.getDate() - ((l.getDay() + 6) % 7)); o.giorni = orarioStandard(l.toISOString().slice(0, 10), o.ora); } applicaOrario(o); disegnaOrario(); });
-  const ricalcola = () => { const l = new Date($('or-lun').value + 'T12:00'); if (isNaN(l)) return; l.setDate(l.getDate() - ((l.getDay() + 6) % 7)); o.ora = $('or-ora').value || '08:00'; o.giorni = orarioStandard(l.toISOString().slice(0, 10), o.ora); applicaOrario(o); disegnaOrario(); };
+  const ricalcola = () => { const l = new Date($('or-lun').value + 'T12:00'); if (isNaN(l)) return; l.setDate(l.getDate() - ((l.getDay() + 6) % 7)); o.ora = $('or-ora').value || '08:30'; o.giorni = orarioStandard(l.toISOString().slice(0, 10), o.ora); applicaOrario(o); disegnaOrario(); };
   if ($('or-lun')) { $('or-lun').onchange = ricalcola; $('or-ora').onchange = ricalcola; }
   box.querySelectorAll('[data-og]').forEach(e => e.onchange = () => { o.giorni[+e.dataset.og][e.dataset.ok] = e.dataset.ok === 'pausa' ? +e.value || 0 : e.value; applicaOrario(o); disegnaOrario(); });
-  box.querySelectorAll('[data-otogli]').forEach(b => b.onclick = () => { o.giorni.splice(+b.dataset.otogli, 1); if (!o.giorni.length) o.giorni.push({ data: oggiISO(), dalle: '08:00', alle: '17:00', pausa: 60 }); applicaOrario(o); disegnaOrario(); });
+  box.querySelectorAll('[data-otogli]').forEach(b => b.onclick = () => { o.giorni.splice(+b.dataset.otogli, 1); if (!o.giorni.length) o.giorni.push({ data: oggiISO(), dalle: '08:30', alle: '17:30', pausa: 60 }); applicaOrario(o); disegnaOrario(); });
   if ($('or-agg')) $('or-agg').onclick = () => { const u = o.giorni[o.giorni.length - 1], d = new Date((u ? u.data : oggiISO()) + 'T12:00'); d.setDate(d.getDate() + 1);
-    o.giorni.push({ data: d.toISOString().slice(0, 10), dalle: u ? u.dalle : '08:00', alle: u ? u.alle : '17:00', pausa: u ? u.pausa : 60 }); applicaOrario(o); disegnaOrario(); };
+    o.giorni.push({ data: d.toISOString().slice(0, 10), dalle: u ? u.dalle : '08:30', alle: u ? u.alle : '17:30', pausa: u ? u.pausa : 60 }); applicaOrario(o); disegnaOrario(); };
 }
 /* Squadra automatica: la prima lettera NATO (ALFA → ZULU) non ancora usata dal Comando nel giorno dell'addestramento */
 const NATO = ['ALFA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL', 'INDIA', 'JULIETT', 'KILO', 'LIMA', 'MIKE', 'NOVEMBER', 'OSCAR', 'PAPA', 'QUEBEC', 'ROMEO', 'SIERRA', 'TANGO', 'UNIFORM', 'VICTOR', 'WHISKEY', 'XRAY', 'YANKEE', 'ZULU'];
