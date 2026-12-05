@@ -1,4 +1,4 @@
-/** [beta 2026-12-05 d]
+/** [beta 2026-12-05 e]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1620,13 +1620,22 @@ function betaArchivioClassifica_(nome, cartella, tip) {
   const n = String(nome);
   if (/^L[A-Z]{2,}_|libretto/i.test(n)) return { azione: 'CESTINO', motivo: 'libretto' };
   if (/(^|_)TEST(_|\b)/i.test(n)) return { azione: 'CESTINO', motivo: 'piano di test' };
-  const m = n.match(/^(?:PIANIFICATO_)?(\d{4})(\d{2})(\d{2})_([A-Z]*)_([A-Za-z]{0,3})[A-Za-z]*_([A-Za-z]+)(?:_(\d+))?\.pdf$/i);
-  if (!m) return { azione: 'LASCIA', motivo: 'nome non riconosciuto' };
-  const nato = BETA_NATO.find(x => x.slice(0, 3) === m[5].toUpperCase()) || m[5].toUpperCase();
-  const t = tip[m[6].toUpperCase()] || m[6].toUpperCase();
   const com = String(cartella).replace(/^comando\s+/i, '');
-  const titolo = [m[1] + '-' + m[2] + '-' + m[3], com, nato, t].filter(Boolean).join(' · ') + (m[7] ? ' (' + m[7] + ')' : '');
-  return { azione: 'PIANO', motivo: /^PIANIFICATO_/i.test(n) ? 'piano pianificato' : 'piano', anno: m[1], nuovo: (titolo + ' – ' + n.replace(/\.pdf$/i, '') + '.pdf').replace(/[\\/:*?"<>|]+/g, '-') };
+  const natoDi = x => { x = String(x || '').toUpperCase(); return x ? (BETA_NATO.find(y => y.slice(0, 3) === x.slice(0, 3)) || x) : ''; };
+  const tipDi = x => { x = String(x || '').toUpperCase(); return tip[x] || x; };
+  let g, sq, ti, ver;
+  // formato attuale: 20261204_LIGSP_CHA_BAS[_AGGIORNAMENTO][_1].pdf
+  let m = n.match(/^(?:PIANIFICATO_)?(\d{8})_[A-Z]*_([A-Za-z]{0,3})[A-Za-z]*_([A-Za-z][A-Za-z0-9]*)(?:_AGGIORNAMENTO)?(?:_(\d+))?\.pdf$/i);
+  if (m) { g = m[1]; sq = natoDi(m[2]); ti = tipDi(m[3]); ver = m[4]; }
+  // formato vecchio: PG_20250604_SqFOXT_ADDSAF.pdf · PN_20241029_T_B___ADDSAF.pdf · IS_20241023_TAB_D_ADDSAF.pdf
+  if (!m && (m = n.match(/^[A-Z]{2,3}\d?_(\d{8})_(?:Sq([A-Z]+)|T([A-Z_]+?))_+(?:ADD)?([A-Za-z]+)(?:_(\d+))?\.pdf$/i))) {
+    g = m[1]; sq = m[2] ? natoDi(m[2]) : 'Turno ' + m[3].replace(/_/g, ''); ti = tipDi(m[4]); ver = m[5]; }
+  // formato intermedio: AVA_Sq._ZUL_UMBTR_20260623.pdf · PN1_Sq._ALF_FRIPN_20260625.pdf
+  if (!m && (m = n.match(/^([A-Za-z0-9]+)_Sq\.?_([A-Z]+)_[A-Z]+_(\d{8})(?:_(\d+))?\.pdf$/i))) {
+    g = m[3]; sq = natoDi(m[2]); ti = tipDi(m[1]); ver = m[4]; }
+  if (!m) return { azione: 'LASCIA', motivo: 'nome non riconosciuto' };
+  const titolo = [g.slice(0, 4) + '-' + g.slice(4, 6) + '-' + g.slice(6, 8), com, sq, ti].filter(Boolean).join(' · ') + (ver ? ' (agg. ' + ver + ')' : '');
+  return { azione: 'PIANO', motivo: /^PIANIFICATO_/i.test(n) ? 'piano pianificato' : 'piano', anno: g.slice(0, 4), nuovo: (titolo + ' – ' + n.replace(/\.pdf$/i, '') + '.pdf').replace(/[\\/:*?"<>|]+/g, '-') };
 }
 function betaArchivioTipologie_() {
   const ss = SpreadsheetApp.openById(BETA_DB_ID), t = {};
