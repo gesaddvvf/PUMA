@@ -1,4 +1,4 @@
-/** [beta 2026-12-05 g]
+/** [beta 2026-12-05 h]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1633,6 +1633,8 @@ function betaArchivioClassifica_(nome, cartella, tip) {
   // formato intermedio: AVA_Sq._ZUL_UMBTR_20260623.pdf · PN1_Sq._ALF_FRIPN_20260625.pdf
   if (!m && (m = n.match(/^([A-Za-z0-9]+)_Sq\.?_([A-Z]+)_[A-Z]+_(\d{8})(?:_(\d+))?\.pdf$/i))) {
     g = m[3]; sq = natoDi(m[2]); ti = tipDi(m[1]); ver = m[4]; }
+  // senza separatori, turni vari: TR20240326TVADDSAF.pdf
+  if (!m && (m = n.match(/^[A-Z]{2}(\d{8})TV(?:ADD)?([A-Za-z]+)\.pdf$/i))) { g = m[1]; sq = 'Turno ABCD'; ti = tipDi(m[2]); }
   if (!m) return { azione: 'LASCIA', motivo: 'nome non riconosciuto' };
   const titolo = [g.slice(0, 4) + '-' + g.slice(4, 6) + '-' + g.slice(6, 8), com, sq, ti].filter(Boolean).join(' · ') + (ver ? ' (agg. ' + ver + ')' : '');
   return { azione: 'PIANO', motivo: /^PIANIFICATO_/i.test(n) ? 'piano pianificato' : 'piano', anno: g.slice(0, 4), nuovo: (titolo + ' – ' + n.replace(/\.pdf$/i, '') + '.pdf').replace(/[\\/:*?"<>|]+/g, '-') };
