@@ -1801,7 +1801,8 @@ function disegnaEditorImpianto() {
       <div><label>Condizione meteo</label><input data-s="${i}" data-k="meteo" list="dl-meteo" value="${esc(z.meteo)}" placeholder="Scrivi o scegli"></div>
       <div class="pieno"><label>Categoria del sito</label><input data-s="${i}" data-k="categoria" list="dl-cat" value="${esc(z.categoria || '')}" placeholder="Scrivi o scegli (es. Parete rocciosa, Fiume, Edificio…)"></div>
       <div class="pieno"><label>Coordinate *</label><input data-s="${i}" data-k="coord" inputmode="decimal" value="${esc(z.coord)}" placeholder="44.222600, 12.040700">
-        <div class="coord-btns"><button class="btn blu piccolo" data-sgps="${i}">📍 La mia posizione</button><button class="btn blu piccolo" data-smappa="${i}">🗺️ Scegli sulla mappa</button></div></div>
+        <div class="coord-btns"><button class="btn blu piccolo" data-sgps="${i}">📍 La mia posizione</button><button class="btn blu piccolo" data-smappa="${i}">🗺️ Scegli sulla mappa</button></div>
+        <div class="coord-info" data-amm="${i}">${z.comune ? '🏛️ ' + esc(testoAmm(z)) : leggiCoord(z.coord) ? '🏛️ Cerco Comune, Provincia e Regione…' : ''}</div></div>
       <div class="pieno"><label>Note (accesso, parcheggio…)</label><input data-s="${i}" data-k="note" value="${esc(z.note)}"></div>
       <div class="pieno"><label>⚠️ Rischi specifici del sito</label><textarea data-s="${i}" data-k="rischi" rows="2" placeholder="es. sponde franose, sifoni a valle, linea elettrica sopra il ponte…">${esc(z.rischi || '')}</textarea></div>
       <div class="pieno"><label>📷 Immagini (fino a 6)</label><div class="sito-foto">${(z.immagini || []).map((f, k) => `<span class="sf"><img src="${urlFoto(f, 200)}" alt=""><button type="button" data-tfoto="${i}|v|${k}" title="Togli">✕</button></span>`).join('')}${(z.nuove || []).map((f, k) => `<span class="sf"><img src="${f.dati}" alt=""><button type="button" data-tfoto="${i}|n|${k}" title="Togli">✕</button></span>`).join('')}
@@ -1810,6 +1811,17 @@ function disegnaEditorImpianto() {
     <div class="riga-btn" style="margin-top:10px"><button class="btn oro pieno" id="ie-salva">💾 Salva il documento</button><button class="btn grigio" onclick="IMP_EDIT=null;disegnaImpianti()">Annulla</button></div>`;
   const leggi = () => { e.settore = $('ie-set').value; e.tipologia = $('ie-tip').value; e.data = $('ie-data').value; e.titolo = $('ie-tit').value; e.descrizione = $('ie-des').value; const [lv, ...am] = $('ie-amb').value.split('|'); e.livello = lv; e.ambito = am.join('|');
     $('imp-corpo').querySelectorAll('[data-s]').forEach(x => e.siti[+x.dataset.s][x.dataset.k] = x.value); };
+  // Comune / Provincia / Regione: ricalcolati quando cambiano le coordinate
+  const amm = async i => { const z = e.siti[i], ll = leggiCoord(z.coord), box = $('imp-corpo').querySelector(`[data-amm="${i}"]`);
+    if (!ll) { z.comune = z.provincia = z.sigla = z.regione = ''; z.ammDi = ''; if (box) box.textContent = ''; return; }
+    if (z.ammDi === z.coord && z.comune) return;
+    if (box) box.textContent = '🏛️ Cerco Comune, Provincia e Regione…';
+    const r = await luogoAmm(ll); if (leggiCoord(e.siti[i].coord) + '' !== ll + '') return;
+    Object.assign(z, r || { comune: '', provincia: '', sigla: '', regione: '' }, { ammDi: z.coord });
+    if (box) box.textContent = r ? '🏛️ ' + testoAmm(z) : '⚠️ Comune non trovato per queste coordinate';
+  };
+  e.siti.forEach((z, i) => { if (leggiCoord(z.coord) && (!z.comune || z.ammDi !== z.coord)) { if (z.comune && !z.ammDi) z.ammDi = z.coord; else amm(i); } });
+  $('imp-corpo').querySelectorAll('[data-k="coord"]').forEach(x => x.onchange = () => { leggi(); amm(+x.dataset.s); });
   $('ie-piu').onclick = () => { leggi(); e.siti.push({ nome: '', meteo: '', coord: '', note: '' }); disegnaEditorImpianto(); };
   $('ie-meno').onclick = () => { leggi(); if (e.siti.length > 1) e.siti.pop(); disegnaEditorImpianto(); };
   $('imp-corpo').querySelectorAll('[data-tsito]').forEach(b => b.onclick = () => { leggi(); if (e.siti.length > 1) e.siti.splice(+b.dataset.tsito, 1); disegnaEditorImpianto(); });
@@ -1838,6 +1850,7 @@ function disegnaEditorImpianto() {
     const siti = e.siti.filter(z => z.nome.trim() || z.coord.trim());
     if (!siti.length) return toast('Inserisci almeno un sito');
     const bad = siti.find(z => !leggiCoord(z.coord)); if (bad) return toast('Coordinate non valide per ' + (bad.nome || 'un sito'));
+    for (const z of siti) if (!z.comune || z.ammDi !== z.coord) { const r = await luogoAmm(leggiCoord(z.coord)); if (r) Object.assign(z, r, { ammDi: z.coord }); }
     try {
       attesa(e.pdf ? 'Carico il PDF e salvo…' : 'Salvo…');
       const r = await apiPost({ a: 'salvaImpianto', impianto: { id: e.id, livello: e.livello, ambito: e.ambito, settore: e.settore, tipologia: e.tipologia, data: e.data, titolo: e.titolo, descrizione: e.descrizione,
@@ -2009,6 +2022,7 @@ async function apriSiti() {
     ${vis.some(z => z.ll) ? '<div id="siti-mappa"></div>' : ''}
     ${vis.length ? vis.map((z, k) => `<div class="sito-card" data-k="${k}">
       <h4>${z.ll ? '📍' : '❔'} ${esc(z.nome || 'Sito ' + z.n)}</h4>
+      ${z.comune ? `<div style="font-size:13px;color:var(--tenue)">🏛️ ${esc(testoAmm(z))}</div>` : ''}
       <small>${z.categoria ? '🏷️ ' + esc(z.categoria) + ' · ' : ''}${z.doc.settore ? simboloSettore(z.doc.settore, 14) + ' ' : ''}📑 ${esc(z.doc.titolo)}${z.doc.tipologia ? ' · ' + esc(z.doc.tipologia) : ''}${z.doc.data ? ' · 📅 ' + esc(new Date(z.doc.data + 'T12:00').toLocaleDateString('it-IT')) : ''}${z.meteo ? ' · 🌦️ ' + esc(z.meteo) : ''}</small>
       ${z.note ? `<div style="font-size:13px;margin-top:4px">${esc(z.note)}</div>` : ''}
       ${z.rischi ? `<div class="rischio-sito" style="font-size:13px;margin-top:4px">⚠️ ${esc(z.rischi)}</div>` : ''}
@@ -2019,6 +2033,11 @@ async function apriSiti() {
   if ($('siti-agg')) $('siti-agg').onclick = () => aggiungiSito(docs);
   $('siti-corpo').querySelectorAll('[data-scat]').forEach(b => b.onclick = () => { SITI_CAT = b.dataset.scat; apriSiti(); });
   $('siti-corpo').querySelectorAll('[data-mods]').forEach(b => b.onclick = ev => { ev.stopPropagation(); apriEditorDaSiti(vis[+b.dataset.mods].doc); });
+  // siti salvati prima del Comune: Comune / Provincia / Regione calcolati qui (uno al secondo, come chiede OSM)
+  (async () => { for (const [k, z] of vis.entries()) { if (z.comune || !z.ll) continue;
+      const r = await luogoAmm(z.ll); const c = $('siti-corpo').querySelector(`.sito-card[data-k="${k}"] h4`);
+      if (r && c && !c.nextElementSibling.classList.contains('amm')) c.insertAdjacentHTML('afterend', `<div class="amm" style="font-size:13px;color:var(--tenue)">🏛️ ${esc(testoAmm(r))}</div>`);
+      await new Promise(ok => setTimeout(ok, 1100)); } })();
   if (!$('siti-mappa')) return;
   SITI_MAPPA = L.map('siti-mappa'); curaMappaTelefono(SITI_MAPPA, $('siti-mappa'));
   L.tileLayer(TILE_OSM, { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(SITI_MAPPA);
@@ -4139,6 +4158,24 @@ async function datiPdf(w) {
   try { return await apiGet({ a: 'datiPdf', comando: meta.comando, squadra: meta.squadra, giorni: [...giorni].join(','), tipologia: meta.tipologia || '' }); }
   catch (e) { toast('Dati del Comando non disponibili: PDF parziale', 4000); return { comando: null, matrici: [], soglie: [], personale: [] }; }
 }
+const PROVINCE_IT = {"AG": "Agrigento", "AL": "Alessandria", "AN": "Ancona", "AO": "Aosta", "AR": "Arezzo", "AP": "Ascoli Piceno", "AT": "Asti", "AV": "Avellino", "BA": "Bari", "BT": "Barletta-Andria-Trani", "BL": "Belluno", "BN": "Benevento", "BG": "Bergamo", "BI": "Biella", "BO": "Bologna", "BZ": "Bolzano", "BS": "Brescia", "BR": "Brindisi", "CA": "Cagliari", "CL": "Caltanissetta", "CB": "Campobasso", "CE": "Caserta", "CT": "Catania", "CZ": "Catanzaro", "CH": "Chieti", "CO": "Como", "CS": "Cosenza", "CR": "Cremona", "KR": "Crotone", "CN": "Cuneo", "EN": "Enna", "FM": "Fermo", "FE": "Ferrara", "FI": "Firenze", "FG": "Foggia", "FC": "Forlì-Cesena", "FR": "Frosinone", "GE": "Genova", "GO": "Gorizia", "GR": "Grosseto", "IM": "Imperia", "IS": "Isernia", "SP": "La Spezia", "AQ": "L'Aquila", "LT": "Latina", "LE": "Lecce", "LC": "Lecco", "LI": "Livorno", "LO": "Lodi", "LU": "Lucca", "MC": "Macerata", "MN": "Mantova", "MS": "Massa-Carrara", "MT": "Matera", "ME": "Messina", "MI": "Milano", "MO": "Modena", "MB": "Monza e Brianza", "NA": "Napoli", "NO": "Novara", "NU": "Nuoro", "OR": "Oristano", "PD": "Padova", "PA": "Palermo", "PR": "Parma", "PV": "Pavia", "PG": "Perugia", "PU": "Pesaro e Urbino", "PE": "Pescara", "PC": "Piacenza", "PI": "Pisa", "PT": "Pistoia", "PN": "Pordenone", "PZ": "Potenza", "PO": "Prato", "RG": "Ragusa", "RA": "Ravenna", "RC": "Reggio Calabria", "RE": "Reggio Emilia", "RI": "Rieti", "RN": "Rimini", "RM": "Roma", "RO": "Rovigo", "SA": "Salerno", "SS": "Sassari", "SV": "Savona", "SI": "Siena", "SR": "Siracusa", "SO": "Sondrio", "SU": "Sud Sardegna", "TA": "Taranto", "TE": "Teramo", "TR": "Terni", "TO": "Torino", "TP": "Trapani", "TN": "Trento", "TV": "Treviso", "TS": "Trieste", "UD": "Udine", "VA": "Varese", "VE": "Venezia", "VB": "Verbano-Cusio-Ossola", "VC": "Vercelli", "VR": "Verona", "VV": "Vibo Valentia", "VI": "Vicenza", "VT": "Viterbo"};
+// Comune, Provincia e Regione dalle coordinate (geocodifica inversa OSM a livello di confini amministrativi:
+// il Comune è quello che CONTIENE il punto, non la strada più vicina). Risultati tenuti in memoria sul telefono.
+async function luogoAmm(ll) {
+  if (!ll) return null;
+  const k = 'puma_beta_amm_' + ll[0].toFixed(5) + ',' + ll[1].toFixed(5);
+  try { const c = JSON.parse(localStorage.getItem(k) || 'null'); if (c) return c; } catch (e) {}
+  try {
+    const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${ll[0]}&lon=${ll[1]}&zoom=10&addressdetails=1&accept-language=it`)).json();
+    const a = j.address || {}; if (a.country_code && a.country_code !== 'it') return { comune: a.city || a.town || a.village || a.municipality || '', provincia: a.county || '', sigla: '', regione: a.state || '', estero: a.country || '' };
+    const sg = (a['ISO3166-2-lvl6'] || '').replace(/^IT-/, '');
+    const r = { comune: a.city || a.town || a.village || a.municipality || '', sigla: sg, provincia: PROVINCE_IT[sg] || a.county || a.province || '', regione: a.state || a.region || '' };
+    if (!r.comune) return null;
+    try { localStorage.setItem(k, JSON.stringify(r)); } catch (e) {}
+    return r;
+  } catch (e) { return null; }
+}
+const testoAmm = z => z && z.comune ? z.comune + (z.sigla ? ' (' + z.sigla + ')' : z.provincia ? ' (' + z.provincia + ')' : '') + (z.regione ? ', ' + z.regione : '') : '';
 async function luogoDa(ll) {   // Comune e indirizzo dalle coordinate (Nominatim)
   try {
     const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${ll[0]}&lon=${ll[1]}&zoom=18&addressdetails=1&accept-language=it`)).json();
