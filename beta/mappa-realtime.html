@@ -224,6 +224,7 @@
     td.value.nominativi-cell { text-align: left; }
     td.key { text-align: left; color: #f0f0f0; }
 
+    .persona-ics { display: block; font-size: 11.5px; color: #ffd54f; margin: 1px 0 2px; }
     .popup-btn {
       width: 100%;
       box-sizing: border-box;
@@ -866,6 +867,15 @@ function telSpan(num) {
 }
 
 // Trasforma il testo grezzo "> Nome   CF: ...   Tel. ..." in un elenco di card leggibili
+// Funzioni ICS in breve: "⚪Funzione Comando (Responsabile Addestramento - IC), 🔴Funzione Operazioni (…)" → "⚪ Resp. Addestramento - IC · 🔴 Operazioni"
+function funzioniICS(f) {
+  return String(f || '').split(/,\s*(?=[^\w\s(]*\s*Funzione)/).map(x => x.trim()).filter(Boolean).map(x => {
+    const ic = (x.match(/^[^\p{L}(]+/u) || [''])[0].trim(), m = x.match(/Funzione\s+([^(]+?)\s*(?:\(([^)]*)\))?\s*$/i);
+    if (!m) return x;
+    const det = (m[2] || '').replace(/^per la maggioranza.*$/i, '').replace(/Responsabile/gi, 'Resp.').trim();
+    return (ic ? ic + ' ' : '') + (/^comando$/i.test(m[1].trim()) && det ? det : m[1].trim() + (det ? ' (' + det + ')' : ''));
+  }).join(' · ');
+}
 function renderNominativi(raw) {
   const lines = (raw || '').split('\n').map(l => l.trim()).filter(l => l.length > 0);
   const persone = [];
@@ -888,7 +898,7 @@ function renderNominativi(raw) {
   return persone.map(p => {
     const cfHtml = p.cf ? `<span class="persona-cf">CF: ${p.cf}</span>` : '';
     const telHtml = p.tel ? telSpan(p.tel) : '';
-    return `<div class="persona-item"><span class="persona-nome">${p.nome}</span>${cfHtml}${telHtml}</div>`;
+    return `<div class="persona-item" data-nome="${String(p.nome).replace(/"/g, '&quot;')}"><span class="persona-nome">${p.nome}</span><span class="persona-ics"></span>${cfHtml}${telHtml}</div>`;
   }).join('');
 }
 
@@ -901,6 +911,24 @@ function giornoIso(v) {
   m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
   const d = new Date(v); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
+// Funzioni ICS dei presenti (dalle registrazioni, tramite lo script della beta) accanto ai nominativi
+const ICS_CACHE = {};
+async function aggiungiICS(row) {
+  if (!apiBeta()) return;
+  const comando = campo(row, /organizzator/i) || campo(row, /comando/i, /appartenenza/i), squadra = campo(row, /squadra|team/i);
+  const giorno = giornoIso(startCol ? row[startCol] : campo(row, /data|giorno/i)); if (!comando || !giorno) return;
+  const k = [comando, squadra, giorno, row[TIPOLOGIA_COL] || ''].join('|');
+  try {
+    if (!ICS_CACHE[k]) ICS_CACHE[k] = fetch(apiBeta() + '?a=datiPdf&comando=' + encodeURIComponent(comando) + '&squadra=' + encodeURIComponent(squadra) + '&giorni=' + giorno + '&tipologia=' + encodeURIComponent(row[TIPOLOGIA_COL] || '')).then(r => r.json());
+    const j = await ICS_CACHE[k], per = {}; (j.personale || []).forEach(p => per[normN(p.nome)] = p.funzione);
+    document.querySelectorAll('#details-content .persona-item[data-nome]').forEach(el => {
+      const n = normN(el.dataset.nome.split(' - ')[0]), kk = per[n] !== undefined ? n : Object.keys(per).find(x => x.length > 5 && n.includes(x));
+      const f = kk ? per[kk] : ''; const sp = el.querySelector('.persona-ics');
+      if (f && sp) { sp.textContent = funzioniICS(f); sp.title = f; }
+    });
+  } catch (e) {}
+}
+function normN(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, ''); }
 async function apriPdfPiano(row, btn) {
   const comando = campo(row, /organizzator/i) || campo(row, /comando/i, /appartenenza/i), squadra = campo(row, /squadra|team/i);
   const giorno = giornoIso(startCol ? row[startCol] : campo(row, /data|giorno/i)), tip = row[TIPOLOGIA_COL] || '';
@@ -959,6 +987,7 @@ function showDetails(g, keepScroll) {
   if (!keepScroll) document.getElementById('details-panel').scrollTop = 0;
 
   const bPdf = document.getElementById('b-pdf-piano'); if (bPdf) bPdf.onclick = () => apriPdfPiano(row, bPdf);
+  aggiungiICS(row);
   if (g.rows.length > 1) {
     document.getElementById('grp-prev').addEventListener('click', () => selectGroup(g, g.idx - 1));
     document.getElementById('grp-next').addEventListener('click', () => selectGroup(g, g.idx + 1));

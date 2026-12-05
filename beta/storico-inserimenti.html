@@ -179,7 +179,7 @@
       padding: 6px 10px; font-size: 12px; line-height: 1.5; margin-bottom: 5px;
     }
     .persona-nome { display: block; font-weight: bold; color: #f0f0f0; }
-    .persona-fun { display: block; color: #aaa; font-size: 11.5px; }
+    .persona-fun { display: block; color: #ffd54f; font-size: 11.5px; }
     .reg-warn { color: #ffb74d; font-size: 11.5px; margin: 6px 0; line-height: 1.5; }
 
     /* Lista addestramenti di un Comando */
@@ -579,6 +579,15 @@ function scaricaCsv(gid, header) {
 const refreshBtn = document.getElementById('refresh-btn');
 let loading = false, primoCaricamento = true;
 
+// Funzioni ICS in breve: "⚪Funzione Comando (Responsabile Addestramento - IC), 🔴Funzione Operazioni (…)" → "⚪ Resp. Addestramento - IC · 🔴 Operazioni"
+function funzioniICS(f) {
+  return String(f || '').split(/,\s*(?=[^\w\s(]*\s*Funzione)/).map(x => x.trim()).filter(Boolean).map(x => {
+    const ic = (x.match(/^[^\p{L}(]+/u) || [''])[0].trim(), m = x.match(/Funzione\s+([^(]+?)\s*(?:\(([^)]*)\))?\s*$/i);
+    if (!m) return x;
+    const det = (m[2] || '').replace(/^per la maggioranza.*$/i, '').replace(/Responsabile/gi, 'Resp.').trim();
+    return (ic ? ic + ' ' : '') + (/^comando$/i.test(m[1].trim()) && det ? det : m[1].trim() + (det ? ' (' + det + ')' : ''));
+  }).join(' · ');
+}
 async function caricaDati() {
   if (loading) return;
   loading = true;
@@ -1033,7 +1042,7 @@ function dettaglioAddestramento(g) {
     [...perSquadra.keys()].sort((x, y) => x.localeCompare(y, 'it', { numeric: true })).forEach(s => {
       const pp = perSquadra.get(s);
       html += `<div class="squadra-title">${esc(s)} · ${pp.length}</div>` + pp.map(p =>
-        `<div class="persona-item"><span class="persona-nome">${esc(p.nome)}</span>${p.funzioni ? `<span class="persona-fun">${esc(p.funzioni)}</span>` : ''}</div>`).join('');
+        `<div class="persona-item"><span class="persona-nome">${esc(p.nome)}</span>${p.funzioni ? `<span class="persona-fun" title="${esc(p.funzioni)}">${esc(p.funzioni.split(' / ').map(funzioniICS).join(' / '))}</span>` : ''}</div>`).join('');
     });
   }
   html += '</details>';
