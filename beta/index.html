@@ -4118,14 +4118,15 @@ const SEDI_URL = 'https://vvfsendwhatsapp.github.io/FireOps/db/sedi/sedi_vvf_con
 const SEDI_TIPI = { centrale: 'Sede centrale', permanente: 'Distaccamento permanente', volontario: 'Distaccamento volontario', portuale: 'Distaccamento portuale', stagionale: 'Presidio stagionale', rurale: 'Presidio rurale', presidio: 'Presidio' };
 const SEDE_MAX_MAPPA_KM = 12;   // oltre questa distanza la sede non va sulla mappa (la mappa diventerebbe illeggibile)
 let SEDI_VVF = null;
-async function sedeVicina(ll) {
+async function sediVicine(ll) {   // la più vicina, più la seconda se quasi alla stessa distanza (< 500 m di differenza)
   if (!ll) return null;
   try {
     if (!SEDI_VVF) { const j = await (await fetch(SEDI_URL)).json();
       SEDI_VVF = j.features.filter(f => SEDI_TIPI[f.properties.tipo] && f.geometry && f.geometry.coordinates).map(f => ({ ll: [f.geometry.coordinates[1], f.geometry.coordinates[0]], ...f.properties })); }
     const rad = x => x * Math.PI / 180, km = (a, b) => { const dl = rad(b[0] - a[0]), dn = rad(b[1] - a[1]), q = Math.sin(dl / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(q)); };
-    let best = null; SEDI_VVF.forEach(x => { const d = km(ll, x.ll); if (!best || d < best.km) best = Object.assign({}, x, { km: d }); });
-    return best;
+    const l = SEDI_VVF.map(x => Object.assign({}, x, { km: km(ll, x.ll) })).sort((a, b) => a.km - b.km);
+    // se la seconda è a meno di 500 m in più della prima, si danno entrambe
+    return l.length ? l.filter((x, i) => i < 2 && x.km - l[0].km < 0.5) : null;
   } catch (e) { return null; }
 }
 async function mappaStatica(punti, larg, alt) {   // mappa su canvas dai tile OSM, con punti e scala
@@ -4298,8 +4299,8 @@ async function creaPDF(w) {
   const pian = w.modo === 'pianifica';
   const area = puntiPiano(w).find(p => p.sigla === 'A');
   const luogo = area ? await luogoDa(area.ll) : { comune: '', indirizzo: '', nomeComune: '' };
-  const sedeVvf = area ? await sedeVicina(area.ll) : null;
-  const puntoSede = sedeVvf && sedeVvf.km <= SEDE_MAX_MAPPA_KM ? { ll: sedeVvf.ll, nome: 'Sede VVF più vicina', sigla: 'VF', col: '#b71c1c', rgb: [183, 28, 28] } : null;
+  const sediVvf = (area ? await sediVicine(area.ll) : null) || [];
+  const puntiSedi = sediVvf.filter(x => x.km <= SEDE_MAX_MAPPA_KM).map((x, i, l) => ({ ll: x.ll, nome: l.length > 1 ? x.nome.replace(/^Vigili del fuoco\s*-\s*/i, '') : 'Sede VVF più vicina', sigla: 'VF', col: '#b71c1c', rgb: [183, 28, 28] }));
   const pers = dati.personale || [];
   const resp = re => { const p = pers.find(x => re.test(x.funzione)); return p ? `${p.qual} ${p.nome}${p.cell ? ' (' + p.cell + ')' : ''}` : ''; };
   const respAdd = resp(/responsabile addestramento/i), respMan = resp(/responsabile tecnico manovre/i);
@@ -4326,7 +4327,7 @@ async function creaPDF(w) {
   const valoreTxt = (t, x, y, larg) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(10); const r = doc.splitTextToSize(t || '—', larg); doc.text(r, x, y); return r.length * 4.3; };
 
   // ---- pagina di pianificazione (stampata due volte) ----
-  const puntiMappa = puntiPiano(w).concat(puntoSede ? [puntoSede] : []);
+  const puntiMappa = puntiPiano(w).concat(puntiSedi);
   const mappaImg = !ridotto && puntiPiano(w).length ? await mappaStatica(puntiMappa, 1100, 520).catch(() => null) : null;
   const paginaPianificazione = () => {
     let y = testata() + 1;
@@ -4352,8 +4353,8 @@ async function creaPDF(w) {
       ['Automezzi e Natanti', v(/targhe|automezz/i), 'Squadra', meta.squadra],
       ['Ritrovo Ambulanza', v(/ambulanza/i), 'Ritrovo Elicottero', v(/elicottero/i)]
     ];
-    if (sedeVvf) righe.push(['Sede VVF più vicina', sedeVvf.nome + (sedeVvf.comune && !sedeVvf.nome.includes(sedeVvf.comune) ? ' – ' + sedeVvf.comune : '') + (sedeVvf.sigla ? ' (' + sedeVvf.sigla + ')' : '') + (sedeVvf.telefono ? ' · tel. ' + sedeVvf.telefono : ''),
-      'Distanza (in linea d’aria)', (sedeVvf.km < 10 ? sedeVvf.km.toFixed(1).replace('.', ',') : Math.round(sedeVvf.km)) + ' km' + (puntoSede ? ' – VF sulla mappa' : '')]);
+    sediVvf.forEach((x, i) => righe.push([sediVvf.length > 1 ? 'Sede VVF più vicina (' + (i + 1) + ')' : 'Sede VVF più vicina', x.nome + (x.comune && !x.nome.includes(x.comune) ? ' – ' + x.comune : '') + (x.sigla ? ' (' + x.sigla + ')' : '') + (x.telefono ? ' · tel. ' + x.telefono : ''),
+      'Distanza (in linea d’aria)', (x.km < 10 ? x.km.toFixed(1).replace('.', ',') : Math.round(x.km)) + ' km' + (x.km <= SEDE_MAX_MAPPA_KM ? ' – VF sulla mappa' : '')]));
     if (w.risposte.x_impianto) { const zs = (w.risposte.x_impianto_siti || [])[w.risposte.x_sito]; righe.push(["Documento d'impianto", w.risposte.x_impianto_titolo || w.risposte.x_impianto, 'Sito', zs ? [zs.nome, zs.meteo].filter(Boolean).join(' – ') : '—']); }
     const spiN = spiNomi(w, pers);
     if (spiN.length) righe.push(['Squadra di Pronto Intervento', spiN.join(', '), 'Componenti SPI', spiN.length + ' unità']);
