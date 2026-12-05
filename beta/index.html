@@ -1139,6 +1139,7 @@ async function aggiornaSessione() {
   try {
     const j = await apiPost({ a: 'sessione' });
     if (!j.sessione) { UTENTE.token = null; lsSet(LS.utente, UTENTE); toast('Sessione scaduta: rientra con la password'); return entraConPassword(); }
+    if (j.sessione.token) { UTENTE.token = j.sessione.token; lsSet(LS.utente, UTENTE); }
     if (j.sessione.livello !== UTENTE.livello) { UTENTE.livello = j.sessione.livello; lsSet(LS.utente, UTENTE); RUOLI_TOKEN = ''; const v = document.querySelector('.vista.on'); if (v) mostra(v.id); }
   } catch (e) {}
 }
@@ -2171,8 +2172,10 @@ function disegnaLegendaLivelli() {
 const INATTIVITA_MIN = 40, LS_ATT = 'puma_beta_attivita';
 let ultimaScrittura = 0;
 function segnaAttivita() { const t = Date.now(); if (t - ultimaScrittura > 15000) { ultimaScrittura = t; try { localStorage.setItem(LS_ATT, String(t)); } catch (e) {} } }
+// app installata sul telefono (schermo intero): l'accesso resta, niente disconnessione per inattività
+const appInstallata = () => { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } };
 function controllaInattivita() {
-  if (!UTENTE) return;
+  if (!UTENTE || appInstallata()) return;
   const t = Number(localStorage.getItem(LS_ATT) || 0);
   if (t && Date.now() - t > INATTIVITA_MIN * 60000) {
     lsDel(LS.utente); UTENTE = null; W = null; apriMenu(false);

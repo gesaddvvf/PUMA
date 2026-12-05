@@ -1,4 +1,4 @@
-/** [beta 2026-12-05 k]
+/** [beta 2026-12-05 l]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -109,7 +109,8 @@ function doPost(e) {
       case 'assistenza': return betaAssistenza_(d);
       case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
       case 'invita': { const a = betaRichiedi_(d.token, 2); if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito'); return betaInvita_(d.nome, d.comando, a.nome); }
-      case 'sessione': { const x = betaSessione_(d.token); return { sessione: x ? Object.assign(x, { nomeLivello: BETA_LIVELLI[x.livello] }) : null }; }
+      case 'sessione': { const x = betaSessione_(d.token);   // sessione rinnovata a ogni apertura: chi usa l'app resta dentro
+        return { sessione: x ? Object.assign(x, { nomeLivello: BETA_LIVELLI[x.livello], token: betaFirma_(x.nome, x.comando) }) : null }; }
       default:             throw new Error('Azione non valida: ' + d.a);
     }
   });
