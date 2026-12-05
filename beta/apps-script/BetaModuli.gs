@@ -1,4 +1,4 @@
-/** [beta 2026-12-05 h]
+/** [beta 2026-12-05 i]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1637,7 +1637,7 @@ function betaArchivioClassifica_(nome, cartella, tip) {
   if (!m && (m = n.match(/^[A-Z]{2}(\d{8})TV(?:ADD)?([A-Za-z]+)\.pdf$/i))) { g = m[1]; sq = 'Turno ABCD'; ti = tipDi(m[2]); }
   if (!m) return { azione: 'LASCIA', motivo: 'nome non riconosciuto' };
   const titolo = [g.slice(0, 4) + '-' + g.slice(4, 6) + '-' + g.slice(6, 8), com, sq, ti].filter(Boolean).join(' · ') + (ver ? ' (agg. ' + ver + ')' : '');
-  return { azione: 'PIANO', motivo: /^PIANIFICATO_/i.test(n) ? 'piano pianificato' : 'piano', anno: g.slice(0, 4), nuovo: (titolo + ' – ' + n.replace(/\.pdf$/i, '') + '.pdf').replace(/[\\/:*?"<>|]+/g, '-') };
+  return { azione: 'PIANO', motivo: /^PIANIFICATO_/i.test(n) ? 'piano pianificato' : 'piano', anno: g.slice(0, 4), chiave: [com, g, sq, ti].join('|').toUpperCase(), ver: Number(ver) || 0, nuovo: (titolo + ' – ' + n.replace(/\.pdf$/i, '') + '.pdf').replace(/[\\/:*?"<>|]+/g, '-') };
 }
 function betaArchivioTipologie_() {
   const ss = SpreadsheetApp.openById(BETA_DB_ID), t = {};
@@ -1651,16 +1651,23 @@ function betaArchivioTipologie_() {
 function betaArchivioProva_(d) {
   betaRichiedi_(d.token, BETA_SUPER);
   const tip = betaArchivioTipologie_(), righe = [], root = DriveApp.getFolderById(BETA_ARCH_ROOT);
+  const piani = {};   // doppioni: stesso Comando, giorno, squadra e tipologia → si tiene il più recente
   const visita = (cart, regione, comando) => {
     const fi = cart.getFiles();
     while (fi.hasNext()) { const f = fi.next(), c = betaArchivioClassifica_(f.getName(), comando, tip);
-      // già in una cartella dell'anno giusta e già rinominato: niente da fare
-      if (c.azione === 'PIANO' && cart.getName() === c.anno && f.getName() === c.nuovo) continue;
-      righe.push([regione, comando + (cart.getName() !== comando ? ' / ' + cart.getName() : ''), f.getName(), f.getId(), f.getDateCreated(), c.azione, c.motivo, c.anno || '', c.nuovo || '', '']); }
+      const fatto = c.azione === 'PIANO' && cart.getName() === c.anno && f.getName() === c.nuovo;   // già a posto
+      const riga = [regione, comando + (cart.getName() !== comando ? ' / ' + cart.getName() : ''), f.getName(), f.getId(), f.getDateCreated(), c.azione, c.motivo, c.anno || '', c.nuovo || '', ''];
+      if (c.azione === 'PIANO') (piani[c.chiave] = piani[c.chiave] || []).push({ riga, fatto, ver: c.ver, t: f.getDateCreated().getTime() });
+      else righe.push(riga); }
     const sub = cart.getFolders(); while (sub.hasNext()) visita(sub.next(), regione, comando);
   };
   const reg = root.getFolders();
   while (reg.hasNext()) { const r = reg.next(), coms = r.getFolders(); while (coms.hasNext()) { const c = coms.next(); visita(c, r.getName(), c.getName()); } }
+  Object.keys(piani).forEach(k => {
+    const l = piani[k].sort((a, b) => (b.t - a.t) || (b.ver - a.ver)), tieni = l[0];
+    if (!tieni.fatto) righe.push(tieni.riga);
+    l.slice(1).forEach(x => { x.riga[5] = 'CESTINO'; x.riga[6] = 'doppione (si tiene: ' + tieni.riga[2] + ')'; x.riga[7] = ''; x.riga[8] = ''; righe.push(x.riga); });
+  });
   const ss = SpreadsheetApp.openById(BETA_DB_ID); let sh = ss.getSheetByName('BETA_Archivio_Riordino');
   if (sh) sh.clear(); else sh = ss.insertSheet('BETA_Archivio_Riordino');
   sh.getRange(1, 1, 1, BETA_ARCH_COL.length).setValues([BETA_ARCH_COL]).setFontWeight('bold'); sh.setFrozenRows(1);
