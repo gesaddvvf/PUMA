@@ -1775,7 +1775,7 @@ function betaOrganigramma_(d) {
 //   Comando   (la imposta il Referente di Comando): uffici a cui inviare (es. Sala Operativa, Ufficio Addestramento),
 //             ROP e Funzionario di Settore del settore del piano, altri enti (solo informativa, senza PDF);
 //   Direzione (la imposta il Referente di Direzione): ROR (e Funzionario regionale) del settore, uffici (es. SO DIR).
-// All'invio: A = Responsabile Addestramento (IC) e Responsabile Manovre; CC = tutti gli altri.
+// All'invio: A = Sala Operativa del Comando organizzatore, Responsabile Addestramento (IC) e Responsabile Manovre; CC = tutti gli altri.
 const BETA_FOGLIO_DEST = 'BETA_Destinatari';
 const BETA_EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 function betaDestDefault_(dir) { return dir ? { uffici: [], ror: true, funzionario: true } : { uffici: [], rop: true, funzionario: true, altriEnti: [], testoAltriEnti: '' }; }
@@ -1844,6 +1844,12 @@ function betaDestinatariPiano_(comando, tipologia, personale) {
   const cC = betaDestLeggi_(comando), cD = dir ? betaDestLeggi_(dir) : null;
   const a = [], cc = [], elenco = [], visti = {};
   const metti = (lista, chi, email) => { email = String(email || '').trim().toLowerCase(); if (!BETA_EMAIL_RE.test(email) || visti[email]) return; visti[email] = 1; lista.push(email); elenco.push({ chi, email, a: lista === a }); };
+  // Sala Operativa del Comando organizzatore (colonna "email SO" della tabella dei Comandi): sempre in A
+  try {
+    const ss = SpreadsheetApp.openById(BETA_DB_ID), tab = ss.getRangeByName('COMANDI_TABELLA').getDisplayValues(), h = ss.getRangeByName('COMANDI_INTESTAZIONI').getDisplayValues()[0].map(x => String(x).trim());
+    const sg = ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().map(r => String(r[0]).trim()), i = sg.indexOf(String(comando).trim()), k = h.indexOf('email SO');
+    if (i >= 0 && k >= 0) String(tab[i][k] || '').split(/[\s,;]+/).forEach(e => metti(a, 'Sala Operativa ' + String(comando).replace(/^comando\s+/i, ''), e));
+  } catch (e) { Logger.log('email SO non letta: ' + e); }
   (personale || []).forEach(p => { if (/responsabile addestramento|responsabile tecnico manovre/i.test(p.funzione || '')) metti(a, (p.funzione.match(/responsabile[^)]*/i) || [''])[0] + ': ' + p.nome, betaEmailDaNome_(p.nome, p.appartenenza || comando)); });
   if (settore) {
     if (cC.rop) betaNomiRuolo_(v, comando, 'Responsabile Operativo Provinciale', settore).forEach(n => metti(cc, 'ROP ' + settore.split(' (')[0] + ': ' + n, betaEmailDaNome_(n, comando)));
@@ -1853,7 +1859,7 @@ function betaDestinatariPiano_(comando, tipologia, personale) {
   }
   (cC.uffici || []).forEach(u => metti(cc, u.nome || 'Ufficio', u.email));
   (cD ? cD.uffici || [] : []).forEach(u => metti(cc, (u.nome || 'Ufficio') + ' (Direzione)', u.email));
-  if (!a.length && cc.length) a.push(cc.shift());
+  if (!a.length && cc.length) { a.push(cc.shift()); elenco.forEach(x => { if (x.email === a[0]) x.a = true; }); }
   return { a, cc, altri: (cC.altriEnti || []).map(x => x.email).filter(e => BETA_EMAIL_RE.test(e)), testoAltri: cC.testoAltriEnti || '', elenco, settore };
 }
 
