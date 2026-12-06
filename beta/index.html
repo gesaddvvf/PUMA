@@ -693,12 +693,15 @@
       <button class="mt" onclick="miePianificazioni()"><span class="ic">📅</span><b>Le mie pianificazioni</b><small>Piani che hai preparato</small></button>
       <button class="mt" onclick="aggiornaDati()"><span class="ic">✏️</span><b>I miei dati</b><small>I tuoi dati dall'elenco del personale</small></button>
       <button class="mt" onclick="apriPassword(UTENTE.token ? 'codice' : (UTENTE.haPassword ? 'accedi' : 'codice'))"><span class="ic">🔑</span><b>Password</b><small id="pers-pwd-p">Crea o cambia la password</small></button>
+      <button class="mt" onclick="apriEventi()"><span class="ic">📒</span><b>Le mie registrazioni</b><small>ID evento, stato, modifica o cancella finché non confermate</small></button>
       <button class="mt" onclick="apriAssociazione()"><span class="ic">🔗</span><b>Associazione a P.U.M.A. DIPVVF</b><small id="pers-asso-p">Collega il tuo indirizzo @vigilfuoco.it</small></button>
       <button class="mt" onclick="richiestaLivello()"><span class="ic">⬆️</span><b>Livello di accesso</b><small id="pers-liv-p">Richiedi un accesso superiore</small></button>
       <button class="mt" onclick="esci()"><span class="ic">🚪</span><b>Esci</b><small>Cambia utente su questo telefono</small></button>
     </div></div>
     <div id="liv-box"></div>
   </section>
+  <section class="vista" id="v-eventi"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Le mie registrazioni</b></div><div id="eventi-corpo"></div></section>
+  <section class="vista" id="v-daconf"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Da confermare</b></div><div id="daconf-corpo"></div></section>
   <section class="vista" id="v-asso"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Associazione a P.U.M.A. DIPVVF</b></div>
     <div id="asso-corpo"></div>
   </section>
@@ -997,7 +1000,7 @@ function mostra(id) {
   if ($('b-collega')) $('b-collega').hidden = !!UTENTE && !!API && !DEMO && !soloLettura() && livEff() < L_SUPER;
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-vedi': 'att', 'v-wiz': 'att', 'v-fine': 'att',
-                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-cal': 'att', 'v-asso': 'pers', 'v-ruoli': 'com', 'v-org': 'com', 'v-dest': 'com', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
+                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-cal': 'att', 'v-asso': 'pers', 'v-ruoli': 'com', 'v-org': 'com', 'v-dest': 'com', 'v-daconf': 'com', 'v-eventi': 'pers', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   SEZ_ORA = sez || 'home'; document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
   const sb = livEff() >= 1; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
@@ -1627,6 +1630,60 @@ async function disegnaOrganigramma() {
   if (j.direzione) h += (j.comandi || []).map(c => `<details class="org-ente" style="margin-left:12px"><summary style="cursor:pointer;font-family:var(--ft);font-weight:700">🏢 ${esc(c.comando)} <small style="color:var(--tenue);font-weight:400">· ${c.ruoli.length} ruoli</small></summary><div style="margin-top:8px">${ref(c.referenti, 'Referente di Comando')}${orgSettori(c.ruoli)}</div></details>`).join('');
   $('org-lista').innerHTML = h;
 }
+/* ================= LE MIE REGISTRAZIONI (ID evento, modifica e cancellazione fino alla conferma) ================= */
+const STATO_EV = { 'DA CONFERMARE': ['⏳', 'In attesa di conferma', 'b-domani'], 'CONFERMATO': ['✅', 'Confermato', 'b-oggi'], 'CANCELLATO': ['🗑️', 'Cancellato', ''] };
+const TIPO_EV = { collettivo: '👥 Collettivo', individuale: '👤 Individuale', intervento: '🚒 Intervento' };
+async function apriEventi() {
+  W = null; mostra('v-eventi'); $('sotto').textContent = 'Le mie registrazioni';
+  const box = $('eventi-corpo'); box.innerHTML = '<p class="nota">Carico…</p>';
+  let j; try { j = await apiPost({ a: 'mieiEventi' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  const ev = j.eventi || [];
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Ogni registrazione ha un <b>ID evento</b>. Finché non viene confermata (dal Responsabile Addestramento per i collettivi, da ROP o Funzionario di Settore per individuali e interventi) puoi <b>modificarla</b> o <b>cancellarla</b>. Ogni inserimento, modifica, cancellazione e conferma resta nel registro.</p>
+    ${ev.length ? ev.map(x => { const st = STATO_EV[x.stato] || ['', x.stato, ''];
+      return `<div class="scheda"><div class="t"><span class="codice">${esc(x.id)}</span><span class="badge ${st[2]}">${st[0]} ${esc(st[1])}</span></div>
+        <h4>${esc(TIPO_EV[x.tipo] || x.tipo)}${x.tipologia ? ' · ' + esc(x.tipologia) : ''}</h4>
+        <div class="m">📅 ${esc(x.giorno ? x.giorno.split('-').reverse().join('/') : '')}${x.organizzatore ? ' · ' + esc(x.organizzatore) : ''}${x.squadra ? ' · ' + esc(x.squadra) : ''}<br>
+          ${x.nominativi.length ? '👤 ' + x.nominativi.map(n => esc(n.split(' - ')[0])).join(', ') + '<br>' : ''}
+          <small style="color:var(--tenue)">Inserita ${esc(new Date(x.inserito).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }))}${x.modificato ? ' · modificata ' + esc(new Date(x.modificato).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })) : ''}${x.confermatoDa ? ' · confermata da ' + esc(x.confermatoDa) : ''}</small></div>
+        ${x.modificabile ? `<div class="riga-btn" style="margin-top:8px"><button class="btn blu piccolo" data-evmod="${esc(x.id)}">✏️ Modifica</button><button class="btn grigio piccolo" data-evdel="${esc(x.id)}">🗑️ Cancella</button></div>` : ''}</div>`; }).join('')
+      : '<div class="vuoto-el">Nessuna registrazione inviata dalla beta.</div>'}`;
+  box.querySelectorAll('[data-evmod]').forEach(b => b.onclick = () => modificaEvento(b.dataset.evmod));
+  box.querySelectorAll('[data-evdel]').forEach(b => b.onclick = async () => {
+    if (!confirm('Cancellare la registrazione ' + b.dataset.evdel + '? Resta traccia nel registro.')) return;
+    try { attesa('Cancello…'); await apiPost({ a: 'cancellaEvento', id: b.dataset.evdel }); attesa(); toast('🗑️ Registrazione cancellata'); apriEventi(); }
+    catch (e) { attesa(); toast(e.message, 6000); }
+  });
+}
+async function modificaEvento(id) {
+  try {
+    attesa('Apro la registrazione…'); const e = await apiPost({ a: 'evento', id }); attesa();
+    if (!e.modificabile) return toast('Registrazione già ' + String(e.stato).toLowerCase() + ': non si modifica più');
+    await avviaWizard('registrazione', 'completo', e.risposte || {}, null);
+    W.eventoId = id; toast('✏️ Stai modificando ' + id, 4000);
+  } catch (x) { attesa(); toast(x.message, 6000); }
+}
+/* ================= DA CONFERMARE (ROP e Funzionario di Settore: individuali e interventi) ================= */
+async function apriDaConfermare() {
+  W = null; mostra('v-daconf'); $('sotto').textContent = 'Da confermare';
+  const box = $('daconf-corpo'); box.innerHTML = '<p class="nota">Carico…</p>';
+  let j; try { j = await apiPost({ a: 'daConfermare' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  const ev = j.eventi || [];
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Addestramenti individuali e interventi del personale del tuo Comando nei tuoi settori (gli interventi: tutti). Una volta confermati non si possono più modificare.</p>
+    ${ev.length ? `<label class="spunta" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="dc-tutti"> Seleziona tutti (${ev.length})</label>` + ev.map(x => `<div class="scheda"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer">
+        <input type="checkbox" data-dc="${esc(x.id)}" style="width:22px;height:22px;margin-top:2px"><span style="flex:1"><span class="codice">${esc(x.id)}</span> ${esc(TIPO_EV[x.tipo] || x.tipo)}<br>
+        <b>${x.nominativi.map(n => esc(n.split(' - ')[0])).join(', ')}</b>${x.settore ? ' · ' + simboloSettore(x.settore, 14) : ''}<br>
+        <small>📅 ${esc(x.giorno.split('-').reverse().join('/'))}${x.tipologia ? ' · ' + esc(x.tipologia) : ''} · inserito da ${esc(x.inseritoDa || '')}</small></span></label></div>`).join('')
+      + `<button class="btn verde pieno" id="dc-ok" style="width:100%;margin-top:10px">✅ Conferma selezionati</button>`
+      : '<div class="vuoto-el">Niente da confermare. 👍</div>'}`;
+  if (!ev.length) return;
+  $('dc-tutti').onchange = e => box.querySelectorAll('[data-dc]').forEach(c => c.checked = e.target.checked);
+  $('dc-ok').onclick = async () => {
+    const ids = [...box.querySelectorAll('[data-dc]:checked')].map(c => c.dataset.dc); if (!ids.length) return toast('Seleziona almeno una registrazione');
+    if (!confirm('Confermare ' + ids.length + ' registrazioni? Dopo non si potranno più modificare.')) return;
+    try { attesa('Confermo…'); const r = await apiPost({ a: 'confermaEventi', ids }); attesa(); toast('✅ Confermate ' + r.confermati); apriDaConfermare(); }
+    catch (e) { attesa(); toast(e.message, 6000); }
+  };
+}
 /* ================= DESTINATARI DEL PIANO DELLE OPERAZIONI =================
    Uno per ente, uguale per tutti: il Comando (Referente di Comando) sceglie uffici, ROP e Funzionario di Settore;
    la Direzione (Referente di Direzione) sceglie ROR, Funzionario regionale e i suoi uffici (es. SO DIR). */
@@ -2226,6 +2283,7 @@ function disegnaComando() {
     $('com-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🔓 <b>${esc(LIVELLI[l])}</b> · ambito: ${l === 3 ? 'la tua Direzione e i suoi Comandi' : esc(UTENTE.comando)}</p>
       <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🏢 Area Comando</div><div class="mini">
         <button class="mt" onclick="apriArchivio()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Archivio</b><small>${l === 3 ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
+        <button class="mt" onclick="apriDaConfermare()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">✅</span><b>Da confermare</b><small>Addestramenti individuali e interventi del tuo settore</small></button>
       </div></div>`;
     return;
   }
@@ -2242,6 +2300,7 @@ function disegnaComando() {
       <button class="mt" onclick="apriAdmin()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🛡️</span><b>Livelli di accesso</b><small>Richieste, assegnazioni, inviti e password</small></button>
       <button class="mt" onclick="apriOrganigramma()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🏛️</span><b>Organigramma</b><small>Referenti e ruoli, vista Direzione o Comando</small></button>
       <button class="mt" onclick="apriRuoli()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff</small></button>
+      <button class="mt" onclick="apriDaConfermare()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">✅</span><b>Da confermare</b><small>Addestramenti individuali e interventi</small></button>
       <button class="mt" onclick="apriDestinatari()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📧</span><b>Destinatari del Piano</b><small>A chi arriva il PDF del Piano delle Operazioni</small></button>
       <button class="mt" onclick="apriArchivio()"" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Archivio</b><small>${l >= L_GEN ? 'Tutte le Direzioni e i Comandi' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
       <button class="mt" onclick="apriReportComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📊</span><b>Report Collettivo</b><small>${l >= L_GEN ? 'Tutti i Comandi e le Direzioni' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
@@ -3068,6 +3127,16 @@ async function vediPiano(codice) {
     const j = await apiGet({ a: 'datiPdf', comando: p.comando, squadra: p.squadra || '', giorni: giorno, tipologia: p.tipologia || '' });
     const pers = j.personale || [];
     $('vedi-chi').innerHTML = pers.length ? `<div class="m" style="margin-bottom:6px">${pers.length} registrati</div>` + pers.map(x => `<div style="padding:5px 0;border-top:1px solid var(--t333333);font-size:14px"><b>${esc(x.nome)}</b>${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${/responsabile|comando/i.test(x.funzione || '') ? `<br><small style="color:var(--tenue)">${esc(String(x.funzione).replace(/⚪/g, '').trim())}</small>` : ''}</div>`).join('') : '<i>Nessuno si è ancora registrato.</i>';
+    const sonoIC = pers.some(x => /responsabile addestramento/i.test(x.funzione || '') && String(x.nome).trim().toLowerCase() === String(UTENTE.nome).trim().toLowerCase());
+    if (pers.length && (sonoIC || livEff() >= 1)) {
+      $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn verde pieno" id="b-conf-pres" style="width:100%;margin-top:10px">✅ Conferma presenti (${pers.length})</button>`);
+      $('b-conf-pres').onclick = async () => {
+        if (!confirm(`Confermi la presenza di tutti i ${pers.length} registrati a ${p.codice}?\n\n${pers.map(x => '• ' + x.nome).join('\n')}\n\nDopo la conferma le loro registrazioni non si possono più modificare.`)) return;
+        try { attesa('Confermo…'); const r = await apiPost({ a: 'confermaPresenti', piano: { codice: p.codice, comando: p.comando, squadra: p.squadra || '', inizio: p.inizio, tipologia: p.tipologia || '' } }); attesa();
+          toast(r.confermati ? '✅ Confermate ' + r.confermati + ' registrazioni' : 'Nessuna registrazione da confermare (già confermate?)', 5000); }
+        catch (e) { attesa(); toast(e.message, 6000); }
+      };
+    }
   } catch (e) { $('vedi-chi').innerHTML = `<div class="avviso rosso">Partecipanti non disponibili: ${esc(e.message)}</div>`; }
 }
 function precompilaDaPiano(w, p) {
@@ -3677,7 +3746,7 @@ function testoRisposta(it, v) {
 }
 function metaBozza(w = W) {
   return { comando: valore(RE.comando, w) || '', squadra: valore(RE.squadra, w) || '', tipologia: valore(RE.tipologia, w) || '',
-           inizio: valore(RE.inizio, w) || '', descrizione: valore(RE.descrizione, w) || '',
+           inizio: valore(RE.inizio, w) || '', fine: valore(RE.fine, w) || '', descrizione: valore(RE.descrizione, w) || '',
            note: UTENTE ? ((UTENTE.qual ? UTENTE.qual + ' ' : '') + UTENTE.nome) : '',
            test: /test/i.test(valore(RE.compilazione, w) || '') };
 }
@@ -3912,11 +3981,15 @@ async function invia() {
     // Piano delle Operazioni: il PDF lo fa la pagina e lo script lo archivia e lo manda ai destinatari
     let pdf = null;
     if (W.m === 'piano') { attesa('Preparo il PDF del Piano…'); try { pdf = await creaPDF(W, true); } catch (e) { toast('PDF non preparato: ' + e.message, 6000); } attesa('Invio in corso… (può servire qualche secondo)'); }
+    if (W.eventoId) {   // modifica di una registrazione già inviata (finché non è confermata)
+      await apiPost({ a: 'modificaEvento', id: W.eventoId, risposte }); const id = W.eventoId;
+      navDopoInvio(); attesa(); lsDel(LS.wip); W = null; toast('✅ Registrazione ' + id + ' modificata'); return apriEventi();
+    }
     const j = await apiPost({ a: 'invia', m: W.m, risposte, bozzaId: W.bozzaId, meta: metaBozza(), pdf,
       piano: W.m === 'registrazione' && W.piano ? { codice: W.piano.codice, tipologia: W.piano.tipologia || '', comando: W.piano.comando, squadra: W.piano.squadra, inizio: W.piano.inizio } : null });
     navDopoInvio(); attesa(); lsDel(LS.wip);
     const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
-    $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}</div>
+    $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}${j.idEvento ? `<br>ID evento: <span class="codice">${esc(j.idEvento)}</span> <small>(modificabile in Area personale → Le mie registrazioni finché non viene confermato)</small>` : ''}${j.confermati ? `<br>✅ Presenze confermate: <b>${j.confermati}</b>` : ''}</div>
       ${W.dopoPianifica ? `<div class="avviso" style="margin:10px 0">📣 Comunica il codice <span class="codice">${esc(W.dopoPianifica)}</span> ai partecipanti: in <b>Partecipa</b> trovano il piano nell'elenco del giorno.<br>Il giorno dell'addestramento il Piano si completa da <b>Compila</b>.</div>` : ''}
       ${eIC() ? `<div class="avviso" style="border-color:var(--ac);margin:10px 0"><b>🧭 Sei l'IC di questo addestramento</b><br>Il Piano delle Operazioni va completato (matrice di rischio, meteo, invio).
         ${W.piano.fonte === 'beta' && W.piano.stato === 'PIANIFICATO' ? `<button class="btn pieno area-att" style="width:100%;margin-top:8px" onclick="apriBozza('${esc(W.piano.codice)}','concludi')">✅ Compila ora il Piano</button>`

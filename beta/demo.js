@@ -184,6 +184,15 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
         localStorage.setItem('puma_beta_demo_asso', JSON.stringify({ stato: 'IN ATTESA', emailVvf: d.emailVvf, emailPuma: 'a***@gmail.com' })); return { ok: true, emailPuma: 'a***@gmail.com', emailVvf: d.emailVvf }; }
       if (d.a === 'associaConferma') { serve(d.token, 0); if (d.codicePuma !== '111111' || d.codiceVvf !== '222222') throw new Error('Codici di prova: 111111 e 222222');
         const x = JSON.parse(localStorage.getItem('puma_beta_demo_asso') || '{}'); x.stato = 'CONFERMATA'; x.confermata = new Date().toISOString(); localStorage.setItem('puma_beta_demo_asso', JSON.stringify(x)); return { ok: true, stato: 'CONFERMATA' }; }
+      if (d.a === 'mieiEventi') { serve(d.token, 0); const l = JSON.parse(localStorage.getItem('puma_beta_demo_ev') || '[]');
+        return { ok: true, eventi: l.filter(x => x.stato !== 'CANCELLATO').map(x => Object.assign({}, x, { modificabile: x.stato === 'DA CONFERMARE' })) }; }
+      if (d.a === 'evento') { const x = JSON.parse(localStorage.getItem('puma_beta_demo_ev') || '[]').find(x => x.id === d.id); if (!x) throw new Error('Evento non trovato'); return { ok: true, id: x.id, stato: x.stato, risposte: x.risposte || {}, modificabile: x.stato === 'DA CONFERMARE' }; }
+      if (d.a === 'modificaEvento' || d.a === 'cancellaEvento') { const l = JSON.parse(localStorage.getItem('puma_beta_demo_ev') || '[]'), x = l.find(x => x.id === d.id); if (!x) throw new Error('Evento non trovato');
+        if (x.stato !== 'DA CONFERMARE') throw new Error('Già confermato'); if (d.a === 'cancellaEvento') x.stato = 'CANCELLATO'; else { x.risposte = d.risposte; x.modificato = new Date().toISOString(); }
+        localStorage.setItem('puma_beta_demo_ev', JSON.stringify(l)); return { ok: true }; }
+      if (d.a === 'daConfermare') { serve(d.token, 1); return { ok: true, eventi: [{ id: 'EV-20261206-K7Q2PX', tipo: 'individuale', nominativi: ['Rossi Mario - RSSMRA80A01D704X'], appartenenza: 'Comando Forlì-Cesena', tipologia: 'SAF (Speleo Alpino Fluviale) BASICO', settore: 'SAF (Speleo Alpino Fluviale)', giorno: '2026-12-05', inseritoDa: 'Rossi Mario' }] }; }
+      if (d.a === 'confermaEventi') return { ok: true, confermati: (d.ids || []).length };
+      if (d.a === 'confermaPresenti') return { ok: true, confermati: 3 };
       if (d.a === 'destinatari') { serve(d.token, 2); const dir = /^direzione/i.test(d.ente);
         const c = JSON.parse(localStorage.getItem('puma_beta_demo_dest_' + d.ente) || 'null') || (dir ? { uffici: [], ror: true, funzionario: true } : { uffici: [{ nome: 'Sala Operativa', email: 'so.forlicesena@vigilfuoco.it' }], rop: true, funzionario: true, altriEnti: [], testoAltriEnti: '' });
         return { ok: true, ente: d.ente, direzione: dir, config: c, ruoli: [{ settore: 'SAF (Speleo Alpino Fluviale)', rop: ['Rossi Mario'], ror: ['Bianchi Luca'], funzionario: ['Verdi Anna'] }] }; }
@@ -269,8 +278,12 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
           ag.push({ nome, cf: '', qual: '', comando: val(/appartenenza/i), funzione: val(/incident command/i) || '' });
           localStorage.setItem('puma_beta_demo_reg', JSON.stringify(ag));
         }
+        let idEvento = '';
+        if (d.m === 'registrazione') { idEvento = 'EV-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+          const l = JSON.parse(localStorage.getItem('puma_beta_demo_ev') || '[]'); l.unshift({ id: idEvento, tipo: d.piano ? 'collettivo' : 'individuale', stato: 'DA CONFERMARE', nominativi: ['Pelizza Andrea'], organizzatore: d.piano ? d.piano.comando : '', squadra: d.piano ? d.piano.squadra : '', giorno: new Date().toISOString().slice(0, 10), tipologia: d.piano ? d.piano.tipologia : '', inserito: new Date().toISOString(), risposte: d.risposte });
+          localStorage.setItem('puma_beta_demo_ev', JSON.stringify(l)); }
         const invio = d.m === 'piano' ? { pdf: !!(d.pdf && d.pdf.dati), test: true, inviataA: ['test@esempio.it'], destinatari: [{ chi: 'Responsabile Addestramento - IC: Pelizza Andrea', email: 'andrea.pelizza@vigilfuoco.it', a: true }, { chi: 'Sala Operativa', email: 'so.forlicesena@vigilfuoco.it' }] } : null;
-        return { ok: true, inviata: new Date().toISOString(), foglio: '(esempio: nessun dato inviato)', test: d.m === 'piano', invio, pdfKb: d.pdf && d.pdf.dati ? Math.round(d.pdf.dati.length / 1365) : 0 };
+        return { ok: true, inviata: new Date().toISOString(), foglio: '(esempio: nessun dato inviato)', test: d.m === 'piano', invio, idEvento, pdfKb: d.pdf && d.pdf.dati ? Math.round(d.pdf.dati.length / 1365) : 0 };
       }
       throw new Error('azione sconosciuta');
     }
