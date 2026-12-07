@@ -533,6 +533,7 @@
   .pin span { transform: rotate(45deg); font-size: 14px; font-weight: 800; color: #fff; font-family: var(--ft); }
   .leaflet-container { font-family: var(--ff); z-index: 0; isolation: isolate; }   /* le mappe restano sotto menu e tendine */
 .id-tenue{display:inline-block;font:11px ui-monospace,monospace;color:var(--tenue);opacity:.7;margin-left:4px}
+.prog-g{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--bordo)} .prog-g b{font-size:12.5px} .prog-g input,.prog-g select{font-size:13.5px}
 </style>
 </head>
 <body>
@@ -1697,6 +1698,7 @@ async function pdfQrGiorni(p) {
       doc.text(`${p.comando || ''}${p.squadra ? ' · Squadra ' + p.squadra : ''}`, 105, 46, { align: 'center', maxWidth: 180 });
       doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
       doc.text(new Date(g + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (giorni.length > 1 ? `  (giorno ${n + 1} di ${giorni.length})` : ''), 105, 60, { align: 'center' });
+      { const tg = p.risposte ? testoGiorno(p.risposte, g) : ''; if (tg) { doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.text(tg, 105, 67, { align: 'center', maxWidth: 180 }); } }
       doc.addImage(img, 'PNG', 45, 72, 120, 120);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.text('Inquadra il QR con il telefono, accedi a P.U.M.A. e registrati come partecipante.', 105, 204, { align: 'center', maxWidth: 170 });
       doc.setFontSize(11); doc.setTextColor(80); doc.text('oppure: Partecipa → cerca il codice', 105, 214, { align: 'center' });
@@ -2383,7 +2385,9 @@ async function riempiImpianto() {
   if (r.x_impianto && !sel) lista = lista.concat([{ id: r.x_impianto, titolo: (r.x_impianto_titolo || r.x_impianto) + ' (non più disponibile)', siti: r.x_impianto_siti || [] }]);
   const doc = lista.find(d => d.id === r.x_impianto);
   if (!lista.length) { box.innerHTML = `<b style="font-family:var(--ft);font-size:13.5px">📑 Documento d'impianto</b> <small class="nota">· nessun documento per ${esc(com)} (facoltativo): inserisci le coordinate qui sotto.</small>`; return; }
-  const conc = W.modo !== 'pianifica', prev = r.x_sito_previsto;
+  const gp = W.modo !== 'pianifica' ? giornoProgramma(r) : null;
+  const conc = W.modo !== 'pianifica', prev = gp && gp.sito != null && gp.sito !== '' ? gp.sito : r.x_sito_previsto;
+  if (conc && doc && (r.x_sito == null || r.x_sito === '') && gp && gp.sito != null && gp.sito !== '' && doc.siti[gp.sito]) return applicaSito(+gp.sito);
   box.innerHTML = `<label class="passo" for="imp-sel" style="margin-top:0">📑 Documento d'impianto <small class="nota">(facoltativo)</small></label>
     <select id="imp-sel"><option value="">— Nessuno: inserisco le coordinate come ora —</option>${lista.map(d => `<option value="${esc(d.id)}"${d.id === r.x_impianto ? ' selected' : ''}>${esc(d.titolo)}${d.siti ? ' · ' + d.siti.length + (d.siti.length === 1 ? ' sito' : ' siti') : ''}</option>`).join('')}</select>
     ${doc ? `${doc.descrizione ? `<p style="font-size:12.5px;color:var(--tcfcfcf);margin:6px 0 0;white-space:pre-wrap">${esc(doc.descrizione)}</p>` : ''}${doc.pdfUrl ? `<div class="riga-btn" style="margin-top:6px">${linkPdf(doc)}</div>` : ''}
@@ -3260,7 +3264,7 @@ function disegnaPiani() {
     return tit + `<div class="scheda">
       <div class="t"><span class="codice">${esc(codiceGiorno(p.codice, gSel))}</span>${st}${p.test ? '<span class="badge b-test">TEST</span>' : ''}</div>
       <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4>
-      <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>
+      <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.risposte && testoGiorno(p.risposte, gSel) ? '📍 ' + esc(testoGiorno(p.risposte, gSel)) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>
       ${p.iscritto ? `<div class="avviso verde" style="margin:6px 0">✅ <b>Sei già registrato</b> a questo addestramento: puoi solo consultarlo.</div>
         <button class="btn pieno grigio" style="width:100%" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`
       : !giorniOrario(p).includes(oggiISO()) ? `<div class="avviso" style="margin:6px 0">📅 Ci si registra il giorno dell'addestramento.</div>
@@ -3317,6 +3321,9 @@ async function vediPiano(codice) {
     <div class="sez-tit">📍 Dove</div>
     <div class="scheda"><div class="m">${area ? esc(area) + '<br>' : ''}${sito ? `Sito${p.risposte && (p.risposte.x_sito == null || p.risposte.x_sito === '') ? ' previsto' : ''}: <b>${esc(sito.nome)}</b>${sito.categoria ? ' · ' + esc(sito.categoria) : ''}${sito.meteo ? ' · consigliato in caso di ' + esc(sito.meteo.toLowerCase()) : ''}<br>${sito.rischi ? `<span class="rischio-sito">⚠️ ${esc(sito.rischi)}</span><br>` : ''}${htmlFotoSito(sito, 300)}` : ''}${ll ? `🧭 ${esc(ll.join(', '))}` : (area ? '' : '<i>Luogo non indicato</i>')}</div>
       ${ll ? `<a class="btn blu piccolo" style="margin-top:6px" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ll.join(','))}" target="_blank" rel="noopener">🗺️ Apri nelle mappe</a>` : ''}</div>
+    ${(() => { const pg = p.risposte ? programmaDi(p.risposte) : null; if (!pg || !pg.some(g => g.sito != null || g.luogo || g.attivita)) return '';
+      const siti = (imp && imp.siti) || p.risposte.x_impianto_siti || [];
+      return `<div class="sez-tit">🗓️ Programma</div><div class="scheda"><div class="m">${pg.map(g => `<b>${esc(new Date(g.data + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' }))}</b> ${esc(testoGiorno(p.risposte, g.data, siti) || 'come da piano')}`).join('<br>')}</div></div>`; })()}
     <div class="sez-tit">👥 Chi</div><div class="scheda" id="vedi-chi"><p class="nota">Carico i partecipanti…</p></div>
     <div class="sez-tit">📑 Documenti</div>
     <div class="scheda">${imp ? `<b>Documento d'impianto:</b> ${esc(imp.titolo)}${imp.descrizione ? `<p style="font-size:13px;white-space:pre-wrap;margin:6px 0">${esc(imp.descrizione)}</p>` : ''}<div style="margin-top:6px">${linkPdf(imp) || '<i>nessun PDF allegato</i>'}</div>` : '<i>Nessun documento d\'impianto collegato a questo addestramento.</i>'}</div>
@@ -3537,24 +3544,39 @@ function applicaOrario(o) {
 function disegnaOrario() {
   const box = $('orario-box'); if (!box) return;
   let o = orarioDi();
+  if (!eCorso(W)) {   // addestramenti: su più giorni solo se richiesto
+    if (!o) {
+      if (W.modo !== 'pianifica') { box.innerHTML = ''; return; }
+      box.innerHTML = '<label class="spunta" style="display:flex;gap:8px;align-items:center;margin:6px 0 10px"><input type="checkbox" id="or-piu"> 🗓️ Addestramento su più giorni</label>';
+      $('or-piu').onchange = () => { const i0 = String(valore(RE.inizio) || ''), f0 = String(valore(RE.fine) || ''), d0 = i0.slice(0, 10) || oggiISO(), d1 = new Date(d0 + 'T12:00'); d1.setDate(d1.getDate() + 1);
+        const dalle = i0.slice(11, 16) || '08:30', alle = f0.slice(11, 16) || '17:30';
+        applicaOrario({ tipo: 'libero', giorni: [{ data: d0, dalle, alle, pausa: 0 }, { data: d1.toISOString().slice(0, 10), dalle, alle, pausa: 0 }] }); disegnaOrario(); };
+      return;
+    }
+    o.tipo = 'libero';
+  }
   if (!o) { const lun = new Date(); lun.setDate(lun.getDate() + ((8 - lun.getDay()) % 7 || 7)); o = { tipo: 'standard', ora: '08:30', giorni: orarioStandard(lun.toISOString().slice(0, 10), '08:30') }; applicaOrario(o); }
   const tot = o.giorni.reduce((a, g) => a + oreGiorno(g), 0), gg = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' });
-  box.innerHTML = `<div class="passo">🗓️ Orario del corso</div>
-    <div class="seg-tab" style="margin-bottom:8px"><button type="button" class="${o.tipo === 'standard' ? 'on' : ''}" data-ot="standard">Orario standard</button><button type="button" class="${o.tipo !== 'standard' ? 'on' : ''}" data-ot="libero">Orario non standard</button></div>
+  box.innerHTML = `<div class="passo">🗓️ ${eCorso(W) ? 'Orario del corso' : 'Giorni dell\'addestramento'}</div>
+    ${!eCorso(W) ? '<label class="spunta" style="display:flex;gap:8px;align-items:center;margin:0 0 6px"><input type="checkbox" id="or-piu" checked> Su più giorni</label>' : ''}
+    <div class="seg-tab" style="margin-bottom:8px"${eCorso(W) ? '' : ' hidden'}><button type="button" class="${o.tipo === 'standard' ? 'on' : ''}" data-ot="standard">Orario standard</button><button type="button" class="${o.tipo !== 'standard' ? 'on' : ''}" data-ot="libero">Orario non standard</button></div>
     ${o.tipo === 'standard' ? `<div class="aiuto" style="margin-bottom:6px">Ogni settimana: lunedì–giovedì 8 ore al giorno con 1 ora di pausa, venerdì 4 ore: <b>36 ore a settimana</b>.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1;min-width:150px">Settimana del (lunedì)<input type="date" id="or-lun" value="${esc(o.giorni[0].data)}"></label><label style="flex:1;min-width:110px">Ora di inizio<input type="time" id="or-ora" value="${esc(o.ora || '08:30')}" step="900"></label><label style="flex:1;min-width:110px">Settimane<input type="number" id="or-sett" min="1" max="12" value="${esc(o.settimane || 1)}"></label></div>`
-      : `<div class="aiuto" style="margin-bottom:6px">Aggiungi i giorni del corso con orario e minuti di pausa.</div>`}
-    <table class="or-tab"><tr><th>Giorno</th><th>Dalle</th><th>Alle</th><th>Pausa (min)</th><th>Ore</th><th>Festivo</th>${o.tipo !== 'standard' ? '<th></th>' : ''}</tr>
+      : `<div class="aiuto" style="margin-bottom:6px">Aggiungi i giorni ${eCorso(W) ? 'del corso' : 'dell\'addestramento'} con orario e minuti di pausa.</div>`}
+    <div style="overflow-x:auto"><table class="or-tab"><tr><th>Giorno</th><th>Dalle</th><th>Alle</th><th>Pausa (min)</th><th>Ore</th><th>Festivo</th>${o.tipo !== 'standard' ? '<th></th>' : ''}</tr>
       ${o.giorni.map((g, i) => { const fn = festaNazionale(g.data), fest = `<td><label class="or-fest" title="${esc(g.nota || fn || 'Segna come festivo')}"><input type="checkbox" data-ofest="${i}"${g.festivo ? ' checked' : ''}> ${fn ? '🎉' : ''}</label></td>`;
         return o.tipo === 'standard' ? `<tr class="${g.festivo ? 'or-festivo' : ''}"><td>${esc(gg(g.data))}${fn ? `<br><small>🎉 ${esc(fn)}</small>` : g.festivo && g.nota ? `<br><small>${esc(g.nota)}</small>` : ''}</td><td>${esc(g.dalle)}</td><td>${esc(g.alle)}</td><td>${g.pausa}</td><td>${oreGiorno(g)}</td>${fest}</tr>`
         : `<tr><td><input type="date" data-og="${i}" data-ok="data" value="${esc(g.data)}"></td><td><input type="time" data-og="${i}" data-ok="dalle" value="${esc(g.dalle)}" step="900"></td><td><input type="time" data-og="${i}" data-ok="alle" value="${esc(g.alle)}" step="900"></td>
             <td><input type="number" min="0" step="15" data-og="${i}" data-ok="pausa" value="${esc(g.pausa)}" style="width:70px"></td><td>${oreGiorno(g)}</td>${fest}<td><button type="button" class="btn grigio piccolo" data-otogli="${i}">✕</button></td></tr>`
           .replace('<tr>', `<tr class="${g.festivo ? 'or-festivo' : ''}">`).replace(`value="${esc(g.data)}"></td>`, `value="${esc(g.data)}">${fn ? `<br><small>🎉 ${esc(fn)}</small>` : ''}</td>`); }).join('')}
-      <tr><td colspan="4" style="text-align:right"><b>Totale</b></td><td><b>${tot}</b></td><td></td>${o.tipo !== 'standard' ? '<td></td>' : ''}</tr></table>
+      <tr><td colspan="4" style="text-align:right"><b>Totale</b></td><td><b>${tot}</b></td><td></td>${o.tipo !== 'standard' ? '<td></td>' : ''}</tr></table></div>
     ${o.giorni.some(g => g.festivo) ? `<div class="avviso giallo" style="margin:4px 0">🎉 Festivi: ${o.giorni.filter(g => g.festivo).map(g => esc(gg(g.data)) + (g.nota ? ' (' + esc(g.nota) + ')' : '')).join(', ')} — nessuna ora e nessuna registrazione in quei giorni.</div>` : ''}
     ${o.giorni.some(g => !g.festivo && festaNazionale(g.data)) ? '<div class="avviso rosso" style="margin:4px 0">⚠️ Nel calendario c\'è un festivo nazionale non segnato: controlla.</div>' : ''}
     ${o.tipo !== 'standard' ? '<button type="button" class="btn grigio piccolo" id="or-agg">➕ Aggiungi giorno</button>' : ''}
-    <div class="aiuto">Inizio e fine del piano si compilano da soli: primo giorno all'ora d'inizio, ultimo giorno all'ora di fine.</div>`;
+    <div class="aiuto">Inizio e fine del piano si compilano da soli: primo giorno all'ora d'inizio, ultimo giorno all'ora di fine.</div>
+    ${htmlProgramma(o)}`;
+  collegaProgramma(o);
+  if ($('or-piu') && eCorso(W) === false) $('or-piu').onchange = e => { if (e.target.checked) return; delete W.risposte.x_orario; salvaWip(); disegnaOrario(); };
   box.querySelectorAll('[data-ot]').forEach(b => b.onclick = () => { o.tipo = b.dataset.ot; if (o.tipo === 'standard') { const l = new Date((o.giorni[0] || {}).data + 'T12:00'); if (isNaN(l)) l.setTime(Date.now()); l.setDate(l.getDate() - ((l.getDay() + 6) % 7)); o.giorni = orarioStandard(l.toISOString().slice(0, 10), o.ora, o.settimane); } applicaOrario(o); disegnaOrario(); });
   const ricalcola = () => { const l = new Date($('or-lun').value + 'T12:00'); if (isNaN(l)) return; l.setDate(l.getDate() - ((l.getDay() + 6) % 7)); o.ora = $('or-ora').value || '08:30'; o.settimane = Math.min(12, Math.max(1, +$('or-sett').value || 1)); o.giorni = orarioStandard(l.toISOString().slice(0, 10), o.ora, o.settimane); applicaOrario(o); disegnaOrario(); };
   if ($('or-lun')) { $('or-lun').onchange = ricalcola; $('or-ora').onchange = ricalcola; $('or-sett').onchange = ricalcola; }
@@ -3564,6 +3586,29 @@ function disegnaOrario() {
   if ($('or-agg')) $('or-agg').onclick = () => { const u = o.giorni[o.giorni.length - 1], d = new Date((u ? u.data : oggiISO()) + 'T12:00'); d.setDate(d.getDate() + 1);
     o.giorni.push({ data: d.toISOString().slice(0, 10), dalle: u ? u.dalle : '08:30', alle: u ? u.alle : '17:30', pausa: u ? u.pausa : 60 }); applicaOrario(o); disegnaOrario(); };
 }
+/* Programma giorno per giorno (corsi e addestramenti su più giorni): sito del documento d'impianto o luogo, e attività del giorno.
+   Si salva dentro x_orario: giorni[i].sito (indice del sito), .luogo, .attivita */
+function htmlProgramma(o) {
+  const gs = o.giorni.map((g, i) => [g, i]).filter(([g]) => !g.festivo && g.data); if (gs.length < 2) return '';
+  const siti = W.risposte.x_impianto_siti || [], gg = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  return `<div class="passo" style="margin-top:12px">📍 Programma giorno per giorno</div>
+    <div class="aiuto" style="margin-bottom:6px">Per ogni giorno puoi cambiare ${siti.length ? 'sito' : 'luogo'} e attività. Vuoto = come il resto del piano.${siti.length ? '' : ' Scegli un documento d\'impianto più sotto per avere l\'elenco dei siti.'}</div>
+    ${gs.map(([g, i], n) => `<div class="prog-g"><b>${n + 1}° · ${esc(gg(g.data))}</b>
+      ${siti.length ? `<select data-pg="${i}" data-pk="sito"><option value="">Sito: come da piano</option>${siti.map((z, k) => `<option value="${k}"${String(g.sito) === String(k) ? ' selected' : ''}>${esc(z.nome || 'Sito ' + (k + 1))}</option>`).join('')}</select>`
+        : `<input type="text" data-pg="${i}" data-pk="luogo" placeholder="Luogo (facoltativo)" value="${esc(g.luogo || '')}">`}
+      <input type="text" data-pg="${i}" data-pk="attivita" placeholder="Attività del giorno (es. manovre su parete)" value="${esc(g.attivita || '')}"></div>`).join('')}`;
+}
+function collegaProgramma(o) {
+  document.querySelectorAll('#orario-box [data-pg]').forEach(e => e.onchange = () => { const g = o.giorni[+e.dataset.pg]; g[e.dataset.pk] = e.value.trim(); if (!g[e.dataset.pk]) delete g[e.dataset.pk]; W.risposte.x_orario = JSON.stringify(o); salvaWip(); });
+}
+function programmaDi(r) { try { const o = typeof r.x_orario === 'string' ? JSON.parse(r.x_orario) : r.x_orario; const g = o && o.giorni ? o.giorni.filter(x => !x.festivo && x.data) : []; return g.length > 1 ? g : null; } catch (e) { return null; } }
+function giornoProgramma(r, giorno) { const g = programmaDi(r || {}); return g ? g.find(x => x.data === (giorno || oggiISO())) || null : null; }
+function testoGiorno(r, g, siti) {   // "Sito X · attività" del giorno, '' se niente di specifico
+  const d = giornoProgramma(r, g); if (!d) return '';
+  const z = d.sito != null && d.sito !== '' ? ((siti || r.x_impianto_siti || [])[d.sito] || {}).nome : d.luogo;
+  return [z, d.attivita].filter(Boolean).join(' · ');
+}
+
 /* Squadra automatica: la prima lettera NATO (ALFA → ZULU) non ancora usata dal Comando nel giorno dell'addestramento */
 const NATO = ['ALFA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL', 'INDIA', 'JULIETT', 'KILO', 'LIMA', 'MIKE', 'NOVEMBER', 'OSCAR', 'PAPA', 'QUEBEC', 'ROMEO', 'SIERRA', 'TANGO', 'UNIFORM', 'VICTOR', 'WHISKEY', 'XRAY', 'YANKEE', 'ZULU'];
 const PIANI_CACHE = {};
@@ -3623,7 +3668,7 @@ function disegnaPagina() {
   if (its.some(it => RE.meteo.test(it.titolo) || RE.temperatura.test(it.titolo))) h += '<div id="meteo-box"></div>';
   const pezzi = its.map(disegnaItem);
   if (w.m === 'piano') { const ic = its.findIndex(it => !it.extra && RE.coordinate.test(it.titolo || '')); if (ic >= 0) pezzi.splice(ic, 0, '<div id="imp-box"><small class="nota">📑 Carico i documenti d\'impianto…</small></div>'); }
-  if (w.m === 'piano' && eCorso(w)) { const ii = its.findIndex(it => RE.inizio.test(it.titolo || '')); if (ii >= 0) pezzi.splice(ii, 0, '<div id="orario-box"></div>'); }
+  if (w.m === 'piano' && (eCorso(w) || W.modo === 'pianifica' || orarioDi(w))) { const ii = its.findIndex(it => RE.inizio.test(it.titolo || '')); if (ii >= 0) pezzi.splice(ii, 0, '<div id="orario-box"></div>'); }
   if (w.piano && w.m !== 'piano' && !w.storia.length) h += COMPITI_HTML;
   if (w.piano && w.impianto && w.m !== 'piano') h += htmlPresaVisione(w);
   const ultimaCoord = its.map(it => !!(it.coord || RE.coordinate.test(it.titolo || ''))).lastIndexOf(true);
@@ -4757,6 +4802,7 @@ async function creaPDF(w, comeDati, opz) {
     sediVvf.forEach((x, i) => righe.push([x.permanente ? 'Sede permanente più vicina' : sediVvf.filter(y => !y.permanente).length > 1 ? 'Sede VVF più vicina (' + (i + 1) + ')' : 'Sede VVF più vicina', x.nome + (x.comune && !x.nome.includes(x.comune) ? ' – ' + x.comune : '') + (x.sigla ? ' (' + x.sigla + ')' : '') + (x.telefono ? ' · tel. ' + x.telefono : ''),
       'Distanza (in linea d’aria)', (x.km < 10 ? x.km.toFixed(1).replace('.', ',') : Math.round(x.km)) + ' km' + (x.km <= SEDE_MAX_MAPPA_KM ? ' – VF sulla mappa' : '')]));
     if (w.risposte.x_impianto) { const zs = (w.risposte.x_impianto_siti || [])[w.risposte.x_sito]; righe.push(["Documento d'impianto", w.risposte.x_impianto_titolo || w.risposte.x_impianto, 'Sito', zs ? [zs.nome, zs.meteo ? 'consigliato in caso di ' + zs.meteo.toLowerCase() : ''].filter(Boolean).join(' – ') : '—']); }
+    { const gp = giornoProgramma(w.risposte) || giornoProgramma(w.risposte, String(valore(RE.inizio, w) || '').slice(0, 10)); if (gp && (gp.attivita || gp.luogo)) righe.push(['Attività del giorno', gp.attivita || '', 'Luogo del giorno', gp.luogo || '']); }
     const spiN = spiNomi(w, pers);
     if (spiN.length) righe.push(['Squadra di Pronto Intervento', spiN.join(', '), 'Componenti SPI', spiN.length + ' unità']);
     if (contatto) righe.push(['Comunicazioni', 'Luoghi impervi: radio potenzialmente assenti', 'ORARIO DI CONTATTO CON LA S.O.', contatto + ' — in assenza di contatto si attivano i soccorsi']);
