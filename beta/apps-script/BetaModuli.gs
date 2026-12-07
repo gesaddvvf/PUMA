@@ -1,4 +1,4 @@
-/** [beta 2026-12-06 a]
+/** [beta 2026-12-07 a]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -113,6 +113,8 @@ function doPost(e) {
       case 'daConfermare': return betaDaConfermare_(d);
       case 'confermaEventi': return betaConfermaEventi_(d);
       case 'confermaPresenti': return betaConfermaPresenti_(d);
+      case 'attestatiPiani': return betaAttestatiPiani_(d);
+      case 'attestatiPersone': return betaAttestatiPersone_(d);
       case 'salvaDestinatari': return betaSalvaDestinatari_(d);
       case 'nominaRuolo': return betaNominaRuolo_(d);
       case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
@@ -743,19 +745,17 @@ function betaInviaPdfPiano_(d, ts, id) {
     if (test.length) MailApp.sendEmail({ to: test.join(','), subject: '[TEST] ' + oggetto, name: nomeMitt, attachments: [f.getAs(MimeType.PDF)],
       htmlBody: '<p><b>PIANO DI TEST</b>: la mail arriva solo all\'indirizzo di test. Destinatari veri:</p><p>A: ' + (dest.a.join(', ') || '—') + '<br>CC: ' + (dest.cc.join(', ') || '—') +
         (dest.altri.length ? '<br>Altri enti (solo informativa): ' + dest.altri.join(', ') : '') + '</p><ul>' + dest.elenco.map(x => '<li>' + x.chi + ' &lt;' + x.email + '&gt;</li>').join('') + '</ul><hr>' + corpo });
-    let att = []; try { att = betaAttestatiAltriEnti_(d, personale, id, test); } catch (e) { Logger.log('Attestati: ' + e); }
-    return { pdf: true, test: true, file: f.getUrl(), destinatari: dest.elenco, inviataA: test, attestati: att };
+    return { pdf: true, test: true, file: f.getUrl(), destinatari: dest.elenco, inviataA: test };
   }
   const anno = betaArchivioCartellaAnno_(betaCartellaComando_(m.comando), giorno.slice(0, 4));
   const f = anno.createFile(blob);
-  if (!dest.a.length) return { pdf: true, file: f.getUrl(), destinatari: [], attestati: (function () { try { return betaAttestatiAltriEnti_(d, personale, id, null); } catch (e) { return []; } })(), avviso: 'Nessun destinatario impostato: il PDF è solo nell\'archivio. Imposta i destinatari del Comando (Area Comando → Destinatari).' };
+  if (!dest.a.length) return { pdf: true, file: f.getUrl(), destinatari: [], avviso: 'Nessun destinatario impostato: il PDF è solo nell\'archivio. Imposta i destinatari del Comando (Area Comando → Destinatari).' };
   const op = { to: dest.a.join(','), subject: oggetto, name: nomeMitt, htmlBody: corpo, attachments: [f.getAs(MimeType.PDF)] };
   if (dest.cc.length) op.cc = dest.cc.join(',');
   MailApp.sendEmail(op);
   if (dest.altri.length) MailApp.sendEmail({ to: dest.altri.join(','), subject: 'Informativa addestramento – ' + [m.comando, giorno.split('-').reverse().join('/')].join(' – '), name: nomeMitt,
     body: dest.testoAltri || ('Si informa che in data ' + giorno.split('-').reverse().join('/') + ' il ' + m.comando + ' svolgerà un addestramento (' + (m.tipologia || '') + ').') });
-  let att = []; try { att = betaAttestatiAltriEnti_(d, personale, id, null); } catch (e) { Logger.log('Attestati: ' + e); }
-  return { pdf: true, file: f.getUrl(), destinatari: dest.elenco, attestati: att };
+  return { pdf: true, file: f.getUrl(), destinatari: dest.elenco };
 }
 
 // PDF del piano di un addestramento (per la mappa Real Time): prima quello della beta, poi cercato nell'archivio Drive
@@ -933,6 +933,34 @@ function betaConfermaPresenti_(d) {
   if (!ok) throw new Error('🔒 Solo il Responsabile Addestramento (IC) o la struttura del Comando possono confermare i presenti');
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try { return betaConfermaPresentiPiano_(a, p); } finally { lock.releaseLock(); }
+}
+
+// ---- ATTESTATI per gli ALTRI ENTI: li scarica il Funzionario di Settore (o la struttura) e li fa firmare
+//      al Comandante Provinciale (piani del Comando) o al Comandante Regionale (piani della Direzione)
+function betaPuoAttestati_(a, ente, settore) {
+  if (a.livello >= 2 && betaPuoRuoli_(a, ente)) return true;
+  return (betaRuoliUtente_(a) || []).some(r => /funzionario di settore/i.test(r.ruolo) && String(r.ambito || '').trim() === String(ente).trim() && (!settore || r.settore === settore));
+}
+function betaAttestatiPiani_(d) {
+  const a = betaRichiedi_(d.token, 1), tz = Session.getScriptTimeZone(), da = new Date(Date.now() - 400 * 864e5);
+  const { righe } = betaRigheBozze_(), cache = {};
+  const ok = (ente, tip) => { const k = ente + '|' + tip; if (!(k in cache)) cache[k] = betaPuoAttestati_(a, ente, betaSettoreDi_(tip)); return cache[k]; };
+  const piani = righe.filter(x => x.r[4] === 'piano' && x.r[3] === 'CONCLUSO' && x.r[8] && new Date(x.r[8]) >= da && ok(String(x.r[5]).trim(), x.r[7]))
+    .map(x => { let r = {}; try { r = JSON.parse(x.r[11] || '{}'); } catch (e) {}
+      return { codice: x.r[0], comando: x.r[5], squadra: x.r[6], tipologia: x.r[7], inizio: x.r[8] instanceof Date ? Utilities.formatDate(x.r[8], tz, "yyyy-MM-dd'T'HH:mm") : String(x.r[8]) }; })
+    .sort((p, q) => String(q.inizio).localeCompare(String(p.inizio)));
+  return { piani: piani.slice(0, 200) };
+}
+// partecipanti di altri enti di un piano, con ID evento (per l'attestato)
+function betaAttestatiPersone_(d) {
+  const a = betaRichiedi_(d.token, 1), p = d.piano || {};
+  if (!betaPuoAttestati_(a, String(p.comando).trim(), betaSettoreDi_(p.tipologia))) throw new Error('🔒 Gli attestati li scarica il Funzionario di Settore del Comando organizzatore');
+  const giorno = String(p.inizio || '').slice(0, 10), pers = betaDatiPdf_(p.comando, p.squadra, [giorno], p.tipologia).personale || [];
+  const ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[2] !== 'CANCELLATO' && (x.r[16] === p.codice || (String(x.r[5]).trim() === String(p.comando).trim() && String(x.r[6]).trim() === String(p.squadra || '').trim())));
+  const idDi = n => { const e = ev.find(x => String(x.r[3]).split('\n').some(y => betaNomeDi_(y) === betaNomeDi_(n))); return e ? { id: e.r[0], stato: e.r[2] } : { id: '', stato: '' }; };
+  betaRegistro_(a, 'ATTESTATI', p.codice, 'piano', 'elenco altri enti per gli attestati');
+  return { persone: pers.filter(x => x.comando && !/^(comando|direzione)/i.test(String(x.comando).trim()))
+    .map(x => Object.assign({ nome: x.nome, qual: x.qual || '', ente: x.comando, funzione: x.funzione || '' }, idDi(x.nome))) };
 }
 function betaInvia_(d) {
   const cfg = BETA_MODULI[d.m]; if (!cfg) throw new Error('Modulo sconosciuto: ' + d.m);
