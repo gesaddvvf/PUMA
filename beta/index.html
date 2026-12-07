@@ -1662,9 +1662,9 @@ let QR_LIB = null;
 function caricaQR() { return QR_LIB || (QR_LIB = new Promise((ok, ko) => { if (window.qrcode) return ok(window.qrcode); const sc = document.createElement('script');
   sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; sc.onload = () => ok(window.qrcode); sc.onerror = () => { QR_LIB = null; ko(new Error('QR non disponibile (rete)')); }; document.head.appendChild(sc); })); }
 async function qrDataUrl(testo, cella) { const q = (await caricaQR())(0, 'M'); q.addData(testo); q.make(); return q.createDataURL(cella || 6, 2); }
-function linkPartecipa(p, giorno) { return location.origin + location.pathname + '?p=' + encodeURIComponent(p.codice) + (giorno ? '&g=' + giorno : ''); }
+function linkPartecipa(p, giorno) { return location.origin + location.pathname + '?p=' + encodeURIComponent(codiceGiorno(p.codice, giorno)) + (giorno ? '&g=' + giorno : ''); }
 function testoInvito(p) { const d = String(p.inizio || '').slice(0, 10).split('-').reverse().join('/');
-  return `✋ Addestramento ${p.tipologia || ''} – ${p.comando || ''}${p.squadra ? ' · ' + p.squadra : ''} – ${d}${String(p.inizio || '').slice(11, 16) ? ' ore ' + String(p.inizio).slice(11, 16) : ''}\nCodice ${p.codice}. Registrati come partecipante su P.U.M.A.:`; }
+  const gg = giorniOrario(p); return `✋ Addestramento ${p.tipologia || ''} – ${p.comando || ''}${p.squadra ? ' · ' + p.squadra : ''} – ${d}${gg.length > 1 ? ' (' + gg.length + ' giorni)' : ''}${String(p.inizio || '').slice(11, 16) ? ' ore ' + String(p.inizio).slice(11, 16) : ''}\nCodice ${p.codice}. Registrati come partecipante su P.U.M.A.:`; }
 async function bloccoCondividi(box, p) {
   const giorni = giorniOrario(p), oggi = oggiISO(), g0 = giorni.includes(oggi) ? oggi : giorni[0];
   const url = linkPartecipa(p, g0), testo = testoInvito(p);
@@ -1699,7 +1699,7 @@ async function pdfQrGiorni(p) {
       doc.addImage(img, 'PNG', 45, 72, 120, 120);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.text('Inquadra il QR con il telefono, accedi a P.U.M.A. e registrati come partecipante.', 105, 204, { align: 'center', maxWidth: 170 });
       doc.setFontSize(11); doc.setTextColor(80); doc.text('oppure: Partecipa → cerca il codice', 105, 214, { align: 'center' });
-      doc.setFont('courier', 'bold'); doc.setFontSize(20); doc.setTextColor(20); doc.text(p.codice, 105, 226, { align: 'center' });
+      doc.setFont('courier', 'bold'); doc.setFontSize(20); doc.setTextColor(20); doc.text(codiceGiorno(p.codice, g), 105, 226, { align: 'center' });
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(110); doc.text(url, 105, 236, { align: 'center', maxWidth: 180 });
     }
     attesa(); doc.save(('QR ' + p.codice + '.pdf').replace(/[\\/:*?"<>|]+/g, '-'));
@@ -3219,6 +3219,8 @@ async function pdfBozza(id) {
 let PIANI = [];
 const oggiISO = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function apriScelta() { mostra('v-scegli'); $('sotto').textContent = 'Registrazione attività'; if (!$('sc-giorno').value) $('sc-giorno').value = oggiISO(); $('sc-cerca').value = ''; caricaPiani(); }
+// codice del giorno: nei corsi su più giorni il codice prende la data del giorno (EMIFC-20261211-ALF-SAF), il piano resta uno
+function codiceGiorno(codice, giorno) { const g = String(giorno || '').replace(/-/g, ''); return /^\d{8}$/.test(g) ? String(codice || '').replace(/(^|-)\d{8}(?=-|$)/, '$1' + g) : String(codice || ''); }
 function apriPartecipaCodice(codice, giorno) {
   apriScelta(); if (giorno && /^\d{4}-\d{2}-\d{2}$/.test(giorno)) $('sc-giorno').value = giorno;
   $('sc-cerca').value = codice || ''; caricaPiani(); toast('✋ Piano ' + codice + ': registrati come partecipante', 4000);
@@ -3241,8 +3243,9 @@ function disegnaPiani() {
   // altri enti: vedono anche i piani dei Comandi della provincia e della regione in cui operano
   const nn = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
   const delMioTerritorio = p => altroEnte() && ((UTENTE.provincia && nn(p.comando).includes(nn(UTENTE.provincia))) || (UTENTE.regione && nn(dirDi(p.comando)).includes(nn(UTENTE.regione))));
-  const aperto = p => p.comando === mioCom || delMioTerritorio(p) || p.fonte !== 'beta' || !p.risposte || Object.keys(p.risposte).some(k => /^x_interregionale/.test(k) && [].concat(p.risposte[k]).filter(Boolean).length) || (q && p.codice.toLowerCase() === q);
-  const el = PIANI.filter(aperto).filter(p => !q || [p.codice, p.comando, p.squadra, p.tipologia, p.descrizione].join(' ').toLowerCase().includes(q))
+  const gSel = $('sc-giorno').value, codG = p => codiceGiorno(p.codice, gSel).toLowerCase();   // codice del giorno (corsi su più giorni)
+  const aperto = p => p.comando === mioCom || delMioTerritorio(p) || p.fonte !== 'beta' || !p.risposte || Object.keys(p.risposte).some(k => /^x_interregionale/.test(k) && [].concat(p.risposte[k]).filter(Boolean).length) || (q && (p.codice.toLowerCase() === q || codG(p) === q));
+  const el = PIANI.filter(aperto).filter(p => !q || [p.codice, codG(p), p.comando, p.squadra, p.tipologia, p.descrizione].join(' ').toLowerCase().includes(q))
     .sort((a, b) => mio(a) - mio(b) || String(a.inizio).localeCompare(String(b.inizio)));
   if (!el.length) { $('sc-lista').innerHTML = `<div class="vuoto-el">${PIANI.length ? 'Nessun piano corrisponde alla ricerca.' : 'Nessun addestramento pianificato per questo giorno.'}</div>`; return; }
   $('sc-lista').innerHTML = el.map((p, i) => {
@@ -3250,7 +3253,7 @@ function disegnaPiani() {
     const ora = p.inizio ? new Date(p.inizio).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
     const st = p.stato === 'PIANIFICATO' ? '<span class="badge b-domani">PIANIFICATO</span>' : '<span class="badge b-fut">' + (p.fonte === 'modulo' ? 'INVIATO' : 'CONCLUSO') + '</span>';
     return tit + `<div class="scheda">
-      <div class="t"><span class="codice">${esc(p.codice)}</span>${st}${p.test ? '<span class="badge b-test">TEST</span>' : ''}</div>
+      <div class="t"><span class="codice">${esc(codiceGiorno(p.codice, gSel))}</span>${st}${p.test ? '<span class="badge b-test">TEST</span>' : ''}</div>
       <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4>
       <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>
       ${p.iscritto ? `<div class="avviso verde" style="margin:6px 0">✅ <b>Sei già registrato</b> a questo addestramento: puoi solo consultarlo.</div>
@@ -3564,8 +3567,13 @@ async function suggerisciSquadra() {
   bloccaSquadra(it);
   const com = String(valore(RE.comando) || (UTENTE && UTENTE.comando) || '').trim(), giorno = String(valore(RE.inizio) || '').slice(0, 10) || new Date().toISOString().slice(0, 10);
   if (!com) return;
-  let piani = PIANI_CACHE[giorno];
-  if (!piani) { try { piani = PIANI_CACHE[giorno] = (await apiGet({ a: 'pianiGiorno', giorno })).piani || []; } catch (e) { return; } }
+  // corsi su più giorni: la lettera dev'essere libera in TUTTI i giorni del corso
+  const giorni = giorniOrario({ inizio: valore(RE.inizio) || giorno, risposte: W.risposte }).filter(g => /^\d{4}-\d{2}-\d{2}$/.test(g));
+  let piani = [];
+  for (const g of (giorni.length ? giorni : [giorno])) {
+    if (!PIANI_CACHE[g]) { try { PIANI_CACHE[g] = (await apiGet({ a: 'pianiGiorno', giorno: g })).piani || []; } catch (e) { return; } }
+    piani = piani.concat(PIANI_CACHE[g]);
+  }
   const norm = v => String(v || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
   const tip = norm(valore(RE.tipologia));   // vietata solo la stessa lettera con stesso Comando, giorno e tipologia
   const usate = new Set(piani.filter(p => String(p.comando || '').trim().toLowerCase() === com.toLowerCase() && p.codice !== W.bozzaId && (!tip || norm(p.tipologia) === tip)).map(p => norm(p.squadra)));
