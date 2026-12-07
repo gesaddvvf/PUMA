@@ -532,6 +532,7 @@
   .pin { width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
   .pin span { transform: rotate(45deg); font-size: 14px; font-weight: 800; color: #fff; font-family: var(--ft); }
   .leaflet-container { font-family: var(--ff); z-index: 0; isolation: isolate; }   /* le mappe restano sotto menu e tendine */
+.id-tenue{display:inline-block;font:11px ui-monospace,monospace;color:var(--tenue);opacity:.7;margin-left:4px}
 </style>
 </head>
 <body>
@@ -1713,18 +1714,18 @@ async function apriEventi() {
   const box = $('eventi-corpo'); box.innerHTML = '<p class="nota">Carico…</p>';
   let j; try { j = await apiPost({ a: 'mieiEventi' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   const ev = j.eventi || [];
-  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Ogni registrazione ha un <b>ID evento</b>. Finché non viene confermata (dal Responsabile Addestramento per i collettivi, da ROP o Funzionario di Settore per individuali e interventi) puoi <b>modificarla</b> o <b>cancellarla</b>. Ogni inserimento, modifica, cancellazione e conferma resta nel registro.</p>
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Finché una registrazione non viene confermata (dal Responsabile Addestramento per i collettivi, da ROP o Funzionario di Settore per individuali e interventi) puoi <b>modificarla</b> o <b>cancellarla</b>. Ogni inserimento, modifica, cancellazione e conferma resta nel registro.</p>
     ${ev.length ? ev.map(x => { const st = STATO_EV[x.stato] || ['', x.stato, ''];
-      return `<div class="scheda"><div class="t"><span class="codice">${esc(x.id)}</span><span class="badge ${st[2]}">${st[0]} ${esc(st[1])}</span></div>
+      return `<div class="scheda"><div class="t"><span class="badge ${st[2]}">${st[0]} ${esc(st[1])}</span></div>
         <h4>${esc(TIPO_EV[x.tipo] || x.tipo)}${x.tipologia ? ' · ' + esc(x.tipologia) : ''}</h4>
         <div class="m">📅 ${esc(x.giorno ? x.giorno.split('-').reverse().join('/') : '')}${x.organizzatore ? ' · ' + esc(x.organizzatore) : ''}${x.squadra ? ' · ' + esc(x.squadra) : ''}<br>
           ${x.nominativi.length ? '👤 ' + x.nominativi.map(n => esc(n.split(' - ')[0])).join(', ') + '<br>' : ''}
-          <small style="color:var(--tenue)">Inserita ${esc(new Date(x.inserito).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }))}${x.modificato ? ' · modificata ' + esc(new Date(x.modificato).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })) : ''}${x.confermatoDa ? ' · confermata da ' + esc(x.confermatoDa) : ''}</small></div>
+          <small style="color:var(--tenue)">Inserita ${esc(new Date(x.inserito).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }))}${x.modificato ? ' · modificata ' + esc(new Date(x.modificato).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })) : ''}${x.confermatoDa ? ' · confermata da ' + esc(x.confermatoDa) : ''} · <span class="id-tenue">ID ${esc(x.id)}</span></small></div>
         ${x.modificabile ? `<div class="riga-btn" style="margin-top:8px"><button class="btn blu piccolo" data-evmod="${esc(x.id)}">✏️ Modifica</button><button class="btn grigio piccolo" data-evdel="${esc(x.id)}">🗑️ Cancella</button></div>` : ''}</div>`; }).join('')
       : '<div class="vuoto-el">Nessuna registrazione inviata dalla beta.</div>'}`;
   box.querySelectorAll('[data-evmod]').forEach(b => b.onclick = () => modificaEvento(b.dataset.evmod));
   box.querySelectorAll('[data-evdel]').forEach(b => b.onclick = async () => {
-    if (!confirm('Cancellare la registrazione ' + b.dataset.evdel + '? Resta traccia nel registro.')) return;
+    if (!confirm('Cancellare questa registrazione? Resta traccia nel registro.')) return;
     try { attesa('Cancello…'); await apiPost({ a: 'cancellaEvento', id: b.dataset.evdel }); attesa(); toast('🗑️ Registrazione cancellata'); apriEventi(); }
     catch (e) { attesa(); toast(e.message, 6000); }
   });
@@ -1734,7 +1735,7 @@ async function modificaEvento(id) {
     attesa('Apro la registrazione…'); const e = await apiPost({ a: 'evento', id }); attesa();
     if (!e.modificabile) return toast('Registrazione già ' + String(e.stato).toLowerCase() + ': non si modifica più');
     await avviaWizard('registrazione', 'completo', e.risposte || {}, null);
-    W.eventoId = id; toast('✏️ Stai modificando ' + id, 4000);
+    W.eventoId = id; toast('✏️ Stai modificando la registrazione', 4000);
   } catch (x) { attesa(); toast(x.message, 6000); }
 }
 /* ================= ATTESTATI ALTRI ENTI (li scarica il Funzionario di Settore; firma del Comandante) ================= */
@@ -1810,8 +1811,8 @@ async function apriAttestatiPresenza() {
   const ev = j.eventi || [];
   box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Per ogni addestramento a cui hai partecipato (con presenza confermata dal Responsabile Addestramento) puoi <b>richiedere l'attestato di presenza</b>. La richiesta va al ROP / Funzionario di Settore del Comando organizzatore, che lo fa firmare al Comandante.</p>
     ${ev.length ? ev.map(x => { const st = STATO_ATT[x.attestato] || ['', x.attestato];
-      return `<div class="scheda"><div class="t"><span class="codice">${esc(x.id)}</span>${x.attestato ? `<span class="badge b-domani">${st[0]} ${esc(st[1])}</span>` : ''}</div>
-        <h4>${esc(x.tipologia || 'Addestramento')}</h4><div class="m">📅 ${esc(x.giorno.split('-').reverse().join('/'))} · ${esc(x.organizzatore || '')}${x.squadra ? ' · ' + esc(x.squadra) : ''}</div>
+      return `<div class="scheda">${x.attestato ? `<div class="t"><span class="badge b-domani">${st[0]} ${esc(st[1])}</span></div>` : ''}
+        <h4>${esc(x.tipologia || 'Addestramento')}</h4><div class="m">📅 ${esc(x.giorno.split('-').reverse().join('/'))} · ${esc(x.organizzatore || '')}${x.squadra ? ' · ' + esc(x.squadra) : ''} <span class="id-tenue">ID ${esc(x.id)}</span></div>
         ${x.attestato ? (x.richiesto ? `<small style="color:var(--tenue)">Richiesto il ${esc(new Date(x.richiesto).toLocaleDateString('it-IT'))}</small>` : '')
           : x.stato === 'CONFERMATO' ? `<button class="btn blu piccolo" style="margin-top:8px" data-ric="${esc(x.id)}">📜 Richiedi l'attestato</button>`
           : '<small style="color:var(--tenue)">⏳ Presenza non ancora confermata dal Responsabile Addestramento</small>'}</div>`; }).join('')
@@ -1829,9 +1830,9 @@ async function apriDaConfermare() {
   const ev = j.eventi || [];
   box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Addestramenti individuali e interventi del personale del tuo Comando nei tuoi settori (gli interventi: tutti). Una volta confermati non si possono più modificare.</p>
     ${ev.length ? `<label class="spunta" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="dc-tutti"> Seleziona tutti (${ev.length})</label>` + ev.map(x => `<div class="scheda"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer">
-        <input type="checkbox" data-dc="${esc(x.id)}" style="width:22px;height:22px;margin-top:2px"><span style="flex:1"><span class="codice">${esc(x.id)}</span> ${esc(TIPO_EV[x.tipo] || x.tipo)}<br>
+        <input type="checkbox" data-dc="${esc(x.id)}" style="width:22px;height:22px;margin-top:2px"><span style="flex:1">${esc(TIPO_EV[x.tipo] || x.tipo)}<br>
         <b>${x.nominativi.map(n => esc(n.split(' - ')[0])).join(', ')}</b>${x.settore ? ' · ' + simboloSettore(x.settore, 14) : ''}<br>
-        <small>📅 ${esc(x.giorno.split('-').reverse().join('/'))}${x.tipologia ? ' · ' + esc(x.tipologia) : ''} · inserito da ${esc(x.inseritoDa || '')}</small></span></label></div>`).join('')
+        <small>📅 ${esc(x.giorno.split('-').reverse().join('/'))}${x.tipologia ? ' · ' + esc(x.tipologia) : ''} · inserito da ${esc(x.inseritoDa || '')} <span class="id-tenue">ID ${esc(x.id)}</span></small></span></label></div>`).join('')
       + `<button class="btn verde pieno" id="dc-ok" style="width:100%;margin-top:10px">✅ Conferma selezionati</button>`
       : '<div class="vuoto-el">Niente da confermare. 👍</div>'}`;
   if (!ev.length) return;
@@ -4202,7 +4203,7 @@ async function invia() {
       piano: W.m === 'registrazione' && W.piano ? { codice: W.piano.codice, uid: W.piano.uid || '', tipologia: W.piano.tipologia || '', comando: W.piano.comando, squadra: W.piano.squadra, inizio: W.piano.inizio } : null });
     navDopoInvio(); attesa(); lsDel(LS.wip);
     const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
-    $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}${j.idEvento ? `<br>ID evento: <span class="codice">${esc(j.idEvento)}</span> <small>(modificabile in Area personale → Le mie registrazioni finché non viene confermato)</small>` : ''}${j.confermati ? `<br>✅ Presenze confermate: <b>${j.confermati}</b>` : ''}</div>
+    $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}${j.idEvento ? `<br><small>Modificabile in Area personale → Le mie registrazioni finché non viene confermata.</small>` : ''}${j.confermati ? `<br>✅ Presenze confermate: <b>${j.confermati}</b>` : ''}</div>
       ${W.dopoPianifica ? `<div class="avviso" style="margin:10px 0">📣 Comunica il codice <span class="codice">${esc(W.dopoPianifica)}</span> ai partecipanti: in <b>Partecipa</b> trovano il piano nell'elenco del giorno.<br>Il giorno dell'addestramento il Piano si completa da <b>Compila</b>.</div>` : ''}${W.dopoPianifica && W.piano ? '<div id="condividi-box" style="margin:10px 0"></div>' : ''}
       ${eIC() ? `<div class="avviso" style="border-color:var(--ac);margin:10px 0"><b>🧭 Sei l'IC di questo addestramento</b><br>Il Piano delle Operazioni va completato (matrice di rischio, meteo, invio).
         ${W.piano.fonte === 'beta' && W.piano.stato === 'PIANIFICATO' ? `<button class="btn pieno area-att" style="width:100%;margin-top:8px" onclick="apriBozza('${esc(W.piano.codice)}','concludi')">✅ Compila ora il Piano</button>`
