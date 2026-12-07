@@ -1,4 +1,4 @@
-/** [beta 2026-12-07 d]
+/** [beta 2026-12-07 e]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1584,8 +1584,10 @@ function betaImpostaPassword_(d) {
   return Object.assign({ token: betaFirma_(d.nome, d.comando) }, betaStatoUtente_(d.nome, d.comando));
 }
 // ---- richiesta di livello superiore (anche senza password: si decide dopo)
+const betaEsterno_ = comando => !!comando && !/^(comando|direzione)/i.test(String(comando).trim());   // utente esterno (altri enti): livello 0 fisso
 function betaRichiediLivello_(d) {
   const liv = Number(d.livello);
+  if (betaEsterno_(d.comando)) throw new Error('Gli utenti esterni (altri enti) non possono cambiare livello');
   if (!(liv >= 1 && liv <= BETA_GEN)) throw new Error('Livello non valido');
   const u = betaTrovaUtente_(d.nome, d.comando, true);
   u.sh.getRange(u.riga, 4, 1, 3).setValues([[liv, String(d.motivo || '').slice(0, 300), new Date()]]);
@@ -1603,6 +1605,7 @@ function betaUtenti_(d) {
 function betaDecidi_(d) {
   const a = betaRichiedi_(d.token, 2);
   const liv = Number(d.livello);
+  if (!d.rifiuta && liv > 0 && betaEsterno_(d.comando)) throw new Error('Gli utenti esterni (altri enti) restano al livello base');
   if (!betaPuoGestire_(a, d.nome, d.comando, isNaN(liv) ? 0 : liv)) throw new Error('Non puoi assegnare questo livello a questo utente');
   if (betaSuper_(d.nome)) throw new Error('I Super amministratori non si modificano da qui');
   const u = betaTrovaUtente_(d.nome, d.comando, true);

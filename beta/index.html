@@ -696,7 +696,7 @@
       <button class="mt" id="mt-att-pres" hidden onclick="apriAttestatiPresenza()"><span class="ic">📜</span><b>Attestati di presenza</b><small>Richiedi l'attestato degli addestramenti a cui hai partecipato</small></button>
       <button class="mt" onclick="apriEventi()"><span class="ic">📒</span><b>Le mie registrazioni</b><small>ID evento, stato, modifica o cancella finché non confermate</small></button>
       <button class="mt" onclick="apriAssociazione()"><span class="ic">🔗</span><b>Associazione a P.U.M.A. DIPVVF</b><small id="pers-asso-p">Collega il tuo indirizzo @vigilfuoco.it</small></button>
-      <button class="mt" onclick="richiestaLivello()"><span class="ic">⬆️</span><b>Livello di accesso</b><small id="pers-liv-p">Richiedi un accesso superiore</small></button>
+      <button class="mt" data-solovvf onclick="richiestaLivello()"><span class="ic">⬆️</span><b>Livello di accesso</b><small id="pers-liv-p">Richiedi un accesso superiore</small></button>
       <button class="mt" onclick="esci()"><span class="ic">🚪</span><b>Esci</b><small>Cambia utente su questo telefono</small></button>
     </div></div>
     <div id="liv-box"></div>
@@ -1212,6 +1212,7 @@ async function apriInvito(t) {
 }
 /* ---------------- LIVELLI: richiesta e gestione ---------------- */
 function richiestaLivello() {
+  if (altroEnte()) return toast("Gli utenti esterni (altri enti) non possono cambiare livello");
   const box = $('liv-box'), att = UTENTE.livello || 0;
   box.innerHTML = `<div class="conf-nomi" style="border-color:var(--gold)">
     <b style="font-family:var(--ft);color:var(--gold)">⬆️ Livello di accesso</b>
@@ -1246,7 +1247,7 @@ function disegnaAdmin() {
   const riga = (u, i, r) => `<div class="scheda">
     <div class="t"><h4>${esc(u.nome)}</h4><span class="badge ${u.livello >= 2 ? 'b-oggi' : u.livello ? 'b-domani' : 'b-pass'}">${esc(LIVELLI[u.livello])}</span>${u.haPassword ? '<span class="badge b-fut">🔑 password</span>' : ''}</div>
     <div class="m">${esc(u.comando)}${r ? `<br>⬆️ chiede <b>${esc(LIVELLI[u.richiesta])}</b>${u.motivo ? ' — ' + esc(u.motivo) : ''}` : ''}</div>
-    ${u.livello > max ? '' : `<div class="riga-btn">${sel(u, i)}<button class="btn verde pieno piccolo" data-adm-ok="${i}">${r ? 'Approva' : 'Assegna'}</button>${r ? `<button class="btn grigio piccolo" data-adm-no="${i}">Rifiuta</button>` : ''}</div>
+    ${u.livello > max ? '' : `${/^(comando|direzione)/i.test(String(u.comando).trim()) ? `<div class="riga-btn">${sel(u, i)}<button class="btn verde pieno piccolo" data-adm-ok="${i}">${r ? 'Approva' : 'Assegna'}</button>${r ? `<button class="btn grigio piccolo" data-adm-no="${i}">Rifiuta</button>` : ''}</div>` : '<div class="nota" style="margin:4px 0">👤 Utente esterno: livello base, non modificabile</div>'}
       <div class="riga-btn" style="margin-top:6px"><button class="btn blu piccolo" data-adm-inv="${i}">📧 Invito password</button><button class="btn grigio piccolo" data-adm-pw="${i}">🔑 Password temporanea</button></div>`}</div>`;
   $('adm-corpo').innerHTML = `<p class="intro" style="font-size:13px">Sei <b>${esc(LIVELLI[livEff()])}</b>: puoi assegnare fino a <b>${esc(LIVELLI[max])}</b>${livEff() < L_DIR ? ' nel tuo Comando' : livEff() === L_DIR ? ' nella tua Direzione' : ''}. Approvando un livello superiore, se l'utente non ha ancora la password, gli arriva in automatico la mail di invito.</p>
     ${ASSISTENZA.length ? `<div class="sez-tit" style="color:#ff8a80">🆘 Problemi di accesso (${ASSISTENZA.length})</div>` + ASSISTENZA.map((a, i) => `<div class="scheda" style="border-color:var(--ac)">
@@ -2400,7 +2401,7 @@ function apriComando() { W = null; disegnaComando(); mostra('v-com'); $('sotto')
 function disegnaLegendaLivelli() {
   const l = livEff();
   const righe = [
-    ['Utente esterno (altri enti)', 'Partecipa agli addestramenti e richiede i propri attestati di presenza; niente report', '—'],
+    ['Utente esterno (altri enti)', 'Partecipa agli addestramenti e richiede i propri attestati di presenza; niente report, livello non modificabile', '—'],
     ['Utente ordinario', 'Partecipa, pianifica e conclude gli addestramenti, registra le attività, il proprio libretto', '—'],
     ['ROP / Funzionario di Settore', 'Dalla Gestione ruoli. Report individuali di tutto il personale del Comando, report collettivi (ROP: solo il suo settore), siti e documenti d\'impianto del settore, Archivio', 'Il proprio Comando'],
     ['Referente di Comando', 'Area Comando: ruoli, archivio, report collettivo, documenti d\'impianto; assegna fino al livello 1', 'Il proprio Comando'],
@@ -2623,7 +2624,7 @@ function siglaComando(c) {
 }
 function aggiornaLivRapido(id) {
   const b = $('liv-rapido'); if (!b) return;
-  const vis = !!UTENTE && !UTENTE.nonvvf && id !== 'v-login' && id !== 'v-config';
+  const vis = !!UTENTE && !UTENTE.nonvvf && !altroEnte() && id !== 'v-login' && id !== 'v-config';
   b.hidden = !vis; if (!vis) return;
   const vero = UTENTE.token ? (UTENTE.livello || 0) : 0, l = livEff(), rid = l < vero;
   b.classList.toggle('ridotto', rid);
@@ -2631,6 +2632,7 @@ function aggiornaLivRapido(id) {
 }
 function apriLivRapido(ev) {
   ev.stopPropagation();
+  if (altroEnte()) return;
   const pop = $('liv-pop');
   if (!pop.hidden) return (pop.hidden = true);
   if (!UTENTE.token) return entraConPassword();
