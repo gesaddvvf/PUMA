@@ -1,4 +1,4 @@
-/** [beta 2026-12-07 f]
+/** [beta 2026-12-07 g]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -79,7 +79,7 @@ function doPost(e) {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     switch (d.a) {
       case 'salvaBozza':   betaRichiedi_(d.token, 0); return betaSalvaBozza_(d);
-      case 'eliminaBozza': betaRichiedi_(d.token, 0); return betaEliminaBozza_(d.id);
+      case 'eliminaBozza': return betaEliminaBozza_(d.id, betaRichiedi_(d.token, 0));
       case 'invia':        if (d.m !== 'profilazione') betaRichiedi_(d.token, 0); return betaInvia_(d);
       case 'cambiaFunzione': betaRichiedi_(d.token, 0); return betaCambiaFunzione_(d);
       case 'salvaProfilo': return betaSalvaProfilo_(d);
@@ -570,13 +570,27 @@ function betaSalvaBozzaSenzaLock_(d, stato) {
   }
 }
 
-function betaEliminaBozza_(id) {
+// piano di TEST: lo cancella chiunque (anche se già inviato); piano REALE: solo un livello superiore (≥1) del Comando organizzatore
+function betaPianoTest_(r) {
+  if (BETA_SOLO_TEST) return true;
+  let ris = {}; try { ris = JSON.parse(r[11] || '{}'); } catch (e) {}
+  const it = betaItemsSchema_('piano').find(i => /^\s*compilazione\s*$/i.test(i.titolo || ''));
+  return !!it && /test/i.test(String(ris[it.id] || ''));
+}
+function betaEliminaBozza_(id, a) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const { sh, righe } = betaRigheBozze_();
     const x = righe.find(x => x.r[0] === id);
     if (!x) throw new Error('Pianificazione non trovata');
-    if (x.r[3] === 'CONCLUSO') throw new Error('Una pianificazione già inviata non si elimina');
+    const test = betaPianoTest_(x.r);
+    if (!test) {
+      const com = String(x.r[5] || '').trim();
+      if (!(a && a.livello >= 1 && (String(a.comando).trim() === com || betaPuoRuoli_(a, com) || a.livello >= BETA_SUPER)))
+        throw new Error('🔒 Un piano reale lo può cancellare solo un livello superiore (ROP, Funzionario, Referente) del Comando organizzatore');
+      if (x.r[3] === 'CONCLUSO') throw new Error('Un piano reale già inviato non si cancella');
+    }
+    betaRegistro_(a, 'CANCELLATO', id, 'piano', (test ? 'piano di test' : 'piano reale') + ' · ' + [x.r[5], x.r[6], x.r[7]].join(' · '));
     sh.getRange(x.riga, 4).setValue('ELIMINATO');
     sh.getRange(x.riga, 3).setValue(new Date());
     return { id };

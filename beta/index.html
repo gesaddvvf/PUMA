@@ -3186,7 +3186,7 @@ async function apriBozza(id, modo) {
   } catch (e) { attesa(); toast('Errore: ' + e.message, 5000); }
 }
 async function eliminaBozza(id) {
-  if (!confirm('Eliminare questa pianificazione?')) return;
+  if (!confirm('Cancellare il piano ' + id + '?\n\nUn piano di Test lo può cancellare chiunque; un piano reale solo un livello superiore (ROP, Funzionario, Referente) del Comando organizzatore.')) return;
   try { await apiPost({ a: 'eliminaBozza', id }); toast('Eliminata'); apriElenco(); } catch (e) { toast('Errore: ' + e.message, 5000); }
 }
 async function pdfBozza(id) {
