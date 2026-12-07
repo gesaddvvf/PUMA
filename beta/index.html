@@ -941,6 +941,7 @@ window.addEventListener('DOMContentLoaded', function avvio() {
   const q = new URLSearchParams(location.search);
   if (q.get('api')) { lsSet(LS.api, q.get('api')); history.replaceState(null, '', location.pathname); }
   if (q.get('demo') === '1') lsSet(LS.api, 'demo');
+  if (q.get('p')) { try { sessionStorage.setItem('puma_beta_partecipa', JSON.stringify({ c: q.get('p'), g: q.get('g') || '' })); } catch (e) {} history.replaceState(null, '', location.pathname); }
   API = lsGet(LS.api, '');
   if (!API) return mostra('v-config');
   if (API === 'demo') DEMO = true;
@@ -1645,6 +1646,54 @@ async function disegnaOrganigramma() {
   let h = `<div class="org-ente${j.direzione ? ' dir' : ''}"><h3>${j.direzione ? '🏛️' : '🏢'} ${esc(j.ente)}</h3>${ref(j.referenti, j.direzione ? 'Referente di Direzione' : 'Referente di Comando')}${orgSettori(j.ruoli)}</div>`;
   if (j.direzione) h += (j.comandi || []).map(c => `<details class="org-ente" style="margin-left:12px"><summary style="cursor:pointer;font-family:var(--ft);font-weight:700">🏢 ${esc(c.comando)} <small style="color:var(--tenue);font-weight:400">· ${c.ruoli.length} ruoli</small></summary><div style="margin-top:8px">${ref(c.referenti, 'Referente di Comando')}${orgSettori(c.ruoli)}</div></details>`).join('');
   $('org-lista').innerHTML = h;
+}
+/* ================= QR CODE, LINK DI PARTECIPAZIONE E FOGLIO DA STAMPARE (dopo la pianificazione) ================= */
+let QR_LIB = null;
+function caricaQR() { return QR_LIB || (QR_LIB = new Promise((ok, ko) => { if (window.qrcode) return ok(window.qrcode); const sc = document.createElement('script');
+  sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; sc.onload = () => ok(window.qrcode); sc.onerror = () => { QR_LIB = null; ko(new Error('QR non disponibile (rete)')); }; document.head.appendChild(sc); })); }
+async function qrDataUrl(testo, cella) { const q = (await caricaQR())(0, 'M'); q.addData(testo); q.make(); return q.createDataURL(cella || 6, 2); }
+function linkPartecipa(p, giorno) { return location.origin + location.pathname + '?p=' + encodeURIComponent(p.codice) + (giorno ? '&g=' + giorno : ''); }
+function testoInvito(p) { const d = String(p.inizio || '').slice(0, 10).split('-').reverse().join('/');
+  return `✋ Addestramento ${p.tipologia || ''} – ${p.comando || ''}${p.squadra ? ' · ' + p.squadra : ''} – ${d}${String(p.inizio || '').slice(11, 16) ? ' ore ' + String(p.inizio).slice(11, 16) : ''}\nCodice ${p.codice}. Registrati come partecipante su P.U.M.A.:`; }
+async function bloccoCondividi(box, p) {
+  const giorni = giorniOrario(p), oggi = oggiISO(), g0 = giorni.includes(oggi) ? oggi : giorni[0];
+  const url = linkPartecipa(p, g0), testo = testoInvito(p);
+  box.innerHTML = `<div class="scheda" style="text-align:center"><b>📲 Condividi la partecipazione</b>
+      <div id="qr-img" style="margin:10px auto;width:220px;height:220px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#666">QR…</div>
+      <div style="font-size:12px;word-break:break-all;color:var(--tenue)">${esc(url)}</div>
+      <div class="riga-btn" style="justify-content:center;margin-top:10px;flex-wrap:wrap">
+        <button class="btn verde piccolo" id="sh-wa">WhatsApp</button><button class="btn blu piccolo" id="sh-tg">Telegram</button>
+        <button class="btn grigio piccolo" id="sh-gen">📤 Condividi</button><button class="btn grigio piccolo" id="sh-cp">📋 Copia link</button></div>
+      <button class="btn oro pieno" id="sh-pdf" style="width:100%;margin-top:10px">🖨️ PDF da stampare${giorni.length > 1 ? ' (una pagina per giorno, ' + giorni.length + ')' : ''}</button></div>`;
+  try { $('qr-img').innerHTML = `<img src="${await qrDataUrl(url, 6)}" alt="QR" style="width:210px;height:210px;image-rendering:pixelated">`; } catch (e) { $('qr-img').textContent = e.message; }
+  $('sh-wa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(testo + '\n' + url), '_blank');
+  $('sh-tg').onclick = () => window.open('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(testo), '_blank');
+  $('sh-gen').onclick = async () => { if (navigator.share) { try { await navigator.share({ title: 'P.U.M.A. – ' + p.codice, text: testo, url }); } catch (e) {} } else { $('sh-cp').click(); } };
+  $('sh-cp').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('📋 Link copiato'); } catch (e) { prompt('Copia il link:', url); } };
+  $('sh-pdf').onclick = () => pdfQrGiorni(p);
+}
+async function pdfQrGiorni(p) {
+  try {
+    attesa('Preparo il PDF…');
+    const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' }), giorni = giorniOrario(p);
+    for (const [n, g] of giorni.entries()) {
+      if (n) doc.addPage();
+      const url = linkPartecipa(p, g), img = await qrDataUrl(url, 10);
+      doc.setFillColor(183, 28, 28); doc.rect(0, 0, 210, 16, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
+      doc.text('P.U.M.A. – Registrazione partecipanti', 105, 10.5, { align: 'center' });
+      doc.setTextColor(20); doc.setFontSize(22); doc.text(p.tipologia || 'Addestramento', 105, 34, { align: 'center', maxWidth: 180 });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(14);
+      doc.text(`${p.comando || ''}${p.squadra ? ' · Squadra ' + p.squadra : ''}`, 105, 46, { align: 'center', maxWidth: 180 });
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
+      doc.text(new Date(g + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (giorni.length > 1 ? `  (giorno ${n + 1} di ${giorni.length})` : ''), 105, 60, { align: 'center' });
+      doc.addImage(img, 'PNG', 45, 72, 120, 120);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.text('Inquadra il QR con il telefono, accedi a P.U.M.A. e registrati come partecipante.', 105, 204, { align: 'center', maxWidth: 170 });
+      doc.setFontSize(11); doc.setTextColor(80); doc.text('oppure: Partecipa → cerca il codice', 105, 214, { align: 'center' });
+      doc.setFont('courier', 'bold'); doc.setFontSize(20); doc.setTextColor(20); doc.text(p.codice, 105, 226, { align: 'center' });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(110); doc.text(url, 105, 236, { align: 'center', maxWidth: 180 });
+    }
+    attesa(); doc.save(('QR ' + p.codice + '.pdf').replace(/[\\/:*?"<>|]+/g, '-'));
+  } catch (e) { attesa(); toast('PDF non creato: ' + e.message, 6000); }
 }
 /* ================= LE MIE REGISTRAZIONI (ID evento, modifica e cancellazione fino alla conferma) ================= */
 const STATO_EV = { 'DA CONFERMARE': ['⏳', 'In attesa di conferma', 'b-domani'], 'CONFERMATO': ['✅', 'Confermato', 'b-oggi'], 'CANCELLATO': ['🗑️', 'Cancellato', ''] };
@@ -3050,6 +3099,9 @@ async function aggiornaModuli() {
 async function vaiHome() {
   if (UTENTE) setTimeout(preparaModuli, 1200);
   if (!UTENTE) return mostraLogin();
+  // link di partecipazione (QR o messaggio): dopo l'accesso si apre Partecipa sul piano
+  try { const lp = JSON.parse(sessionStorage.getItem('puma_beta_partecipa') || 'null');
+    if (lp && UTENTE.token) { sessionStorage.removeItem('puma_beta_partecipa'); return apriPartecipaCodice(lp.c, lp.g); } } catch (e) {}
   W = null; mostra('v-home');
   $('t-rep-ind').href = '../reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome);
   $('t-rep-ind-p').textContent = 'Libretto di ' + UTENTE.nome;
@@ -3153,6 +3205,10 @@ async function pdfBozza(id) {
 let PIANI = [];
 const oggiISO = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function apriScelta() { mostra('v-scegli'); $('sotto').textContent = 'Registrazione attività'; if (!$('sc-giorno').value) $('sc-giorno').value = oggiISO(); $('sc-cerca').value = ''; caricaPiani(); }
+function apriPartecipaCodice(codice, giorno) {
+  apriScelta(); if (giorno && /^\d{4}-\d{2}-\d{2}$/.test(giorno)) $('sc-giorno').value = giorno;
+  $('sc-cerca').value = codice || ''; caricaPiani(); toast('✋ Piano ' + codice + ': registrati come partecipante', 4000);
+}
 function cambiaGiorno(n) { const d = new Date($('sc-giorno').value + 'T12:00'); d.setDate(d.getDate() + n); $('sc-giorno').value = oggiISO(d); caricaPiani(); }
 async function caricaPiani() {
   $('sc-lista').innerHTML = '<div class="vuoto-el">Carico i piani…</div>';
@@ -3248,6 +3304,8 @@ async function vediPiano(codice) {
     const pers = j.personale || [];
     $('vedi-chi').innerHTML = pers.length ? `<div class="m" style="margin-bottom:6px">${pers.length} registrati</div>` + pers.map(x => `<div style="padding:5px 0;border-top:1px solid var(--t333333);font-size:14px"><b>${esc(x.nome)}</b>${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${/responsabile|comando/i.test(x.funzione || '') ? `<br><small style="color:var(--tenue)">${esc(String(x.funzione).replace(/⚪/g, '').trim())}</small>` : ''}</div>`).join('') : '<i>Nessuno si è ancora registrato.</i>';
     const sonoIC = pers.some(x => /responsabile addestramento/i.test(x.funzione || '') && String(x.nome).trim().toLowerCase() === String(UTENTE.nome).trim().toLowerCase());
+    $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn grigio pieno" id="b-qr-piano" style="width:100%;margin-top:10px">📲 QR, link e foglio da stampare</button><div id="qr-piano-box"></div>`);
+    $('b-qr-piano').onclick = () => { $('b-qr-piano').remove(); bloccoCondividi($('qr-piano-box'), p); };
     if (pers.length && (sonoIC || livEff() >= 1)) {
       $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn verde pieno" id="b-conf-pres" style="width:100%;margin-top:10px">✅ Conferma presenti (${pers.length})</button>`);
       $('b-conf-pres').onclick = async () => {
@@ -4074,7 +4132,8 @@ async function salvaBozza(finale) {
         <small>Comunicalo ai partecipanti: in <b>Registrazione attività</b> trovano il piano nell'elenco del giorno (o lo cercano con il codice).</small><br>
         ${esc(meta.comando)} ${meta.squadra ? '· ' + esc(meta.squadra) : ''}<br>${q.ora ? '🕗 ' + esc(q.ora) : ''}</div>
         <p class="intro">Il giorno dell'addestramento passa prima da <b>✋ Partecipa</b> e registrati (tutti, anche chi ha pianificato); poi da <b>✅ Compila</b> completi matrice di rischio e meteo e invii il Piano.</p>
-        <div class="riga-btn">${q.k === 'oggi' ? `<button class="btn verde pieno" onclick="apriBozza('${esc(j.id)}','concludi')">✅ Concludi subito</button>` : ''}<button class="btn oro ${q.k === 'oggi' ? '' : 'pieno'}" onclick="vaiHome()">🏠 Home</button><button class="btn grigio" onclick="pdfCorrente()">📄 PDF pianificazione</button></div>`;
+        <div class="riga-btn">${q.k === 'oggi' ? `<button class="btn verde pieno" onclick="apriBozza('${esc(j.id)}','concludi')">✅ Concludi subito</button>` : ''}<button class="btn oro ${q.k === 'oggi' ? '' : 'pieno'}" onclick="vaiHome()">🏠 Home</button><button class="btn grigio" onclick="pdfCorrente()">📄 PDF pianificazione</button></div><div id="condividi-box" style="margin-top:12px"></div>`;
+      bloccoCondividi($('condividi-box'), { codice: j.id, comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia, inizio: meta.inizio, risposte: wp.risposte });
       navDopoInvio();
     } else toast('Salvato ✓ — codice addestramento ' + j.id, 4000);
   } catch (e) { attesa(); toast('Non salvato: ' + e.message + ' — resta salvato sul telefono', 6000); }
@@ -4117,7 +4176,7 @@ async function invia() {
     navDopoInvio(); attesa(); lsDel(LS.wip);
     const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
     $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}${j.idEvento ? `<br>ID evento: <span class="codice">${esc(j.idEvento)}</span> <small>(modificabile in Area personale → Le mie registrazioni finché non viene confermato)</small>` : ''}${j.confermati ? `<br>✅ Presenze confermate: <b>${j.confermati}</b>` : ''}</div>
-      ${W.dopoPianifica ? `<div class="avviso" style="margin:10px 0">📣 Comunica il codice <span class="codice">${esc(W.dopoPianifica)}</span> ai partecipanti: in <b>Partecipa</b> trovano il piano nell'elenco del giorno.<br>Il giorno dell'addestramento il Piano si completa da <b>Compila</b>.</div>` : ''}
+      ${W.dopoPianifica ? `<div class="avviso" style="margin:10px 0">📣 Comunica il codice <span class="codice">${esc(W.dopoPianifica)}</span> ai partecipanti: in <b>Partecipa</b> trovano il piano nell'elenco del giorno.<br>Il giorno dell'addestramento il Piano si completa da <b>Compila</b>.</div>` : ''}${W.dopoPianifica && W.piano ? '<div id="condividi-box" style="margin:10px 0"></div>' : ''}
       ${eIC() ? `<div class="avviso" style="border-color:var(--ac);margin:10px 0"><b>🧭 Sei l'IC di questo addestramento</b><br>Il Piano delle Operazioni va completato (matrice di rischio, meteo, invio).
         ${W.piano.fonte === 'beta' && W.piano.stato === 'PIANIFICATO' ? `<button class="btn pieno area-att" style="width:100%;margin-top:8px" onclick="apriBozza('${esc(W.piano.codice)}','concludi')">✅ Compila ora il Piano</button>`
           : `<button class="btn pieno area-att" style="width:100%;margin-top:8px" onclick="serve(0) && apriElenco()">✅ Vai a Compila</button>`}</div>` : ''}
@@ -4127,6 +4186,7 @@ async function invia() {
       ${W.m === 'piano' ? esitoInvioPiano(j) : ''}${j.avviso ? `<div class="avviso giallo">⚠️ ${esc(j.avviso)}</div>` : ''}
       <div class="riga-btn"><button class="btn oro pieno" onclick="vaiHome()">🏠 Home</button>${W.m === 'piano' ? '<button class="btn grigio" onclick="pdfCorrente()">📄 PDF dal sito</button>' : ''}</div>`;
     W.cur = 'FINE';
+    if ($('condividi-box') && W.piano) bloccoCondividi($('condividi-box'), W.piano);
     if (W.m === 'profilazione') {
       const ts = turnoDa(W);
       const u = utenteDaProfilazione(W) || UTENTE;
