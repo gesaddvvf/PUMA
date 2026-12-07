@@ -2385,7 +2385,8 @@ async function riempiImpianto() {
   if (r.x_impianto && !sel) lista = lista.concat([{ id: r.x_impianto, titolo: (r.x_impianto_titolo || r.x_impianto) + ' (non più disponibile)', siti: r.x_impianto_siti || [] }]);
   const doc = lista.find(d => d.id === r.x_impianto);
   if (!lista.length) { box.innerHTML = `<b style="font-family:var(--ft);font-size:13.5px">📑 Documento d'impianto</b> <small class="nota">· nessun documento per ${esc(com)} (facoltativo): inserisci le coordinate qui sotto.</small>`; return; }
-  const gp = W.modo !== 'pianifica' ? giornoProgramma(r) : null;
+  if (!box.isConnected) return;   // la pagina è stata ridisegnata nel frattempo
+  const gp = W.modo !== 'pianifica' && programmaDi(r) ? giornoCompila(orarioDi()) : null;
   const conc = W.modo !== 'pianifica', prev = gp && gp.sito != null && gp.sito !== '' ? gp.sito : r.x_sito_previsto;
   if (conc && doc && (r.x_sito == null || r.x_sito === '') && gp && gp.sito != null && gp.sito !== '' && doc.siti[gp.sito]) return applicaSito(+gp.sito);
   box.innerHTML = `<label class="passo" for="imp-sel" style="margin-top:0">📑 Documento d'impianto <small class="nota">(facoltativo)</small></label>
@@ -3544,6 +3545,7 @@ function applicaOrario(o) {
 function disegnaOrario() {
   const box = $('orario-box'); if (!box) return;
   let o = orarioDi();
+  if (W.modo !== 'pianifica' && o && programmaDi(W.risposte)) return disegnaGiornoCompila(box, o);
   if (!eCorso(W)) {   // addestramenti: su più giorni solo se richiesto
     if (!o) {
       if (W.modo !== 'pianifica') { box.innerHTML = ''; return; }
@@ -3597,6 +3599,18 @@ function htmlProgramma(o) {
       ${siti.length ? `<select data-pg="${i}" data-pk="sito"><option value="">Sito: come da piano</option>${siti.map((z, k) => `<option value="${k}"${String(g.sito) === String(k) ? ' selected' : ''}>${esc(z.nome || 'Sito ' + (k + 1))}</option>`).join('')}</select>`
         : `<input type="text" data-pg="${i}" data-pk="luogo" placeholder="Luogo (facoltativo)" value="${esc(g.luogo || '')}">`}
       <input type="text" data-pg="${i}" data-pk="attivita" placeholder="Attività del giorno (es. manovre su parete)" value="${esc(g.attivita || '')}"></div>`).join('')}`;
+}
+// Compila di un piano su più giorni: si vede il programma, si modificano luogo e attività del giorno che si sta compilando
+function giornoCompila(o) { const gs = o.giorni.filter(g => !g.festivo && g.data), oggi = oggiISO(); return gs.find(g => g.data === oggi) || gs.filter(g => g.data <= oggi).pop() || gs[0]; }
+function disegnaGiornoCompila(box, o) {
+  const g = giornoCompila(o), i = o.giorni.indexOf(g), gs = o.giorni.filter(x => !x.festivo && x.data), n = gs.indexOf(g) + 1, siti = W.risposte.x_impianto_siti || [];
+  const gg = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  box.innerHTML = `<div class="passo">🗓️ Giorno ${n} di ${gs.length} · ${esc(gg(g.data))} (${esc(g.dalle)}–${esc(g.alle)})</div>
+    <div class="prog-g" style="border:0">${siti.length ? '' : `<input type="text" data-pg="${i}" data-pk="luogo" placeholder="Luogo di oggi (facoltativo)" value="${esc(g.luogo || '')}">`}
+      <label style="font-size:13px">Attività del giorno<input type="text" data-pg="${i}" data-pk="attivita" placeholder="Es. manovre su parete" value="${esc(g.attivita || '')}"></label></div>
+    ${siti.length ? '<div class="aiuto">Il sito di oggi si sceglie qui sotto, nel documento d\'impianto.</div>' : ''}
+    <details style="margin:4px 0 10px"><summary style="cursor:pointer;font-size:13px">Programma completo</summary><div class="m" style="font-size:13px;margin-top:4px">${gs.map(x => `<b>${esc(gg(x.data))}</b> ${esc(testoGiorno(W.risposte, x.data) || 'come da piano')}`).join('<br>')}</div></details>`;
+  collegaProgramma(o);
 }
 function collegaProgramma(o) {
   document.querySelectorAll('#orario-box [data-pg]').forEach(e => e.onchange = () => { const g = o.giorni[+e.dataset.pg]; g[e.dataset.pk] = e.value.trim(); if (!g[e.dataset.pk]) delete g[e.dataset.pk]; W.risposte.x_orario = JSON.stringify(o); salvaWip(); });
@@ -4802,7 +4816,7 @@ async function creaPDF(w, comeDati, opz) {
     sediVvf.forEach((x, i) => righe.push([x.permanente ? 'Sede permanente più vicina' : sediVvf.filter(y => !y.permanente).length > 1 ? 'Sede VVF più vicina (' + (i + 1) + ')' : 'Sede VVF più vicina', x.nome + (x.comune && !x.nome.includes(x.comune) ? ' – ' + x.comune : '') + (x.sigla ? ' (' + x.sigla + ')' : '') + (x.telefono ? ' · tel. ' + x.telefono : ''),
       'Distanza (in linea d’aria)', (x.km < 10 ? x.km.toFixed(1).replace('.', ',') : Math.round(x.km)) + ' km' + (x.km <= SEDE_MAX_MAPPA_KM ? ' – VF sulla mappa' : '')]));
     if (w.risposte.x_impianto) { const zs = (w.risposte.x_impianto_siti || [])[w.risposte.x_sito]; righe.push(["Documento d'impianto", w.risposte.x_impianto_titolo || w.risposte.x_impianto, 'Sito', zs ? [zs.nome, zs.meteo ? 'consigliato in caso di ' + zs.meteo.toLowerCase() : ''].filter(Boolean).join(' – ') : '—']); }
-    { const gp = giornoProgramma(w.risposte) || giornoProgramma(w.risposte, String(valore(RE.inizio, w) || '').slice(0, 10)); if (gp && (gp.attivita || gp.luogo)) righe.push(['Attività del giorno', gp.attivita || '', 'Luogo del giorno', gp.luogo || '']); }
+    { const gp = (() => { const o = orarioDi(w); return o && programmaDi(w.risposte) ? giornoCompila(o) : null; })(); if (gp && (gp.attivita || gp.luogo)) righe.push(['Attività del giorno', gp.attivita || '', 'Luogo del giorno', gp.luogo || '']); }
     const spiN = spiNomi(w, pers);
     if (spiN.length) righe.push(['Squadra di Pronto Intervento', spiN.join(', '), 'Componenti SPI', spiN.length + ' unità']);
     if (contatto) righe.push(['Comunicazioni', 'Luoghi impervi: radio potenzialmente assenti', 'ORARIO DI CONTATTO CON LA S.O.', contatto + ' — in assenza di contatto si attivano i soccorsi']);
