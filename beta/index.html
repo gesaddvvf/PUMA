@@ -701,7 +701,7 @@
     <div id="liv-box"></div>
   </section>
   <section class="vista" id="v-eventi"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Le mie registrazioni</b></div><div id="eventi-corpo"></div></section>
-  <section class="vista" id="v-attestati"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Attestati altri enti</b></div><div id="att-corpo"></div></section>
+  <section class="vista" id="v-attestati"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Attestati da scaricare</b></div><div id="att-corpo"></div></section>
   <section class="vista" id="v-daconf"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Da confermare</b></div><div id="daconf-corpo"></div></section>
   <section class="vista" id="v-asso"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Associazione a P.U.M.A. DIPVVF</b></div>
     <div id="asso-corpo"></div>
@@ -1665,13 +1665,14 @@ async function modificaEvento(id) {
 }
 /* ================= ATTESTATI ALTRI ENTI (li scarica il Funzionario di Settore; firma del Comandante) ================= */
 async function apriAttestati() {
-  W = null; mostra('v-attestati'); $('sotto').textContent = 'Attestati altri enti';
+  W = null; mostra('v-attestati'); $('sotto').textContent = 'Attestati da scaricare';
   const box = $('att-corpo'); box.innerHTML = '<p class="nota">Carico gli addestramenti…</p>';
   let j; try { j = await apiPost({ a: 'attestatiPiani' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
-  const pi = j.piani || [];
-  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Attestati di partecipazione per il personale di <b>altri enti</b>, in PDF da far firmare al <b>Comandante Provinciale</b> (addestramenti del Comando) o al <b>Comandante Regionale</b> (della Direzione). Scegli l'addestramento.</p>
+  const pi = (j.piani || []).sort((x, y) => (y.daScaricare > 0) - (x.daScaricare > 0));
+  const nDa = pi.reduce((t, p) => t + (p.daScaricare || 0), 0);
+  box.innerHTML = `${nDa ? `<div class="avviso giallo">📜 <b>${nDa}</b> attestat${nDa === 1 ? 'o' : 'i'} da scaricare</div>` : ''}<p class="intro" style="font-size:13px;margin-top:0">Attestati di partecipazione per il personale di <b>altri enti</b>, in PDF da far firmare al <b>Comandante Provinciale</b> (addestramenti del Comando) o al <b>Comandante Regionale</b> (della Direzione). Scegli l'addestramento.</p>
     ${pi.length ? pi.map((p, i) => `<div class="scheda" style="cursor:pointer" data-att="${i}"><div class="t"><span class="codice">${esc(p.codice)}</span></div>
-      <h4>${esc(p.tipologia || '')}</h4><div class="m">📅 ${esc(String(p.inizio).slice(0, 10).split('-').reverse().join('/'))} · ${esc(p.comando)}${p.squadra ? ' · ' + esc(p.squadra) : ''}</div><div id="att-p${i}"></div></div>`).join('')
+      <h4>${esc(p.tipologia || '')}${p.daScaricare ? ` <span class="badge b-domani">${p.daScaricare} da scaricare</span>` : ''}</h4><div class="m">📅 ${esc(String(p.inizio).slice(0, 10).split('-').reverse().join('/'))} · ${esc(p.comando)}${p.squadra ? ' · ' + esc(p.squadra) : ''}</div><div id="att-p${i}"></div></div>`).join('')
       : '<div class="vuoto-el">Nessun addestramento concluso dalla beta nei tuoi settori.</div>'}`;
   box.querySelectorAll('[data-att]').forEach(c => c.onclick = async e => {
     if (e.target.closest('button')) return;
@@ -1680,11 +1681,13 @@ async function apriAttestati() {
     try {
       const r = await apiPost({ a: 'attestatiPersone', piano: p }), pe = r.persone || [];
       el.innerHTML = pe.length ? `<div style="margin-top:8px">${pe.map((x, k) => `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--t333333)">
-          <span style="flex:1"><b>${esc(x.nome)}</b><br><small>${esc(x.ente)}${x.id ? ' · ' + esc(x.id) : ''}</small></span><button class="btn blu piccolo" data-uno="${k}">📄 Scarica</button></div>`).join('')}
+          <span style="flex:1"><b>${esc(x.nome)}</b><br><small>${esc(x.ente)}${x.id ? ' · ' + esc(x.id) : ''}${x.scaricato ? ' · ✅ già scaricato' : ' · ⏳ da scaricare'}</small></span><button class="btn ${x.scaricato ? 'grigio' : 'blu'} piccolo" data-uno="${k}">📄 Scarica</button></div>`).join('')}
         ${pe.length > 1 ? `<button class="btn oro pieno" data-tutti style="width:100%;margin-top:8px">📄 Scarica tutti (${pe.length}) in un PDF</button>` : ''}</div>`
         : '<div class="vuoto-el" style="padding:8px 0">Nessun partecipante di altri enti.</div>';
-      el.querySelectorAll('[data-uno]').forEach(b => b.onclick = () => pdfAttestati(p, [pe[+b.dataset.uno]]));
-      const t = el.querySelector('[data-tutti]'); if (t) t.onclick = () => pdfAttestati(p, pe);
+      const scarica = async l => { await pdfAttestati(p, l); try { await apiPost({ a: 'attestatiScaricati', piano: p, persone: l.map(x => ({ nome: x.nome, id: x.id })) }); } catch (e) {}
+        l.forEach(x => x.scaricato = true); el.innerHTML = ''; c.click(); };
+      el.querySelectorAll('[data-uno]').forEach(b => b.onclick = () => scarica([pe[+b.dataset.uno]]));
+      const t = el.querySelector('[data-tutti]'); if (t) t.onclick = () => scarica(pe);
     } catch (x) { el.innerHTML = `<div class="avviso rosso">${esc(x.message)}</div>`; }
   });
 }
@@ -2346,7 +2349,7 @@ function disegnaComando() {
       <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🏢 Area Comando</div><div class="mini">
         <button class="mt" onclick="apriArchivio()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Archivio</b><small>${l === 3 ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
         <button class="mt" onclick="apriDaConfermare()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">✅</span><b>Da confermare</b><small>Addestramenti individuali e interventi del tuo settore</small></button>
-        <button class="mt" onclick="apriAttestati()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📜</span><b>Attestati altri enti</b><small>Da far firmare al Comandante</small></button>
+        <button class="mt" onclick="apriAttestati()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📜</span><b>Attestati da scaricare</b><small>Altri enti, da far firmare al Comandante</small></button>
       </div></div>`;
     return;
   }
@@ -2364,7 +2367,7 @@ function disegnaComando() {
       <button class="mt" onclick="apriOrganigramma()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🏛️</span><b>Organigramma</b><small>Referenti e ruoli, vista Direzione o Comando</small></button>
       <button class="mt" onclick="apriRuoli()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff</small></button>
       <button class="mt" onclick="apriDaConfermare()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">✅</span><b>Da confermare</b><small>Addestramenti individuali e interventi</small></button>
-      <button class="mt" onclick="apriAttestati()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📜</span><b>Attestati altri enti</b><small>Da far firmare al Comandante</small></button>
+      <button class="mt" onclick="apriAttestati()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📜</span><b>Attestati da scaricare</b><small>Altri enti, da far firmare al Comandante</small></button>
       <button class="mt" onclick="apriDestinatari()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📧</span><b>Destinatari del Piano</b><small>A chi arriva il PDF del Piano delle Operazioni</small></button>
       <button class="mt" onclick="apriArchivio()"" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Archivio</b><small>${l >= L_GEN ? 'Tutte le Direzioni e i Comandi' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
       <button class="mt" onclick="apriReportComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📊</span><b>Report Collettivo</b><small>${l >= L_GEN ? 'Tutti i Comandi e le Direzioni' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>

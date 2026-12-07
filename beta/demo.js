@@ -191,7 +191,8 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
         if (x.stato !== 'DA CONFERMARE') throw new Error('Già confermato'); if (d.a === 'cancellaEvento') x.stato = 'CANCELLATO'; else { x.risposte = d.risposte; x.modificato = new Date().toISOString(); }
         localStorage.setItem('puma_beta_demo_ev', JSON.stringify(l)); return { ok: true }; }
       if (d.a === 'daConfermare') { serve(d.token, 1); return { ok: true, eventi: [{ id: 'EV-20261206-K7Q2PX', tipo: 'individuale', nominativi: ['Rossi Mario - RSSMRA80A01D704X'], appartenenza: 'Comando Forlì-Cesena', tipologia: 'SAF (Speleo Alpino Fluviale) BASICO', settore: 'SAF (Speleo Alpino Fluviale)', giorno: '2026-12-05', inseritoDa: 'Rossi Mario' }] }; }
-      if (d.a === 'attestatiPiani') { serve(d.token, 1); return { ok: true, piani: [{ codice: 'EMIFC-20261205-ALF-SAF', comando: 'Comando Forlì-Cesena', squadra: 'ALFA', tipologia: 'SAF (Speleo Alpino Fluviale) BASICO', inizio: '2026-12-05T08:30' }] }; }
+      if (d.a === 'attestatiPiani') { serve(d.token, 1); return { ok: true, piani: [{ codice: 'EMIFC-20261205-ALF-SAF', comando: 'Comando Forlì-Cesena', squadra: 'ALFA', tipologia: 'SAF (Speleo Alpino Fluviale) BASICO', inizio: '2026-12-05T08:30', daScaricare: 2 }] }; }
+      if (d.a === 'attestatiScaricati') return { ok: true };
       if (d.a === 'attestatiPersone') return { ok: true, persone: [{ nome: 'Bianchi Laura', qual: 'Volontaria', ente: 'Soccorso Alpino e Speleologico Emilia-Romagna', funzione: '🔴Funzione Operazioni (per la maggioranza del personale presente agli  addestramenti)', id: 'EV-20261205-R4TQ8M', stato: 'CONFERMATO' }, { nome: 'Neri Paolo', qual: '', ente: 'Croce Rossa Italiana', funzione: '🟡Funzione Logistica', id: '', stato: '' }] };
       if (d.a === 'confermaEventi') return { ok: true, confermati: (d.ids || []).length };
       if (d.a === 'confermaPresenti') return { ok: true, confermati: 3 };

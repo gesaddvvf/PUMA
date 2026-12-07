@@ -1,4 +1,4 @@
-/** [beta 2026-12-07 b]
+/** [beta 2026-12-07 c]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -115,6 +115,7 @@ function doPost(e) {
       case 'confermaPresenti': return betaConfermaPresenti_(d);
       case 'attestatiPiani': return betaAttestatiPiani_(d);
       case 'attestatiPersone': return betaAttestatiPersone_(d);
+      case 'attestatiScaricati': return betaAttestatiScaricati_(d);
       case 'salvaDestinatari': return betaSalvaDestinatari_(d);
       case 'nominaRuolo': return betaNominaRuolo_(d);
       case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
@@ -949,7 +950,23 @@ function betaAttestatiPiani_(d) {
     .map(x => { let r = {}; try { r = JSON.parse(x.r[11] || '{}'); } catch (e) {}
       return { codice: x.r[0], comando: x.r[5], squadra: x.r[6], tipologia: x.r[7], inizio: x.r[8] instanceof Date ? Utilities.formatDate(x.r[8], tz, "yyyy-MM-dd'T'HH:mm") : String(x.r[8]) }; })
     .sort((p, q) => String(q.inizio).localeCompare(String(p.inizio)));
+  // da scaricare: partecipanti di altri enti registrati dalla beta e non ancora scaricati
+  const fatti = betaAttestatiFatti_(), ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[2] !== 'CANCELLATO' && x.r[4] && !/^(comando|direzione)/i.test(String(x.r[4]).trim()));
+  piani.forEach(p => { p.daScaricare = ev.filter(x => x.r[16] === p.codice && !String(x.r[3]).split('\n').every(n => fatti[p.codice + '|' + betaNomeDi_(n)])).length; });
   return { piani: piani.slice(0, 200) };
+}
+function betaAttestatiFatti_() {
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Attestati'), o = {};
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(r => o[r[1] + '|' + betaNomeDi_(r[2])] = r[0]);
+  return o;
+}
+function betaAttestatiScaricati_(d) {
+  const a = betaRichiedi_(d.token, 1), p = d.piano || {};
+  if (!betaPuoAttestati_(a, String(p.comando).trim(), betaSettoreDi_(p.tipologia))) throw new Error('🔒 Non autorizzato');
+  const sh = betaFoglio_('BETA_Attestati', ['Scaricato', 'Codice addestramento', 'Nominativo', 'ID evento', 'Scaricato da']), ora = new Date();
+  (d.persone || []).forEach(x => sh.appendRow([ora, p.codice, x.nome, x.id || '', a.nome]));
+  betaRegistro_(a, 'ATTESTATI SCARICATI', p.codice, 'piano', (d.persone || []).map(x => x.nome).join(', '));
+  return { ok: true };
 }
 // partecipanti di altri enti di un piano, con ID evento (per l'attestato)
 function betaAttestatiPersone_(d) {
@@ -958,9 +975,9 @@ function betaAttestatiPersone_(d) {
   const giorno = String(p.inizio || '').slice(0, 10), pers = betaDatiPdf_(p.comando, p.squadra, [giorno], p.tipologia).personale || [];
   const ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[2] !== 'CANCELLATO' && (x.r[16] === p.codice || (String(x.r[5]).trim() === String(p.comando).trim() && String(x.r[6]).trim() === String(p.squadra || '').trim())));
   const idDi = n => { const e = ev.find(x => String(x.r[3]).split('\n').some(y => betaNomeDi_(y) === betaNomeDi_(n))); return e ? { id: e.r[0], stato: e.r[2] } : { id: '', stato: '' }; };
-  betaRegistro_(a, 'ATTESTATI', p.codice, 'piano', 'elenco altri enti per gli attestati');
+  const fatti = betaAttestatiFatti_();
   return { persone: pers.filter(x => x.comando && !/^(comando|direzione)/i.test(String(x.comando).trim()))
-    .map(x => Object.assign({ nome: x.nome, qual: x.qual || '', ente: x.comando, funzione: x.funzione || '' }, idDi(x.nome))) };
+    .map(x => Object.assign({ nome: x.nome, qual: x.qual || '', ente: x.comando, funzione: x.funzione || '', scaricato: fatti[p.codice + '|' + betaNomeDi_(x.nome)] || null }, idDi(x.nome))) };
 }
 function betaInvia_(d) {
   const cfg = BETA_MODULI[d.m]; if (!cfg) throw new Error('Modulo sconosciuto: ' + d.m);
