@@ -689,10 +689,11 @@
     <div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Area personale</b></div>
     <div class="profilo" id="pers-card"></div>
     <div class="area-pan" style="--c:var(--t9e9e9e);--cl:var(--te0e0e0)"><div class="area-testa" style="color:var(--t1e1e1e)">👤 Area personale</div><div class="mini">
-      <a class="mt" id="pers-lib" href="#"><span class="ic">📘</span><b>Il mio libretto</b><small>Report individuale delle tue attività</small></a>
+      <a class="mt" id="pers-lib" data-solovvf href="#"><span class="ic">📘</span><b>Il mio libretto</b><small>Report individuale delle tue attività</small></a>
       <button class="mt" onclick="miePianificazioni()"><span class="ic">📅</span><b>Le mie pianificazioni</b><small>Piani che hai preparato</small></button>
       <button class="mt" onclick="aggiornaDati()"><span class="ic">✏️</span><b>I miei dati</b><small>I tuoi dati dall'elenco del personale</small></button>
       <button class="mt" onclick="apriPassword(UTENTE.token ? 'codice' : (UTENTE.haPassword ? 'accedi' : 'codice'))"><span class="ic">🔑</span><b>Password</b><small id="pers-pwd-p">Crea o cambia la password</small></button>
+      <button class="mt" id="mt-att-pres" hidden onclick="apriAttestatiPresenza()"><span class="ic">📜</span><b>Attestati di presenza</b><small>Richiedi l'attestato degli addestramenti a cui hai partecipato</small></button>
       <button class="mt" onclick="apriEventi()"><span class="ic">📒</span><b>Le mie registrazioni</b><small>ID evento, stato, modifica o cancella finché non confermate</small></button>
       <button class="mt" onclick="apriAssociazione()"><span class="ic">🔗</span><b>Associazione a P.U.M.A. DIPVVF</b><small id="pers-asso-p">Collega il tuo indirizzo @vigilfuoco.it</small></button>
       <button class="mt" onclick="richiestaLivello()"><span class="ic">⬆️</span><b>Livello di accesso</b><small id="pers-liv-p">Richiedi un accesso superiore</small></button>
@@ -700,6 +701,7 @@
     </div></div>
     <div id="liv-box"></div>
   </section>
+  <section class="vista" id="v-attpres"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Attestati di presenza</b></div><div id="attpres-corpo"></div></section>
   <section class="vista" id="v-eventi"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Le mie registrazioni</b></div><div id="eventi-corpo"></div></section>
   <section class="vista" id="v-attestati"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Attestati da scaricare</b></div><div id="att-corpo"></div></section>
   <section class="vista" id="v-daconf"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Da confermare</b></div><div id="daconf-corpo"></div></section>
@@ -794,7 +796,7 @@
   </section>
   <section class="vista" id="v-rep"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Reportistica</b></div>
     <div class="area-pan" style="--c:#fdd835;--cl:#fff176"><div class="area-testa" style="color:var(--t1e1e1e)">📊 Reportistica</div><div class="mini">
-      <a class="mt" id="t-rep-ind" href="#"><span class="ic">📘</span><b>Il mio Report Individuale</b><small id="t-rep-ind-p">Libretto delle tue attività</small></a>
+      <a class="mt" id="t-rep-ind" data-solovvf href="#"><span class="ic">📘</span><b>Il mio Report Individuale</b><small id="t-rep-ind-p">Libretto delle tue attività</small></a>
       <button class="mt" id="mt-repind" hidden onclick="apriReportIndividuale()"><span class="ic">🔎</span><b>Report Individuale</b><small id="mt-repind-p">Del personale del tuo ambito</small></button>
       <button class="mt" id="mt-repcoll" hidden onclick="apriReportComando()"><span class="ic">📊</span><b>Report Collettivo</b><small id="mt-repcoll-p">Il tuo ambito</small></button>
     </div></div>
@@ -988,7 +990,8 @@ function mostra(id) {
   if ($('banner-lettura')) $('banner-lettura').hidden = !soloLettura();
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === id));
   navSegna(id);
-  if (altroEnte()) document.querySelectorAll('[data-solovvf]').forEach(e => e.hidden = true);   // altri enti: solo Partecipa
+  if (altroEnte()) document.querySelectorAll('[data-solovvf]').forEach(e => e.hidden = true);   // utenti esterni (altri enti): solo Partecipa e attestati
+  if ($('mt-att-pres')) $('mt-att-pres').hidden = !altroEnte();
   $('piede').classList.toggle('on', id === 'v-wiz');
   document.body.classList.toggle('pagina-piena', id === 'v-pag');
   if (id !== 'v-pag' && document.body.classList.contains('pag-piena')) espandiPagina(false);
@@ -1001,7 +1004,7 @@ function mostra(id) {
   if ($('b-collega')) $('b-collega').hidden = !!UTENTE && !!API && !DEMO && !soloLettura() && livEff() < L_SUPER;
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-vedi': 'att', 'v-wiz': 'att', 'v-fine': 'att',
-                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-cal': 'att', 'v-asso': 'pers', 'v-ruoli': 'com', 'v-org': 'com', 'v-dest': 'com', 'v-daconf': 'com', 'v-attestati': 'com', 'v-eventi': 'pers', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
+                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-cal': 'att', 'v-asso': 'pers', 'v-ruoli': 'com', 'v-org': 'com', 'v-dest': 'com', 'v-daconf': 'com', 'v-attestati': 'com', 'v-eventi': 'pers', 'v-attpres': 'pers', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   SEZ_ORA = sez || 'home'; document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
   const sb = livEff() >= 1; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
@@ -1681,7 +1684,7 @@ async function apriAttestati() {
     try {
       const r = await apiPost({ a: 'attestatiPersone', piano: p }), pe = r.persone || [];
       el.innerHTML = pe.length ? `<div style="margin-top:8px">${pe.map((x, k) => `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--t333333)">
-          <span style="flex:1"><b>${esc(x.nome)}</b><br><small>${esc(x.ente)}${x.id ? ' · ' + esc(x.id) : ''}${x.scaricato ? ' · ✅ già scaricato' : ' · ⏳ da scaricare'}</small></span><button class="btn ${x.scaricato ? 'grigio' : 'blu'} piccolo" data-uno="${k}">📄 Scarica</button></div>`).join('')}
+          <span style="flex:1"><b>${esc(x.nome)}</b><br><small>${esc(x.ente)}${x.id ? ' · ' + esc(x.id) : ''}${x.richiesto ? ' · 📩 richiesto' : ''}${x.scaricato ? ' · ✅ già scaricato' : ' · ⏳ da scaricare'}</small></span><button class="btn ${x.scaricato ? 'grigio' : 'blu'} piccolo" data-uno="${k}">📄 Scarica</button></div>`).join('')}
         ${pe.length > 1 ? `<button class="btn oro pieno" data-tutti style="width:100%;margin-top:8px">📄 Scarica tutti (${pe.length}) in un PDF</button>` : ''}</div>`
         : '<div class="vuoto-el" style="padding:8px 0">Nessun partecipante di altri enti.</div>';
       const scarica = async l => { await pdfAttestati(p, l); try { await apiPost({ a: 'attestatiScaricati', piano: p, persone: l.map(x => ({ nome: x.nome, id: x.id })) }); } catch (e) {}
@@ -1726,6 +1729,26 @@ async function pdfAttestati(p, persone) {
 function funzioneBreve(f) {
   return String(f || '').split(/,\s*(?=[^\w\s(]*\s*Funzione)/).map(x => { const m = x.match(/Funzione\s+([^(]+?)\s*(?:\(([^)]*)\))?\s*$/i); if (!m) return x.trim();
     const det = (m[2] || '').replace(/^per la maggioranza.*$/i, '').trim(); return /^comando$/i.test(m[1].trim()) && det ? det : 'Funzione ' + m[1].trim() + (det ? ' (' + det + ')' : ''); }).join(', ').replace(/^[^\p{L}]+/u, '');
+}
+/* ================= ATTESTATI DI PRESENZA (utenti esterni): richiesta, poi iter di firma ================= */
+const STATO_ATT = { '': ['', 'Da richiedere'], RICHIESTO: ['⏳', 'Richiesto · in attesa'], 'IN FIRMA': ['✍️', 'In firma dal Comandante'], FIRMATO: ['✅', 'Firmato'], INVIATO: ['📧', 'Inviato'] };
+async function apriAttestatiPresenza() {
+  W = null; mostra('v-attpres'); $('sotto').textContent = 'Attestati di presenza';
+  const box = $('attpres-corpo'); box.innerHTML = '<p class="nota">Carico le tue presenze…</p>';
+  let j; try { j = await apiPost({ a: 'mieiAttestati' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  const ev = j.eventi || [];
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Per ogni addestramento a cui hai partecipato (con presenza confermata dal Responsabile Addestramento) puoi <b>richiedere l'attestato di presenza</b>. La richiesta va al ROP / Funzionario di Settore del Comando organizzatore, che lo fa firmare al Comandante.</p>
+    ${ev.length ? ev.map(x => { const st = STATO_ATT[x.attestato] || ['', x.attestato];
+      return `<div class="scheda"><div class="t"><span class="codice">${esc(x.id)}</span>${x.attestato ? `<span class="badge b-domani">${st[0]} ${esc(st[1])}</span>` : ''}</div>
+        <h4>${esc(x.tipologia || 'Addestramento')}</h4><div class="m">📅 ${esc(x.giorno.split('-').reverse().join('/'))} · ${esc(x.organizzatore || '')}${x.squadra ? ' · ' + esc(x.squadra) : ''}</div>
+        ${x.attestato ? (x.richiesto ? `<small style="color:var(--tenue)">Richiesto il ${esc(new Date(x.richiesto).toLocaleDateString('it-IT'))}</small>` : '')
+          : x.stato === 'CONFERMATO' ? `<button class="btn blu piccolo" style="margin-top:8px" data-ric="${esc(x.id)}">📜 Richiedi l'attestato</button>`
+          : '<small style="color:var(--tenue)">⏳ Presenza non ancora confermata dal Responsabile Addestramento</small>'}</div>`; }).join('')
+      : '<div class="vuoto-el">Nessuna presenza registrata dalla beta.</div>'}`;
+  box.querySelectorAll('[data-ric]').forEach(b => b.onclick = async () => {
+    try { attesa('Invio la richiesta…'); await apiPost({ a: 'richiediAttestato', id: b.dataset.ric }); attesa(); toast('📜 Richiesta inviata'); apriAttestatiPresenza(); }
+    catch (e) { attesa(); toast(e.message, 6000); }
+  });
 }
 /* ================= DA CONFERMARE (ROP e Funzionario di Settore: individuali e interventi) ================= */
 async function apriDaConfermare() {
@@ -2377,6 +2400,7 @@ function apriComando() { W = null; disegnaComando(); mostra('v-com'); $('sotto')
 function disegnaLegendaLivelli() {
   const l = livEff();
   const righe = [
+    ['Utente esterno (altri enti)', 'Partecipa agli addestramenti e richiede i propri attestati di presenza; niente report', '—'],
     ['Utente ordinario', 'Partecipa, pianifica e conclude gli addestramenti, registra le attività, il proprio libretto', '—'],
     ['ROP / Funzionario di Settore', 'Dalla Gestione ruoli. Report individuali di tutto il personale del Comando, report collettivi (ROP: solo il suo settore), siti e documenti d\'impianto del settore, Archivio', 'Il proprio Comando'],
     ['Referente di Comando', 'Area Comando: ruoli, archivio, report collettivo, documenti d\'impianto; assegna fino al livello 1', 'Il proprio Comando'],
@@ -2468,7 +2492,7 @@ function gruppiMenu() {
   g.push({ n: 'doc', tit: 'Didattica', area: 'doc', html: DID_SETTORI.map(x => { const k = 'apriDidattica(\'' + x.k + '\')';
     VOCI[k] = { k, testo: 'Didattica ' + x.nome, sm: '', area: 'doc', azione: `href="#" data-click="${esc(k)}"`, ic: '📚' };
     return `<a class="voce liv2 area-doc" href="#" data-click="${esc(k)}"><span>${x.logo ? simboloSettore(x.logo, 16) + ' ' : '📚 '}${esc(x.nome)}</span>${stella(k)}</a>`; }).join('') });
-  if (!sl) g.push({ n: 'rep', tit: 'Reportistica', area: 'rep', html: voci('rep', '#v-rep .mt') });
+  if (!sl && !altroEnte()) g.push({ n: 'rep', tit: 'Reportistica', area: 'rep', html: voci('rep', '#v-rep .mt') });
   if (sl) g.push({ n: 'acc', tit: '🔑 Accesso', area: 'neu', html: `<a class="voce liv2 area-neu" href="#" data-click="entraConPassword()"><span>🔑 Accedi con la password<small>Per attività, reportistica e area personale</small></span></a>` });
   else if (livEff() >= 1) { disegnaComando(); g.push({ n: 'com', tit: 'Area Comando', area: 'com', html: voci('com', '#v-com .mt') }); }
   else g.push({ n: 'com', tit: '🔒 Area Comando', area: 'com', html: `<a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>` });
@@ -2482,7 +2506,7 @@ function gruppiMenu() {
 /* preferiti: stellina accanto alle voci del menu, si vedono in Home */
 const VOCI = {}, PREF_DEF = ['apriScelta()', 'serve(0) && apriElenco()', 't-rep-ind', 'apriPersonale()'];
 function chiavePref() { return 'puma_beta_pref_' + (UTENTE ? UTENTE.nome : ''); }
-function preferiti() { try { const v = JSON.parse(localStorage.getItem(chiavePref())); if (Array.isArray(v)) return v; } catch (e) {} return PREF_DEF.slice(); }
+function preferiti() { try { const v = JSON.parse(localStorage.getItem(chiavePref())); if (Array.isArray(v)) return v; } catch (e) {} return altroEnte() ? ['apriScelta()', 'apriAttestatiPresenza()', 'apriPersonale()'] : PREF_DEF.slice(); }
 function salvaPreferiti(v) { try { localStorage.setItem(chiavePref(), JSON.stringify(v)); } catch (e) {} }
 function stella(k) { const on = preferiti().includes(k); return `<button type="button" class="stella${on ? ' on' : ''}" data-stella="${esc(k)}" title="${on ? 'Togli dai preferiti' : 'Aggiungi ai preferiti in Home'}">${on ? '★' : '☆'}</button>`; }
 function collegaStelle(root) {
@@ -2497,7 +2521,8 @@ function collegaStelle(root) {
 function disegnaPreferiti(giaVoci) {
   if (!$('home-pref') || !UTENTE) return;
   if (!giaVoci) gruppiMenu();
-  const v = preferiti().map(k => VOCI[k]).filter(Boolean);
+  if (altroEnte()) VOCI['apriAttestatiPresenza()'] = { k: 'apriAttestatiPresenza()', testo: 'Attestati di presenza', sm: 'Richiedi il tuo attestato', area: 'neu', azione: 'href="#" data-click="apriAttestatiPresenza()"', ic: '📜' };
+  const v = preferiti().map(k => VOCI[k]).filter(Boolean).filter(x => !(altroEnte() && x.k === 't-rep-ind'));
   $('home-pref').innerHTML = v.map(x => `<a class="mt pref area-${x.area}" style="--c:var(--ac,var(--t9e9e9e))" ${x.azione}><span class="ic">${x.ic || '⭐'}</span><b>${esc(x.testo)}</b>${x.sm ? `<small>${esc(x.sm)}</small>` : ''}${stella(x.k)}</a>`).join('');
   $('home-pref-vuoto').hidden = v.length > 0;
   collegaVoci($('home-pref'), () => {});

@@ -1,4 +1,4 @@
-/** [beta 2026-12-07 c]
+/** [beta 2026-12-07 d]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -116,6 +116,8 @@ function doPost(e) {
       case 'attestatiPiani': return betaAttestatiPiani_(d);
       case 'attestatiPersone': return betaAttestatiPersone_(d);
       case 'attestatiScaricati': return betaAttestatiScaricati_(d);
+      case 'mieiAttestati': return betaMieiAttestati_(d);
+      case 'richiediAttestato': return betaRichiediAttestato_(d);
       case 'salvaDestinatari': return betaSalvaDestinatari_(d);
       case 'nominaRuolo': return betaNominaRuolo_(d);
       case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
@@ -965,6 +967,9 @@ function betaAttestatiScaricati_(d) {
   if (!betaPuoAttestati_(a, String(p.comando).trim(), betaSettoreDi_(p.tipologia))) throw new Error('🔒 Non autorizzato');
   const sh = betaFoglio_('BETA_Attestati', ['Scaricato', 'Codice addestramento', 'Nominativo', 'ID evento', 'Scaricato da']), ora = new Date();
   (d.persone || []).forEach(x => sh.appendRow([ora, p.codice, x.nome, x.id || '', a.nome]));
+  const rq = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Attestati_Richieste');
+  if (rq && rq.getLastRow() > 1) { const ids = (d.persone || []).map(x => x.id).filter(Boolean), v = rq.getRange(2, 2, rq.getLastRow() - 1, 1).getValues();
+    v.forEach((r, i) => { if (ids.indexOf(r[0]) >= 0) rq.getRange(i + 2, 6, 1, 2).setValues([['IN FIRMA', ora]]); }); }
   betaRegistro_(a, 'ATTESTATI SCARICATI', p.codice, 'piano', (d.persone || []).map(x => x.nome).join(', '));
   return { ok: true };
 }
@@ -975,9 +980,36 @@ function betaAttestatiPersone_(d) {
   const giorno = String(p.inizio || '').slice(0, 10), pers = betaDatiPdf_(p.comando, p.squadra, [giorno], p.tipologia).personale || [];
   const ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[2] !== 'CANCELLATO' && (x.r[16] === p.codice || (String(x.r[5]).trim() === String(p.comando).trim() && String(x.r[6]).trim() === String(p.squadra || '').trim())));
   const idDi = n => { const e = ev.find(x => String(x.r[3]).split('\n').some(y => betaNomeDi_(y) === betaNomeDi_(n))); return e ? { id: e.r[0], stato: e.r[2] } : { id: '', stato: '' }; };
-  const fatti = betaAttestatiFatti_();
+  const fatti = betaAttestatiFatti_(), ric = betaAttestatiRichieste_();
   return { persone: pers.filter(x => x.comando && !/^(comando|direzione)/i.test(String(x.comando).trim()))
-    .map(x => Object.assign({ nome: x.nome, qual: x.qual || '', ente: x.comando, funzione: x.funzione || '', scaricato: fatti[p.codice + '|' + betaNomeDi_(x.nome)] || null }, idDi(x.nome))) };
+    .map(x => Object.assign({ nome: x.nome, qual: x.qual || '', ente: x.comando, funzione: x.funzione || '', scaricato: fatti[p.codice + '|' + betaNomeDi_(x.nome)] || null }, idDi(x.nome))).map(x => Object.assign(x, { richiesto: !!(x.id && ric[x.id]) })) };
+}
+
+// ---- UTENTI ESTERNI (altri enti): richiesta del proprio attestato di presenza (iter di firma: da completare)
+// Stati: RICHIESTO → (scaricato da ROP/Funzionario) IN FIRMA → [futuro: FIRMATO, INVIATO]
+function betaAttestatiRichieste_() {
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Attestati_Richieste'), o = {};
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(r => o[r[1]] = { richiesto: r[0], stato: r[5] });
+  return o;
+}
+function betaMieiAttestati_(d) {
+  const a = betaRichiedi_(d.token, 0), tz = Session.getScriptTimeZone(), ric = betaAttestatiRichieste_(), fatti = betaAttestatiFatti_();
+  const ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[2] !== 'CANCELLATO' && betaEventoMio_(a, x)).reverse();
+  return { eventi: ev.map(x => { const scar = fatti[x.r[16] + '|' + betaNomeDi_(a.nome)], q = ric[x.r[0]];
+    return { id: x.r[0], stato: x.r[2], organizzatore: x.r[5], squadra: x.r[6], tipologia: x.r[8], codice: x.r[16],
+      giorno: x.r[7] instanceof Date ? Utilities.formatDate(x.r[7], tz, 'yyyy-MM-dd') : String(x.r[7]).slice(0, 10),
+      attestato: scar ? 'IN FIRMA' : q ? q.stato : '', richiesto: q && q.richiesto instanceof Date ? q.richiesto.toISOString() : '' }; }) };
+}
+function betaRichiediAttestato_(d) {
+  const a = betaRichiedi_(d.token, 0), ev = betaEventi_().righe.find(x => x.r[0] === d.id);
+  if (!ev || !betaEventoMio_(a, ev)) throw new Error('Evento non trovato tra le tue presenze');
+  if (ev.r[1] !== 'collettivo') throw new Error('L\'attestato si richiede per gli addestramenti collettivi');
+  if (ev.r[2] !== 'CONFERMATO') throw new Error('La presenza non è ancora confermata dal Responsabile Addestramento');
+  if (betaAttestatiRichieste_()[d.id]) return { ok: true, gia: true };
+  betaFoglio_('BETA_Attestati_Richieste', ['Richiesto', 'ID evento', 'Nominativo', 'Ente', 'Codice addestramento', 'Stato', 'Aggiornato', 'Note'])
+    .appendRow([new Date(), d.id, a.nome, a.comando, ev.r[16], 'RICHIESTO', new Date(), '']);
+  betaRegistro_(a, 'ATTESTATO RICHIESTO', d.id, 'registrazione', ev.r[16]);
+  return { ok: true };
 }
 function betaInvia_(d) {
   const cfg = BETA_MODULI[d.m]; if (!cfg) throw new Error('Modulo sconosciuto: ' + d.m);
