@@ -1,4 +1,4 @@
-/** [beta 2026-12-07 e]
+/** [beta 2026-12-07 f]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1104,17 +1104,22 @@ function betaData_(s) {
 // ================= ACCESSO: Comando di appartenenza e nominativo =================
 // Da Elenco_Filtrato: per ogni Comando i nominativi con qualifica (niente CF, e-mail, cellulare).
 function betaPersone_() {
-  const c = betaCacheLeggi_('persone2');
+  const c = betaCacheLeggi_('persone3');
   if (c) return JSON.parse(c);
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   const el = ss.getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues();
   const ord = {}; ss.getSheetByName('Qualifiche').getDataRange().getDisplayValues().forEach(r => ord[String(r[0]).trim()] = Number(r[1]) || 99);
+  // alias (scheda BETA_Alias: Nominativo | Codice fiscale | Comando | Alias): nome alternativo, utile per gli omonimi
+  const alias = {}; const shA = ss.getSheetByName('BETA_Alias');
+  if (shA && shA.getLastRow() > 1) shA.getRange(2, 1, shA.getLastRow() - 1, 4).getDisplayValues().forEach(r => { const k = String(r[1] || '').trim().toUpperCase() || (String(r[0]).trim().toLowerCase() + '|' + String(r[2]).trim()); if (r[3]) alias[k] = String(r[3]).trim(); });
   const per = {};
   el.slice(1).forEach(r => {
-    const nome = String(r[1] || '').split(' - ')[0].trim(), com = String(r[2] || '').trim();
+    const nome = String(r[1] || '').split(' - ')[0].trim(), cf = String(r[1] || '').split(' - ')[1] || '', com = String(r[2] || '').trim();
     if (!nome || !com) return;
-    (per[com] = per[com] || {})[nome] = { nome, qual: r[3] || '', o: ord[String(r[3]).trim()] || 99 };
+    const al = alias[cf.trim().toUpperCase()] || alias[nome.toLowerCase() + '|' + com] || '';
+    (per[com] = per[com] || {})[nome + '|' + cf] = { nome, qual: r[3] || '', o: ord[String(r[3]).trim()] || 99, alias: al };
   });
+  if (!shA) { try { ss.insertSheet('BETA_Alias').getRange(1, 1, 1, 4).setValues([['Nominativo', 'Codice fiscale', 'Comando', 'Alias']]).setFontWeight('bold'); } catch (e) {} }
   // Direzione regionale di ogni Comando (per l'ambito dei Referenti di Direzione)
   const dirDi = {};
   try {
@@ -1122,17 +1127,17 @@ function betaPersone_() {
     ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().forEach((r, i) => { const d = k >= 0 && tab[i] ? String(tab[i][k]).trim() : ''; if (/^direzione/i.test(d)) dirDi[String(r[0]).trim()] = d; });
   } catch (e) { Logger.log('Direzioni non lette: ' + e); }
   const gruppi = m => Object.keys(m).sort((a, b) => a.localeCompare(b, 'it'))
-    .map(cm => ({ comando: cm, direzione: /^direzione/i.test(cm) ? cm : (dirDi[cm] || ''), persone: Object.values(m[cm]).sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(p => [p.nome, p.qual]) }));
+    .map(cm => ({ comando: cm, direzione: /^direzione/i.test(cm) ? cm : (dirDi[cm] || ''), persone: Object.values(m[cm]).sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(p => p.alias ? [p.nome, p.qual, p.alias] : [p.nome, p.qual]) }));
   // Personale non VVF: raggruppato per ente (ultima colonna), altrimenti per appartenenza
   const nv = {};
   const shN = ss.getSheetByName('Elenco_Filtrato_NONVVF');
   if (shN) shN.getDataRange().getDisplayValues().slice(1).forEach(r => {
     const nome = String(r[1] || '').split(' - ')[0].trim(); if (!nome) return;
     const ente = String(r[7] || '').trim() || String(r[2] || '').trim() || 'Altri enti';
-    (nv[ente] = nv[ente] || {})[nome] = { nome, qual: /^-+$/.test(r[3]) ? '' : (r[3] || '') };
+    (nv[ente] = nv[ente] || {})[nome] = { nome, qual: /^-+$/.test(r[3]) ? '' : (r[3] || ''), alias: alias[String(String(r[1] || '').split(' - ')[1] || '').trim().toUpperCase()] || '' };
   });
   const out = { comandi: gruppi(per), nonvvf: gruppi(nv) };
-  betaCacheScrivi_('persone2', JSON.stringify(out));
+  betaCacheScrivi_('persone3', JSON.stringify(out));
   return out;
 }
 

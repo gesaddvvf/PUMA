@@ -603,12 +603,12 @@
         <div style="display:flex;gap:6px"><input type="password" id="mv-pw" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')accediVVF()" style="flex:1;min-width:0"><button class="btn oro" onclick="accediVVF()">Accedi</button></div>
       </div>
       <div class="oppure" id="mv-oppure" hidden><span>oppure</span></div>
-      <p class="intro" style="margin:8px 0 4px">Scegli il tuo ente e il tuo nominativo: moduli, pianificazioni e report si compilano con i tuoi dati.</p>
+      <p class="intro" style="margin:8px 0 4px">Scrivi il tuo cognome (o il tuo alias) e scegli il tuo nominativo: moduli, pianificazioni e report si compilano con i tuoi dati.</p>
       <div class="seg-tab piccolo" style="margin-top:10px"><button id="tp-vvf" class="on" onclick="tipoPers(false)">🚒 Personale VVF</button><button id="tp-nv" onclick="tipoPers(true)">🤝 Personale non VVF</button></div>
-      <div class="passo" style="margin-top:12px">🔎 Cerca direttamente il tuo nominativo</div>
+      <div class="passo" style="margin-top:12px">🔎 Il tuo nominativo</div>
       <input type="search" id="lg-diretto" placeholder="Cognome e nome…" oninput="cercaDiretto()" autocomplete="off" style="font-size:17px">
       <div class="lista-scelta" id="lg-diretto-ris"></div>
-      <div id="lg-passi">
+      <div id="lg-passi" style="display:none">
       <div class="oppure"><span>oppure scegli il Comando</span></div>
       <div class="passo" id="lg-passo1">1 · Comando / Direzione di appartenenza</div>
       <div id="lg-com-scelto"></div>
@@ -1064,13 +1064,13 @@ function cercaDiretto() {
   const parole = q.split(' ');
   const ris = [];
   ((lgNonVVF ? PERSONE_NV : PERSONE) || []).forEach(c => c.persone.forEach(p => {
-    const n = String(p[0]).toLowerCase();
+    const n = (String(p[0]) + ' ' + String(p[2] || '')).toLowerCase();   // anche l'alias
     if (parole.every(w => n.includes(w))) ris.push({ c, p });
   }));
-  ris.sort((a, b) => a.p[0].localeCompare(b.p[0]));
-  $('lg-diretto-ris').innerHTML = ris.slice(0, 40).map((x, i) => `<button data-i="${i}">${esc(x.p[0])}<small>${esc([x.p[1], x.c.comando].filter(Boolean).join(' · '))}</small></button>`).join('')
+  ris.sort((a, b) => String(a.p[2] || a.p[0]).localeCompare(String(b.p[2] || b.p[0])));
+  $('lg-diretto-ris').innerHTML = ris.slice(0, 40).map((x, i) => `<button data-i="${i}">${esc(x.p[2] || x.p[0])}<small>${esc([x.p[2] ? x.p[0] : '', x.p[1], x.c.comando].filter(Boolean).join(' · '))}</small></button>`).join('')
     + (ris.length > 40 ? `<div class="vuoto-el">Altri ${ris.length - 40}: scrivi anche il nome</div>` : '')
-    || '<div class="vuoto-el">Nessun nominativo trovato. Prova solo il cognome, oppure scegli il Comando.</div>';
+    || '<div class="vuoto-el">Nessun nominativo trovato. Prova solo il cognome.</div>';
   $('lg-diretto-ris').querySelectorAll('button').forEach(b => b.onclick = () => { const x = ris[+b.dataset.i];
     entraCome({ comando: x.c.comando, nome: x.p[0], qual: x.p[1], nonvvf: lgNonVVF }); });
 }
