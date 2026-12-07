@@ -1,4 +1,4 @@
-/** [beta 2026-12-07 l]
+/** [beta 2026-12-07 m · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -18,6 +18,7 @@
  * Poi incolla l'URL /exec nella pagina beta (la chiede al primo avvio).
  */
 
+const BETA_RELEASE = '2026.12.1';   // release comune con app e manuale
 const BETA_DB_ID        = '1WHGKaawomU_jMuO6FnwzYidou-fmpc0ndeE0aiEMYP4';
 const BETA_FOGLIO_BOZZE = 'BETA_Pianificazioni';
 

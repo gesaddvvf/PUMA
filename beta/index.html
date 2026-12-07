@@ -704,7 +704,7 @@
       <button class="mt" onclick="aggiornaDati()"><span class="ic">✏️</span><b>I miei dati</b><small>I tuoi dati dall'elenco del personale</small></button>
       <button class="mt" onclick="apriPassword(UTENTE.token ? 'codice' : (UTENTE.haPassword ? 'accedi' : 'codice'))"><span class="ic">🔑</span><b>Password</b><small id="pers-pwd-p">Crea o cambia la password</small></button>
       <button class="mt" id="mt-att-pres" hidden onclick="apriAttestatiPresenza()"><span class="ic">📜</span><b>Attestati di presenza</b><small>Richiedi l'attestato degli addestramenti a cui hai partecipato</small></button>
-      <button class="mt" onclick="apriEventi()"><span class="ic">📒</span><b>Le mie registrazioni</b><small>ID evento, stato, modifica o cancella finché non confermate</small></button>
+      <button class="mt" onclick="apriEventi()"><span class="ic">📒</span><b>Le mie registrazioni</b><small>Stato, modifica o cancella finché non confermate</small></button>
       <button class="mt" onclick="apriAssociazione()"><span class="ic">🔗</span><b>Associazione a P.U.M.A. DIPVVF</b><small id="pers-asso-p">Collega il tuo indirizzo @vigilfuoco.it</small></button>
       <button class="mt" data-solovvf onclick="richiestaLivello()"><span class="ic">⬆️</span><b>Livello di accesso</b><small id="pers-liv-p">Richiedi un accesso superiore</small></button>
       <button class="mt" onclick="esci()"><span class="ic">🚪</span><b>Esci</b><small>Cambia utente su questo telefono</small></button>
@@ -904,6 +904,8 @@ const RE = {
 };
 const TILE_OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+// release comune di app, script e manuale (aggiornarla a ogni rilascio: index.html, sw.js, manuale.html, BetaModuli.gs, manuale PDF)
+const PUMA_RELEASE = '2026.12.1', PUMA_RELEASE_DATA = '7 dicembre 2026';
 const LS = { utente: 'puma_beta_utente', api: 'puma_beta_api', wip: 'puma_beta_wip', schema: 'puma_beta_schema_', mailTest: 'puma_beta_mailtest', demo: 'puma_beta_demo' };
 // I Moduli Google non cambiano più: lo schema salvato sul telefono si usa SUBITO, senza aspettare la rete.
 // Si rilegge in silenzio al massimo una volta al giorno; SCHEMA_VER si alza quando va riletto per forza (es. dopo una modifica ai Moduli).
@@ -3136,7 +3138,7 @@ async function vaiHome() {
      <div class="riga-btn" style="margin-top:8px"><button class="btn oro piccolo" onclick="riprendiWip()">Riprendi</button><button class="btn grigio piccolo" onclick="lsDel(LS.wip);vaiHome()">Scarta</button></div></div>`);
   if (!UTENTE.nonvvf && !UTENTE.turno) av.push('<div class="avviso giallo">🕐 Indica il tuo <b>turno e salto</b>: <a href="#" onclick="aggiornaDati();return false">impostali ora</a>.</div>');
   $('home-avvisi').innerHTML = av.join('');
-  $('info-ver').textContent = DEMO ? 'Modalità esempio' : '';
+  $('info-ver').textContent = 'P.U.M.A. beta · release ' + PUMA_RELEASE + (DEMO ? ' · modalità esempio' : '');
   try {
     const j = await apiGet({ a: 'bozze' });
     BOZZE = (j.bozze || []).filter(b => b.modulo === 'piano');
@@ -3606,7 +3608,7 @@ function disegnaGiornoCompila(box, o) {
   const g = giornoCompila(o), i = o.giorni.indexOf(g), gs = o.giorni.filter(x => !x.festivo && x.data), n = gs.indexOf(g) + 1, siti = W.risposte.x_impianto_siti || [];
   const gg = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' });
   box.innerHTML = `<div class="passo">🗓️ Giorno ${n} di ${gs.length} · ${esc(gg(g.data))} (${esc(g.dalle)}–${esc(g.alle)})</div>
-    <div class="prog-g" style="border:0">${siti.length ? '' : `<input type="text" data-pg="${i}" data-pk="luogo" placeholder="Luogo di oggi (facoltativo)" value="${esc(g.luogo || '')}">`}
+    <div class="prog-g" style="border:0">${siti.length ? '' : `<label style="font-size:13px">Luogo del giorno<input type="text" data-pg="${i}" data-pk="luogo" placeholder="Facoltativo" value="${esc(g.luogo || '')}"></label>`}
       <label style="font-size:13px">Attività del giorno<input type="text" data-pg="${i}" data-pk="attivita" placeholder="Es. manovre su parete" value="${esc(g.attivita || '')}"></label></div>
     ${siti.length ? '<div class="aiuto">Il sito di oggi si sceglie qui sotto, nel documento d\'impianto.</div>' : ''}
     <details style="margin:4px 0 10px"><summary style="cursor:pointer;font-size:13px">Programma completo</summary><div class="m" style="font-size:13px;margin-top:4px">${gs.map(x => `<b>${esc(gg(x.data))}</b> ${esc(testoGiorno(W.risposte, x.data) || 'come da piano')}`).join('<br>')}</div></details>`;
