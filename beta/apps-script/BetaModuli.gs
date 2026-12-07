@@ -1,4 +1,4 @@
-/** [beta 2026-12-07 i]
+/** [beta 2026-12-07 j]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1119,8 +1119,16 @@ function betaData_(s) {
 
 // ================= ACCESSO: Comando di appartenenza e nominativo =================
 // Da Elenco_Filtrato: per ogni Comando i nominativi con qualifica (niente CF, e-mail, cellulare).
+// codice fiscale con carattere di controllo corretto (per scartare le righe doppie con errori di battitura)
+function betaCfValido_(cf) {
+  cf = String(cf || '').trim().toUpperCase(); if (!/^[A-Z]{6}[\dLMNP-V]{2}[ABCDEHLMPRST][\dLMNP-V]{2}[A-Z][\dLMNP-V]{3}[A-Z]$/.test(cf)) return false;
+  const disp = { 0: 1, 1: 0, 2: 5, 3: 7, 4: 9, 5: 13, 6: 15, 7: 17, 8: 19, 9: 21, A: 1, B: 0, C: 5, D: 7, E: 9, F: 13, G: 15, H: 17, I: 19, J: 21, K: 2, L: 4, M: 18, N: 20, O: 11, P: 3, Q: 6, R: 8, S: 12, T: 14, U: 16, V: 10, W: 22, X: 25, Y: 24, Z: 23 };
+  const pari = c => /\d/.test(c) ? Number(c) : c.charCodeAt(0) - 65;
+  let t = 0; for (let i = 0; i < 15; i++) t += i % 2 === 0 ? disp[cf[i]] : pari(cf[i]);
+  return String.fromCharCode(65 + t % 26) === cf[15];
+}
 function betaPersone_() {
-  const c = betaCacheLeggi_('persone5');
+  const c = betaCacheLeggi_('persone6');
   if (c) return JSON.parse(c);
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   const el = ss.getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues();
@@ -1135,10 +1143,18 @@ function betaPersone_() {
     const al = alias[cf.trim().toUpperCase()] || alias[nome.toLowerCase() + '|' + com] || '';
     (per[com] = per[com] || {})[nome + '|' + cf] = { nome, qual: r[3] || '', o: ord[String(r[3]).trim()] || 99, alias: al, k: betaChiavePersona_(cf) };
   });
-  // omonimi nello stesso Comando senza alias: si distinguono con l'anno di nascita dal codice fiscale ("Rossi Mario 76")
-  Object.keys(per).forEach(com => { const conta = {}; Object.values(per[com]).forEach(p => conta[p.nome] = (conta[p.nome] || 0) + 1);
-    Object.keys(per[com]).forEach(key => { const p = per[com][key], cf = key.split('|')[1] || '';
-      if (conta[p.nome] > 1 && !p.alias && /^[A-Z]{6}\d{2}/i.test(cf.trim())) p.alias = p.nome + ' ' + cf.trim().slice(6, 8); }); });
+  // stesso nome nello stesso Comando:
+  //  - se uno dei codici fiscali è sbagliato (errore di battitura: carattere di controllo non valido) è la stessa persona → resta solo quello valido
+  //  - se sono persone diverse (omonimi veri, data di nascita diversa) e non hanno alias → "Moretti Massimo 68" / "Moretti Massimo 71"
+  Object.keys(per).forEach(com => {
+    const gruppi = {}; Object.keys(per[com]).forEach(key => (gruppi[per[com][key].nome] = gruppi[per[com][key].nome] || []).push(key));
+    Object.values(gruppi).filter(g => g.length > 1).forEach(g => {
+      const validi = g.filter(key => betaCfValido_(key.split('|')[1]));
+      if (validi.length && validi.length < g.length) g.filter(key => validi.indexOf(key) < 0).forEach(key => delete per[com][key]);
+      const rest = g.filter(key => per[com][key]);
+      if (rest.length > 1) rest.forEach(key => { const p = per[com][key], cf = String(key.split('|')[1] || '').trim(); if (!p.alias && /^[A-Z]{6}\d{2}/i.test(cf)) p.alias = p.nome + ' ' + cf.slice(6, 8); });
+    });
+  });
   if (!shA) { try { ss.insertSheet('BETA_Alias').getRange(1, 1, 1, 4).setValues([['Nominativo', 'Codice fiscale', 'Comando', 'Alias']]).setFontWeight('bold'); } catch (e) {} }
   // Direzione regionale di ogni Comando (per l'ambito dei Referenti di Direzione)
   const dirDi = {};
@@ -1158,7 +1174,7 @@ function betaPersone_() {
     (nv[ente] = nv[ente] || {})[nome + '|' + cfN] = { nome, qual: /^-+$/.test(r[3]) ? '' : (r[3] || ''), alias: alias[cfN] || '', k: betaChiavePersona_(cfN) };
   });
   const out = { comandi: gruppi(per), nonvvf: gruppi(nv) };
-  betaCacheScrivi_('persone5', JSON.stringify(out));
+  betaCacheScrivi_('persone6', JSON.stringify(out));
   return out;
 }
 
