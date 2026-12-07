@@ -71,6 +71,9 @@
   #utente { background: var(--t262626); color: var(--gold); border: 1px solid var(--t555555); border-radius: 6px; padding: 4px 10px; font-family: var(--ft); font-weight: 700; font-size: 12.5px;
             max-width: 46vw; cursor: pointer; text-align: right; line-height: 1.25; }
   #liv-rapido { background: var(--t262626); color: var(--tf5f5f5); border: 1px solid var(--t555555); border-radius: 6px; padding: 4px 7px; font-family: var(--ft); font-weight: 700; font-size: 11.5px; line-height: 1.25; cursor: pointer; text-align: center; min-width: 54px; }
+  #inst-bar { position: fixed; left: 10px; right: 10px; bottom: 12px; z-index: 900; display: flex; gap: 10px; align-items: center; background: var(--t1e1e1e); border: 1px solid var(--gold); border-radius: 12px; padding: 8px 10px; box-shadow: 0 6px 24px rgba(0,0,0,.45); max-width: 560px; margin: 0 auto; }
+  #inst-bar img { width: 38px; height: 38px; border-radius: 8px; } #inst-bar span { flex: 1; line-height: 1.2; } #inst-bar small { display: block; color: var(--tenue); font-size: 11.5px; }
+  #inst-bar .inst-x { background: none; border: 0; color: var(--tenue); font-size: 18px; cursor: pointer; padding: 4px 6px; }
   #liv-rapido small { display: block; color: var(--gold); font-size: 10.5px; } #liv-rapido.ridotto small { color: #ff8a65; } #liv-rapido:hover { border-color: var(--gold); }
   #liv-pop { position: fixed; z-index: 3000; background: var(--t1e1e1e); border: 1px solid var(--t555555); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.6); padding: 6px; min-width: 230px; }
   #liv-pop .tit { font-size: 11px; color: var(--tenue); text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px 6px; }
@@ -990,6 +993,7 @@ function mostra(id) {
   if ($('banner-lettura')) $('banner-lettura').hidden = !soloLettura();
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === id));
   navSegna(id);
+  setTimeout(bannerInstalla, 0);
   if (altroEnte()) document.querySelectorAll('[data-solovvf]').forEach(e => e.hidden = true);   // utenti esterni (altri enti): solo Partecipa e attestati
   if ($('mt-att-pres')) $('mt-att-pres').hidden = !altroEnte();
   $('piede').classList.toggle('on', id === 'v-wiz');
@@ -2451,8 +2455,23 @@ function cambiaTema() {
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', applicaTema);
 /* app installabile (Chrome, Edge, Android; su iPhone da Safari "Aggiungi a Home") */
 let PROMPT_INST = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); PROMPT_INST = e; });
-addEventListener('appinstalled', () => { PROMPT_INST = null; toast('📲 PUMA installata'); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); PROMPT_INST = e; bannerInstalla(); });
+addEventListener('appinstalled', () => { PROMPT_INST = null; lsSet('puma_beta_installata', 1); bannerInstalla(); toast('📲 PUMA installata: trovi l\'icona sulla schermata Home'); });
+// barra "Installa": compare in Home e all'accesso se il sito non è installato (si può chiudere per 7 giorni)
+function bannerInstalla() {
+  let b = $('inst-bar');
+  const vista = (document.querySelector('.vista.on') || {}).id;
+  const nascosta = Number(localStorage.getItem('puma_beta_inst_no') || 0) > Date.now();
+  const mostra = !installata() && !nascosta && (vista === 'v-home' || vista === 'v-login');
+  if (!mostra) { if (b) b.hidden = true; return; }
+  if (!b) { b = document.createElement('div'); b.id = 'inst-bar'; document.body.appendChild(b); }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  b.innerHTML = `<img src="icona-192.png" alt=""><span><b>Installa PUMA</b><small>${PROMPT_INST ? 'Icona sulla schermata del telefono, si apre come un\'app' : ios ? 'Aggiungila alla schermata Home' : 'Icona sulla schermata del telefono'}</small></span>
+    <button type="button" class="btn oro piccolo" id="inst-si">📲 Installa</button><button type="button" class="inst-x" id="inst-no" title="Non ora">✕</button>`;
+  b.hidden = false;
+  $('inst-si').onclick = () => installaApp();
+  $('inst-no').onclick = () => { localStorage.setItem('puma_beta_inst_no', String(Date.now() + 7 * 864e5)); b.hidden = true; };
+}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 function installata() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
 async function installaApp() {
