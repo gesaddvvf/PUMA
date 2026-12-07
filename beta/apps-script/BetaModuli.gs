@@ -1,4 +1,4 @@
-/** [beta 2026-12-07 a]
+/** [beta 2026-12-07 b]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -935,11 +935,11 @@ function betaConfermaPresenti_(d) {
   try { return betaConfermaPresentiPiano_(a, p); } finally { lock.releaseLock(); }
 }
 
-// ---- ATTESTATI per gli ALTRI ENTI: li scarica il Funzionario di Settore (o la struttura) e li fa firmare
+// ---- ATTESTATI per gli ALTRI ENTI: li scaricano ROP e Funzionario di Settore (o la struttura) e li fa firmare
 //      al Comandante Provinciale (piani del Comando) o al Comandante Regionale (piani della Direzione)
 function betaPuoAttestati_(a, ente, settore) {
   if (a.livello >= 2 && betaPuoRuoli_(a, ente)) return true;
-  return (betaRuoliUtente_(a) || []).some(r => /funzionario di settore/i.test(r.ruolo) && String(r.ambito || '').trim() === String(ente).trim() && (!settore || r.settore === settore));
+  return (betaRuoliUtente_(a) || []).some(r => /funzionario di settore|responsabile operativo (provinciale|regionale)/i.test(r.ruolo) && String(r.ambito || '').trim() === String(ente).trim() && (!settore || r.settore === settore));
 }
 function betaAttestatiPiani_(d) {
   const a = betaRichiedi_(d.token, 1), tz = Session.getScriptTimeZone(), da = new Date(Date.now() - 400 * 864e5);
@@ -954,7 +954,7 @@ function betaAttestatiPiani_(d) {
 // partecipanti di altri enti di un piano, con ID evento (per l'attestato)
 function betaAttestatiPersone_(d) {
   const a = betaRichiedi_(d.token, 1), p = d.piano || {};
-  if (!betaPuoAttestati_(a, String(p.comando).trim(), betaSettoreDi_(p.tipologia))) throw new Error('🔒 Gli attestati li scarica il Funzionario di Settore del Comando organizzatore');
+  if (!betaPuoAttestati_(a, String(p.comando).trim(), betaSettoreDi_(p.tipologia))) throw new Error('🔒 Gli attestati li scaricano ROP e Funzionario di Settore del Comando organizzatore');
   const giorno = String(p.inizio || '').slice(0, 10), pers = betaDatiPdf_(p.comando, p.squadra, [giorno], p.tipologia).personale || [];
   const ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[2] !== 'CANCELLATO' && (x.r[16] === p.codice || (String(x.r[5]).trim() === String(p.comando).trim() && String(x.r[6]).trim() === String(p.squadra || '').trim())));
   const idDi = n => { const e = ev.find(x => String(x.r[3]).split('\n').some(y => betaNomeDi_(y) === betaNomeDi_(n))); return e ? { id: e.r[0], stato: e.r[2] } : { id: '', stato: '' }; };
