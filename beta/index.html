@@ -3187,6 +3187,8 @@ function disegnaElenco() {
         <button class="btn verde pieno piccolo" onclick="apriBozza('${esc(b.id)}','concludi')">✅ Concludi</button>
         <button class="btn grigio piccolo" onclick="apriBozza('${esc(b.id)}','pianifica')">✏️ Modifica</button>
         <button class="btn blu piccolo" onclick="pdfBozza('${esc(b.id)}')">📄 PDF</button>
+        <button class="btn grigio piccolo" onclick="foglioFirmeBozza('${esc(b.id)}', false)" title="Stampa solo il foglio firme">🖨️ Firme</button>
+        <button class="btn grigio piccolo" onclick="foglioFirmeBozza('${esc(b.id)}', true)" title="Invia solo il foglio firme">📤 Firme</button>
         <button class="btn grigio piccolo" onclick="eliminaBozza('${esc(b.id)}')">🗑</button>
       </div></div>`;
   }).join('');
@@ -3986,6 +3988,7 @@ function mostraFine() {
       ? '<button class="btn blu pieno" style="flex:1" onclick="salvaBozza(true)">💾 Salva pianificazione</button>'
       : '<button class="btn pieno" style="flex:1" id="b-invia" onclick="invia()"' + (W.m === 'piano' ? ' disabled' : '') + '>📨 Invia ' + esc(W.s.titoloModulo) + '</button>'}
       ${W.m === 'piano' ? '<button class="btn grigio" onclick="pdfCorrente()">📄 PDF</button>' : ''}</div>
+      ${W.m === 'piano' && !pian ? '<div class="riga-btn" style="margin:0 0 8px"><button class="btn grigio piccolo" style="flex:1" onclick="foglioFirme(false)">🖨️ Stampa solo il foglio firme</button><button class="btn grigio piccolo" style="flex:1" onclick="foglioFirme(true)">📤 Invia il foglio firme</button></div>' : ''}
       <button class="btn grigio piccolo" onclick="indietroDaFine()">‹ Torna all'ultima sezione</button>`;
 
   $('fine-corpo').innerHTML = h;
@@ -4474,6 +4477,25 @@ function disegnaMeteo(box, m, ll) {
    Pagine: 1 Pianificazione (Funzionario di Guardia) · 2 pagina vuota · 3 Pianificazione (Sala Operativa)
            4 Organizzazione area, attività e meteo · 5 Valutazione del rischio · 6 Schema ICS
            7+ Registro presenze (Ufficio TEP e Formazione)                                            */
+// FOGLIO FIRME (solo il registro presenze): da stampare o da inviare (condivisione del telefono: WhatsApp, mail…)
+async function foglioFirme(invia, w0) {
+  try {
+    attesa('Preparo il foglio firme…');
+    const src = w0 || W, w = nuovoStato(src.s, src.modo, src.risposte, src.bozzaId); w.meteo = src.meteo; percorsoCompleto(w);
+    if (!invia) { await creaPDF(w, false, { soloFirme: true }); return; }
+    const r = await creaPDF(w, false, { soloFirme: true, blob: true }), file = new File([r.blob], r.nome, { type: 'application/pdf' });
+    attesa();
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: r.nome, text: 'Foglio firme ' + (src.bozzaId || '') }); } catch (e) {} return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = r.nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Questo dispositivo non condivide file: foglio scaricato, allegalo tu alla mail', 6000);
+  } catch (e) { toast('Errore foglio firme: ' + e.message, 6000); }
+  finally { attesa(); }
+}
+async function foglioFirmeBozza(id, invia) {
+  try { attesa('Preparo il foglio firme…'); const b = (await apiGet({ a: 'bozza', id })).bozza, s = await schema('piano');
+    const w = nuovoStato(s, 'concludi', b.risposte || {}, b.id); await foglioFirme(invia, w); }
+  catch (e) { attesa(); toast('Errore: ' + e.message, 5000); }
+}
 async function pdfCorrente() {
   try {
     attesa('Preparo il PDF…');
@@ -4667,7 +4689,7 @@ function valutaRischio(w, dati) {   // punteggi da VDR_Matrici, soglie come nel 
   return { mat, righe, tot, esito: es ? es.esito : '', mancanti: righe.filter(r => r.punti == null).length };
 }
 
-async function creaPDF(w, comeDati) {
+async function creaPDF(w, comeDati, opz) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const meta = metaBozza(w), dati = await datiPdf(w);
@@ -4690,7 +4712,7 @@ async function creaPDF(w, comeDati) {
 
   const L0 = 15, R0 = 195, LW = R0 - L0;
   const pagine = [];   // { disegna, consegna }
-  const ridotto = soloRegistro(w);   // "Stampa solo registro": PDF con il solo registro presenze
+  const ridotto = soloRegistro(w) || !!(opz && opz.soloFirme);   // "Stampa solo registro" o "Foglio firme": PDF con il solo registro presenze
   const testata = (titolo2) => {
     let y = 12;
     if (emblema) { doc.addImage(emblema, 'PNG', 99, y, 12, 13); y += 15; }
@@ -4949,6 +4971,7 @@ async function creaPDF(w, comeDati) {
   });
   const dataNome = (meta.inizio || '').slice(0, 10).replace(/-/g, '');
   const nome = (pian ? 'PIANIFICATO_' : '') + (w.bozzaId || ((test ? 'TEST_' : '') + dataNome + '_' + (meta.squadra || '').slice(0, 3))).replace(/[^\w\-]+/g, '_') + '.pdf';
+  if (opz && opz.soloFirme) { const nf = 'Foglio firme ' + nome; if (opz.blob) return { nome: nf, blob: doc.output('blob') }; doc.save(nf); return; }
   if (comeDati) return { nome, dati: doc.output('datauristring') };
   doc.save(nome);
 }
