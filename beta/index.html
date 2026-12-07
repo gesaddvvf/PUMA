@@ -960,7 +960,7 @@ window.addEventListener('DOMContentLoaded', function avvio() {
 // Senza password (utente ordinario): solo Home Page, Real Time e Didattica, in sola consultazione
 const soloLettura = () => !!UTENTE && !UTENTE.token;
 const VISTE_LIBERE = ['v-home', 'v-rt', 'v-doc', 'v-safe', 'v-grazie', 'v-login', 'v-config', 'v-pwd'];
-function entraConPassword() { if (!UTENTE) return mostraLogin(); apriPassword(UTENTE.haPassword ? 'accedi' : 'primo'); }
+function entraConPassword() { if (!UTENTE) return mostraLogin(); apriPassword(UTENTE.haPassword ? 'accedi' : 'primo'); avvisoLinkPartecipa('v-pwd'); }
 /* ---------- tasto Indietro del telefono / del browser ----------
    Si torna alla sezione precedente e poi alla Home; dentro un modulo si torna alla pagina precedente del modulo;
    dopo un invio riuscito Indietro porta alla Home. Dalla Home, Indietro esce come sempre. */
@@ -1045,10 +1045,18 @@ function tipoPers(nv) {
   disegnaLogin();
 }
 let PERSONE_NV = [];
+// link / QR di partecipazione aperto senza essere entrati: prima si accede, poi si va dritti al piano
+function avvisoLinkPartecipa(dove) {
+  let lp = null; try { lp = JSON.parse(sessionStorage.getItem('puma_beta_partecipa') || 'null'); } catch (e) {}
+  const box = $(dove); if (!box) return;
+  let el = box.querySelector('.link-part'); if (!lp) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.className = 'avviso giallo link-part'; box.prepend(el); }
+  el.innerHTML = `✋ Per registrarti all'addestramento <span class="codice">${esc(lp.c)}</span>${lp.g ? ' del ' + esc(lp.g.split('-').reverse().join('/')) : ''} <b>accedi con il tuo nominativo e la password</b>: subito dopo si apre il piano in Partecipa.`;
+}
 async function mostraLogin() {
   const vvf = ACCESSO_VVF || new URLSearchParams(location.search).get('vvf') === '1';
   $('mv-box').hidden = !vvf; $('mv-oppure').hidden = !vvf;
-  mostra('v-login'); $('sotto').textContent = 'Accedi o registrati'; tabLogin('accedi');
+  mostra('v-login'); $('sotto').textContent = 'Accedi o registrati'; tabLogin('accedi'); avvisoLinkPartecipa('v-login');
   lgCom = null; $('lg-com-cerca').value = ''; $('lg-pers-cerca').value = ''; if ($('lg-diretto')) { $('lg-diretto').value = ''; cercaDiretto(); }
   if (!PERSONE) {
     $('lg-comandi').innerHTML = '<div class="vuoto-el">Carico l\'elenco del personale…</div>';
