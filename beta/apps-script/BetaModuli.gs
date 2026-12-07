@@ -1,4 +1,4 @@
-/** [beta 2026-12-07 g]
+/** [beta 2026-12-07 h]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -54,6 +54,7 @@ const BETA_COL_BOZZE    = ['ID', 'Creata', 'Aggiornata', 'Stato', 'Modulo', 'Com
 // ================= INGRESSI WEB =================
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  BETA_K_REQ = String(p.k || '');
   return betaRisposta_(() => {
     switch (p.a) {
       case 'schema': return betaSchema_(p.m, p.nocache === '1');
@@ -77,6 +78,7 @@ function doGet(e) {
 function doPost(e) {
   return betaRisposta_(() => {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    BETA_K_REQ = String(d.k || '');
     switch (d.a) {
       case 'salvaBozza':   betaRichiedi_(d.token, 0); return betaSalvaBozza_(d);
       case 'eliminaBozza': return betaEliminaBozza_(d.id, betaRichiedi_(d.token, 0));
@@ -127,7 +129,7 @@ function doPost(e) {
       case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
       case 'invita': { const a = betaRichiedi_(d.token, 2); if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito'); return betaInvita_(d.nome, d.comando, a.nome); }
       case 'sessione': { const x = betaSessione_(d.token);   // sessione rinnovata a ogni apertura: chi usa l'app resta dentro
-        return { sessione: x ? Object.assign(x, { nomeLivello: BETA_LIVELLI[x.livello], token: betaFirma_(x.nome, x.comando) }) : null }; }
+        return { sessione: x ? Object.assign(x, { nomeLivello: BETA_LIVELLI[x.livello], token: betaFirma_(x.nome, x.comando, x.k) }) : null }; }
       default:             throw new Error('Azione non valida: ' + d.a);
     }
   });
@@ -1118,7 +1120,7 @@ function betaData_(s) {
 // ================= ACCESSO: Comando di appartenenza e nominativo =================
 // Da Elenco_Filtrato: per ogni Comando i nominativi con qualifica (niente CF, e-mail, cellulare).
 function betaPersone_() {
-  const c = betaCacheLeggi_('persone3');
+  const c = betaCacheLeggi_('persone4');
   if (c) return JSON.parse(c);
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   const el = ss.getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues();
@@ -1131,7 +1133,7 @@ function betaPersone_() {
     const nome = String(r[1] || '').split(' - ')[0].trim(), cf = String(r[1] || '').split(' - ')[1] || '', com = String(r[2] || '').trim();
     if (!nome || !com) return;
     const al = alias[cf.trim().toUpperCase()] || alias[nome.toLowerCase() + '|' + com] || '';
-    (per[com] = per[com] || {})[nome + '|' + cf] = { nome, qual: r[3] || '', o: ord[String(r[3]).trim()] || 99, alias: al };
+    (per[com] = per[com] || {})[nome + '|' + cf] = { nome, qual: r[3] || '', o: ord[String(r[3]).trim()] || 99, alias: al, k: betaChiavePersona_(cf) };
   });
   if (!shA) { try { ss.insertSheet('BETA_Alias').getRange(1, 1, 1, 4).setValues([['Nominativo', 'Codice fiscale', 'Comando', 'Alias']]).setFontWeight('bold'); } catch (e) {} }
   // Direzione regionale di ogni Comando (per l'ambito dei Referenti di Direzione)
@@ -1141,17 +1143,18 @@ function betaPersone_() {
     ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().forEach((r, i) => { const d = k >= 0 && tab[i] ? String(tab[i][k]).trim() : ''; if (/^direzione/i.test(d)) dirDi[String(r[0]).trim()] = d; });
   } catch (e) { Logger.log('Direzioni non lette: ' + e); }
   const gruppi = m => Object.keys(m).sort((a, b) => a.localeCompare(b, 'it'))
-    .map(cm => ({ comando: cm, direzione: /^direzione/i.test(cm) ? cm : (dirDi[cm] || ''), persone: Object.values(m[cm]).sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(p => p.alias ? [p.nome, p.qual, p.alias] : [p.nome, p.qual]) }));
+    .map(cm => ({ comando: cm, direzione: /^direzione/i.test(cm) ? cm : (dirDi[cm] || ''), persone: Object.values(m[cm]).sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(p => [p.nome, p.qual, p.alias || '', p.k || '']) }));
   // Personale non VVF: raggruppato per ente (ultima colonna), altrimenti per appartenenza
   const nv = {};
   const shN = ss.getSheetByName('Elenco_Filtrato_NONVVF');
   if (shN) shN.getDataRange().getDisplayValues().slice(1).forEach(r => {
     const nome = String(r[1] || '').split(' - ')[0].trim(); if (!nome) return;
     const ente = String(r[7] || '').trim() || String(r[2] || '').trim() || 'Altri enti';
-    (nv[ente] = nv[ente] || {})[nome] = { nome, qual: /^-+$/.test(r[3]) ? '' : (r[3] || ''), alias: alias[String(String(r[1] || '').split(' - ')[1] || '').trim().toUpperCase()] || '' };
+    const cfN = String(String(r[1] || '').split(' - ')[1] || '').trim().toUpperCase();
+    (nv[ente] = nv[ente] || {})[nome + '|' + cfN] = { nome, qual: /^-+$/.test(r[3]) ? '' : (r[3] || ''), alias: alias[cfN] || '', k: betaChiavePersona_(cfN) };
   });
   const out = { comandi: gruppi(per), nonvvf: gruppi(nv) };
-  betaCacheScrivi_('persone3', JSON.stringify(out));
+  betaCacheScrivi_('persone4', JSON.stringify(out));
   return out;
 }
 
@@ -1409,7 +1412,15 @@ const BETA_PROTEGGI = true;    // false = nessun controllo (solo per prove)
 const BETA_LIVELLI = ['Utente ordinario', 'ROP / Funzionario di Settore', 'Referente di Comando', 'ROR / Funzionario di Settore regionale', 'Referente di Direzione', 'Referente nazionale', 'Super amministratore'];
 const BETA_SUPER = 6, BETA_GEN = 5, BETA_DIR = 4;
 const BETA_FOGLIO_UTENTI = 'BETA_Utenti';
-const BETA_COL_UTENTI = ['Nome', 'Comando', 'Livello', 'Richiesta', 'Motivo', 'Data richiesta', 'Deciso da', 'Data decisione', 'Sale', 'Impronta', 'Codice', 'Scadenza codice', 'Tentativi', 'E-mail corretta', 'Tentativi verifica'];
+const BETA_COL_UTENTI = ['Nome', 'Comando', 'Livello', 'Richiesta', 'Motivo', 'Data richiesta', 'Deciso da', 'Data decisione', 'Sale', 'Impronta', 'Codice', 'Scadenza codice', 'Tentativi', 'E-mail corretta', 'Tentativi verifica', 'Chiave persona'];
+// OMONIMI: la persona è riconosciuta anche dal codice fiscale, tramite una chiave non reversibile ("Chiave persona",
+// 10 caratteri ricavati dal codice fiscale con il segreto dello script). Il CF non esce mai dal server.
+let BETA_K_REQ = '';
+function betaChiavePersona_(cf) { cf = String(cf || '').trim().toUpperCase(); return cf ? b64u(Utilities.computeHmacSha256Signature('cf:' + cf, betaSegreto_())).slice(0, 10) : ''; }
+function betaOmonimi_(nome, comando) {   // quante persone con lo stesso nome nello stesso Comando
+  try { const c = (betaPersone_().comandi || []).concat(betaPersone_().nonvvf || []).find(x => x.comando === String(comando).trim());
+    return c ? c.persone.filter(p => p[0] === String(nome).trim()).length : 1; } catch (e) { return 1; }
+}
 const BETA_SESSIONE_GIORNI = 30;
 const BETA_URL_PAGINA = 'https://gesaddvvf.github.io/PUMA/beta/';   // pagina a cui porta il link di invito
 const BETA_INVITO_ORE = 72;
@@ -1422,11 +1433,19 @@ function betaFoglioUtenti_() {
   betaMigraLivelli_(sh);
   return sh;
 }
-function betaTrovaUtente_(nome, comando, crea) {
+function betaTrovaUtente_(nome, comando, crea, k) {
+  if (k === undefined) k = BETA_K_REQ;
   const sh = betaFoglioUtenti_(), v = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), BETA_COL_UTENTI.length).getValues();
-  for (let r = 1; r < v.length; r++) if (String(v[r][0]).trim() === String(nome).trim() && String(v[r][1]).trim() === String(comando).trim()) return { sh, riga: r + 1, r: v[r] };
+  if (String(v[0][15] || '') !== 'Chiave persona') sh.getRange(1, 16).setValue('Chiave persona').setFontWeight('bold');
+  const stessi = []; for (let r = 1; r < v.length; r++) if (String(v[r][0]).trim() === String(nome).trim() && String(v[r][1]).trim() === String(comando).trim()) stessi.push(r);
+  if (k) {
+    const x = stessi.find(r => String(v[r][15] || '') === k); if (x != null) return { sh, riga: x + 1, r: v[x] };
+    // utente creato prima della chiave: lo si lega alla persona se non ci sono omonimi nel Comando
+    const libero = stessi.find(r => !v[r][15]);
+    if (libero != null && betaOmonimi_(nome, comando) <= 1) { sh.getRange(libero + 1, 16).setValue(k); v[libero][15] = k; return { sh, riga: libero + 1, r: v[libero] }; }
+  } else if (stessi.length) return { sh, riga: stessi[0] + 1, r: v[stessi[0]] };
   if (!crea) return { sh, riga: 0, r: null };
-  const nuova = [String(nome).trim(), String(comando).trim(), 0, '', '', '', '', '', '', '', '', '', 0, '', 0];
+  const nuova = [String(nome).trim(), String(comando).trim(), 0, '', '', '', '', '', '', '', '', '', 0, '', 0, k || ''];
   sh.appendRow(nuova);
   return { sh, riga: sh.getLastRow(), r: nuova };
 }
@@ -1447,9 +1466,9 @@ function betaMigraLivelli_(sh) {
   } finally { lock.releaseLock(); }
 }
 const betaSuper_ = nome => BETA_SUPER_ADMIN.some(n => n.toLowerCase() === String(nome).trim().toLowerCase());
-function betaLivello_(nome, comando) {
+function betaLivello_(nome, comando, k) {
   if (betaSuper_(nome)) return BETA_SUPER;
-  const u = betaTrovaUtente_(nome, comando, false), dato = u.r ? Number(u.r[2]) || 0 : 0;
+  const u = betaTrovaUtente_(nome, comando, false, k), dato = u.r ? Number(u.r[2]) || 0 : 0;
   let daRuolo = 0;
   try { const r = betaRuoliUtente_({ nome, comando }).filter(x => x.ruolo !== 'Staff');
         daRuolo = r.some(x => x.regionale) ? 3 : r.length ? 1 : 0; } catch (e) {}
@@ -1468,8 +1487,9 @@ function betaSegreto_() {
 }
 // i testi vanno codificati in UTF-8, altrimenti le lettere accentate (es. "Forlì") diventano "?"
 const b64u = x => (typeof x === 'string' ? Utilities.base64EncodeWebSafe(x, Utilities.Charset.UTF_8) : Utilities.base64EncodeWebSafe(x)).replace(/=+$/, '');
-function betaFirma_(nome, comando) {
-  const dati = b64u(JSON.stringify({ n: nome, c: comando, e: Date.now() + BETA_SESSIONE_GIORNI * 86400000 }));
+function betaFirma_(nome, comando, k) {
+  if (k === undefined) k = BETA_K_REQ;
+  const dati = b64u(JSON.stringify({ n: nome, c: comando, k: k || '', e: Date.now() + BETA_SESSIONE_GIORNI * 86400000 }));
   return dati + '.' + b64u(Utilities.computeHmacSha256Signature(dati, betaSegreto_()));
 }
 function betaSessione_(token) {   // { nome, comando, livello } oppure null
@@ -1479,7 +1499,8 @@ function betaSessione_(token) {   // { nome, comando, livello } oppure null
   let o; try { o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(dati)).getDataAsString('UTF-8')); } catch (e) { return null; }
   if (!o || o.e < Date.now()) return null;
   if (/[?\uFFFD]/.test(o.n + o.c)) { const g = betaRiparaNomi_(o.n, o.c); o.n = g.n; o.c = g.c; }   // token firmati prima della correzione UTF-8
-  return { nome: o.n, comando: o.c, livello: betaLivello_(o.n, o.c) };
+  if (!BETA_K_REQ && o.k) BETA_K_REQ = o.k;   // la chiave della persona viaggia nel token
+  return { nome: o.n, comando: o.c, k: o.k || '', livello: betaLivello_(o.n, o.c, o.k || '') };
 }
 function betaRiparaNomi_(n, c) {   // "Comando Forl?-Cesena" -> "Comando Forlì-Cesena" (cerca tra gli utenti registrati)
   const re = x => new RegExp('^' + String(x).replace(/[.*+^${}()|[\]\\]/g, '\\$&').replace(/[?\uFFFD]/g, '.{1,2}') + '$');
@@ -1619,7 +1640,7 @@ function betaUtenti_(d) {
   const visibili = v.filter(r => r[0] && (a.livello >= BETA_GEN || betaPuoGestire_(a, r[0], r[1], 1)));
   return { admin: { livello: a.livello }, assistenza: betaElencoAssistenza_(a), utenti: visibili.map(r => ({
     nome: r[0], comando: r[1], livello: betaSuper_(r[0]) ? BETA_SUPER : Number(r[2]) || 0, richiesta: r[3] === '' ? null : Number(r[3]), motivo: r[4],
-    dataRichiesta: r[5] instanceof Date ? r[5].toISOString() : r[5], decisoDa: r[6], haPassword: !!r[9] })) };
+    dataRichiesta: r[5] instanceof Date ? r[5].toISOString() : r[5], decisoDa: r[6], haPassword: !!r[9], k: r[15] || '' })) };
 }
 function betaDecidi_(d) {
   const a = betaRichiedi_(d.token, 2);

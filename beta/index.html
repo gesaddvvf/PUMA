@@ -947,6 +947,7 @@ window.addEventListener('DOMContentLoaded', function avvio() {
   if (API === 'demo') DEMO = true;
 
   UTENTE = lsGet(LS.utente, null);
+  K_PERSONA = UTENTE && UTENTE.k || '';
   { const t = Number(localStorage.getItem(LS_ATT) || 0); if (UTENTE && t && Date.now() - t > INATTIVITA_MIN * 60000) { lsDel(LS.utente); UTENTE = null; setTimeout(() => toast('⏱️ Disconnesso dopo ' + INATTIVITA_MIN + ' minuti di inattività', 7000), 300); } }
   ultimaScrittura = 0; segnaAttivita();
   const inv = new URLSearchParams(location.search).get('invito') || q.get('invito');
@@ -1072,7 +1073,7 @@ function cercaDiretto() {
     + (ris.length > 40 ? `<div class="vuoto-el">Altri ${ris.length - 40}: scrivi anche il nome</div>` : '')
     || '<div class="vuoto-el">Nessun nominativo trovato. Prova solo il cognome.</div>';
   $('lg-diretto-ris').querySelectorAll('button').forEach(b => b.onclick = () => { const x = ris[+b.dataset.i];
-    entraCome({ comando: x.c.comando, nome: x.p[0], qual: x.p[1], nonvvf: lgNonVVF }); });
+    entraCome({ comando: x.c.comando, nome: x.p[0], qual: x.p[1], k: x.p[3] || '', nonvvf: lgNonVVF }); });
 }
 function disegnaLogin() {
   const qc = $('lg-com-cerca').value.trim().toLowerCase();
@@ -1094,6 +1095,7 @@ function disegnaLogin() {
 }
 // Dopo la scelta del nominativo: chi ha una password (o un livello superiore) la usa; gli altri entrano subito
 async function entraCome(u) {
+  K_PERSONA = u.k || '';
   try {
     attesa('Un attimo…');
     const j = await apiGet({ a: 'profilo', nome: u.nome, comando: u.comando });
@@ -1281,17 +1283,17 @@ function disegnaAdmin() {
 }
 function apiAdminRicarica() { apriAdmin(); }
 async function decidi(u, livello, rifiuta) {
-  try { attesa('Salvo…'); const j = await apiPost({ a: 'decidi', nome: u.nome, comando: u.comando, livello, rifiuta }); attesa();
+  try { attesa('Salvo…'); const j = await apiPost({ a: 'decidi', nome: u.nome, comando: u.comando, k: u.k || '', livello, rifiuta }); attesa();
     toast(rifiuta ? 'Richiesta rifiutata' : '✅ ' + u.nome + ': ' + LIVELLI[livello] + (j.invito ? ' · invito inviato a ' + j.invito : ''), 5000); apriAdmin(); }
   catch (e) { attesa(); toast(e.message, 6000); }
 }
 async function invita(u) {
-  try { attesa('Invio l\'invito…'); const j = await apiPost({ a: 'invita', nome: u.nome, comando: u.comando }); attesa(); toast('📧 Invito inviato a ' + j.email + (j.demo ? ' — esempio: ' + j.demo : ''), 7000); }
+  try { attesa('Invio l\'invito…'); const j = await apiPost({ a: 'invita', nome: u.nome, comando: u.comando, k: u.k || '' }); attesa(); toast('📧 Invito inviato a ' + j.email + (j.demo ? ' — esempio: ' + j.demo : ''), 7000); }
   catch (e) { attesa(); toast(e.message, 7000); }
 }
 async function pwTemporanea(u) {
   if (!confirm(`Creare una password temporanea per ${u.nome}? Quella attuale non varrà più.`)) return;
-  try { attesa('Creo…'); const j = await apiPost({ a: 'passwordTemporanea', nome: u.nome, comando: u.comando }); attesa();
+  try { attesa('Creo…'); const j = await apiPost({ a: 'passwordTemporanea', nome: u.nome, comando: u.comando, k: u.k || '' }); attesa();
     $('adm-nuovo').innerHTML = `<div class="avviso giallo" style="margin-top:10px">🔑 Password temporanea di <b>${esc(u.nome)}</b>: <span class="codice grande">${esc(j.password)}</span><br>Comunicagliela di persona: dopo il primo accesso può cambiarla dall'Area personale. Non verrà più mostrata.</div>`;
     $('adm-nuovo').scrollIntoView({ behavior: 'smooth' }); }
   catch (e) { attesa(); toast(e.message, 6000); }
@@ -2967,7 +2969,10 @@ function sbloccato() { if (UTENTE && !UTENTE.token) { toast('🔒 Reinserisci la
 function mostraConfig() { if (UTENTE && API && !DEMO && livEff() < L_SUPER) { if (!UTENTE.token) return sbloccato(); return toast('🔒 Il Collegamento è riservato ai Super amministratori'); } $('cfg-torna').hidden = !UTENTE; $('cfg-url').value = DEMO ? '' : API; mostra('v-config'); }
 
 /* ---------------- API ---------------- */
+// chiave della persona (dal codice fiscale, per gli omonimi): viaggia con ogni richiesta
+let K_PERSONA = '';
 async function apiGet(par) {
+  if (K_PERSONA && par && !('k' in par)) par = Object.assign({ k: K_PERSONA }, par);
   if (DEMO) return DemoAPI.get(par);
   const r = await fetch(API + '?' + new URLSearchParams(par), { redirect: 'follow' });
   const j = await r.json();
@@ -2976,6 +2981,7 @@ async function apiGet(par) {
 }
 async function apiPost(dati) {
   if (UTENTE && UTENTE.token && !dati.token) dati.token = UTENTE.token;
+  if (K_PERSONA && !('k' in dati)) dati.k = K_PERSONA;
   if (DEMO) return DemoAPI.post(dati);
   const r = await fetch(API, { method: 'POST', body: JSON.stringify(dati), redirect: 'follow' }); // text/plain: niente preflight CORS
   const j = await r.json();
