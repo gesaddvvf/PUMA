@@ -1051,7 +1051,7 @@ function avvisoLinkPartecipa(dove) {
   const box = $(dove); if (!box) return;
   let el = box.querySelector('.link-part'); if (!lp) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.className = 'avviso giallo link-part'; box.prepend(el); }
-  el.innerHTML = `✋ Per registrarti all'addestramento <span class="codice">${esc(lp.c)}</span>${lp.g ? ' del ' + esc(lp.g.split('-').reverse().join('/')) : ''} <b>accedi con il tuo nominativo e la password</b>: subito dopo si apre il piano in Partecipa.`;
+  el.innerHTML = `✋ Per registrarti all'addestramento${/^PN/.test(lp.c) ? '' : ` <span class="codice">${esc(lp.c)}</span>`}${lp.g ? ' del ' + esc(lp.g.split('-').reverse().join('/')) : ''} <b>accedi con il tuo nominativo e la password</b>: subito dopo si apre il piano in Partecipa.`;
 }
 async function mostraLogin() {
   const vvf = ACCESSO_VVF || new URLSearchParams(location.search).get('vvf') === '1';
@@ -1662,7 +1662,7 @@ let QR_LIB = null;
 function caricaQR() { return QR_LIB || (QR_LIB = new Promise((ok, ko) => { if (window.qrcode) return ok(window.qrcode); const sc = document.createElement('script');
   sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; sc.onload = () => ok(window.qrcode); sc.onerror = () => { QR_LIB = null; ko(new Error('QR non disponibile (rete)')); }; document.head.appendChild(sc); })); }
 async function qrDataUrl(testo, cella) { const q = (await caricaQR())(0, 'M'); q.addData(testo); q.make(); return q.createDataURL(cella || 6, 2); }
-function linkPartecipa(p, giorno) { return location.origin + location.pathname + '?p=' + encodeURIComponent(codiceGiorno(p.codice, giorno)) + (giorno ? '&g=' + giorno : ''); }
+function linkPartecipa(p, giorno) { return location.origin + location.pathname + '?p=' + encodeURIComponent(p.uid || codiceGiorno(p.codice, giorno)) + (giorno ? '&g=' + giorno : ''); }   // ID interno: il link resta valido anche se il codice cambia
 function testoInvito(p) { const d = String(p.inizio || '').slice(0, 10).split('-').reverse().join('/');
   const gg = giorniOrario(p); return `✋ Addestramento ${p.tipologia || ''} – ${p.comando || ''}${p.squadra ? ' · ' + p.squadra : ''} – ${d}${gg.length > 1 ? ' (' + gg.length + ' giorni)' : ''}${String(p.inizio || '').slice(11, 16) ? ' ore ' + String(p.inizio).slice(11, 16) : ''}\nCodice ${p.codice}. Registrati come partecipante su P.U.M.A.:`; }
 async function bloccoCondividi(box, p) {
@@ -3220,10 +3220,10 @@ let PIANI = [];
 const oggiISO = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function apriScelta() { mostra('v-scegli'); $('sotto').textContent = 'Registrazione attività'; if (!$('sc-giorno').value) $('sc-giorno').value = oggiISO(); $('sc-cerca').value = ''; caricaPiani(); }
 // codice del giorno: nei corsi su più giorni il codice prende la data del giorno (EMIFC-20261211-ALF-SAF), il piano resta uno
-function codiceGiorno(codice, giorno) { const g = String(giorno || '').replace(/-/g, ''); return /^\d{8}$/.test(g) ? String(codice || '').replace(/(^|-)\d{8}(?=-|$)/, '$1' + g) : String(codice || ''); }
+function codiceGiorno(codice, giorno) { const g = String(giorno || '').replace(/-/g, ''); return /^\d{8}$/.test(g) ? String(codice || '').replace(/(^|[-_])\d{8}(?=[-_]|$)/, '$1' + g) : String(codice || ''); }
 function apriPartecipaCodice(codice, giorno) {
   apriScelta(); if (giorno && /^\d{4}-\d{2}-\d{2}$/.test(giorno)) $('sc-giorno').value = giorno;
-  $('sc-cerca').value = codice || ''; caricaPiani(); toast('✋ Piano ' + codice + ': registrati come partecipante', 4000);
+  $('sc-cerca').value = codice || ''; caricaPiani(); toast('✋ Registrati come partecipante all\'addestramento', 4000);
 }
 function cambiaGiorno(n) { const d = new Date($('sc-giorno').value + 'T12:00'); d.setDate(d.getDate() + n); $('sc-giorno').value = oggiISO(d); caricaPiani(); }
 async function caricaPiani() {
@@ -3244,6 +3244,8 @@ function disegnaPiani() {
   const nn = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
   const delMioTerritorio = p => altroEnte() && ((UTENTE.provincia && nn(p.comando).includes(nn(UTENTE.provincia))) || (UTENTE.regione && nn(dirDi(p.comando)).includes(nn(UTENTE.regione))));
   const gSel = $('sc-giorno').value, codG = p => codiceGiorno(p.codice, gSel).toLowerCase();   // codice del giorno (corsi su più giorni)
+  // link con l'ID interno del piano (PN…): si mostra il codice del giorno
+  { const u = PIANI.find(p => p.uid && p.uid.toLowerCase() === q); if (u) { $('sc-cerca').value = codiceGiorno(u.codice, gSel); return disegnaPiani(); } }
   const aperto = p => p.comando === mioCom || delMioTerritorio(p) || p.fonte !== 'beta' || !p.risposte || Object.keys(p.risposte).some(k => /^x_interregionale/.test(k) && [].concat(p.risposte[k]).filter(Boolean).length) || (q && (p.codice.toLowerCase() === q || codG(p) === q));
   const el = PIANI.filter(aperto).filter(p => !q || [p.codice, codG(p), p.comando, p.squadra, p.tipologia, p.descrizione].join(' ').toLowerCase().includes(q))
     .sort((a, b) => mio(a) - mio(b) || String(a.inizio).localeCompare(String(b.inizio)));
@@ -3327,7 +3329,7 @@ async function vediPiano(codice) {
       $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn verde pieno" id="b-conf-pres" style="width:100%;margin-top:10px">✅ Conferma presenti (${pers.length})</button>`);
       $('b-conf-pres').onclick = async () => {
         if (!confirm(`Confermi la presenza di tutti i ${pers.length} registrati a ${p.codice}?\n\n${pers.map(x => '• ' + x.nome).join('\n')}\n\nDopo la conferma le loro registrazioni non si possono più modificare.`)) return;
-        try { attesa('Confermo…'); const r = await apiPost({ a: 'confermaPresenti', piano: { codice: p.codice, comando: p.comando, squadra: p.squadra || '', inizio: p.inizio, tipologia: p.tipologia || '' } }); attesa();
+        try { attesa('Confermo…'); const r = await apiPost({ a: 'confermaPresenti', piano: { codice: p.codice, uid: p.uid || '', comando: p.comando, squadra: p.squadra || '', inizio: p.inizio, tipologia: p.tipologia || '' } }); attesa();
           toast(r.confermati ? '✅ Confermate ' + r.confermati + ' registrazioni' : 'Nessuna registrazione da confermare (già confermate?)', 5000); }
         catch (e) { attesa(); toast(e.message, 6000); }
       };
@@ -4052,7 +4054,7 @@ async function registraPer(persona, funzione) {
     const mancano = [].concat(...w.storia.map(i => errorePagina(i, w))).map(e => (tutteItems(w).find(x => x.id === e.id) || {}).titolo).filter(Boolean);
     if (mancano.length) throw new Error('mancano: ' + mancano.join(', ') + '. Fatelo compilare a lui da "Partecipa".');
     const jr = await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, risposte: risposteDelPercorso(w),
-      piano: { codice: (W.piano && W.piano.codice) || W.bozzaId || '', tipologia: mp.tipologia || '', comando: mp.comando, squadra: mp.squadra, inizio: mp.inizio } });
+      piano: { codice: (W.piano && W.piano.codice) || W.bozzaId || '', uid: (W.piano && W.piano.uid) || '', tipologia: mp.tipologia || '', comando: mp.comando, squadra: mp.squadra, inizio: mp.inizio } });
     attesa(); toast('✅ ' + persona.nome + ' registrato' + (jr && jr.avviso ? ' · ⚠️ ' + jr.avviso : ''), jr && jr.avviso ? 8000 : 3000);
     $('agg-box').innerHTML = '';
     if ($('agg-fatti')) $('agg-fatti').insertAdjacentHTML('beforeend', `<div style="font-size:13px;margin-top:6px">✅ ${esc(persona.nome)}${funzione ? ' · ' + esc(funzione.replace(/^[^\p{L}]+/u, '')) : ''}</div>`);
@@ -4143,7 +4145,7 @@ async function salvaBozza(finale) {
       // chi pianifica passa SEMPRE da Partecipa: se l'addestramento è oggi si registra subito; se è un altro giorno, lo farà quel giorno
       const wp = W;
       if (giorniOrario({ inizio: meta.inizio, risposte: wp.risposte }).includes(oggiISO())) {
-      const piano = { codice: j.id, fonte: 'beta', stato: 'PIANIFICATO', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia,
+      const piano = { codice: j.id, uid: j.uid || '', fonte: 'beta', stato: 'PIANIFICATO', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia,
         inizio: meta.inizio, fine: valore(RE.fine, wp) || '', area: valore(RE.area, wp) || '', descrizione: meta.descrizione, risposte: wp.risposte };
       toast('✅ Pianificazione salvata — codice ' + j.id + '. Ora registrati come partecipante.', 6000);
       try { await avviaWizard('registrazione', 'semplice', {}, null, piano); W.dopoPianifica = j.id; return; }
@@ -4155,7 +4157,7 @@ async function salvaBozza(finale) {
         ${esc(meta.comando)} ${meta.squadra ? '· ' + esc(meta.squadra) : ''}<br>${q.ora ? '🕗 ' + esc(q.ora) : ''}</div>
         <p class="intro">Il giorno dell'addestramento passa prima da <b>✋ Partecipa</b> e registrati (tutti, anche chi ha pianificato); poi da <b>✅ Compila</b> completi matrice di rischio e meteo e invii il Piano.</p>
         <div class="riga-btn">${q.k === 'oggi' ? `<button class="btn verde pieno" onclick="apriBozza('${esc(j.id)}','concludi')">✅ Concludi subito</button>` : ''}<button class="btn oro ${q.k === 'oggi' ? '' : 'pieno'}" onclick="vaiHome()">🏠 Home</button><button class="btn grigio" onclick="pdfCorrente()">📄 PDF pianificazione</button></div><div id="condividi-box" style="margin-top:12px"></div>`;
-      bloccoCondividi($('condividi-box'), { codice: j.id, comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia, inizio: meta.inizio, risposte: wp.risposte });
+      bloccoCondividi($('condividi-box'), { codice: j.id, uid: j.uid || '', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia, inizio: meta.inizio, risposte: wp.risposte });
       navDopoInvio();
     } else toast('Salvato ✓ — codice addestramento ' + j.id, 4000);
   } catch (e) { attesa(); toast('Non salvato: ' + e.message + ' — resta salvato sul telefono', 6000); }
@@ -4194,7 +4196,7 @@ async function invia() {
       navDopoInvio(); attesa(); lsDel(LS.wip); W = null; toast('✅ Registrazione ' + id + ' modificata'); return apriEventi();
     }
     const j = await apiPost({ a: 'invia', m: W.m, risposte, bozzaId: W.bozzaId, meta: metaBozza(), pdf,
-      piano: W.m === 'registrazione' && W.piano ? { codice: W.piano.codice, tipologia: W.piano.tipologia || '', comando: W.piano.comando, squadra: W.piano.squadra, inizio: W.piano.inizio } : null });
+      piano: W.m === 'registrazione' && W.piano ? { codice: W.piano.codice, uid: W.piano.uid || '', tipologia: W.piano.tipologia || '', comando: W.piano.comando, squadra: W.piano.squadra, inizio: W.piano.inizio } : null });
     navDopoInvio(); attesa(); lsDel(LS.wip);
     const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
     $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}${j.idEvento ? `<br>ID evento: <span class="codice">${esc(j.idEvento)}</span> <small>(modificabile in Area personale → Le mie registrazioni finché non viene confermato)</small>` : ''}${j.confermati ? `<br>✅ Presenze confermate: <b>${j.confermati}</b>` : ''}</div>

@@ -1,4 +1,4 @@
-/** [beta 2026-12-07 k]
+/** [beta 2026-12-07 l]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -48,7 +48,7 @@ const BETA_EXTRA = {
 
 const BETA_CACHE_SEC    = 21600;  // lo schema resta in cache 6 ore, il massimo consentito (?nocache=1 per rileggerlo)
 const BETA_COL_BOZZE    = ['ID', 'Creata', 'Aggiornata', 'Stato', 'Modulo', 'Comando', 'Squadra',
-                           'Tipologia', 'Inizio', 'Descrizione', 'Pagina', 'Risposte', 'Inviata', 'Note', 'Extra', 'PDF'];
+                           'Tipologia', 'Inizio', 'Descrizione', 'Pagina', 'Risposte', 'Inviata', 'Note', 'Extra', 'PDF', 'ID piano'];
 
 
 // ================= INGRESSI WEB =================
@@ -393,7 +393,7 @@ function betaOggettoBozza_(r, conRisposte) {
   const b = {
     id: o.ID, creata: o.Creata, aggiornata: o.Aggiornata, stato: o.Stato, modulo: o.Modulo,
     comando: o.Comando, squadra: o.Squadra, tipologia: o.Tipologia, inizio: o.Inizio,
-    descrizione: o.Descrizione, pagina: o.Pagina, inviata: o.Inviata, note: o.Note
+    descrizione: o.Descrizione, pagina: o.Pagina, inviata: o.Inviata, note: o.Note, uid: o['ID piano'] || ''
   };
   try { b.extra = JSON.parse(o.Extra || '{}'); } catch (e) { b.extra = {}; }
   if (conRisposte) { try { b.risposte = JSON.parse(o.Risposte || '{}'); } catch (e) { b.risposte = {}; } }
@@ -412,9 +412,11 @@ function betaLeggiBozza_(id) {
   return betaOggettoBozza_(x.r, true);
 }
 
+let BETA_UID_ULTIMO = '';
+function betaNuovoUidPiano_() { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = 'PN'; for (let i = 0; i < 10; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
 function betaSalvaBozza_(d) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try { const id = betaSalvaBozzaSenzaLock_(d, d.stato || 'PIANIFICATO'); return { id, squadra: (d.meta || {}).squadra || '' }; }
+  try { const id = betaSalvaBozzaSenzaLock_(d, d.stato || 'PIANIFICATO'); return { id, uid: BETA_UID_ULTIMO, squadra: (d.meta || {}).squadra || '' }; }
   finally { lock.releaseLock(); }
 }
 
@@ -493,7 +495,7 @@ function betaPianiGiorno_(giorno, nome) {
     try { const o = JSON.parse((b.risposte || {}).x_orario || 'null'); if (o && o.giorni && o.giorni.length) giorni = o.giorni.filter(g => !g.festivo).map(g => String(g.data)); } catch (e) {}
     if (!['PIANIFICATO', 'CONCLUSO'].includes(b.stato) || giorni.indexOf(giorno) < 0) return;
     // le risposte servono alla pagina per ricavare orario di fine e area (le legge con lo schema del modulo)
-    out.push({ codice: b.id, fonte: 'beta', stato: b.stato, comando: b.comando, squadra: b.squadra, tipologia: b.tipologia, inizio: b.inizio, descrizione: b.descrizione, autore: b.note, risposte: b.risposte });
+    out.push({ codice: b.id, uid: b.uid, fonte: 'beta', stato: b.stato, comando: b.comando, squadra: b.squadra, tipologia: b.tipologia, inizio: b.inizio, descrizione: b.descrizione, autore: b.note, risposte: b.risposte });
     chiavi[k(b.comando, b.squadra, b.inizio)] = 1;
   });
   const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Piano_Di_Sicurezza');
@@ -574,6 +576,10 @@ function betaSalvaBozzaSenzaLock_(d, stato) {
                   JSON.stringify(betaSoloExtra_(d.risposte))];
     if (x) sh.getRange(x.riga, 1, 1, riga.length).setValues([riga]);
     else sh.appendRow(riga);
+    // ID PIANO: identificativo interno che non cambia mai (il codice invece segue data, squadra e tipologia)
+    if (sh.getRange(1, 17).getValue() !== 'ID piano') sh.getRange(1, 16, 1, 2).setValues([['PDF', 'ID piano']]).setFontWeight('bold');
+    BETA_UID_ULTIMO = x && x.r[16] ? String(x.r[16]) : betaNuovoUidPiano_();
+    if (!(x && x.r[16])) sh.getRange(x ? x.riga : sh.getLastRow(), 17).setValue(BETA_UID_ULTIMO);
     return id;
   }
 }
@@ -816,7 +822,7 @@ function betaPdfPiano_(p) {
 //           individuali e interventi = ROP o Funzionario di Settore del Comando di appartenenza (interventi: qualsiasi settore).
 // BETA_Registro_Eventi: chi ha inserito, modificato, cancellato o confermato cosa e quando.
 const BETA_COL_EVENTI = ['ID', 'Tipo', 'Stato', 'Nominativi', 'Comando appartenenza', 'Comando organizzatore', 'Squadra', 'Giorno', 'Tipologia', 'Settore',
-  'Inserito', 'Inserito da', 'Modificato', 'Confermato', 'Confermato da', 'Risposte', 'Codice addestramento'];
+  'Inserito', 'Inserito da', 'Modificato', 'Confermato', 'Confermato da', 'Risposte', 'Codice addestramento', 'ID piano'];
 function betaNuovoIdEvento_(ts) {
   const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < 6; i++) r += c[Math.floor(Math.random() * c.length)];
   return 'EV-' + Utilities.formatDate(ts || new Date(), Session.getScriptTimeZone(), 'yyyyMMdd') + '-' + r;
@@ -942,7 +948,7 @@ function betaConfermaPresentiPiano_(chi, p) {
   let n = 0; const ids = [];
   righe.forEach(ev => {
     if (ev.r[1] !== 'collettivo' || ev.r[2] !== 'DA CONFERMARE') return;
-    const stesso = (p.codice && ev.r[16] === p.codice) || (nT(ev.r[5]) === nT(p.comando) && nT(ev.r[6]) === nT(p.squadra) && gg(ev.r[7]) === g && (!p.tipologia || !ev.r[8] || nT(ev.r[8]) === nT(p.tipologia)));
+    const stesso = (p.uid && ev.r[17] === p.uid) || (p.codice && ev.r[16] === p.codice) || (nT(ev.r[5]) === nT(p.comando) && nT(ev.r[6]) === nT(p.squadra) && gg(ev.r[7]) === g && (!p.tipologia || !ev.r[8] || nT(ev.r[8]) === nT(p.tipologia)));
     if (!stesso) return;
     sh.getRange(ev.riga, 3).setValue('CONFERMATO'); sh.getRange(ev.riga, 14, 1, 2).setValues([[ora, chi.nome]]); n++; ids.push(ev.r[0]);
   });
@@ -972,11 +978,11 @@ function betaAttestatiPiani_(d) {
   const ok = (ente, tip) => { const k = ente + '|' + tip; if (!(k in cache)) cache[k] = betaPuoAttestati_(a, ente, betaSettoreDi_(tip)); return cache[k]; };
   const piani = righe.filter(x => x.r[4] === 'piano' && x.r[3] === 'CONCLUSO' && x.r[8] && new Date(x.r[8]) >= da && ok(String(x.r[5]).trim(), x.r[7]))
     .map(x => { let r = {}; try { r = JSON.parse(x.r[11] || '{}'); } catch (e) {}
-      return { codice: x.r[0], comando: x.r[5], squadra: x.r[6], tipologia: x.r[7], inizio: x.r[8] instanceof Date ? Utilities.formatDate(x.r[8], tz, "yyyy-MM-dd'T'HH:mm") : String(x.r[8]) }; })
+      return { codice: x.r[0], uid: String(x.r[16] || ''), comando: x.r[5], squadra: x.r[6], tipologia: x.r[7], inizio: x.r[8] instanceof Date ? Utilities.formatDate(x.r[8], tz, "yyyy-MM-dd'T'HH:mm") : String(x.r[8]) }; })
     .sort((p, q) => String(q.inizio).localeCompare(String(p.inizio)));
   // da scaricare: partecipanti di altri enti registrati dalla beta e non ancora scaricati
   const fatti = betaAttestatiFatti_(), ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[2] !== 'CANCELLATO' && x.r[4] && !/^(comando|direzione)/i.test(String(x.r[4]).trim()));
-  piani.forEach(p => { p.daScaricare = ev.filter(x => x.r[16] === p.codice && !String(x.r[3]).split('\n').every(n => fatti[p.codice + '|' + betaNomeDi_(n)])).length; });
+  piani.forEach(p => { p.daScaricare = ev.filter(x => ((p.uid && x.r[17] === p.uid) || x.r[16] === p.codice) && !String(x.r[3]).split('\n').every(n => fatti[p.codice + '|' + betaNomeDi_(n)])).length; });
   return { piani: piani.slice(0, 200) };
 }
 function betaAttestatiFatti_() {
@@ -1000,7 +1006,7 @@ function betaAttestatiPersone_(d) {
   const a = betaRichiedi_(d.token, 1), p = d.piano || {};
   if (!betaPuoAttestati_(a, String(p.comando).trim(), betaSettoreDi_(p.tipologia))) throw new Error('🔒 Gli attestati li scaricano ROP e Funzionario di Settore del Comando organizzatore');
   const giorno = String(p.inizio || '').slice(0, 10), pers = betaDatiPdf_(p.comando, p.squadra, [giorno], p.tipologia).personale || [];
-  const ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[2] !== 'CANCELLATO' && (x.r[16] === p.codice || (String(x.r[5]).trim() === String(p.comando).trim() && String(x.r[6]).trim() === String(p.squadra || '').trim())));
+  const ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[2] !== 'CANCELLATO' && ((p.uid && x.r[17] === p.uid) || x.r[16] === p.codice || (String(x.r[5]).trim() === String(p.comando).trim() && String(x.r[6]).trim() === String(p.squadra || '').trim())));
   const idDi = n => { const e = ev.find(x => String(x.r[3]).split('\n').some(y => betaNomeDi_(y) === betaNomeDi_(n))); return e ? { id: e.r[0], stato: e.r[2] } : { id: '', stato: '' }; };
   const fatti = betaAttestatiFatti_(), ric = betaAttestatiRichieste_();
   return { persone: pers.filter(x => x.comando && !/^(comando|direzione)/i.test(String(x.comando).trim()))
@@ -1094,7 +1100,7 @@ function betaInvia_(d) {
     if (idEvento) {
       const info = betaInfoRegistrazione_(scritto.valori, ts, d);
       betaFoglioEventi_().appendRow([idEvento, info.tipo, 'DA CONFERMARE', info.nomi.join('\n'), info.appartenenza, info.organizzatore, info.squadra, info.giorno, info.tipologia, info.settore,
-        ts, chi.nome, '', '', '', JSON.stringify(risposte), d.piano && d.piano.codice || '']);
+        ts, chi.nome, '', '', '', JSON.stringify(risposte), d.piano && d.piano.codice || '', d.piano && d.piano.uid || '']);
       betaRegistro_(chi, 'INSERITO', idEvento, 'registrazione', info);
     } else betaRegistro_(chi, 'INSERITO', id || '', d.m, d.m === 'piano' ? (d.meta || {}) : '');
     Logger.log('Inviato modulo ' + d.m + (d.bozzaId ? ' (bozza ' + d.bozzaId + ')' : '') + ' alle ' + ts);
@@ -1102,7 +1108,8 @@ function betaInvia_(d) {
   } finally { lock.releaseLock(); }
   if (d.m === 'piano' && d.meta) {   // conferma collettiva dei presenti: l'IC li ha confermati prima dell'invio
     try { const l2 = LockService.getScriptLock(); l2.waitLock(30000);
-      try { esito.confermati = betaConfermaPresentiPiano_(chi, { comando: d.meta.comando, squadra: d.meta.squadra, inizio: d.meta.inizio, tipologia: d.meta.tipologia, codice: esito.id }).confermati; }
+      try { const bz = d.bozzaId ? betaRigheBozze_().righe.find(x => x.r[0] === esito.id || x.r[0] === d.bozzaId) : null;
+        esito.confermati = betaConfermaPresentiPiano_(chi, { comando: d.meta.comando, squadra: d.meta.squadra, inizio: d.meta.inizio, tipologia: d.meta.tipologia, codice: esito.id, uid: bz ? String(bz.r[16] || '') : '' }).confermati; }
       finally { l2.releaseLock(); } } catch (e) { Logger.log('Conferma presenti: ' + e); }
   }
   if (d.m === 'piano') {   // PDF della pagina: archivio e mail (fuori dal lock: può richiedere qualche secondo)
