@@ -517,16 +517,21 @@
   #mappa-box { position: fixed; inset: 0; height: 100dvh; z-index: 200; background: var(--bg); display: none; flex-direction: column; }
   #mappa-box.on { display: flex; }
   #mappa-testa { padding: calc(8px + env(safe-area-inset-top)) 10px 8px; display: flex; gap: 6px; align-items: center; border-bottom: 1px solid var(--bordo); flex-wrap: wrap; }
-  #mappa-testa b { flex: 1 1 100%; font-family: var(--ft); color: var(--gold); font-size: 14px; }
+  #mappa-testa b { flex: 1 1 auto; font-family: var(--ft); color: var(--gold); font-size: 14px; }
   #mappa-cerca { flex: 1; min-width: 0; }
   #mappa-ris { position: absolute; z-index: 1000; left: 10px; right: 10px; background: var(--t222222); border: 1px solid var(--t555555); border-radius: 8px; display: none; max-height: 40vh; overflow-y: auto; }
   #mappa-ris div { padding: 10px 12px; border-bottom: 1px solid var(--t333333); font-size: 13.5px; cursor: pointer; }
-  #mappa { flex: 1; }
+  .opz.opz-riga { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; } .opz.opz-riga label { flex: 0 0 auto; min-width: 54px; justify-content: center; }
+  #mappa-area { flex: 1; position: relative; min-height: 0; } #mappa { position: absolute; inset: 0; }
+  #mappa-mirino { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 500; pointer-events: none; font-size: 34px; line-height: 1; color: #ff1744; text-shadow: 0 0 3px #fff, 0 0 6px #fff; }
+  #mappa-testa .mt-riga { flex: 1 1 100%; display: flex; gap: 6px; align-items: center; } #mappa-testa .mt-tasti { flex-wrap: nowrap; } #mappa-testa .mt-tasti .btn { flex: 1 1 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; font-size: 13px; }
+  .mappa-aiuto { flex: 1 1 100%; font-size: 12px; color: var(--tenue); line-height: 1.35; }
+  #mappa-ok { font-size: 15px; padding: 10px 16px; }
   #mappa-piede { padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--bordo); }
   #mappa-piede span { flex: 1; font-size: 13px; color: var(--tcccccc); }
   .pin { width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
   .pin span { transform: rotate(45deg); font-size: 14px; font-weight: 800; color: #fff; font-family: var(--ft); }
-  .leaflet-container { font-family: var(--ff); }
+  .leaflet-container { font-family: var(--ff); z-index: 0; isolation: isolate; }   /* le mappe restano sotto menu e tendine */
 </style>
 </head>
 <body>
@@ -854,18 +859,20 @@
 
 <div id="mappa-box">
   <div id="mappa-testa">
-    <b id="mappa-tit">Scegli il punto</b>
-    <input type="search" id="mappa-cerca" placeholder="Cerca località…" onkeydown="if(event.key==='Enter')cercaLuogo()">
-    <button class="icon-btn" onclick="cercaLuogo()">🔍</button>
-    <button class="icon-btn" onclick="mappaGPS()" title="Posizione attuale">📍</button>
-    <button class="icon-btn" onclick="cambiaStrato()" title="Satellite / stradale">🛰️</button>
+    <b id="mappa-tit">Scegli il punto</b><button class="btn grigio piccolo" onclick="chiudiMappa()" title="Chiudi senza scegliere">✕ Chiudi</button>
+    <div class="mt-riga"><input type="search" id="mappa-cerca" placeholder="Cerca località o indirizzo…" onkeydown="if(event.key==='Enter')cercaLuogo()"><button class="btn blu piccolo" onclick="cercaLuogo()">🔍 Cerca</button></div>
+    <div class="mt-riga mt-tasti">
+      <button class="btn grigio piccolo" onclick="mappaGPS()">📍 Dove sono</button>
+      <button class="btn grigio piccolo" onclick="puntoAlMirino()">🎯 Al mirino</button>
+      <button class="btn grigio piccolo" id="mappa-strato" onclick="cambiaStrato()">🛰️ Satellite</button>
+    </div>
+    <div class="mappa-aiuto">Tocca la mappa nel punto giusto, oppure sposta la mappa sotto il mirino ✛ e premi <b>🎯 Al mirino</b>.</div>
   </div>
   <div id="mappa-ris"></div>
-  <div id="mappa"></div>
+  <div id="mappa-area"><div id="mappa"></div><div id="mappa-mirino" aria-hidden="true">✛</div></div>
   <div id="mappa-piede">
-    <span id="mappa-coord">Tocca la mappa per scegliere il punto</span>
-    <button class="btn grigio piccolo" onclick="chiudiMappa()">Annulla</button>
-    <button class="btn pieno piccolo" id="mappa-ok" onclick="confermaMappa()" disabled>Usa</button>
+    <span id="mappa-coord">Nessun punto scelto</span>
+    <button class="btn pieno" id="mappa-ok" onclick="confermaMappa()" disabled>✅ Usa questo punto</button>
   </div>
 </div>
 
@@ -2299,7 +2306,7 @@ function apriMappaLibera(titolo, att, altri, cb) {
   mappaAltri.forEach(m => m.remove()); mappaAltri = [];
   altri.forEach(p => mappaAltri.push(L.marker(p.ll, { opacity: .75 }).addTo(MAPPA).bindTooltip(p.nome)));
   if (mappaMarker) { mappaMarker.remove(); mappaMarker = null; }
-  mappaPunto = null; $('mappa-ok').disabled = true; $('mappa-coord').textContent = 'Tocca la mappa per scegliere il punto';
+  mappaPunto = null; $('mappa-ok').disabled = true; $('mappa-coord').textContent = 'Nessun punto scelto';
   if (att) { scegliPunto(att); MAPPA.setView(att, 16); } else if (altri.length) MAPPA.setView(altri[0].ll, 14);
 }
 
@@ -2951,8 +2958,8 @@ const EXTRA_CONDIZIONATI = [
   // Piano: interregionale → visibile in Partecipa anche al personale degli altri Comandi
   { modulo: 'piano', dopo: /^\s*squadra\s*$/i, items: [
     { id: 'x_interregionale', tipo: 'CHECKBOX', titolo: 'Addestramento interregionale', obbl: false, extra: true,
-      aiuto: 'Senza spunta il piano compare in Partecipa solo al personale del Comando organizzatore. Con la spunta lo vedono anche gli altri Comandi.',
-      scelte: [{ v: 'Sì: aperto anche al personale degli altri Comandi' }] }
+      aiuto: 'Senza spunta il piano compare in Partecipa solo al personale del Comando organizzatore. Con la spunta lo vedono anche gli altri Comandi e Direzioni.',
+      scelte: [{ v: 'Sì, aperto anche al personale degli altri Comandi e Direzioni' }] }
   ] },
   { modulo: 'piano', dopo: /^\s*[AB]\d{2}\s*-\s*sicurezza/i, items: [
     { id: 'x_impervi', tipo: 'CHECKBOX', titolo: 'Luoghi impervi', obbl: false, extra: true,
@@ -3506,6 +3513,7 @@ async function suggerisciSquadra() {
 }
 function bloccaSquadra(it) {
   const d = $('d' + it.id); if (!d) return;
+  d.hidden = true;   // la squadra la sceglie il sistema: non si mostra
   d.querySelectorAll('select, input').forEach(x => { x.disabled = true; x.title = 'Assegnata dal sistema'; });
   if (!W.risposte[it.id]) { W.risposte[it.id] = (it.scelte && it.scelte[0] && it.scelte[0].v) || 'ALFA'; W.squadraProvv = true; }   // provvisoria: si sceglie appena noti Comando e giorno, e il server ricontrolla
 }
@@ -3563,21 +3571,24 @@ function disegnaItem(it) {
   let corpo = '';
   const nome = 'q' + it.id;
   const bloccaTest = W.s.soloTest && RE.compilazione.test(it.titolo);
-  const filtro = n => n > 12 ? `<input type="search" class="filtro" placeholder="Filtra ${n} opzioni…" data-filtro="${it.id}">` : '';
+  const filtro = n => n > 30 ? `<input type="search" class="filtro" placeholder="Cerca tra ${n} voci…" data-filtro="${it.id}">` : '';
   const sugg = c => W.meteo && suggerito(it, c.v, W.meteo) ? '<span class="sugg">' + (RE.temperatura.test(it.titolo) ? '🌡' : '🌦️') + ' previsto</span>' : '';
   switch (it.tipo) {
     case 'MULTIPLE_CHOICE':
     case 'LIST': {
       const sc = it.scelte || [];
       if (it.tipo === 'LIST' && sc.length > 8) {
-        corpo = `${filtro(sc.length)}<select data-id="${it.id}"><option value="">— Scegli —</option>${sc.map(c => `<option value="${esc(c.v)}"${c.v === v ? ' selected' : ''}>${esc(senzaNumero(c.v))}</option>`).join('')}</select>`;
+        corpo = `<select data-id="${it.id}"><option value="">— Scegli —</option>${sc.map(c => `<option value="${esc(c.v)}"${c.v === v ? ' selected' : ''}>${esc(senzaNumero(c.v))}</option>`).join('')}</select>`;
       } else {
-        const altroV = it.altro && !vuota(v) && !sc.some(c => c.v === v);
-        corpo = filtro(sc.length) + '<div class="opz">' + sc.map(c => {
+        const riga = /sottosquadr/i.test(it.titolo);
+        if (riga && vuota(v)) { const uno = sc.find(c => /^\s*1\b/.test(c.v)) || (sc.some(c => /^si$/i.test(c.v)) ? null : sc[0]); if (uno) { W.risposte[it.id] = uno.v; salvaWip(); } }
+        const v2 = W.risposte[it.id];
+        const altroV = it.altro && !vuota(v2) && !sc.some(c => c.v === v2);
+        corpo = filtro(sc.length) + `<div class="opz${riga ? ' opz-riga' : ''}">` + sc.map(c => {
           const dis = bloccaTest && !/test/i.test(c.v);
           const cod = codiceVoce(it), pt = cod ? puntiDi(cod, c.v) : null;
           const badge = pt != null ? `<span class="pti ${classePunti(cod, pt)}">${pt} pt</span>` : '';
-          return `<label class="${dis ? 'disab' : ''}"><input type="radio" name="${nome}" data-id="${it.id}" value="${esc(c.v)}"${c.v === v ? ' checked' : ''}${dis ? ' disabled' : ''}><span>${esc(senzaNumero(c.v))}</span>${sugg(c)}${badge}</label>`;
+          return `<label class="${dis ? 'disab' : ''}"><input type="radio" name="${nome}" data-id="${it.id}" value="${esc(c.v)}"${c.v === v2 ? ' checked' : ''}${dis ? ' disabled' : ''}><span>${esc(senzaNumero(c.v))}</span>${sugg(c)}${badge}</label>`;
         }).join('') + (it.altro ? `<label><input type="radio" name="${nome}" data-id="${it.id}" data-altro="1" value="__altro"${altroV ? ' checked' : ''}><span style="flex:1">Altro: <input type="text" data-altro-txt="${it.id}" value="${altroV ? esc(v) : ''}" style="margin-top:6px"></span></label>` : '') + '</div>';
         if (!it.obbl && !bloccaTest) corpo += `<button class="btn grigio piccolo" style="margin-top:6px" data-svuota="${it.id}">Cancella scelta</button>`;
       }
@@ -3733,25 +3744,28 @@ function aggiornaCicli(c) {
 const TIPI_MEZZI = ['APS - Autopompaserbatoio', 'ABP - Autobottepompa', 'AS - Autoscala', 'AF - Autofurgone', 'AV - Autovettura', 'CA - Campagnola', 'Fuoristrada', 'Polisoccorso', 'UCL - Unità Comando Locale',
   'Carro SAF / Fluviale', 'Minibus / Bus', 'Autocarro', 'Rimorchio', '— Natanti —', 'Gommone', 'Battello pneumatico', 'Imbarcazione', "Moto d'acqua", 'Altro'];
 function leggiMezzi(v) {
-  return String(v || '').split(/\s*;\s*/).filter(Boolean).map(x => {
+  return String(v || '').split(/\s*;\s*/).filter(x => x && !/^altri mezzi non vvf$/i.test(x)).map(x => {
     const m = x.match(/^(.*?)\s*VF\s*([\w-]*)\s*$/i);
     return m ? { tipo: m[1].trim(), targa: m[2] } : { tipo: x.trim(), targa: '' };
   });
 }
 function editorMezzi(it, v) {
+  const altriNV = /altri mezzi non vvf/i.test(String(v || ''));
   const righe = leggiMezzi(v), n = Math.max(1, (W.mezziRighe || {})[it.id] || 0);
   while (righe.length < n) righe.push({ tipo: '', targa: '' });
   return `<div data-mezzi="${it.id}">${righe.map((r, i) => `<div class="mezzo">
       <select data-mz="tipo"><option value="">— Tipologia —</option>${TIPI_MEZZI.map(t => t.startsWith('—') ? `<option disabled>${t}</option>` : `<option${t.split(' - ')[0] === r.tipo.split(' - ')[0] && r.tipo ? ' selected' : ''}>${esc(t)}</option>`).join('')}${r.tipo && !TIPI_MEZZI.some(t => t.split(' - ')[0] === r.tipo.split(' - ')[0]) ? `<option selected>${esc(r.tipo)}</option>` : ''}</select>
       <div class="targa"><span>VF</span><input data-mz="targa" inputmode="numeric" maxlength="6" placeholder="_____" value="${esc(r.targa)}"></div>
       <button type="button" class="icon-btn" data-mz-del="${i}" title="Togli">✕</button></div>`).join('')}
-    <button type="button" class="btn grigio piccolo" data-mz-add="${it.id}">➕ Aggiungi mezzo o natante</button></div>`;
+    <button type="button" class="btn grigio piccolo" data-mz-add="${it.id}">➕ Aggiungi mezzo o natante</button>
+    <label class="spunta" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" data-mz-altri${altriNV ? ' checked' : ''}> Altri mezzi non VVF</label></div>`;
 }
 function collegaMezzi(c) {
   c.querySelectorAll('[data-mezzi]').forEach(box => {
     const id = box.dataset.mezzi;
     const salva = () => {
-      const v = [...box.querySelectorAll('.mezzo')].map(r => { const t = r.querySelector('[data-mz="tipo"]').value.split(' - ')[0], g = r.querySelector('[data-mz="targa"]').value.trim().toUpperCase(); return t || g ? (t + (g ? ' VF ' + g : '')).trim() : ''; }).filter(Boolean).join('; ');
+      const v = [...box.querySelectorAll('.mezzo')].map(r => { const t = r.querySelector('[data-mz="tipo"]').value.split(' - ')[0], g = r.querySelector('[data-mz="targa"]').value.trim().toUpperCase(); return t || g ? (t + (g ? ' VF ' + g : '')).trim() : ''; }).filter(Boolean)
+        .concat(box.querySelector('[data-mz-altri]') && box.querySelector('[data-mz-altri]').checked ? ['Altri mezzi non VVF'] : []).join('; ');
       if (v) W.risposte[id] = v; else delete W.risposte[id]; salvaWip();
     };
     box.querySelectorAll('select,input').forEach(x => x.addEventListener('input', salva));
@@ -4195,7 +4209,7 @@ function apriMappa(id) {
   tutti.filter(p => p.id !== id).forEach(p => mappaAltri.push(L.marker(p.ll, { icon: iconaPin(p), opacity: .75 }).addTo(MAPPA).bindTooltip(p.nome)));
   const att = leggiCoord(W.risposte[id]);
   if (mappaMarker) { mappaMarker.remove(); mappaMarker = null; }
-  mappaPunto = null; $('mappa-ok').disabled = true; $('mappa-coord').textContent = 'Tocca la mappa per scegliere il punto';
+  mappaPunto = null; $('mappa-ok').disabled = true; $('mappa-coord').textContent = 'Nessun punto scelto';
   if (att) { scegliPunto(att); MAPPA.setView(att, 16); }
   else if (tutti.length) MAPPA.setView(tutti[0].ll, 15);
 }
@@ -4203,13 +4217,14 @@ function scegliPunto(ll) {
   mappaPunto = ll;
   const p = (mappaId && W && PUNTI.find(p => { const it = tutteItems().find(x => x.id === mappaId); return it && p.re.test(it.titolo); })) || PUNTI[0];
   if (mappaMarker) mappaMarker.setLatLng(ll); else mappaMarker = L.marker(ll, { icon: iconaPin(p), draggable: true }).addTo(MAPPA).on('dragend', e => scegliPunto([e.target.getLatLng().lat, e.target.getLatLng().lng]));
-  $('mappa-coord').textContent = fmtCoord(ll[0], ll[1]);
+  $('mappa-coord').textContent = '📍 ' + fmtCoord(ll[0], ll[1]);
   $('mappa-ok').disabled = false;
 }
 function confermaMappa() { if (mappaPunto) { $('mappa-box').classList.remove('on'); if (MAPPA_CB) { const cb = MAPPA_CB; MAPPA_CB = null; cb(mappaPunto); } else impostaCoord(mappaId, mappaPunto); } }
 function chiudiMappa() { $('mappa-box').classList.remove('on'); }
+function puntoAlMirino() { if (!MAPPA) return; const c = MAPPA.getCenter(); scegliPunto([c.lat, c.lng]); }
 function mappaGPS() { gps(ll => { scegliPunto(ll); MAPPA.setView(ll, 17); }); }
-function cambiaStrato() { stratoSat = !stratoSat; if (stratoSat) { stOSM.remove(); stSAT.addTo(MAPPA); } else { stSAT.remove(); stOSM.addTo(MAPPA); } }
+function cambiaStrato() { stratoSat = !stratoSat; if (stratoSat) { stOSM.remove(); stSAT.addTo(MAPPA); } else { stSAT.remove(); stOSM.addTo(MAPPA); } if ($('mappa-strato')) $('mappa-strato').textContent = stratoSat ? '🗺️ Stradale' : '🛰️ Satellite'; }
 async function cercaLuogo() {
   const q = $('mappa-cerca').value.trim(); if (!q) return;
   const ll = leggiCoord(q); if (ll) { scegliPunto(ll); MAPPA.setView(ll, 16); return; }
