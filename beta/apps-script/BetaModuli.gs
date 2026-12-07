@@ -1,4 +1,4 @@
-/** [beta 2026-12-07 h]
+/** [beta 2026-12-07 i]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1120,7 +1120,7 @@ function betaData_(s) {
 // ================= ACCESSO: Comando di appartenenza e nominativo =================
 // Da Elenco_Filtrato: per ogni Comando i nominativi con qualifica (niente CF, e-mail, cellulare).
 function betaPersone_() {
-  const c = betaCacheLeggi_('persone4');
+  const c = betaCacheLeggi_('persone5');
   if (c) return JSON.parse(c);
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   const el = ss.getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues();
@@ -1135,6 +1135,10 @@ function betaPersone_() {
     const al = alias[cf.trim().toUpperCase()] || alias[nome.toLowerCase() + '|' + com] || '';
     (per[com] = per[com] || {})[nome + '|' + cf] = { nome, qual: r[3] || '', o: ord[String(r[3]).trim()] || 99, alias: al, k: betaChiavePersona_(cf) };
   });
+  // omonimi nello stesso Comando senza alias: si distinguono con l'anno di nascita dal codice fiscale ("Rossi Mario 76")
+  Object.keys(per).forEach(com => { const conta = {}; Object.values(per[com]).forEach(p => conta[p.nome] = (conta[p.nome] || 0) + 1);
+    Object.keys(per[com]).forEach(key => { const p = per[com][key], cf = key.split('|')[1] || '';
+      if (conta[p.nome] > 1 && !p.alias && /^[A-Z]{6}\d{2}/i.test(cf.trim())) p.alias = p.nome + ' ' + cf.trim().slice(6, 8); }); });
   if (!shA) { try { ss.insertSheet('BETA_Alias').getRange(1, 1, 1, 4).setValues([['Nominativo', 'Codice fiscale', 'Comando', 'Alias']]).setFontWeight('bold'); } catch (e) {} }
   // Direzione regionale di ogni Comando (per l'ambito dei Referenti di Direzione)
   const dirDi = {};
@@ -1154,7 +1158,7 @@ function betaPersone_() {
     (nv[ente] = nv[ente] || {})[nome + '|' + cfN] = { nome, qual: /^-+$/.test(r[3]) ? '' : (r[3] || ''), alias: alias[cfN] || '', k: betaChiavePersona_(cfN) };
   });
   const out = { comandi: gruppi(per), nonvvf: gruppi(nv) };
-  betaCacheScrivi_('persone4', JSON.stringify(out));
+  betaCacheScrivi_('persone5', JSON.stringify(out));
   return out;
 }
 
