@@ -1,4 +1,4 @@
-/** [beta 2026-12-08 s · release 2026.12.1]
+/** [beta 2026-12-08 t · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1151,9 +1151,11 @@ function betaCfValido_(cf) {
   let t = 0; for (let i = 0; i < 15; i++) t += i % 2 === 0 ? disp[cf[i]] : pari(cf[i]);
   return String.fromCharCode(65 + t % 26) === cf[15];
 }
+let BETA_PERSONE_MEM = null;
 function betaPersone_() {
+  if (BETA_PERSONE_MEM) return BETA_PERSONE_MEM;
   const c = betaCacheLeggi_('persone6');
-  if (c) return JSON.parse(c);
+  if (c) return (BETA_PERSONE_MEM = JSON.parse(c));
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   const el = ss.getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues();
   const ord = {}; ss.getSheetByName('Qualifiche').getDataRange().getDisplayValues().forEach(r => ord[String(r[0]).trim()] = Number(r[1]) || 99);
@@ -1202,7 +1204,7 @@ function betaPersone_() {
   const tolti = {}; Object.keys(via).forEach(kk => { const com = kk.split('|')[0], t = via[kk]; (tolti[com] = tolti[com] || []).push([t.p.nome, t.p.qual, t.p.alias || '', t.p.k || '', 'T', t.motivo || '']); });
   const out = { comandi: gruppi(per), nonvvf: gruppi(nv), tolti: Object.keys(tolti).map(c => ({ comando: c, persone: tolti[c] })) };
   betaCacheScrivi_('persone6', JSON.stringify(out));
-  return out;
+  return (BETA_PERSONE_MEM = out);
 }
 
 
@@ -2480,12 +2482,14 @@ function betaFoglioQuiesc_() {
   if (!sh) { sh = ss.insertSheet(BETA_FOGLIO_QUIESC); sh.getRange(1, 1, 1, BETA_QUIESC_COL.length).setValues([BETA_QUIESC_COL]).setFontWeight('bold'); sh.setFrozenRows(1); }
   return sh;
 }
+let BETA_QUIESC_MEM = null;   // letta una volta per richiesta (l'elenco del personale la usa per migliaia di persone)
 function betaQuiescRighe_() {   // ultima riga per persona (nome|comando), con cache breve
-  const c = CacheService.getScriptCache(), x = c.get('quiesc1'); if (x) return JSON.parse(x);
+  if (BETA_QUIESC_MEM) return BETA_QUIESC_MEM;
+  const c = CacheService.getScriptCache(), x = c.get('quiesc1'); if (x) return (BETA_QUIESC_MEM = JSON.parse(x));
   const v = betaFoglioQuiesc_().getDataRange().getDisplayValues(), m = {};
   for (let r = 1; r < v.length; r++) m[v[r][0].trim() + '|' + v[r][1].trim()] = { riga: r + 1, nome: v[r][0], comando: v[r][1], stato: v[r][3], dal: v[r][4], da: v[r][5], il: v[r][6], deciso: v[r][7], decisoIl: v[r][8] };
   try { c.put('quiesc1', JSON.stringify(m), 300); } catch (e) {}
-  return m;
+  return (BETA_QUIESC_MEM = m);
 }
 function betaQuiescStato_(nome, comando) { return betaQuiescRighe_()[String(nome).trim() + '|' + String(comando).trim()] || null; }
 function betaQuiescente_(nome, comando) { const q = betaQuiescStato_(nome, comando); return !!(q && q.stato === 'ATTIVA'); }
@@ -2497,7 +2501,7 @@ function betaPuoQuiescenza_(a, comando) {
 function betaQuiescScrivi_(riga, valori) {
   const sh = betaFoglioQuiesc_();
   if (riga) sh.getRange(riga, 1, 1, valori.length).setValues([valori]); else sh.appendRow(valori);
-  CacheService.getScriptCache().remove('quiesc1');
+  CacheService.getScriptCache().remove('quiesc1'); BETA_QUIESC_MEM = null;
   betaPersoneSvuota_();
 }
 function betaQuiescenze_(d) {   // richieste e personale in quiescenza del Comando
@@ -2539,7 +2543,7 @@ function betaQuiescenzaDecidi_(d) {   // { nome, comando, ok }
   return { stato: d.ok ? 'ATTIVA' : 'ANNULLATA' };
 }
 
-function betaPersoneSvuota_() { try { CacheService.getScriptCache().remove('persone6_n'); } catch (e) {} }
+function betaPersoneSvuota_() { BETA_PERSONE_MEM = null; try { CacheService.getScriptCache().remove('persone6_n'); } catch (e) {} }
 
 // ================= PERSONALE DEL COMANDO (aggiungere, togliere, sistemare) =================
 // L'elenco viene da Elenco_Filtrato (le profilazioni); le modifiche del Comando stanno in BETA_Personale_Comando
