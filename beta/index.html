@@ -535,6 +535,9 @@
 .id-tenue{display:inline-block;font:11px ui-monospace,monospace;color:var(--tenue);opacity:.7;margin-left:4px}
 .prog-g{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--bordo)} .prog-g b{font-size:12.5px} .prog-g input,.prog-g select{font-size:13.5px}
 .pc-turno select{flex:1;min-width:0;padding:6px 8px;font-size:13.5px}
+  /* testo sempre giustificato (paragrafi e spiegazioni; non titoli, tasti, tabelle) */
+  .intro, .aiuto, .nota, .avviso, .scheda p, .vista > p, #pag-corpo p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+  .riga-btn, .riga-btn *, .avviso b, .avviso .t, td, th { text-align: left; hyphens: manual; }
 </style>
 </head>
 <body>
@@ -927,16 +930,16 @@ const SCHEMI = {};
 let W = null;               // compilazione in corso
 let BOZZE = [];
 let UTENTE = null;        // { comando, nome, qual, livello, token, haPassword, … }
-// Livelli: 1 e 3 vengono anche dai ruoli (ROP/Funzionario di Settore; ROR/Funzionario regionale)
-const LIVELLI = ['Utente ordinario', 'ROP / Funzionario di Settore', 'Referente di Comando', 'ROR / Funzionario di Settore regionale', 'Referente di Direzione', 'Referente nazionale', 'Super amministratore'];
+// Livelli: 1 e 3 vengono anche dai ruoli (ROP/Funzionario di Settore; ROR/Funzionario di Settore Regionale)
+const LIVELLI = ['Utente ordinario', 'ROP / Funzionario di Settore', 'Referente di Comando', 'ROR / Funzionario di Settore Regionale', 'Referente di Direzione', 'Referente nazionale', 'Super amministratore'];
 const L_DIR = 4, L_GEN = 5, L_SUPER = 6;
 // fino a che livello si può assegnare (come betaPuoGestire_ nello script)
 const maxAssegnabile = () => { const l = livEff(); return l >= L_SUPER ? L_GEN : l >= L_GEN ? L_DIR : l === L_DIR ? 3 : l >= 2 ? 1 : -1; };
-// nome del livello: per 1 e 3 dice il ruolo vero (ROP o Funzionario, ROR o Funzionario regionale)
+// nome del livello: per 1 e 3 dice il ruolo vero (ROP o Funzionario, ROR o Funzionario di Settore Regionale)
 function nomeLivello(l) {
   const r = (typeof MIEI_RUOLI !== 'undefined' ? MIEI_RUOLI : []).filter(x => x.ruolo !== 'Staff');
   if (l === 1 && r.length) return r.some(x => x.ruolo === 'Funzionario di Settore') ? 'Funzionario di Settore' : 'ROP';
-  if (l === 3 && r.some(x => x.regionale)) return r.some(x => x.regionale && x.ruolo === 'Responsabile Operativo Regionale') ? 'ROR' : 'Funzionario di Settore regionale';
+  if (l === 3 && r.some(x => x.regionale)) return r.some(x => x.regionale && x.ruolo === 'Responsabile Operativo Regionale') ? 'ROR' : 'Funzionario di Settore Regionale';
   return LIVELLI[l] || '';
 }
 // i livelli superiori valgono solo con la password; con il tastino accanto al nome si può vedere il sito come un livello inferiore
@@ -1602,11 +1605,11 @@ function scopoReport() {
   if (l < 1) return null;   // livello 0: solo il proprio libretto, mai i report collettivi
   if (l >= L_DIR) return { descr: l >= L_GEN ? 'Di qualsiasi nominativo' : 'Personale della tua Direzione',
                        descrColl: l >= L_GEN ? 'Tutti i Comandi e le Direzioni, per settore o tutti' : 'La tua Direzione e i suoi Comandi, per settore o tutti' };
-  // ROR / Funzionario di Settore regionale: la Direzione (ROR solo i suoi settori)
+  // ROR / Funzionario di Settore Regionale: la Direzione (ROR solo i suoi settori)
   const reg = MIEI_RUOLI.filter(r => r.regionale && r.ruolo !== 'Staff');
   if (l >= 3 && reg.length) {
     const dir = reg[0].ambito, coms = (PERSONE || []).filter(c => c.direzione === dir).map(c => c.comando), lim = [dir, ...coms];
-    if (reg.some(r => r.ruolo === 'Funzionario di Settore')) return { limite: lim, ente: dir, descr: 'Personale della tua Direzione (Funzionario regionale)', descrColl: 'La tua Direzione, tutti i settori' };
+    if (reg.some(r => r.ruolo === 'Funzionario di Settore')) return { limite: lim, ente: dir, descr: 'Personale della tua Direzione (Funzionario di Settore Regionale)', descrColl: 'La tua Direzione, tutti i settori' };
     const st = [...new Set(reg.map(r => r.settore))];
     return { limite: lim, ente: dir, settori: st, descr: 'Personale della Direzione del tuo settore (ROR)', descrColl: 'La tua Direzione, settore ' + st.map(x => x.split(' (')[0]).join(', ') };
   }
@@ -1992,7 +1995,7 @@ async function apriDaConfermare() {
 }
 /* ================= DESTINATARI DEL PIANO DELLE OPERAZIONI =================
    Uno per ente, uguale per tutti: il Comando (Referente di Comando) sceglie uffici, ROP e Funzionario di Settore;
-   la Direzione (Referente di Direzione) sceglie ROR, Funzionario regionale e i suoi uffici (es. SO DIR). */
+   la Direzione (Referente di Direzione) sceglie ROR, Funzionario di Settore Regionale e i suoi uffici (es. SO DIR). */
 let DEST_VISTA = 'comando', DEST_ENTE = '', DEST = null;
 async function apriDestinatari() {
   if (livEff() < 2) return apriComando();
@@ -2628,7 +2631,7 @@ function disegnaLegendaLivelli() {
     ['Utente ordinario', 'Partecipa, pianifica e conclude gli addestramenti, registra le attività, il proprio libretto', '—'],
     ['ROP / Funzionario di Settore', 'Dalla Gestione ruoli. Report individuali di tutto il personale del Comando, report collettivi (ROP: solo il suo settore), siti e documenti d\'impianto del settore, Archivio', 'Il proprio Comando'],
     ['Referente di Comando', 'Area Comando: ruoli, archivio, report collettivo, documenti d\'impianto; assegna fino al livello 1', 'Il proprio Comando'],
-    ['ROR / Funzionario di Settore regionale', 'Dalla Gestione ruoli della Direzione. Report della Direzione (ROR: solo il suo settore)', 'La Direzione del proprio Comando'],
+    ['ROR / Funzionario di Settore Regionale', 'Dalla Gestione ruoli della Direzione. Report della Direzione (ROR: solo il suo settore)', 'La Direzione del proprio Comando'],
     ['Referente di Direzione', 'In più: ROR e ruoli regionali; assegna fino al livello 3', 'Tutti i Comandi della Direzione'],
     ['Referente nazionale', 'Tutte le Direzioni e i Comandi; assegna fino al livello 4', 'Tutti'],
     ['Super amministratore', 'Tutto, anche il Collegamento; assegna fino al livello 5', 'Tutti']

@@ -26,6 +26,9 @@
   .tasto { display: inline-block; border: 1px solid #777; border-radius: 4px; padding: 0 6px; font-size: 13px; font-weight: 700; background: #2a2a2a; white-space: nowrap; }
   .att { --c: #e53935; --cl: #ef9a9a; } .rt { --c: #43a047; --cl: #81c784; } .doc { --c: #1e88e5; --cl: #90caf9; } .rep { --c: #fdd835; --cl: #fff176; } .com { --c: #f5f5f5; --cl: #f5f5f5; }
   footer { margin-top: 40px; color: var(--tenue); font-size: 12.5px; border-top: 1px solid #333; padding-top: 10px; }
+  /* testo sempre giustificato */
+  p, li, .intro, .box, .desc, .cop-desc { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+  td, th, td p, td li { text-align: left; hyphens: manual; }
 </style>
 </head>
 <body>
@@ -87,7 +90,7 @@
     <tr><td><b>0 · Utente ordinario</b></td><td>Pianifica, partecipa, conclude gli addestramenti e registra le attività; vede solo il proprio libretto</td><td>—</td></tr>
     <tr><td><b>1 · ROP / Funzionario di Settore</b></td><td>Report individuali di tutto il personale del Comando; report collettivi (ROP: solo il suo settore); siti e documenti d'impianto del settore; Archivio</td><td>Il proprio Comando</td></tr>
     <tr><td><b>2 · Referente di Comando</b></td><td>Area Comando: ruoli, archivio, report collettivo, livelli fino all'1</td><td>Il proprio Comando</td></tr>
-    <tr><td><b>3 · ROR / Funzionario di Settore regionale</b></td><td>Report della Direzione (il ROR solo per il suo settore)</td><td>La propria Direzione</td></tr>
+    <tr><td><b>3 · ROR / Funzionario di Settore Regionale</b></td><td>Report della Direzione (il ROR solo per il suo settore)</td><td>La propria Direzione</td></tr>
     <tr><td><b>4 · Referente di Direzione</b></td><td>Nomina ROR e ruoli regionali, livelli fino al 3</td><td>La Direzione e i suoi Comandi</td></tr>
     <tr><td><b>5 · Referente nazionale</b></td><td>Tutti i Comandi e le Direzioni, livelli fino al 4</td><td>Tutti</td></tr>
     <tr><td><b>6 · Super amministratore</b></td><td>Tutto, anche il Collegamento</td><td>Tutti</td></tr>
@@ -188,7 +191,7 @@
   <ul>
     <li><b>Livelli di accesso</b>: richieste, assegnazioni, inviti, password temporanee, richieste di assistenza;</li>
     <li><b>Gestione ruoli</b>: per ogni settore Funzionario di Settore, ROP e Staff (fino a 3) del Comando; scegliendo la Direzione, il ROR. Si nomina e si toglie con ✕;</li>
-    <li><b>Destinatari del Piano</b>: a chi arriva il PDF del Piano delle Operazioni. Il Referente di Comando sceglie ROP e Funzionario di Settore (del settore del piano), gli uffici del Comando (es. Sala Operativa) e gli altri enti da informare; il Referente di Direzione sceglie ROR, Funzionario regionale e gli uffici della Direzione (es. SO DIR). Uguale per tutti i piani dell'ente;</li>
+    <li><b>Destinatari del Piano</b>: a chi arriva il PDF del Piano delle Operazioni. Il Referente di Comando sceglie ROP e Funzionario di Settore (del settore del piano), gli uffici del Comando (es. Sala Operativa) e gli altri enti da informare; il Referente di Direzione sceglie ROR, Funzionario di Settore Regionale e gli uffici della Direzione (es. SO DIR). Uguale per tutti i piani dell'ente;</li>
     <li><b>Organigramma</b>: Referenti e ruoli per settore, con vista <b>Direzione</b> (Direzione e i suoi Comandi) o <b>Comando</b>;</li>
     <li><b>Archivio</b> e <b>Report Collettivo</b> (lo stesso che si trova in Reportistica), sempre filtrati sul proprio Comando o sulla propria Direzione.</li>
       <li><b>ROP e Funzionari di Settore</b> (livello 1) entrano in Area Comando solo per l'<b>Archivio</b> del proprio Comando (i regionali: la Direzione e i suoi Comandi). Gli altri consultano solo gli addestramenti di oggi, da <b>Partecipa</b> (👁 Dove, chi e documenti).</li>

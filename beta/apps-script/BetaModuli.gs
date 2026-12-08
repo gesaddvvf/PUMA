@@ -1442,7 +1442,7 @@ function betaProvaSchema() {
 // LIVELLI DI ACCESSO E PASSWORD
 // ---------------------------------------------------------------------
 // Livelli: 0 Utente ordinario · 1 ROP / Funzionario di Settore · 2 Referente di Comando
-//          3 ROR / Funzionario di Settore regionale · 4 Referente di Direzione
+//          3 ROR / Funzionario di Settore Regionale · 4 Referente di Direzione
 //          5 Referente nazionale · 6 Super amministratore (anche il Collegamento)
 // I livelli 1 e 3 vengono anche dai ruoli nella tabella dei responsabili (Gestione ruoli).
 // - Le azioni da livello 1 in su (pianificare, inviare il Piano, gestire i
@@ -1453,7 +1453,7 @@ function betaProvaSchema() {
 // =====================================================================
 const BETA_SUPER_ADMIN = ['Pelizza Andrea', 'Franz Francesco'];   // nome come in Elenco_Filtrato
 const BETA_PROTEGGI = true;    // false = nessun controllo (solo per prove)
-const BETA_LIVELLI = ['Utente ordinario', 'ROP / Funzionario di Settore', 'Referente di Comando', 'ROR / Funzionario di Settore regionale', 'Referente di Direzione', 'Referente nazionale', 'Super amministratore'];
+const BETA_LIVELLI = ['Utente ordinario', 'ROP / Funzionario di Settore', 'Referente di Comando', 'ROR / Funzionario di Settore Regionale', 'Referente di Direzione', 'Referente nazionale', 'Super amministratore'];
 const BETA_SUPER = 6, BETA_GEN = 5, BETA_DIR = 4;
 const BETA_FOGLIO_UTENTI = 'BETA_Utenti';
 const BETA_COL_UTENTI = ['Nome', 'Comando', 'Livello', 'Richiesta', 'Motivo', 'Data richiesta', 'Deciso da', 'Data decisione', 'Sale', 'Impronta', 'Codice', 'Scadenza codice', 'Tentativi', 'E-mail corretta', 'Tentativi verifica', 'Chiave persona'];
@@ -2123,7 +2123,7 @@ function betaRuoliUtente_(a) {
   v.slice(1).forEach(r => {
     if (!r[0] || !r[1]) return;
     const reg = r[0] === 'Responsabile Operativo Regionale';
-    if (cD >= 2 && io(r[cD])) out.push({ ruolo: r[0], settore: r[1], regionale: true, ambito: dir });   // ruoli di Direzione (ROR, Funzionario regionale…)
+    if (cD >= 2 && io(r[cD])) out.push({ ruolo: r[0], settore: r[1], regionale: true, ambito: dir });   // ruoli di Direzione (ROR, Funzionario di Settore Regionale…)
     else if (cC >= 2 && cC !== cD && io(r[cC])) out.push({ ruolo: r[0], settore: r[1], regionale: reg, ambito: reg ? dir : com });
   });
   return out;
@@ -2160,7 +2160,7 @@ function betaOrganigramma_(d) {
 // Una configurazione per ente (scheda BETA_Destinatari), uguale per tutti nel Comando:
 //   Comando   (la imposta il Referente di Comando): uffici a cui inviare (es. Sala Operativa, Ufficio Addestramento),
 //             ROP e Funzionario di Settore del settore del piano, altri enti (solo informativa, senza PDF);
-//   Direzione (la imposta il Referente di Direzione): ROR (e Funzionario regionale) del settore, uffici (es. SO DIR).
+//   Direzione (la imposta il Referente di Direzione): ROR (e Funzionario di Settore Regionale) del settore, uffici (es. SO DIR).
 // All'invio: A = Sala Operativa del Comando organizzatore, Responsabile Addestramento (IC) e Responsabile Manovre; CC = tutti gli altri.
 const BETA_FOGLIO_DEST = 'BETA_Destinatari';
 const BETA_EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
@@ -2242,7 +2242,7 @@ function betaDestinatariPiano_(comando, tipologia, personale) {
     if (cC.rop) betaNomiRuolo_(v, comando, 'Responsabile Operativo Provinciale', settore).forEach(n => metti(cc, 'ROP ' + settore.split(' (')[0] + ': ' + n, betaEmailDaNome_(n, comando)));
     if (cC.funzionario) betaNomiRuolo_(v, comando, 'Funzionario di Settore', settore).forEach(n => metti(cc, 'Funzionario di Settore: ' + n, betaEmailDaNome_(n, comando)));
     if (cD && cD.ror) betaNomiRuolo_(v, dir, 'Responsabile Operativo Regionale', settore).forEach(n => metti(cc, 'ROR ' + settore.split(' (')[0] + ': ' + n, betaEmailDaNome_(n)));
-    if (cD && cD.funzionario) betaNomiRuolo_(v, dir, 'Funzionario di Settore', settore).forEach(n => metti(cc, 'Funzionario regionale: ' + n, betaEmailDaNome_(n)));
+    if (cD && cD.funzionario) betaNomiRuolo_(v, dir, 'Funzionario di Settore', settore).forEach(n => metti(cc, 'Funzionario di Settore Regionale: ' + n, betaEmailDaNome_(n)));
   }
   if (typeof soDir === 'string') soDir.split(/[\s,;]+/).forEach(e => metti(cc, 'SO DIR (tabella Comandi)', e));
   (cC.uffici || []).forEach(u => metti(cc, u.nome || 'Ufficio', u.email));
