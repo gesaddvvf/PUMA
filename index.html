@@ -4349,20 +4349,26 @@ async function apriAggiungi(i, ctx, boxEl) {
         <select id="agg-com">${comandi.map(c => `<option${c === comIniz ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
         <div class="passo">Nominativo</div>
         <input type="search" id="agg-cerca" placeholder="Cerca cognome…" style="margin-bottom:6px"><select id="agg-nome" size="5" style="height:auto"></select>
-        <div style="font-size:12px;color:var(--tenue);margin-top:4px">Solo personale registrato in P.U.M.A. (anche non VVF).</div>
+        <div style="font-size:12px;color:var(--tenue);margin-top:4px">Scrivi il cognome: si cerca in tutto il personale registrato in P.U.M.A. (anche non VVF).</div>
+        <div class="avviso rosso" id="agg-nonreg" hidden style="margin-top:6px">Non registrato nel DB: non si può aggiungere. La persona deve prima registrarsi in P.U.M.A. (Accedi → Registrati) oppure il Referente la aggiunge da <i>Area Comando → Personale del Comando</i>.</div>
       </div>
       <div class="passo">Funzione ICS <small class="nota">(anche più di una)</small></div>
       <div id="agg-ics" class="agg-ics">${ics ? ics.scelte.map(c => `<label><input type="checkbox" value="${esc(c.v)}"${p && String(p.funzione || '').split(/,\s*(?=[^\w\s(]*\s*Funzione)/).map(x => x.trim()).includes(c.v) ? ' checked' : ''}> ${esc(senzaNumero(c.v))}</label>`).join('') : '<i>Nessuna funzione disponibile</i>'}</div>
       <div class="riga-btn" style="margin-top:10px"><button class="btn blu pieno" style="flex:1" id="agg-ok">${p ? 'Salva funzione' : 'Registra partecipante'}</button><button class="btn grigio" onclick="AGG_BOX.innerHTML=''">Annulla</button></div>
       <div style="font-size:12px;color:var(--tenue);margin-top:6px">${p ? 'Si corregge la sua registrazione già presente: nessun doppione.' : 'Viene inviata la Registrazione attività a suo nome per questo addestramento: la trova anche nel suo libretto.'}</div>
     </div>`;
-    const nomi = () => {
-      const c = gruppi.find(x => x.comando === $('agg-com').value), q = $('agg-cerca').value.trim().toLowerCase();
-      $('agg-nome').innerHTML = (c ? c.persone : []).filter(x => !q || x[0].toLowerCase().includes(q)).map(x => `<option value="${esc(x[0])}" data-q="${esc(x[1])}">${esc(x[1] + ' ' + x[0])}</option>`).join('');
+    const nomi = () => {   // con un nome scritto si cerca in tutto il DB (prima nel Comando scelto); chi non c'è non si può aggiungere
+      const cs = $('agg-com').value, q = $('agg-cerca').value.trim().toLowerCase().replace(/\s+/g, ' ');
+      const gr = q.length >= 2 ? [gruppi.find(x => x.comando === cs)].concat(gruppi.filter(x => x.comando !== cs)).filter(Boolean) : gruppi.filter(x => x.comando === cs);
+      const el = []; gr.forEach(c => c.persone.forEach(x => { if (!q || (x[0] + ' ' + (x[2] || '')).toLowerCase().includes(q)) el.push([c.comando, x]); }));
+      $('agg-nome').innerHTML = el.slice(0, 200).map(([c, x]) => `<option value="${esc(x[0])}" data-com="${esc(c)}">${esc((x[1] ? x[1] + ' ' : '') + (x[2] || x[0]) + (c !== cs ? ' · ' + c : ''))}</option>`).join('')
+        || `<option value="" disabled>❌ «${esc($('agg-cerca').value.trim())}» non registrato nel DB</option>`;
+      $('agg-nonreg').hidden = !!el.length || !q;
     };
     if (!p) { $('agg-com').onchange = nomi; $('agg-cerca').oninput = nomi; nomi(); }
     const funzioni = () => [...document.querySelectorAll('#agg-ics input:checked')].map(c => c.value);
-    $('agg-ok').onclick = () => p ? cambiaFunzione(p, funzioni().join(', ')) : registraPer({ nome: $('agg-nome').value, comando: $('agg-com').value }, funzioni());
+    $('agg-ok').onclick = () => p ? cambiaFunzione(p, funzioni().join(', ')) : (() => { const o = $('agg-nome').selectedOptions[0]; if (!o || !o.value) return toast('Scegli un nominativo registrato nel DB', 4000);
+      registraPer({ nome: o.value, comando: o.dataset.com || $('agg-com').value }, funzioni()); })();
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; }
 }
