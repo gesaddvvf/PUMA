@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<!-- Copia per P.U.M.A. beta di ../mappariepilogocollettivi.html: i link restano nella beta -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>P.U.M.A. - Storico Inserimenti</title>
+  <link rel="icon" type="image/jpeg" href="https://gesaddvvf.github.io/PUMA/images/puma.jpg">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    /* Caratteri P.U.M.A.: Montserrat per titoli e pulsanti, Inter per testo e tabelle */
+    h1, h2, h3, h4, .nav-btn { font-family: 'Montserrat', sans-serif; letter-spacing: -0.01em; }
+
+    :root {
+      color-scheme: dark;
+      --gold: #ffd700;
+      --anno-a: #4fc3f7;     /* anno principale */
+      --anno-b: #ffd700;     /* anno di confronto */
+    }
+    * { scrollbar-width: thin; scrollbar-color: #555 #1e1e1e; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: #1e1e1e; }
+    ::-webkit-scrollbar-thumb { background-color: #555; border-radius: 5px; border: 2px solid #1e1e1e; }
+    ::-webkit-scrollbar-thumb:hover { background-color: var(--gold); }
+    ::-webkit-scrollbar-corner { background: #1e1e1e; }
+
+    html, body { height: 100%; width: 100%; margin: 0; padding: 0; overflow: hidden; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #1e1e1e;
+      color: #f0f0f0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---------- HEADER ---------- */
+    #page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      background-color: #1e1e1e;
+      border-bottom: 1px solid #444;
+      padding: 10px 16px;
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+    #page-header h1 {
+      font-size: 16px; color: var(--gold); margin: 0 0 2px 0; font-weight: bold;
+      display: flex; align-items: center; gap: 6px;
+    }
+    #page-header .puma-icon { width: 20px; height: 20px; border-radius: 4px; object-fit: cover; flex-shrink: 0; }
+    #page-header .subtitle-divider { color: #666; }
+    #page-header h2 { font-size: 13px; color: #ccc; font-weight: normal; margin: 0; }
+    #page-header h2 b { color: var(--gold); }
+    #meta-info { font-size: 11.5px; color: #999; margin-top: 4px; }
+
+    #nav-buttons { display: flex; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .nav-btn {
+      display: inline-block; background-color: #2a2a2a; color: var(--gold);
+      border: 1px solid var(--gold); border-radius: 4px; padding: 8px 14px;
+      font-family: 'Inter', sans-serif; font-weight: bold; font-size: 13px;
+      text-decoration: none; transition: background-color 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background-color: var(--gold); color: #1e1e1e; }
+    button.nav-btn { cursor: pointer; }
+    button.nav-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    /* ---------- BARRA FILTRI ---------- */
+    #filters {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 8px 16px; border-bottom: 1px solid #444; background-color: #232323;
+      font-size: 12.5px; flex-shrink: 0;
+    }
+    .seg { display: inline-flex; border: 1px solid var(--gold); border-radius: 4px; overflow: hidden; }
+    .seg button {
+      background: #1e1e1e; color: var(--gold); border: none; padding: 6px 12px;
+      font-family: 'Inter', sans-serif; font-weight: bold; font-size: 12.5px; cursor: pointer;
+    }
+    .seg button + button { border-left: 1px solid var(--gold); }
+    .seg button.on { background: var(--gold); color: #1e1e1e; }
+    .year-chk {
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+      padding: 5px 10px; border-radius: 4px; border: 1px solid #555; background: #1e1e1e; user-select: none;
+    }
+    .year-chk input { accent-color: var(--gold); margin: 0; }
+    .year-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 2px solid #fff; box-sizing: border-box; }
+    .year-chk b { font-weight: bold; }
+    .year-pick { display: inline-flex; align-items: center; gap: 6px; padding: 0 0 0 8px; border: 1px solid #555; border-radius: 4px; background: #1e1e1e; }
+    .year-pick select { border: none !important; font-weight: bold; }
+    #filters select {
+      background: #1e1e1e; color: #f0f0f0; border: 1px solid #555; border-radius: 4px;
+      padding: 6px 8px; font-family: 'Inter', sans-serif; font-size: 12.5px; max-width: 320px;
+    }
+    #filters label.lbl { color: #aaa; }
+
+    /* ---------- LAYOUT ---------- */
+    #app-container { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: row; }
+    #map { flex: 1 1 auto; height: 100%; min-width: 0; position: relative; }
+    #details-panel {
+      width: 380px; flex-shrink: 0; height: 100%; overflow-y: auto;
+      background-color: #1e1e1e; border-left: 1px solid #444; padding: 16px; box-sizing: border-box;
+    }
+    @media (max-width: 900px) {
+      #app-container { flex-direction: column; }
+      #map { height: 52%; width: 100%; flex: none; }
+      #details-panel { width: 100%; height: 48%; border-left: none; border-top: 1px solid #444; }
+    }
+    @media (max-width: 700px) {
+      #page-header { flex-direction: column; }
+      #nav-buttons { width: 100%; }
+      .nav-btn { flex: 1 1 40%; text-align: center; }
+      #filters #comando-select { max-width: 100%; flex: 1 1 100%; }
+      #mese-select { flex: 1 1 auto; }
+      #filters label.lbl, #meta-info { display: none; }
+      #filters { padding: 6px 10px; gap: 6px; }
+    }
+
+    /* ---------- PANNELLO ---------- */
+    .panel-title { color: var(--gold); font-size: 15px; margin: 0 0 10px 0; line-height: 1.3; }
+    .panel-note { color: #999; font-size: 12px; margin: 8px 0 12px; line-height: 1.5; }
+    .back-link {
+      display: inline-block; color: var(--gold); font-size: 12.5px; cursor: pointer;
+      margin-bottom: 10px; border-bottom: 1px dotted var(--gold);
+    }
+    .details-title { display: flex; align-items: center; gap: 10px; margin: 0 0 10px 0; }
+    .details-title .logo-att { width: 44px; height: 44px; flex-shrink: 0; }
+    .details-title .logo-att svg { width: 100%; height: 100%; display: block; }
+    .details-title h3 { color: var(--gold); font-size: 15px; margin: 0; line-height: 1.3; }
+    .chip {
+      display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11.5px; font-weight: bold;
+      color: #1e1e1e; margin-right: 6px; vertical-align: middle;
+    }
+
+    table { font-family: 'Inter', sans-serif; border-collapse: collapse; width: 100%; font-size: 12.5px; }
+    td, th { padding: 4px 8px; border: 1px solid #444; }
+    th { background: #2a2a2a; color: #ccc; font-weight: bold; text-align: center; }
+    tr:nth-child(even) td { background-color: #2a2a2a; }
+    tr:nth-child(odd) td { background-color: #1f1f1f; }
+    td.value { font-weight: bold; text-align: right; color: var(--gold); word-break: break-word; }
+    td.key { text-align: left; color: #f0f0f0; }
+    td.num { text-align: center; font-weight: bold; }
+    td.num.cur { color: var(--anno-b); }
+    td.num.prev { color: var(--anno-a); }
+    td.delta-up { color: #66bb6a; text-align: center; font-weight: bold; }
+    td.delta-down { color: #ef5350; text-align: center; font-weight: bold; }
+    td.delta-eq { color: #999; text-align: center; }
+    tr.click { cursor: pointer; }
+    tr.click:hover td { background-color: #3a3520; }
+    tr.tot td { background: #333 !important; font-weight: bold; }
+
+    .popup-btn {
+      width: 100%; box-sizing: border-box; margin: 4px 0 10px; padding: 10px 0; font-size: 15px;
+      background-color: var(--gold); color: #1e1e1e; border: none; border-radius: 3px;
+      cursor: pointer; font-weight: bold; text-align: center; font-family: 'Inter', sans-serif;
+    }
+
+    .group-switch {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+      background-color: #262626; border: 1px solid #3a3a3a; border-radius: 6px; padding: 6px;
+    }
+    .group-switch button {
+      flex-shrink: 0; width: 38px; height: 34px; background-color: #1e1e1e; color: var(--gold);
+      border: 1px solid var(--gold); border-radius: 4px; font-size: 15px; font-weight: bold; cursor: pointer;
+    }
+    .group-switch button:hover { background-color: var(--gold); color: #1e1e1e; }
+    .group-switch span { flex: 1; text-align: center; font-size: 12.5px; color: #ccc; }
+    .group-switch b { color: var(--gold); }
+
+    /* Nominativi */
+    .reg-box { margin-top: 14px; }
+    .reg-box summary { cursor: pointer; color: var(--gold); font-weight: bold; font-size: 13.5px; outline: none; }
+    .reg-box summary:hover { text-decoration: underline; }
+    .squadra-title { color: #ccc; font-size: 12px; font-weight: bold; margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .03em; }
+    .persona-item {
+      background-color: #2a2a2a; border-left: 3px solid var(--gold); border-radius: 3px;
+      padding: 6px 10px; font-size: 12px; line-height: 1.5; margin-bottom: 5px;
+    }
+    .persona-nome { display: block; font-weight: bold; color: #f0f0f0; }
+    .persona-fun { display: block; color: #ffd54f; font-size: 11.5px; }
+    .reg-warn { color: #ffb74d; font-size: 11.5px; margin: 6px 0; line-height: 1.5; }
+
+    /* Lista addestramenti di un Comando */
+    .att-item {
+      background: #262626; border: 1px solid #3a3a3a; border-left-width: 4px; border-radius: 4px;
+      padding: 7px 10px; margin-bottom: 6px; cursor: pointer; font-size: 12.5px; line-height: 1.45;
+    }
+    .att-item:hover { background: #3a3520; }
+    .att-item .d { font-weight: bold; color: #f0f0f0; }
+    .att-item .t { color: #ccc; }
+    .att-item .n { color: #999; font-size: 11.5px; }
+
+    .debug-box { background: #2a2020; border: 1px solid #a33; border-radius: 4px; padding: 10px; font-size: 12px; margin-bottom: 12px; line-height: 1.5; }
+    .debug-box b { color: #ffb74d; }
+    .debug-box code { color: #fff; word-break: break-all; }
+
+    /* ---------- MAPPA ---------- */
+    .leaflet-top.leaflet-left { top: 50%; transform: translateY(-50%); }
+    .leaflet-control-layers { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 13px; }
+    .leaflet-control-attribution { font-size: 10px; }
+
+    .pin-wrapper.leaflet-div-icon, .cmd-wrapper.leaflet-div-icon, .marker-highlight-wrapper.leaflet-div-icon {
+      background: transparent; border: none; overflow: visible;
+    }
+    .pin { position: relative; width: 32px; height: 32px; cursor: pointer; }
+    .pin-drop {
+      position: absolute; inset: 0; box-sizing: border-box; border: 3px solid #fff;
+      border-radius: 50% 50% 50% 0; box-shadow: 1px 2px 4px rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pin-drop svg { width: 20px; height: 20px; display: block; }
+    .pin-count {
+      position: absolute; top: -9px; left: 20px; z-index: 2; min-width: 18px; height: 18px; padding: 0 5px;
+      box-sizing: border-box; border-radius: 9px; background-color: #ff3b30; color: #fff; border: 2px solid #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.5); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 10.5px; font-weight: 700; line-height: 14px; text-align: center; white-space: nowrap;
+    }
+
+    /* Marker per Comando: due numeri (anno precedente | anno corrente) */
+    .cmd-pin {
+      display: inline-flex; align-items: stretch; transform: translate(-50%, -50%);
+      border: 2px solid #fff; border-radius: 14px; overflow: hidden; cursor: pointer;
+      box-shadow: 1px 2px 5px rgba(0,0,0,0.6); white-space: nowrap;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-weight: 800; font-size: 12px;
+    }
+    .cmd-pin span { padding: 3px 7px; color: #1e1e1e; min-width: 12px; text-align: center; }
+    .cmd-pin .p { background: var(--anno-a); }
+    .cmd-pin .c { background: var(--anno-b); }
+    .cmd-pin .zero { opacity: .45; }
+    .cmd-pin.dir { transform: translate(-50%, -125%); border-radius: 3px; }   /* Direzione: sopra al Comando del capoluogo */
+    .cmd-pin.stimata { border-style: dashed; }
+    .cmd-pin.sel { border-color: #ff3b30; box-shadow: 0 0 0 3px rgba(255,59,48,.5), 1px 2px 5px rgba(0,0,0,0.6); }
+    .cmd-label {
+      background: rgba(30,30,30,.85) !important; color: #f0f0f0 !important; border: 1px solid #555 !important;
+      font-family: 'Inter', sans-serif; font-size: 11.5px; box-shadow: none !important; padding: 2px 6px !important;
+    }
+    .cmd-label::before { display: none; }
+
+    .marker-highlight-pulse {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,215,0,0.35) 0%, rgba(255,215,0,0.15) 55%, rgba(255,215,0,0) 70%);
+      box-shadow: 0 0 0 2px rgba(255,215,0,0.75); animation: pulse-highlight 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse-highlight {
+      0% { transform: scale(0.8); opacity: 0.9; } 50% { transform: scale(1.2); opacity: 0.45; } 100% { transform: scale(0.8); opacity: 0.9; }
+    }
+
+    #map-msg {
+      display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1000;
+      max-width: 80%; box-sizing: border-box; padding: 14px 18px; background-color: rgba(30,30,30,0.92);
+      color: var(--gold); border: 1px solid var(--gold); border-radius: 6px; font-size: 14px; font-weight: bold;
+      text-align: center; pointer-events: none;
+    }
+    .legend {
+      background: rgba(30,30,30,.9); color: #f0f0f0; border: 1px solid #555; border-radius: 6px;
+      padding: 6px 10px; font-family: 'Inter', sans-serif; font-size: 11.5px; line-height: 1.7;
+    }
+    .legend .year-dot { margin-right: 6px; vertical-align: -1px; }
+    @media (prefers-reduced-motion: reduce) { .marker-highlight-pulse { animation: none; } }
+  
+    /* Pulsante Aggiorna: rosso, ben visibile */
+    #refresh-btn.nav-btn {
+      background-color: #c62828;
+      color: #fff;
+      border-color: #c62828;
+    }
+    #refresh-btn.nav-btn:hover {
+      background-color: #e53935;
+      border-color: #e53935;
+      color: #fff;
+    }
+    #refresh-btn.nav-btn:disabled {
+      background-color: #7f1d1d;
+      border-color: #7f1d1d;
+    }
+      /* Report Individuale / Collettivo: arancioni */
+    #btn-report.nav-btn, #btn-collettivo.nav-btn { background-color: #ef6c00; color: #fff; border-color: #ef6c00; }
+    #btn-report.nav-btn:hover, #btn-collettivo.nav-btn:hover { background-color: #fb8c00; border-color: #fb8c00; color: #fff; }
+  </style>
+</head>
+<body>
+<header id="page-header">
+  <div>
+    <h1><img class="puma-icon" src="https://gesaddvvf.github.io/PUMA/images/puma.jpg" alt="PUMA">PUMA <span class="subtitle-divider">–</span> Piattaforma Unificata Monitoraggio Addestramenti</h1>
+    <h2>Storico inserimenti addestramenti collettivi per Comando organizzatore: <b id="periodo-label">—</b></h2>
+    <div id="meta-info">Dati caricati: <span id="last-update">—</span></div>
+  </div>
+  <div id="nav-buttons">
+    <button class="nav-btn" id="refresh-btn" type="button">⟳ Aggiorna</button>
+    <a class="nav-btn" href="./" id="btn-home">‹ P.U.M.A.</a>
+  </div>
+</header>
+
+<div id="filters">
+  <div class="seg" role="group" aria-label="Vista">
+    <button type="button" id="view-luoghi" class="on">📍 Luoghi</button>
+    <button type="button" id="view-comandi">🏢 Per Comando</button>
+  </div>
+  <label class="lbl" for="mese-select">Mese</label>
+  <select id="mese-select" aria-label="Mese"></select>
+  <span class="year-pick" title="Anno"><span class="year-dot" style="background:var(--anno-a)"></span><select id="anno-a" aria-label="Anno"></select></span>
+  <span class="lbl">confronta con</span>
+  <span class="year-pick" title="Anno di confronto"><span class="year-dot" style="background:var(--anno-b)"></span><select id="anno-b" aria-label="Anno di confronto"></select></span>
+  <label class="lbl" for="comando-select">Comando organizzatore</label>
+  <select id="comando-select"><option value="">Tutti</option></select>
+</div>
+
+<div id="app-container">
+  <div id="map"><div id="map-msg"></div></div>
+  <div id="details-panel"><div id="panel"></div></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+<script>
+/* =====================================================================
+   CONFIGURAZIONE
+   ===================================================================== */
+const SHEET_ID  = "1WHGKaawomU_jMuO6FnwzYidou-fmpc0ndeE0aiEMYP4"; // PUMA VVF Database Personale
+const GID_PIANO = "1495276384";   // Piano_Di_Sicurezza: un addestramento collettivo per riga
+const GID_REG   = "2031805821";   // Registrazione_Attivita_Semplificata: un registrato per riga
+const MESE_PREDEFINITO = 0;       // mese all'apertura: 0 = tutto l'anno, 1 = gennaio … 12 = dicembre
+
+// Colonne di Piano_Di_Sicurezza: null = riconoscimento automatico dalle intestazioni.
+// Se il riconoscimento sbaglia, scrivi qui il nome esatto dell'intestazione.
+const COL_PIANO = {
+  data: null,        // data dell'addestramento
+  comando: null,     // Comando/Direzione organizzatore
+  coordinate: null,  // "44.786040, 010.303237"
+  tipologia: null,   // tipologia di addestramento (per il logo)
+  squadra: null      // squadra (per collegare i registrati: giorno + Comando + squadra)
+};
+
+// Colonne di Registrazione_Attivita_Semplificata (lettere del foglio)
+// data: "Data Addestramento Collettivo" (H) se contiene una data; per "2a - CONFERMA presenza … odierno"
+// H contiene la frase di conferma, quindi vale il giorno di compilazione "Informazioni cronologiche" (A)
+const COL_REG = { data: 'H', data2: 'A', data3: 'A', nome: 'C', comando: 'E', squadra: 'F', funzioni: 'G' };
+
+// Colonne di Piano_Di_Sicurezza da NON mostrare nel pannello (dati personali)
+const NASCONDI = /e-?mail|codice fiscale|\bc\.?f\.?\b|telefon|cellulare|indirizzo di posta/i;
+
+// Registrazioni da scartare (prove): nome vuoto, "test", "prova", "xxx"...
+const NOME_NON_REALE = /\b(test\d*|prova\d*|demo|esempio|fake)\b|^x+$|^-+$|^\.+$/i;   // anche TEST1, TEST2, TEST3…
+
+const LOGHI_URL = "https://gesaddvvf.github.io/PUMA/images/loghi/loghi.json";
+
+// Sedi dei Comandi (da FireOps db/comandi.json), chiave = nome normalizzato
+const SEDI_COMANDI = {agrigento:[37.29538,13.56612],alessandria:[44.90146,8.62734],ancona:[43.60923,13.51494],aosta:[45.74073,7.34750],arezzo:[43.45499,11.88418],ascolipiceno:[42.84511,13.62011],asti:[44.91217,8.20517],avellino:[40.90700,14.78392],bari:[41.09145,16.88984],barlettaandriatrani:[41.30863,16.31128],belluno:[46.13001,12.19445],benevento:[41.13945,14.80176],bergamo:[45.70208,9.68445],biella:[45.55035,8.07708],bologna:[44.53573,11.36831],bolzano:[46.49433,11.31859],brescia:[45.56120,10.21458],brindisi:[40.64468,17.92693],cagliari:[39.24270,9.15188],caltanissetta:[37.49310,14.04311],campobasso:[41.56668,14.66505],caserta:[41.08044,14.35766],catania:[37.51539,15.07598],catanzaro:[38.91765,16.58478],chieti:[42.36080,14.19353],como:[45.80094,9.09575],cosenza:[39.30074,16.24756],cremona:[45.15098,10.02595],crotone:[39.07211,17.11284],cuneo:[44.37364,7.52417],enna:[37.54877,14.30297],fermo:[43.16810,13.74151],ferrara:[44.82643,11.59433],firenze:[43.77842,11.27201],foggia:[41.44923,15.56024],forlicesena:[44.21346,12.06136],frosinone:[41.63782,13.33066],genova:[44.40921,8.90521],gorizia:[45.93957,13.60961],grosseto:[42.77841,11.10975],imperia:[43.88666,8.02639],isernia:[41.58718,14.23953],laquila:[42.35392,13.40938],laspezia:[44.11655,9.82994],latina:[41.47451,12.90312],lecce:[40.34346,18.15842],lecco:[45.84219,9.40033],livorno:[43.53423,10.32438],lodi:[45.29597,9.52160],lucca:[43.85258,10.51760],macerata:[43.29319,13.42079],mantova:[45.14775,10.79411],massacarrara:[44.02565,10.09837],matera:[40.66315,16.59616],messina:[38.17653,15.55009],milano:[45.48516,9.17404],modena:[44.64495,10.90041],monzaebrianza:[45.57960,9.26113],napoli:[40.86559,14.29220],novara:[45.43055,8.60511],nuoro:[40.32054,9.30377],oristano:[39.89178,8.59764],padova:[45.40841,11.90819],palermo:[38.12786,13.36771],parma:[44.78633,10.30372],pavia:[45.18886,9.16895],perugia:[43.09122,12.36312],pesaroeurbino:[43.91080,12.88982],pescara:[42.45291,14.22122],piacenza:[45.02557,9.68729],pisa:[43.70953,10.41081],pistoia:[43.92180,10.92252],pordenone:[45.97084,12.66122],potenza:[40.64478,15.83318],prato:[43.85834,11.06628],ragusa:[36.92392,14.71932],ravenna:[44.40759,12.18954],reggiocalabria:[38.09029,15.64555],reggioemilia:[44.68759,10.61852],rieti:[42.39605,12.85929],rimini:[44.03759,12.59712],roma:[41.89996,12.49104],rovigo:[45.07711,11.80372],salerno:[40.66565,14.81041],sassari:[40.71885,8.57064],savona:[44.29215,8.45550],siena:[43.33205,11.31339],siracusa:[37.07827,15.28745],sondrio:[46.16267,9.86160],taranto:[40.44364,17.26388],teramo:[42.65696,13.69331],terni:[42.56003,12.65298],torino:[45.08828,7.64933],trapani:[38.01199,12.57833],trento:[46.07659,11.12290],treviso:[45.67199,12.21661],trieste:[45.63651,13.77961],udine:[46.04706,13.21274],varese:[45.83586,8.81955],venezia:[45.51779,12.24381],verbanocusioossola:[45.92679,8.56000],vercelli:[45.31349,8.42297],verona:[45.41241,10.99033],vibovalentia:[38.67606,16.08998],vicenza:[45.54632,11.52020],viterbo:[42.43940,12.09069]};
+// Direzioni regionali: sede nel capoluogo di regione
+const SEDI_DIREZIONI = {
+  abruzzo: 'laquila', basilicata: 'potenza', calabria: 'catanzaro', campania: 'napoli',
+  emiliaromagna: 'bologna', friuliveneziagiulia: 'trieste', lazio: 'roma', liguria: 'genova',
+  lombardia: 'milano', marche: 'ancona', molise: 'campobasso', piemonte: 'torino', puglia: 'bari',
+  sardegna: 'cagliari', sicilia: 'palermo', toscana: 'firenze', umbria: 'perugia', veneto: 'venezia'
+};
+// Duplicati in Piano_Di_Sicurezza: stesso giorno + Comando + squadra + tipologia → resta l'ultimo inserito
+const FILTRA_DUPLICATI = true;
+
+/* ===================================================================== */
+const URLP = new URLSearchParams(location.search);
+const DEBUG = URLP.has('debug');
+const MESI = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString('it-IT', { month: 'long' }));
+const csvUrl = gid => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`;
+const COL_A = '#4fc3f7', COL_B = '#ffd700';
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const isNA = v => /^#?N\/[AD]$|^#(REF|VALUE|ERROR|NAME)!?/i.test((v || '').trim());
+const letterIdx = l => l.toUpperCase().split('').reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
+const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+
+function normKey(s) {
+  return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+}
+// "Comando VV.F. di Forlì-Cesena" e "Forlì Cesena" → stessa chiave; le Direzioni restano distinte
+function comandoKey(s) {
+  let t = (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  t = t.replace(/vigili del fuoco|v\.?v\.?f\.?|\bcomando\b|\bprovinciale\b|\bdi\b|\bdel\b|\bdella\b|\bdei\b/g, ' ');
+  t = t.replace(/[^a-z0-9]/g, '');
+  // "Direzione Regionale Emilia-Romagna" = "Direzione Emilia Romagna" = "Direzione Interregionale …"
+  if (t.includes('direzione')) t = 'direzione' + t.replace(/direzione|interregionale|regionale/g, '');
+  return t;
+}
+// "Squadra 1", "SQ. 1", "1" → stessa chiave
+function squadraKey(s) {
+  return normKey((s || '').replace(/\bsquadra\b|\bsq\.?|\bteam\b/gi, ' ')) || 'nonindicata';
+}
+function nomeComando(s) {
+  const t = (s || '').trim();
+  if (!t) return 'Non indicato';
+  if (/^(comando|direzione)/i.test(t)) return t;
+  return 'Comando ' + t;
+}
+
+// Data: "15/01/2026", "15/01/2026 08:30:00", "2026-01-15", "Date(2026,0,15)"
+function parseData(v) {
+  const t = (v || '').trim();
+  let m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if (m) {
+    const y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+    return new Date(y, +m[2] - 1, +m[1]);
+  }
+  m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  m = t.match(/Date\((\d{4}),(\d{1,2}),(\d{1,2})/);
+  if (m) return new Date(+m[1], +m[2], +m[3]);
+  return null;
+}
+const giornoKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fmtData = d => d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+
+// Coordinate: stessa logica di TOCOORDINATE (punto o virgola decimale, lat/lon invertite)
+function parseCoord(v) {
+  const t = String(v || '').replace(/ /g, ' ').trim();
+  const m = t.match(/^\D*?(-?\d{1,3})[.,](\d+)\D+?(-?\d{1,3})[.,](\d+)\D*$/);
+  if (!m) return null;
+  const num = (i, d) => { const n = Math.abs(+i) + (+d) / Math.pow(10, d.length); return i.startsWith('-') ? -n : n; };
+  let a = num(m[1], m[2]), b = num(m[3], m[4]);
+  if (a < 30 && b > 30) [a, b] = [b, a];
+  if (a < 35 || a > 48 || b < 6 || b > 19) return null;   // fuori Italia
+  return { lat: a, lng: b };
+}
+
+function trovaColonna(headers, scelta, regole, esclusi) {
+  if (scelta) return headers.includes(scelta) ? scelta : null;
+  for (const r of regole) {
+    const h = headers.find(h => r.test(h) && !(esclusi && esclusi.test(h)));
+    if (h) return h;
+  }
+  return null;
+}
+
+// Date nel pannello: solo giorno, tranne le colonne di inizio/fine che tengono ore e minuti
+const DATA_ORA = /^(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})(?:\s+(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?)?$/;
+function formattaValore(h, v) {
+  const m = v.match(DATA_ORA);
+  if (!m) return v;
+  if (/inizio|fine/i.test(h) && m[2]) return `${m[1]} ${m[2].padStart(2, '0')}:${m[3]}`;
+  return m[1];
+}
+
+// Coordinate della sede: Comando → sede del Comando; Direzione → capoluogo di regione
+function sedeDi(key) {
+  if (SEDI_COMANDI[key]) return { lat: SEDI_COMANDI[key][0], lng: SEDI_COMANDI[key][1], dir: false };
+  if (key.startsWith('direzione')) {
+    const r = key.replace(/^direzione/, '').replace(/regionale|vvf/g, '');
+    const reg = Object.keys(SEDI_DIREZIONI).find(k => r.startsWith(k));
+    const c = reg && SEDI_COMANDI[SEDI_DIREZIONI[reg]];
+    if (c) return { lat: c[0], lng: c[1], dir: true };
+  }
+  return null;
+}
+
+/* =====================================================================
+   STATO E PERIODO
+   ===================================================================== */
+const state = {
+  view: URLP.get('vista') === 'comandi' ? 'comandi' : 'luoghi',
+  mese: null,      // 0-11, oppure -1 = tutto l'anno
+  annoA: null,     // anno principale (azzurro)
+  annoB: null,     // anno di confronto (giallo) oppure null
+  comando: URLP.get('comando') || '',
+  selGroup: null, selComando: null
+};
+(function meseIniziale() {
+  const p = URLP.get('mese');
+  const n = p !== null && p !== '' ? parseInt(p, 10) : MESE_PREDEFINITO;
+  state.mese = n >= 1 && n <= 12 ? n - 1 : -1;
+})();
+
+const anniScelti = () => [state.annoA, state.annoB].filter(y => y !== null);
+const yearHex = y => y === state.annoB ? COL_B : COL_A;
+const periodo = y => (state.mese >= 0 ? MESI[state.mese] + ' ' : '') + y;
+const inPeriodo = a => (state.mese < 0 || a.data.getMonth() === state.mese) && anniScelti().includes(a.anno);
+const visibili = () => ATT.filter(a => inPeriodo(a) && (!state.comando || a.comandoKey === state.comando));
+
+/* =====================================================================
+   MAPPA
+   ===================================================================== */
+const map = L.map('map', { tap: true, touchZoom: true }).setView([42.3, 12.5], 6);
+const baseLayers = {
+  'Stradale': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }),
+  'Topografica': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap (CC-BY-SA)' }),
+  'Satellitare': L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Immagini &copy; Esri, Maxar, Earthstar Geographics' }),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 })
+  ])
+};
+const BASE_KEY = 'puma-map-base';
+let savedBase = 'Stradale';
+try { savedBase = localStorage.getItem(BASE_KEY) || 'Stradale'; } catch (e) {}
+(baseLayers[savedBase] || baseLayers['Stradale']).addTo(map);
+L.control.layers(baseLayers, null, { position: 'topright', collapsed: true }).addTo(map);
+map.attributionControl.setPrefix(false);
+map.on('baselayerchange', e => { try { localStorage.setItem(BASE_KEY, e.name); } catch (err) {} });
+window.addEventListener('resize', () => map.invalidateSize());
+setTimeout(() => map.invalidateSize(), 300);
+
+let legendDiv = null;
+const Legend = L.Control.extend({
+  options: { position: 'bottomleft' },
+  onAdd() { legendDiv = L.DomUtil.create('div', 'legend'); return legendDiv; }
+});
+map.addControl(new Legend());
+function aggiornaLegenda() {
+  if (!legendDiv) return;
+  legendDiv.innerHTML = anniScelti().map(y =>
+    `<div><span class="year-dot" style="background:${yearHex(y)}"></span>${esc(periodo(y))}</div>`).join('');
+  legendDiv.style.display = anniScelti().length ? '' : 'none';
+}
+
+const markersLayer = L.featureGroup().addTo(map);
+let highlightMarker = null;
+const highlightIcon = L.divIcon({ className: 'marker-highlight-wrapper', html: '<div class="marker-highlight-pulse"></div>', iconSize: [48, 48], iconAnchor: [24, 24] });
+function highlight(lat, lng) {
+  if (highlightMarker) map.removeLayer(highlightMarker);
+  highlightMarker = L.marker([lat, lng], { icon: highlightIcon, interactive: false, zIndexOffset: -1000, keyboard: false }).addTo(map);
+}
+function clearHighlight() { if (highlightMarker) { map.removeLayer(highlightMarker); highlightMarker = null; } }
+
+function mapMsg(txt) {
+  const el = document.getElementById('map-msg');
+  el.textContent = txt || '';
+  el.style.display = txt ? 'block' : 'none';
+}
+
+/* =====================================================================
+   LOGHI (come in Mappa Real Time)
+   ===================================================================== */
+let loghiIndex = [];
+const loghiReady = fetch(LOGHI_URL, { cache: 'no-cache' })
+  .then(r => r.ok ? r.json() : {})
+  .then(data => {
+    Object.values(data).forEach(l => {
+      const keys = new Set([normKey(l.nome), normKey((l.nome || '').replace(/\(.*?\)/g, ' ')), normKey(l.sigla)]);
+      const colorMatch = (l.svg || '').match(/<rect[^>]*fill="(#[0-9a-fA-F]{3,8})"/);
+      const color = colorMatch ? colorMatch[1] : '#6E6E6E';
+      const gStart = (l.svg || '').indexOf('<g'), gEnd = (l.svg || '').lastIndexOf('</g>');
+      const pict = gStart >= 0 && gEnd > gStart ? `<svg viewBox="12 4 76 72" xmlns="http://www.w3.org/2000/svg">${l.svg.slice(gStart, gEnd + 4)}</svg>` : '';
+      keys.forEach(k => { if (k) loghiIndex.push({ k, svg: l.svg, nome: l.nome, color, pict }); });
+    });
+  })
+  .catch(err => console.warn('Loghi non caricati:', err));
+
+function findLogo(text) {
+  const t = normKey(text);
+  if (!t || !loghiIndex.length) return null;
+  const exact = loghiIndex.find(e => e.k === t);
+  if (exact) return exact;
+  let best = null;
+  loghiIndex.forEach(e => { if (e.k.length >= 5 && t.includes(e.k) && (!best || e.k.length > best.k.length)) best = e; });
+  return best;
+}
+function logoFor(att) {
+  const voci = (att.tipologia || '').split(/\n|;/).map(v => v.trim()).filter(Boolean);
+  for (const v of voci) { const l = findLogo(v); if (l) return l; }
+  return findLogo('Altro');
+}
+
+/* =====================================================================
+   DATI
+   ===================================================================== */
+let ATT = [];                 // tutti gli addestramenti collettivi con data valida
+let NOMI_COMANDO = new Map(); // chiave → nome leggibile
+let ANNI = [];                // anni presenti nei dati (decrescente)
+let headersPiano = [], colonne = {}, diag = {};
+
+function scaricaCsv(gid, header) {
+  return new Promise((resolve, reject) => {
+    Papa.parse(csvUrl(gid) + '&_=' + Date.now(), {
+      download: true, header, skipEmptyLines: true,
+      complete: r => resolve(r.data), error: err => reject(err)
+    });
+  });
+}
+
+const refreshBtn = document.getElementById('refresh-btn');
+let loading = false, primoCaricamento = true;
+
+// Funzioni ICS in breve: "⚪Funzione Comando (Responsabile Addestramento - IC), 🔴Funzione Operazioni (…)" → "⚪ Resp. Addestramento - IC · 🔴 Operazioni"
+function funzioniICS(f) {
+  return String(f || '').split(/,\s*(?=[^\w\s(]*\s*Funzione)/).map(x => x.trim()).filter(Boolean).map(x => {
+    const ic = (x.match(/^[^\p{L}(]+/u) || [''])[0].trim(), m = x.match(/Funzione\s+([^(]+?)\s*(?:\(([^)]*)\))?\s*$/i);
+    if (!m) return x;
+    const det = (m[2] || '').replace(/^per la maggioranza.*$/i, '').replace(/Responsabile/gi, 'Resp.').trim();
+    return (ic ? ic + ' ' : '') + (/^comando$/i.test(m[1].trim()) && det ? det : m[1].trim() + (det ? ' (' + det + ')' : ''));
+  }).join(' · ');
+}
+async function caricaDati() {
+  if (loading) return;
+  loading = true;
+  refreshBtn.disabled = true;
+  refreshBtn.textContent = '⟳ Caricamento…';
+  mapMsg('Caricamento dati…');
+  try {
+    const [piano, reg] = await Promise.all([scaricaCsv(GID_PIANO, true), scaricaCsv(GID_REG, false), loghiReady]);
+    elabora(piano, reg);
+    preparaFiltri();
+    document.getElementById('last-update').textContent = new Date().toLocaleString('it-IT');
+    mapMsg('');
+    disegna(true);
+    primoCaricamento = false;
+  } catch (err) {
+    console.error(err);
+    mapMsg('Errore nel caricamento dei dati. Riprova più tardi.');
+    document.getElementById('panel').innerHTML =
+      `<div class="debug-box"><b>Dati non caricati.</b><br>Controlla che il file sia condiviso come "Chiunque abbia il link: Visualizzatore" e che i GID ${GID_PIANO} e ${GID_REG} siano giusti.</div>`;
+  } finally {
+    loading = false;
+    refreshBtn.disabled = false;
+    refreshBtn.textContent = '⟳ Aggiorna';
+  }
+}
+
+function elabora(piano, reg) {
+  headersPiano = piano.length ? Object.keys(piano[0]) : [];
+  colonne = {
+    data: trovaColonna(headersPiano, COL_PIANO.data, [
+      /^data\s*(dell'?\s*)?(addestramento|attivit|esercitazione)/i,
+      /data.*(addestramento|attivit|svolgimento|esercitazione|inizio)/i,
+      /^data$/i, /inizio/i, /^data/i, /informazioni cronologiche|timestamp|marca temporale/i
+    ]),
+    comando: trovaColonna(headersPiano, COL_PIANO.comando, [
+      /organizzat/i, /^(comando|direzione)\s*(\/\s*direzione)?$/i, /^comando|^direzione/i
+    ], /funzione|utilizzat|appartenenza/i),
+    coordinate: trovaColonna(headersPiano, COL_PIANO.coordinate, [/coordinat/i, /lat.*lon|posizione gps/i]),
+    tipologia: trovaColonna(headersPiano, COL_PIANO.tipologia, [/tipologia/i, /tipo.*(addestr|attivit)/i, /settore/i]),
+    squadra: trovaColonna(headersPiano, COL_PIANO.squadra, [/^squadra$/i, /^squadra/i, /squadra/i])
+  };
+
+  // --- Registrazioni, indicizzate per giorno + Comando organizzatore (+ squadra) ---
+  const iD = letterIdx(COL_REG.data), iD2 = letterIdx(COL_REG.data2), iD3 = letterIdx(COL_REG.data3),
+        iN = letterIdx(COL_REG.nome), iC = letterIdx(COL_REG.comando),
+        iS = letterIdx(COL_REG.squadra), iF = letterIdx(COL_REG.funzioni);
+  const regIndex = new Map();    // giorno|comando|squadra
+  const regIndex2 = new Map();   // giorno|comando (se il piano non indica la squadra)
+  let regTot = 0, regScartate = 0;
+  reg.slice(1).forEach(r => {
+    if (!(r[iC] || '').trim()) return;   // senza Comando organizzatore: non è un collettivo
+    const d = parseData(r[iD]) || parseData(r[iD2]) || parseData(r[iD3]);
+    if (!d) return;
+    regTot++;
+    const nome = (r[iN] || '').trim().replace(/\s+/g, ' ');
+    if (nome.length < 3 || NOME_NON_REALE.test(nome) || isNA(nome)) { regScartate++; return; }
+    const p = { nome, squadra: (r[iS] || '').trim(), funzioni: (r[iF] || '').trim() };
+    const k2 = giornoKey(d) + '|' + comandoKey(r[iC]);
+    push(regIndex2, k2, p);
+    push(regIndex, k2 + '|' + squadraKey(p.squadra), p);
+  });
+
+  // --- Addestramenti ---
+  ATT = [];
+  let senzaCoord = 0, senzaData = 0, prove = 0;
+  piano.forEach((row, i) => {
+    const d = colonne.data ? parseData(row[colonne.data]) : null;
+    if (!d) { senzaData++; return; }
+    const comandoRaw = colonne.comando ? (row[colonne.comando] || '').trim() : '';
+    const tip = colonne.tipologia ? (row[colonne.tipologia] || '').trim() : '';
+    if (/\btest\d*\b/i.test(comandoRaw + ' ' + tip)) { prove++; return; }   // righe di prova
+    const c = colonne.coordinate ? parseCoord(row[colonne.coordinate]) : null;
+    if (!c) senzaCoord++;
+    const squadra = colonne.squadra && !isNA(row[colonne.squadra]) ? (row[colonne.squadra] || '').trim() : '';
+    ATT.push({
+      id: i, row, data: d, anno: d.getFullYear(), giorno: giornoKey(d),
+      comandoKey: comandoKey(comandoRaw) || 'nonindicato', comando: nomeComando(comandoRaw),
+      tipologia: isNA(tip) ? '' : tip, squadra, lat: c ? c.lat : null, lng: c ? c.lng : null, reg: []
+    });
+  });
+
+  // Duplicati: stesso giorno + Comando + squadra + tipologia → tengo l'ultima riga (la più recente)
+  let duplicati = 0;
+  if (FILTRA_DUPLICATI) {
+    const ultimo = new Map();
+    ATT.forEach((a, i) => ultimo.set(`${a.giorno}|${a.comandoKey}|${squadraKey(a.squadra)}|${normKey(a.tipologia)}`, i));
+    const tenere = new Set(ultimo.values());
+    duplicati = ATT.length - tenere.size;
+    ATT = ATT.filter((a, i) => tenere.has(i));
+  }
+
+  // Collego i registrati: stesso giorno + stesso Comando organizzatore + stessa squadra.
+  // Se il piano non indica la squadra: stesso giorno + stesso Comando (tutte le squadre).
+  const perChiave = new Map();
+  ATT.forEach(a => {
+    a.conSquadra = !!(colonne.squadra && a.squadra);
+    a.chiave = a.giorno + '|' + a.comandoKey + (a.conSquadra ? '|' + squadraKey(a.squadra) : '|*');
+    push(perChiave, a.chiave, a);
+  });
+  // Quante squadre diverse ha ogni giorno + Comando nel Piano
+  const squadrePerGiorno = new Map();
+  perChiave.forEach((lista, k) => { const g = k.split('|').slice(0, 2).join('|'); squadrePerGiorno.set(g, (squadrePerGiorno.get(g) || 0) + 1); });
+  let regCollegate = 0, attSenzaSquadra = 0, squadraNonCombacia = 0;
+  perChiave.forEach((lista, k) => {
+    const a0 = lista[0];
+    const g = k.split('|').slice(0, 2).join('|');
+    let fonte = a0.conSquadra ? regIndex.get(k) : regIndex2.get(g);
+    // Quel giorno il Comando ha una sola squadra nel Piano: tutti i registrati di quel giorno e Comando sono suoi,
+    // anche se la squadra nella registrazione è scritta in modo diverso
+    if (a0.conSquadra && squadrePerGiorno.get(g) === 1 && regIndex2.get(g)) {
+      if ((fonte || []).length < regIndex2.get(g).length) squadraNonCombacia += lista.length;
+      fonte = regIndex2.get(g);
+    }
+    if (!a0.conSquadra) attSenzaSquadra += lista.length;
+    const persone = dedup(fonte || []);
+    regCollegate += persone.length;
+    lista.forEach(a => { a.reg = persone; a.condivisi = lista.length; });
+  });
+
+  NOMI_COMANDO = new Map();
+  ATT.forEach(a => { if (!NOMI_COMANDO.has(a.comandoKey)) NOMI_COMANDO.set(a.comandoKey, a.comando); });
+  ANNI = [...new Set(ATT.map(a => a.anno))].sort((x, y) => y - x);
+
+  diag = { righePiano: piano.length, att: ATT.length, senzaData, senzaCoord, prove, regTot, regScartate, regCollegate, attSenzaSquadra, duplicati, squadraNonCombacia,
+    senzaSede: [...new Set(ATT.filter(a => !sedeDi(a.comandoKey)).map(a => a.comando))] };
+}
+
+// Una persona compare una sola volta (stesso nome): unisco squadre e funzioni
+function dedup(lista) {
+  const m = new Map();
+  lista.forEach(p => {
+    const k = normKey(p.nome);
+    if (!m.has(k)) m.set(k, { nome: p.nome, squadre: new Set(), funzioni: new Set() });
+    const x = m.get(k);
+    if (p.squadra) x.squadre.add(p.squadra);
+    if (p.funzioni) x.funzioni.add(p.funzioni);
+  });
+  return [...m.values()].map(x => ({ nome: x.nome, squadra: [...x.squadre].join(' / '), funzioni: [...x.funzioni].join(' / ') }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+}
+
+// Conteggi per Comando nel periodo scelto (addestramenti e registrati per ciascun anno)
+function statistiche(lista) {
+  const m = new Map();
+  const visti = new Set();
+  lista.forEach(a => {
+    if (!m.has(a.comandoKey)) m.set(a.comandoKey, { key: a.comandoKey, nome: a.comando, n: {}, reg: {}, att: [] });
+    const c = m.get(a.comandoKey);
+    c.n[a.anno] = (c.n[a.anno] || 0) + 1;
+    c.att.push(a);
+    if (!visti.has(a.chiave)) { visti.add(a.chiave); c.reg[a.anno] = (c.reg[a.anno] || 0) + a.reg.length; }
+  });
+  m.forEach(c => c.att.sort((x, y) => x.data - y.data));
+  return m;
+}
+
+/* =====================================================================
+   FILTRI
+   ===================================================================== */
+const selMese = document.getElementById('mese-select');
+const selA = document.getElementById('anno-a');
+const selB = document.getElementById('anno-b');
+const selCom = document.getElementById('comando-select');
+
+selMese.innerHTML = '<option value="-1">Tutto l\'anno</option>' + MESI.map((m, i) => `<option value="${i}">${m.charAt(0).toUpperCase() + m.slice(1)}</option>`).join('');
+
+function preparaFiltri() {
+  const anniUrl = (URLP.get('anni') || '').split(',').map(n => parseInt(n, 10)).filter(n => ANNI.includes(n));
+  if (state.annoA === null || !ANNI.includes(state.annoA)) {
+    const oggi = new Date().getFullYear();
+    if (anniUrl.length) { state.annoA = anniUrl[0]; state.annoB = anniUrl[1] ?? null; }
+    else {
+      // All'apertura: solo l'anno corrente (o il più recente presente nei dati), nessun confronto
+      state.annoA = ANNI.includes(oggi) ? oggi : (ANNI[0] ?? oggi);
+      state.annoB = null;
+    }
+  }
+  if (state.annoB !== null && !ANNI.includes(state.annoB)) state.annoB = null;
+  const opt = y => `<option value="${y}">${y}</option>`;
+  selA.innerHTML = ANNI.map(opt).join('') || `<option value="${state.annoA}">${state.annoA}</option>`;
+  selB.innerHTML = '<option value="">— nessuno</option>' + ANNI.map(opt).join('');
+  selMese.value = String(state.mese);
+  selA.value = String(state.annoA);
+  selB.value = state.annoB === null ? '' : String(state.annoB);
+  aggiornaMenuComandi();
+}
+
+function aggiornaMenuComandi() {
+  const st = statistiche(ATT.filter(inPeriodo));
+  if (state.comando && !st.has(state.comando) && NOMI_COMANDO.has(state.comando)) {
+    st.set(state.comando, { key: state.comando, nome: NOMI_COMANDO.get(state.comando), n: {}, reg: {}, att: [] });
+  }
+  if (state.comando && !st.has(state.comando)) state.comando = '';
+  const anni = anniScelti();
+  selCom.innerHTML = '<option value="">Tutti</option>' + [...st.values()]
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'it'))
+    .map(c => `<option value="${esc(c.key)}">${esc(c.nome)} (${anni.map(y => c.n[y] || 0).join(' · ')})</option>`).join('');
+  selCom.value = state.comando;
+}
+
+function aggiornaTitolo() {
+  const anni = anniScelti();
+  const testo = (state.mese >= 0 ? MESI[state.mese] + ' ' : 'anno ') + anni.join(' e ');
+  document.getElementById('periodo-label').textContent = testo;
+  document.title = `P.U.M.A. - Storico Inserimenti – ${testo}`;
+}
+
+function filtriCambiati() {
+  state.selGroup = null;
+  state.selComando = state.comando ? { key: state.comando } : null;
+  aggiornaMenuComandi();
+  disegna(true);
+}
+selMese.onchange = () => { state.mese = parseInt(selMese.value, 10); filtriCambiati(); };
+selA.onchange = () => {
+  state.annoA = parseInt(selA.value, 10);
+  if (state.annoB === state.annoA) { state.annoB = null; selB.value = ''; }
+  filtriCambiati();
+};
+selB.onchange = () => {
+  state.annoB = selB.value === '' ? null : parseInt(selB.value, 10);
+  if (state.annoB === state.annoA) { state.annoB = null; selB.value = ''; }
+  filtriCambiati();
+};
+selCom.onchange = () => setComando(selCom.value);
+
+document.getElementById('view-luoghi').onclick = () => setView('luoghi');
+document.getElementById('view-comandi').onclick = () => setView('comandi');
+function setView(v) {
+  state.view = v;
+  state.selGroup = null;
+  state.selComando = state.comando ? { key: state.comando } : null;
+  disegna(true);
+}
+function setComando(key) {
+  state.comando = key || '';
+  selCom.value = state.comando;
+  state.selGroup = null;
+  state.selComando = state.comando ? { key: state.comando } : null;
+  disegna(true);
+}
+map.on('click', () => {
+  if (state.selGroup || (state.selComando && !state.comando)) {
+    state.selGroup = null;
+    if (!state.comando) state.selComando = null;
+    clearHighlight();
+    disegna(false);
+  }
+});
+
+/* =====================================================================
+   DISEGNO MAPPA
+   ===================================================================== */
+const coordKey = (lat, lng) => `${lat.toFixed(5)},${lng.toFixed(5)}`;
+let gruppi = new Map();
+
+function pinIcon(a, count, idx) {
+  const logo = logoFor(a);
+  const color = logo ? logo.color : '#6E6E6E';
+  const badge = count > 1 ? `<span class="pin-count">${idx !== null ? (idx + 1) + '/' + count : count}</span>` : '';
+  return L.divIcon({
+    className: 'pin-wrapper',
+    html: `<div class="pin"><div class="pin-drop" style="background-color:${color};border-color:${yearHex(a.anno)}">${logo ? logo.pict : ''}</div>${badge}</div>`,
+    iconSize: [32, 32], iconAnchor: [1, 31]
+  });
+}
+
+function disegna(adattaVista) {
+  document.getElementById('view-luoghi').classList.toggle('on', state.view === 'luoghi');
+  document.getElementById('view-comandi').classList.toggle('on', state.view === 'comandi');
+  aggiornaTitolo();
+  aggiornaLegenda();
+  markersLayer.clearLayers();
+  clearHighlight();
+  if (!headersPiano.length) return;
+  const lista = visibili();
+  if (state.view === 'luoghi') disegnaLuoghi(lista); else disegnaComandi(lista);
+
+  if (!lista.length) mapMsg('Nessun addestramento collettivo per i filtri scelti.');
+  else if (!markersLayer.getLayers().length) mapMsg('Gli addestramenti trovati non hanno coordinate valide.');
+  else mapMsg('');
+
+  if (adattaVista && markersLayer.getLayers().length) {
+    map.fitBounds(markersLayer.getBounds().pad(0.15), { maxZoom: state.comando ? 12 : 10 });
+  }
+  pannello();
+  setTimeout(() => map.invalidateSize(), 60);
+}
+
+function disegnaLuoghi(lista) {
+  gruppi = new Map();
+  lista.forEach(a => {
+    if (a.lat === null) return;
+    const k = coordKey(a.lat, a.lng);
+    if (!gruppi.has(k)) gruppi.set(k, { lat: a.lat, lng: a.lng, att: [], idx: 0, marker: null });
+    gruppi.get(k).att.push(a);
+  });
+  gruppi.forEach(g => {
+    g.att.sort((x, y) => y.data - x.data);   // prima i più recenti
+    const m = L.marker([g.lat, g.lng], {
+      icon: pinIcon(g.att[0], g.att.length, null),
+      title: g.att.length > 1 ? `${g.att.length} addestramenti su questo punto` : `${g.att[0].comando} – ${g.att[0].data.toLocaleDateString('it-IT')}`,
+      zIndexOffset: g.att.length > 1 ? 500 : 0
+    });
+    m.on('click', ev => {
+      L.DomEvent.stopPropagation(ev);
+      if (state.selGroup === g && g.att.length > 1) selezionaGruppo(g, g.idx + 1);
+      else selezionaGruppo(g, g.idx);
+    });
+    g.marker = m;
+    markersLayer.addLayer(m);
+  });
+  if (state.selGroup) {
+    const g = gruppi.get(coordKey(state.selGroup.lat, state.selGroup.lng));
+    if (g) { const id = state.selGroup.att[state.selGroup.idx].id; const i = g.att.findIndex(a => a.id === id); selezionaGruppo(g, i >= 0 ? i : 0, true); }
+    else state.selGroup = null;
+  }
+}
+
+function selezionaGruppo(g, idx, silenzioso) {
+  const prev = state.selGroup;
+  state.selGroup = g;
+  g.idx = ((idx % g.att.length) + g.att.length) % g.att.length;
+  if (prev && prev !== g && prev.marker) prev.marker.setIcon(pinIcon(prev.att[prev.idx], prev.att.length, null));
+  g.marker.setIcon(pinIcon(g.att[g.idx], g.att.length, g.att.length > 1 ? g.idx : null));
+  g.marker.setZIndexOffset(2000);
+  highlight(g.lat, g.lng);
+  if (!silenzioso) pannello();
+}
+
+function disegnaComandi(lista) {
+  // Un punto per Comando, sulla sede del Comando
+  const anni = anniScelti();
+  const per = new Map();
+  lista.forEach(a => {
+    if (!per.has(a.comandoKey)) per.set(a.comandoKey, { key: a.comandoKey, nome: a.comando, pts: [], n: {} });
+    const x = per.get(a.comandoKey);
+    x.n[a.anno] = (x.n[a.anno] || 0) + 1;
+    if (a.lat !== null) x.pts.push([a.lat, a.lng]);
+  });
+  per.forEach(x => {
+    // Sede del Comando; se non è in elenco, posizione media dei suoi addestramenti
+    const sede = sedeDi(x.key);
+    if (!sede && !x.pts.length) return;
+    const lat = sede ? sede.lat : x.pts.reduce((s, p) => s + p[0], 0) / x.pts.length;
+    const lng = sede ? sede.lng : x.pts.reduce((s, p) => s + p[1], 0) / x.pts.length;
+    const classi = (sede ? (sede.dir ? ' dir' : '') : ' stimata');
+    const sel = state.selComando && state.selComando.key === x.key;
+    const parti = anni.map(y => `<span class="${y === state.annoB ? 'c' : 'p'}${x.n[y] ? '' : ' zero'}">${x.n[y] || 0}</span>`);
+    const tot = anni.reduce((s, y) => s + (x.n[y] || 0), 0);
+    const m = L.marker([lat, lng], {
+      icon: L.divIcon({ className: 'cmd-wrapper', html: `<div class="cmd-pin${classi}${sel ? ' sel' : ''}">${parti.join('')}</div>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
+      zIndexOffset: sel ? 2000 : tot
+    });
+    m.bindTooltip(esc(x.nome) + (sede ? '' : ' <i>(sede non in elenco: posizione media)</i>'),
+      { direction: 'top', offset: [0, sede && sede.dir ? -30 : -12], className: 'cmd-label' });
+    m.on('click', ev => {
+      L.DomEvent.stopPropagation(ev);
+      state.selComando = { key: x.key };
+      disegna(false);
+    });
+    markersLayer.addLayer(m);
+  });
+}
+
+/* =====================================================================
+   PANNELLO LATERALE
+   ===================================================================== */
+const panel = document.getElementById('panel');
+
+function pannello() {
+  let html = DEBUG || !colonne.data || !colonne.comando || !colonne.coordinate || !colonne.squadra ? diagnostica() : '';
+  const st = statistiche(ATT.filter(inPeriodo));
+  if (state.view === 'luoghi' && state.selGroup) html += dettaglioAddestramento(state.selGroup);
+  else if (state.selComando) html += dettaglioComando(st.get(state.selComando.key) ||
+    { key: state.selComando.key, nome: NOMI_COMANDO.get(state.selComando.key) || '', n: {}, reg: {}, att: [] });
+  else html += riepilogo(st);
+  panel.innerHTML = html;
+  bindPannello();
+}
+
+const thAnno = y => `<th style="color:${yearHex(y)}">${esc(periodo(y))}</th>`;
+function deltaTd(d) {
+  if (d > 0) return `<td class="delta-up">+${d}</td>`;
+  if (d < 0) return `<td class="delta-down">${d}</td>`;
+  return `<td class="delta-eq">=</td>`;
+}
+
+function riepilogo(st) {
+  const anni = anniScelti();
+  const confronto = state.annoB !== null;
+  const tot = c => anni.reduce((s, y) => s + (c.n[y] || 0), 0);
+  const lista = [...st.values()].sort((a, b) => tot(b) - tot(a) || a.nome.localeCompare(b.nome, 'it'));
+  const titolo = `<h3 class="panel-title">Addestramenti collettivi – ${esc(anni.map(periodo).join(' / '))}</h3>`;
+  if (!lista.length) return titolo + '<div class="panel-note">Nessun addestramento collettivo nel periodo scelto.</div>';
+  const somme = {};
+  const righe = lista.map(c => {
+    anni.forEach(y => somme[y] = (somme[y] || 0) + (c.n[y] || 0));
+    return `<tr class="click" data-comando="${esc(c.key)}"><td class="key">${esc(c.nome)}</td>
+      ${anni.map(y => `<td class="num" style="color:${yearHex(y)}">${c.n[y] || 0}</td>`).join('')}
+      ${confronto ? deltaTd((c.n[state.annoB] || 0) - (c.n[state.annoA] || 0)) : ''}</tr>`;
+  }).join('');
+  return titolo + `<div class="panel-note">Clicca un Comando per filtrare la mappa e vedere l'elenco degli addestramenti con i registrati.</div>
+    <table><tr><th>Comando organizzatore</th>${anni.map(y => `<th style="color:${yearHex(y)}">${y}</th>`).join('')}${confronto ? '<th>Δ</th>' : ''}</tr>
+    ${righe}
+    <tr class="tot"><td class="key">Totale</td>${anni.map(y => `<td class="num" style="color:${yearHex(y)}">${somme[y] || 0}</td>`).join('')}
+    ${confronto ? deltaTd((somme[state.annoB] || 0) - (somme[state.annoA] || 0)) : ''}</tr></table>`;
+}
+
+function dettaglioComando(c) {
+  const anni = anniScelti();
+  let html = `<span class="back-link" data-back="1">◀ Tutti i Comandi</span>
+    <h3 class="panel-title">${esc(c.nome)}</h3>
+    <table>
+      <tr><th></th>${anni.map(thAnno).join('')}</tr>
+      <tr><td class="key">Addestramenti</td>${anni.map(y => `<td class="num" style="color:${yearHex(y)}">${c.n[y] || 0}</td>`).join('')}</tr>
+      <tr><td class="key">Registrati</td>${anni.map(y => `<td class="num" style="color:${yearHex(y)}">${c.reg[y] || 0}</td>`).join('')}</tr>
+    </table>
+    <div class="panel-note">Clicca un addestramento per vederlo sulla mappa con l'elenco dei registrati.</div>`;
+  if (!c.att.length) return html + '<div class="panel-note">Nessun addestramento nel periodo scelto.</div>';
+  html += c.att.map(a => `<div class="att-item" data-att="${a.id}" style="border-left-color:${yearHex(a.anno)}">
+      <span class="d">${esc(fmtData(a.data))}</span><br>
+      <span class="t">${esc(a.tipologia || 'Addestramento')}${a.squadra ? ' · ' + esc(a.squadra) : ''}</span><br>
+      <span class="n">👥 ${a.reg.length} registrati${a.lat === null ? ' · ⚠️ senza coordinate' : ''}</span></div>`).join('');
+  return html;
+}
+
+function dettaglioAddestramento(g) {
+  const a = g.att[g.idx];
+  const logo = logoFor(a);
+  let html = `<span class="back-link" data-back="1">◀ Riepilogo</span>
+    <div class="details-title">${logo ? `<span class="logo-att" title="${esc(logo.nome)}">${logo.svg}</span>` : ''}<h3>${esc(a.tipologia || 'Addestramento').replace(/\n/g, '<br>')}</h3></div>
+    <div style="margin-bottom:8px"><span class="chip" style="background:${yearHex(a.anno)}">${a.anno}</span><b>${esc(fmtData(a.data))}</b></div>
+    <div style="margin-bottom:8px;color:#ccc;font-size:13px">🏢 <span class="back-link" style="margin:0" data-comando="${esc(a.comandoKey)}">${esc(a.comando)}</span>${a.squadra ? ` · 👥 ${esc(a.squadra)}` : ''}</div>`;
+  if (g.att.length > 1) {
+    html += `<div class="group-switch"><button type="button" id="grp-prev" aria-label="Precedente">◀</button>
+      <span>Addestramento <b>${g.idx + 1}</b> di <b>${g.att.length}</b> su questo punto</span>
+      <button type="button" id="grp-next" aria-label="Successivo">▶</button></div>`;
+  }
+  html += `<button class="popup-btn" onclick="window.open('https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lng}','_blank')">🚒 Naviga a</button>`;
+
+  html += `<details class="reg-box" open><summary>👥 Registrati: ${a.reg.length}</summary>`;
+  if (!a.conSquadra) {
+    html += `<div class="reg-warn">⚠️ Il piano di sicurezza non indica la squadra: sono mostrati tutti i registrati di ${esc(a.comando)} in questo giorno.</div>`;
+  } else if (a.condivisi > 1) {
+    html += `<div class="reg-warn">⚠️ Lo stesso giorno ${esc(a.comando)} ha ${a.condivisi} piani di sicurezza per la squadra "${esc(a.squadra)}": i registrati sono gli stessi per tutti.</div>`;
+  }
+  if (!a.reg.length) html += '<div class="panel-note">Nessuna registrazione trovata per questo giorno, Comando e squadra.</div>';
+  else {
+    const perSquadra = new Map();
+    a.reg.forEach(p => push(perSquadra, p.squadra || 'Squadra non indicata', p));
+    [...perSquadra.keys()].sort((x, y) => x.localeCompare(y, 'it', { numeric: true })).forEach(s => {
+      const pp = perSquadra.get(s);
+      html += `<div class="squadra-title">${esc(s)} · ${pp.length}</div>` + pp.map(p =>
+        `<div class="persona-item"><span class="persona-nome">${esc(p.nome)}</span>${p.funzioni ? `<span class="persona-fun" title="${esc(p.funzioni)}">${esc(p.funzioni.split(' / ').map(funzioniICS).join(' / '))}</span>` : ''}</div>`).join('');
+    });
+  }
+  html += '</details>';
+
+  html += `<details class="reg-box"><summary>📋 Dati del piano di sicurezza</summary><table style="margin-top:8px">`;
+  headersPiano.forEach(h => {
+    const v = formattaValore(h, (a.row[h] || '').trim());
+    if (!v || isNA(v) || NASCONDI.test(h)) return;
+    html += `<tr><td class="key">${esc(h)}</td><td class="value">${esc(v).replace(/\n/g, '<br>')}</td></tr>`;
+  });
+  html += '</table></details>';
+  return html;
+}
+
+function diagnostica() {
+  const riga = (n, v) => `<b>${n}:</b> ${v ? `<code>${esc(v)}</code>` : '<span style="color:#ef5350">NON TROVATA</span>'}<br>`;
+  return `<div class="debug-box">
+    <div style="margin-bottom:6px"><b>Colonne riconosciute in Piano_Di_Sicurezza</b></div>
+    ${riga('Data', colonne.data)}${riga('Comando organizzatore', colonne.comando)}${riga('Coordinate', colonne.coordinate)}${riga('Tipologia', colonne.tipologia)}${riga('Squadra', colonne.squadra)}
+    <div style="margin-top:6px">Righe nel foglio: ${diag.righePiano ?? '—'} · addestramenti con data: ${diag.att ?? '—'} · senza data: ${diag.senzaData ?? '—'} · senza coordinate: ${diag.senzaCoord ?? '—'} · righe di prova: ${diag.prove ?? '—'}</div>
+    <div>Duplicati scartati (stesso giorno + Comando + squadra + tipologia): ${diag.duplicati ?? '—'}</div>
+    <div>Anni presenti: ${ANNI.join(', ') || '—'}</div>
+    ${diag.senzaSede && diag.senzaSede.length ? `<div style="color:#ffb74d">Senza sede in elenco (posizione media): ${diag.senzaSede.map(esc).join(', ')}</div>` : ''}
+    <div>Registrazioni: ${diag.regTot ?? '—'} · scartate (prove/vuote): ${diag.regScartate ?? '—'} · collegate agli addestramenti: ${diag.regCollegate ?? '—'}</div>
+    <div>Collegamento: giorno + Comando + squadra${diag.attSenzaSquadra ? ` · <span style="color:#ffb74d">${diag.attSenzaSquadra} addestramenti senza squadra → giorno + Comando</span>` : ''}${diag.squadraNonCombacia ? ` · <span style="color:#ffb74d">${diag.squadraNonCombacia} con squadra scritta diversamente → giorno + Comando</span>` : ''}</div>
+    <details style="margin-top:6px"><summary style="cursor:pointer">Tutte le intestazioni</summary><code>${headersPiano.map(esc).join(' | ')}</code></details>
+    <div style="margin-top:6px;color:#aaa">Se una colonna è sbagliata, scrivi il nome esatto in <code>COL_PIANO</code> in cima alla pagina.</div>
+  </div>`;
+}
+
+function bindPannello() {
+  panel.querySelectorAll('[data-comando]').forEach(el => el.addEventListener('click', () => setComando(el.dataset.comando)));
+  panel.querySelectorAll('[data-back]').forEach(el => el.addEventListener('click', () => {
+    if (state.selGroup) { state.selGroup = null; clearHighlight(); disegna(false); }
+    else { state.selComando = null; setComando(''); }
+  }));
+  panel.querySelectorAll('[data-att]').forEach(el => el.addEventListener('click', () => apriAddestramento(+el.dataset.att)));
+  const p = document.getElementById('grp-prev'), n = document.getElementById('grp-next');
+  if (p) p.addEventListener('click', () => selezionaGruppo(state.selGroup, state.selGroup.idx - 1));
+  if (n) n.addEventListener('click', () => selezionaGruppo(state.selGroup, state.selGroup.idx + 1));
+  if (!state.selGroup) panel.parentElement.scrollTop = 0;
+}
+
+// Dal pannello Comando: passa alla vista luoghi e apre l'addestramento
+function apriAddestramento(id) {
+  const a = ATT.find(x => x.id === id);
+  if (!a) return;
+  if (a.lat === null) { alert('Questo addestramento non ha coordinate valide nel piano di sicurezza.'); return; }
+  state.comando = a.comandoKey;
+  selCom.value = state.comando;
+  state.view = 'luoghi';
+  state.selGroup = null;
+  state.selComando = { key: a.comandoKey };
+  disegna(false);
+  const g = gruppi.get(coordKey(a.lat, a.lng));
+  if (g) {
+    map.setView([a.lat, a.lng], Math.max(map.getZoom(), 13));
+    selezionaGruppo(g, g.att.findIndex(x => x.id === id));
+  }
+}
+
+refreshBtn.addEventListener('click', caricaDati);
+caricaDati();
+</script>
+</body>
+</html>

@@ -16,7 +16,7 @@ Pagina: https://gesaddvvf.github.io/PUMA/beta/  ·  prova senza collegamento: ht
 2. Incolla `BetaModuli.gs`. In *Impostazioni progetto* spunta "Mostra appsscript.json" e incolla `appsscript.json`.
 3. Esegui `betaProvaSchema` e autorizza: nel log devono comparire i tre moduli con il numero di domande.
 4. **Esegui il deployment → Nuovo deployment → App web** · Esegui come: *Me* · Accesso: *Chiunque*.
-5. Apri la pagina beta, incolla l'URL `/exec` (oppure apri `…/beta/?api=URL_EXEC`).
+5. Apri la pagina beta, incolla l'URL `/exec` (oppure apri `…/PUMA/?api=URL_EXEC`).
 
 Fine collaudo: `BETA_SOLO_TEST = false` e **Gestisci deployment → Modifica → Nuova versione**.
 

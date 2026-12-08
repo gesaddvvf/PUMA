@@ -1,4 +1,4 @@
-/** [beta 2026-12-08 r · release 2026.12.1]
+/** [beta 2026-12-08 s · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1469,7 +1469,7 @@ function betaOmonimi_(nome, comando) {   // quante persone con lo stesso nome ne
     return c ? c.persone.filter(p => p[0] === String(nome).trim()).length : 1; } catch (e) { return 1; }
 }
 const BETA_SESSIONE_GIORNI = 30;
-const BETA_URL_PAGINA = 'https://gesaddvvf.github.io/PUMA/beta/';   // pagina a cui porta il link di invito
+const BETA_URL_PAGINA = 'https://gesaddvvf.github.io/PUMA/';   // pagina a cui porta il link di invito
 const BETA_INVITO_ORE = 72;
 
 function betaFoglioUtenti_() {

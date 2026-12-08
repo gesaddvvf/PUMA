@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>P.U.M.A. – Strumenti di calcolo SAF</title>
+<!-- I calcolatori SAF sono i moduli di FireOps VVF: si caricano dal suo sito, così restano sempre aggiornati.
+     Le pagine dei moduli usano percorsi relativi (js/…), per questo la base è la cartella dell'app FireOps. -->
+<base href="https://vvfsendwhatsapp.github.io/FireOps/app/">
+<link rel="stylesheet" href="css/fireops-app.css">
+<style>
+  body { display: block; }
+  #msg { max-width: 640px; margin: 24px auto; padding: 0 16px; color: var(--text-dim); font-size: 14px; }
+  #msg.err { color: #ff8a80; }
+</style>
+<script>
+  // API minima che i moduli SAF di FireOps usano: si registrano e poi si montano qui
+  window.FireOps = {
+    registra(def) {
+      try {
+        if (def.css) { const st = document.createElement('style'); st.textContent = def.css; document.head.appendChild(st); }
+        const sec = document.createElement('section');
+        sec.className = 'pg pg-' + def.id; sec.innerHTML = def.html || '';
+        document.getElementById('msg').remove();
+        document.body.appendChild(sec);
+        Promise.resolve(def.init ? def.init(sec) : null).catch(e => errore(e));
+      } catch (e) { errore(e); }
+    },
+    onShow() {}, onHide() {}, onLogo() {}, attivo: () => null
+  };
+  function errore(e) { const m = document.getElementById('msg') || document.body.appendChild(Object.assign(document.createElement('p'), { id: 'msg' }));
+    m.className = 'err'; m.textContent = 'Strumento non disponibile: ' + (e && e.message ? e.message : e); }
+</script>
+</head>
+<body>
+<p id="msg">Carico lo strumento…</p>
+<script>
+  (function () {
+    const ok = ['paranchi', 'palo', 'scala', 'teleferica'];
+    const m = new URLSearchParams(location.search).get('m');
+    if (!ok.includes(m)) return errore('strumento sconosciuto');
+    const sc = document.createElement('script');
+    sc.src = 'js/moduli/' + m + '.js?v=' + Date.now();
+    sc.onerror = () => errore('il sito di FireOps non risponde');
+    document.body.appendChild(sc);
+  })();
+</script>
+</body>
+</html>
