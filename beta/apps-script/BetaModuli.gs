@@ -1,4 +1,4 @@
-/** [beta 2026-12-08 t · release 2026.12.1]
+/** [beta 2026-12-08 v · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -100,6 +100,8 @@ function doPost(e) {
       case 'mieiDati': return betaMieiDati_(d);
       case 'salvaImpianto': return betaSalvaImpianto_(d);
       case 'caricaDocPiano': return betaCaricaDocPiano_(d);
+      case 'firmaPiano': return betaFirmaPiano_(d);
+      case 'firmePiano': return betaFirmePiano_(d);
       case 'accediVVF': return betaAccediVVF_(d);
       case 'archiviaImpianto': return betaArchiviaImpianto_(d);
       case 'presaVisione': return betaPresaVisione_(d);
@@ -632,7 +634,7 @@ function betaValoreCella_(it, v) {
     case 'TIME': { const [h, mi] = String(v).split(':').map(Number); return new Date(1899, 11, 30, h || 0, mi || 0); }
     case 'DURATION': { const [h, mi, se] = String(v).split(':').map(Number); return new Date(1899, 11, 30, h || 0, mi || 0, se || 0); }
     case 'SCALE': return Number(v);
-    default: return testo(v);
+    default: return Array.isArray(v) ? v.filter(x => x != null && x !== '').map(testo).join(', ') : testo(v);   // più scelte (es. funzioni ICS)
   }
 }
 // scrive una risposta in una scheda; restituisce { riga, ts, valori: { titolo: valore } }
@@ -2656,4 +2658,33 @@ function betaCaricaDocPiano_(d) {
   try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { Logger.log('Condivisione PDF: ' + e); }
   try { betaRegistro_(a, 'DOCUMENTO ADDESTRAMENTO', '', 'piano', nome); } catch (e) {}
   return { id: f.getId(), nome, url: 'https://drive.google.com/file/d/' + f.getId() + '/view' };
+}
+
+// ================= FIRME GRAFICHE DEL PIANO (anche dal telefono di ciascun responsabile) =================
+// Il Responsabile Addestramento e il Responsabile Tecnico Manovre possono essere persone diverse e non essere insieme:
+// ognuno firma dal suo telefono (link "Chiedi la firma"); Compila le ritrova. Tenute in un foglio a parte (le immagini sono grandi).
+const BETA_FIRME_RUOLI = { x_firma_add: /responsabile addestramento/i, x_firma_man: /responsabile tecnico manovre|responsabile manovre/i };
+function betaFoglioFirme_() { return betaFoglio_('BETA_Firme', ['Data', 'ID piano', 'Campo', 'Nominativo', 'Firma']); }
+function betaFirmePiano_(d) {
+  betaRichiedi_(d.token, 0);
+  const id = String(d.id || ''), out = {}; if (!id) return { firme: out };
+  const sh = betaFoglioFirme_(); if (sh.getLastRow() < 2) return { firme: out };
+  sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues().forEach(r => { if (String(r[1]) === id && BETA_FIRME_RUOLI[r[2]]) out[r[2]] = r[4] ? { firma: String(r[4]), chi: r[3], il: r[0] } : null; });
+  Object.keys(out).forEach(k => { if (!out[k]) delete out[k]; });
+  return { firme: out };
+}
+function betaFirmaPiano_(d) {   // { id, campo, firma (data URL png) | '' per cancellare }
+  const a = betaRichiedi_(d.token, 0), id = String(d.id || ''), campo = String(d.campo || '');
+  if (!BETA_FIRME_RUOLI[campo]) throw new Error('Firma non valida');
+  const firma = String(d.firma || '');
+  if (firma && (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(firma) || firma.length > 45000)) throw new Error('Immagine della firma non valida');
+  const b = betaLeggiBozza_(id);
+  const giorni = [String(b.inizio || '').slice(0, 10), Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd')].filter(Boolean);
+  const pers = (betaDatiPdf_(b.comando, b.squadra, giorni, b.tipologia).personale || []);
+  const io = betaNomeDi_(a.nome), mio = pers.find(x => betaNomeDi_(x.nome) === io && BETA_FIRME_RUOLI[campo].test(x.funzione || ''));
+  const ic = pers.find(x => betaNomeDi_(x.nome) === io && /responsabile addestramento/i.test(x.funzione || ''));
+  if (!mio && !(ic && campo === 'x_firma_add') && !betaSuper_(a.nome)) throw new Error('Solo chi è registrato al piano come ' + (campo === 'x_firma_add' ? 'Responsabile Addestramento' : 'Responsabile Tecnico Manovre') + ' può firmare qui');
+  betaFoglioFirme_().appendRow([new Date(), id, campo, a.nome, firma]);
+  try { betaRegistro_(a, firma ? 'FIRMA PIANO' : 'FIRMA CANCELLATA', '', 'piano', id + ' · ' + campo); } catch (e) {}
+  return { ok: true };
 }

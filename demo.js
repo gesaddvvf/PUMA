@@ -202,6 +202,8 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
       if (d.a === 'quiescenzaImposta' || d.a === 'quiescenzaDecidi') { const q = JSON.parse(localStorage.getItem('puma_beta_demo_quiesc') || '{}');
         if (d.rientro || d.ok === false) delete q[d.nome]; else q[d.nome] = d.dal || '2026-12-31'; localStorage.setItem('puma_beta_demo_quiesc', JSON.stringify(q)); return { ok: true, stato: d.rientro ? 'ANNULLATA' : 'ATTIVA' }; }
       if (d.a === 'personaleModifica') return { ok: true };
+      if (d.a === 'firmePiano') return { ok: true, firme: {} };
+      if (d.a === 'firmaPiano') return { ok: true };
       if (d.a === 'caricaDocPiano') return { ok: true, id: 'demo1', nome: (d.pdf && d.pdf.nome) || 'documento.pdf', url: 'https://example.org/documento.pdf' };
       if (d.a === 'personaleTurno') { const tu = JSON.parse(localStorage.getItem('puma_beta_demo_turni') || '{"Bianchi Marco":["B","3"],"Pelizza Andrea":["C","3"]}'); tu[d.nome] = [d.turno, d.salto]; localStorage.setItem('puma_beta_demo_turni', JSON.stringify(tu)); return { ok: true }; }
       if (d.a === 'richiediAttestato') { localStorage.setItem('puma_beta_demo_attric', 'RICHIESTO'); return { ok: true }; }

@@ -313,7 +313,7 @@
   .pti { margin-left: auto; font-family: var(--ft); font-weight: 800; font-size: 12px; border-radius: 12px; padding: 2px 8px; white-space: nowrap; align-self: center; }
   .pti.p-min { background: var(--t1b5e20); color: var(--tc8e6c9); } .pti.p-mid { background: #8a4b00; color: var(--tffe0b2); } .pti.p-max { background: #8e1c1c; color: var(--tffcdd2); }
   .opz label .sugg + .pti, .opz label .pti + .sugg { margin-left: 6px; }
-  #rischio-box { position: sticky; top: 58px; z-index: 40; margin: 0 -2px 10px; }
+  #rischio-box { position: sticky; top: var(--hdr, 58px); z-index: 40; margin: 0 -2px 10px; }
   .rischio { background: var(--t171717); border: 1px solid var(--t555555); border-radius: 10px; padding: 10px 12px; box-shadow: 0 6px 16px rgba(0,0,0,.45); }
   .rischio .riga1 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .rischio .tot { font-family: var(--ft); font-weight: 800; font-size: 26px; line-height: 1; }
@@ -546,6 +546,7 @@
   #lg-diretto-ris .pwd-linea .btn { width: auto; margin: 0; display: inline-flex; align-items: center; justify-content: center; }
   #lg-diretto-ris button.scelto { border-color: var(--gold, #ffd600); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
   body.ricerca-su #v-login { padding-bottom: 75vh; } body.ricerca-su #inst-bar { display: none; }   /* spazio per far salire il campo sopra la tastiera */
+  .agg-ics { display: grid; gap: 4px; max-height: 220px; overflow: auto; border: 1px solid var(--bordo); border-radius: 6px; padding: 6px 8px; } .agg-ics label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -727,6 +728,7 @@
   <section class="vista" id="v-attpres"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Attestati di presenza</b></div><div id="attpres-corpo"></div></section>
   <section class="vista" id="v-eventi"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Le mie registrazioni</b></div><div id="eventi-corpo"></div></section>
   <section class="vista" id="v-attestati"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Attestati da scaricare</b></div><div id="att-corpo"></div></section>
+  <section class="vista" id="v-firma"><div id="firma-corpo"></div></section>
   <section class="vista" id="v-miocom"><div id="miocom-corpo"></div></section>
   <section class="vista" id="v-perscom"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Personale del Comando</b></div><div id="perscom-corpo"></div></section>
   <section class="vista" id="v-daconf"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Da confermare</b></div><div id="daconf-corpo"></div></section>
@@ -918,6 +920,7 @@ const RE = {
   mail: /e-?mail|destinatario/i, tel: /telefono|cellulare/i
 };
 const TILE_OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_TOPO = 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png';   // mappa per scegliere il punto: curve di livello e sentieri
 const TILE_SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 // release comune di app, script e manuale (aggiornarla a ogni rilascio: index.html, sw.js, manuale.html, BetaModuli.gs, manuale PDF)
 const PUMA_RELEASE = '2026.12.1', PUMA_RELEASE_DATA = '7 dicembre 2026';
@@ -961,6 +964,7 @@ window.addEventListener('DOMContentLoaded', function avvio() {
   if (q.get('api')) { lsSet(LS.api, q.get('api')); history.replaceState(null, '', location.pathname); }
   if (q.get('demo') === '1') lsSet(LS.api, 'demo');
   if (q.get('da') === 'beta') { if (installataQualunque()) try { sessionStorage.setItem('puma_vecchia_app', '1'); } catch (e) {} q.delete('da'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
+  if (q.get('firma')) { try { sessionStorage.setItem('puma_firma', JSON.stringify({ id: q.get('firma'), c: q.get('c') || 'x_firma_man' })); } catch (e) {} history.replaceState(null, '', location.pathname); }
   if (q.get('p')) { try { sessionStorage.setItem('puma_beta_partecipa', JSON.stringify({ c: q.get('p'), g: q.get('g') || '' })); } catch (e) {} history.replaceState(null, '', location.pathname); }
   API = lsGet(LS.api, '');
   if (!API) return mostra('v-config');
@@ -2525,7 +2529,7 @@ async function apriSiti() {
       await new Promise(ok => setTimeout(ok, 1100)); } })();
   if (!$('siti-mappa')) return;
   SITI_MAPPA = L.map('siti-mappa'); curaMappaTelefono(SITI_MAPPA, $('siti-mappa'));
-  L.tileLayer(TILE_OSM, { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(SITI_MAPPA);
+  L.tileLayer(TILE_TOPO, { subdomains: 'abc', maxNativeZoom: 17, maxZoom: 19, attribution: '© OpenStreetMap · © OpenTopoMap (CC-BY-SA)' }).addTo(SITI_MAPPA);
   const card = k => $('siti-corpo').querySelector(`.sito-card[data-k="${k}"]`);
   const evidenzia = k => { $('siti-corpo').querySelectorAll('.sito-card.on').forEach(c => c.classList.remove('on')); const c = card(k); if (c) { c.classList.add('on'); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
   SITI_MARK = vis.map((z, k) => z.ll ? L.marker(z.ll).addTo(SITI_MAPPA).bindTooltip(z.nome || 'Sito ' + z.n).on('click', () => evidenzia(k)) : null);
@@ -2555,7 +2559,7 @@ function apriMappaLibera(titolo, att, altri, cb) {
   if (!MAPPA) {
     MAPPA = L.map('mappa', { zoomControl: true, doubleClickZoom: false }).setView([42.5, 12.5], 6);
     curaMappaTelefono(MAPPA, $('mappa'));
-    stOSM = L.tileLayer(TILE_OSM, { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(MAPPA);
+    stOSM = L.tileLayer(TILE_TOPO, { subdomains: 'abc', maxNativeZoom: 17, maxZoom: 19, attribution: '© OpenStreetMap · © OpenTopoMap (CC-BY-SA)' }).addTo(MAPPA);
     stSAT = L.tileLayer(TILE_SAT, { maxZoom: 19, attribution: '© Esri' });
     MAPPA.on('click', e => scegliPunto([e.latlng.lat, e.latlng.lng]));
   }
@@ -2768,6 +2772,10 @@ function bannerInstalla() {
   $('inst-no').onclick = () => { localStorage.setItem('puma_inst_no', String(Date.now() + 864e5)); b.hidden = true; };   // torna il giorno dopo
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// altezza reale della testata (cambia con telefono, barra di stato e app installata): ciò che resta fisso in alto va sotto di lei
+function misuraTesta() { const h = $('page-header'); if (h) document.documentElement.style.setProperty('--hdr', h.getBoundingClientRect().height + 'px'); }
+addEventListener('resize', misuraTesta); addEventListener('load', misuraTesta);
+try { new ResizeObserver(misuraTesta).observe(document.getElementById('page-header')); } catch (e) { setInterval(misuraTesta, 2000); }
 function installataQualunque() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
 // l'icona della vecchia beta (/PUMA/beta) apre ancora come app, ma va sostituita con la nuova
 function vecchiaApp() { try { return sessionStorage.getItem('puma_vecchia_app') === '1'; } catch (e) { return false; } }
@@ -3284,6 +3292,8 @@ const EXTRA_CONDIZIONATI = [
 // Domande spostate a video in un'altra sezione (la logica dei salti resta quella del modulo)
 const SPOSTA = [{ modulo: 'piano', re: /tipologia addestramento/i, pagina: 0 }];
 function arricchisci(s) {   // inserisce i campi condizionati subito dopo la domanda indicata
+  // funzione ICS: se ne possono scegliere più di una (si scrivono separate da virgola)
+  if (s.modulo === 'registrazione') s.pagine.forEach(p => p.items.forEach(it => { if (/incident command|funzione ics/i.test(it.titolo || '') && it.scelte && it.tipo !== 'CHECKBOX') { it.tipoOrig = it.tipo; it.tipo = 'CHECKBOX'; it.aiuto = ((it.aiuto || '') + ' Puoi sceglierne più di una.').trim(); } }));
   SPOSTA.filter(x => x.modulo === s.modulo).forEach(x => s.pagine.forEach(p => p.items.forEach(it => { if (x.re.test(it.titolo || '')) it.mostraSu = x.pagina; })));
   EXTRA_CONDIZIONATI.filter(g => g.modulo === s.modulo).forEach(g => s.pagine.forEach(p => {
     const i = p.items.findIndex(it => g.dopo.test(it.titolo || ''));
@@ -3365,6 +3375,9 @@ async function vaiHome() {
   // link di partecipazione (QR o messaggio): dopo l'accesso si apre Partecipa sul piano
   try { const lp = JSON.parse(sessionStorage.getItem('puma_beta_partecipa') || 'null');
     if (lp && UTENTE.token) { sessionStorage.removeItem('puma_beta_partecipa'); return apriPartecipaCodice(lp.c, lp.g); } } catch (e) {}
+  try { const lf = JSON.parse(sessionStorage.getItem('puma_firma') || 'null');   // link "Chiedi la firma"
+    if (lf && UTENTE.token) { sessionStorage.removeItem('puma_firma'); return apriFirmaRemota(lf.id, lf.c); }
+    if (lf && !UTENTE.token) toast('✍️ Entra con la password per firmare il piano', 5000); } catch (e) {}
   W = null; mostra('v-home');
   $('t-rep-ind').href = 'reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome);
   $('t-rep-ind-p').textContent = 'Libretto di ' + UTENTE.nome;
@@ -3945,7 +3958,7 @@ function disegnaPagina() {
   aggiornaRischio();
   if ($('anteprima-mappa')) setTimeout(anteprimaMappa, 30);
   const fine = successiva(i) === 'FINE';
-  $('b-avanti').textContent = fine ? (w.modo === 'pianifica' ? 'Fine ›' : 'Riepilogo ›') : 'Avanti ›';
+  $('b-avanti').textContent = testoAvanti(fine);
   $('b-indietro').disabled = !w.storia.length;
   $('b-salva').style.display = (w.m === 'piano' && w.s.bozze) ? '' : 'none';
   salvaWip();
@@ -4223,7 +4236,7 @@ function leggiCampo(id) {
   const d = $('d' + id); if (d) d.classList.remove('errore');
   // se cambia una risposta con salti, aggiorno il testo del pulsante
   const fine = successiva(W.cur) === 'FINE';
-  $('b-avanti').textContent = fine ? (W.modo === 'pianifica' ? 'Fine ›' : 'Riepilogo ›') : 'Avanti ›';
+  $('b-avanti').textContent = testoAvanti(fine);
   salvaWip();
 }
 
@@ -4238,6 +4251,10 @@ function avanti() {
   }
   W.storia.push(W.cur);
   W.cur = successiva(W.cur);
+  if (W.dalRiep) {   // sezione modificata dal riepilogo: si torna lì, fermandosi solo dove servono risposte nuove
+    let g = 0; while (W.cur !== 'FINE' && g++ < 80 && !errorePagina(W.cur).length) { W.storia.push(W.cur); W.cur = successiva(W.cur); }
+    if (W.cur === 'FINE') W.dalRiep = false; else toast('Questa sezione ora chiede nuove risposte', 3500);
+  }
   if (W.autoSalta) avanzaAuto();
   if (W.cur === 'FINE') mostraFine(); else disegnaPagina();
 }
@@ -4247,11 +4264,12 @@ function indietro() {
   W.cur = W.storia.pop();
   disegnaPagina();
 }
-function rivediTutto() { W.autoSalta = false; W.storia = []; W.cur = 0; disegnaPagina(); }
+function rivediTutto() { W.autoSalta = false; W.dalRiep = false; W.storia = []; W.cur = 0; disegnaPagina(); }
 function vaiA(i) {   // dal riepilogo: torna a una sezione del percorso
   const pos = W.storia.indexOf(i); if (pos < 0) return;
-  W.autoSalta = false; W.storia = W.storia.slice(0, pos); W.cur = i; disegnaPagina();
+  W.autoSalta = false; W.dalRiep = true; W.storia = W.storia.slice(0, pos); W.cur = i; disegnaPagina();
 }
+function testoAvanti(fine) { return W && W.dalRiep ? '↩ Torna al riepilogo' : fine ? (W.modo === 'pianifica' ? 'Fine ›' : 'Riepilogo ›') : 'Avanti ›'; }
 
 /* ---------------- FINE: riepilogo, salvataggio, invio ---------------- */
 function testoRisposta(it, v) {
@@ -4268,6 +4286,7 @@ function metaBozza(w = W) {
            test: /test/i.test(valore(RE.compilazione, w) || '') };
 }
 function mostraFine() {
+  if (W) W.dalRiep = false;
   mostra('v-fine');
   $('sotto').textContent = W.s.titoloModulo + ' · riepilogo';
   const pian = W.modo === 'pianifica';
@@ -4309,10 +4328,11 @@ async function apriAggiungi(i) {
   const p = i >= 0 ? NOMINATIVI[i] : null;
   box.innerHTML = '<div class="vuoto-el" style="padding:12px">Carico…</div>';
   try {
-    if (!PERSONE) PERSONE = (await apiGet({ a: 'persone' })).comandi || [];
+    if (!PERSONE) { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; }
+    const gruppi = PERSONE.concat(PERSONE_NV || []);
     const rs = await schema('registrazione');
     const ics = tutteItems(nuovoStato(rs, 'semplice', {})).find(it => /incident command/i.test(it.titolo || '') && it.scelte);
-    const comandi = PERSONE.map(c => c.comando);
+    const comandi = gruppi.map(c => c.comando);
     const comIniz = p ? p.comando : (UTENTE && UTENTE.comando) || metaPianoCorrente().comando;
     box.innerHTML = `<div class="conf-nomi" style="border-color:var(--info);margin-top:10px">
       <b style="font-family:var(--ft);color:var(--t90caf9)">${p ? '✏️ Cambia funzione di ' + esc(p.qual + ' ' + p.nome) : '➕ Aggiungi partecipante'}</b>
@@ -4321,18 +4341,21 @@ async function apriAggiungi(i) {
         <select id="agg-com">${comandi.map(c => `<option${c === comIniz ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
         <div class="passo">Nominativo</div>
         <input type="search" id="agg-cerca" placeholder="Cerca cognome…" style="margin-bottom:6px"><select id="agg-nome" size="5" style="height:auto"></select>
+        <div class="passo">Non è nell'elenco?</div>
+        <input type="text" id="agg-libero" placeholder="Scrivi cognome e nome (es. Rossi Mario)" autocomplete="off">
       </div>
-      <div class="passo">Funzione ICS</div>
-      <select id="agg-ics"><option value="">— nessuna —</option>${ics ? ics.scelte.map(c => `<option${p && c.v === p.funzione ? ' selected' : ''}>${esc(c.v)}</option>`).join('') : ''}</select>
+      <div class="passo">Funzione ICS <small class="nota">(anche più di una)</small></div>
+      <div id="agg-ics" class="agg-ics">${ics ? ics.scelte.map(c => `<label><input type="checkbox" value="${esc(c.v)}"${p && String(p.funzione || '').split(/,\s*(?=[^\w\s(]*\s*Funzione)/).map(x => x.trim()).includes(c.v) ? ' checked' : ''}> ${esc(senzaNumero(c.v))}</label>`).join('') : '<i>Nessuna funzione disponibile</i>'}</div>
       <div class="riga-btn" style="margin-top:10px"><button class="btn blu pieno" style="flex:1" id="agg-ok">${p ? 'Salva funzione' : 'Registra partecipante'}</button><button class="btn grigio" onclick="$('agg-box').innerHTML=''">Annulla</button></div>
       <div style="font-size:12px;color:var(--tenue);margin-top:6px">${p ? 'Si corregge la sua registrazione già presente: nessun doppione.' : 'Viene inviata la Registrazione attività a suo nome per questo addestramento: la trova anche nel suo libretto.'}</div>
     </div>`;
     const nomi = () => {
-      const c = PERSONE.find(x => x.comando === $('agg-com').value), q = $('agg-cerca').value.trim().toLowerCase();
+      const c = gruppi.find(x => x.comando === $('agg-com').value), q = $('agg-cerca').value.trim().toLowerCase();
       $('agg-nome').innerHTML = (c ? c.persone : []).filter(x => !q || x[0].toLowerCase().includes(q)).map(x => `<option value="${esc(x[0])}" data-q="${esc(x[1])}">${esc(x[1] + ' ' + x[0])}</option>`).join('');
     };
     if (!p) { $('agg-com').onchange = nomi; $('agg-cerca').oninput = nomi; nomi(); }
-    $('agg-ok').onclick = () => p ? cambiaFunzione(p, $('agg-ics').value) : registraPer({ nome: $('agg-nome').value, comando: $('agg-com').value }, $('agg-ics').value);
+    const funzioni = () => [...document.querySelectorAll('#agg-ics input:checked')].map(c => c.value);
+    $('agg-ok').onclick = () => p ? cambiaFunzione(p, funzioni().join(', ')) : registraPer({ nome: ($('agg-libero').value.trim().replace(/\s+/g, ' ') || $('agg-nome').value), comando: $('agg-com').value }, funzioni());
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; }
 }
@@ -4358,7 +4381,8 @@ async function registraPer(persona, funzione) {
     const salva = UTENTE; UTENTE = { comando: persona.comando, nome: persona.nome, qual: '' };   // precompila come se fosse lui
     try { precompila(w); } finally { UTENTE = salva; }
     const it = tutteItems(w).find(x => /incident command/i.test(x.titolo || ''));
-    if (it && funzione) w.risposte[it.id] = it.tipo === 'CHECKBOX' ? [funzione] : funzione;
+    const fz = [].concat(funzione || []).filter(Boolean);
+    if (it && fz.length) w.risposte[it.id] = it.tipo === 'CHECKBOX' ? fz : fz.join(', ');
     percorsoCompleto(w);
     const mancano = [].concat(...w.storia.map(i => errorePagina(i, w))).map(e => (tutteItems(w).find(x => x.id === e.id) || {}).titolo).filter(Boolean);
     if (mancano.length) throw new Error('mancano: ' + mancano.join(', ') + '. Fatelo compilare a lui da "Partecipa".');
@@ -4366,7 +4390,7 @@ async function registraPer(persona, funzione) {
       piano: { codice: (W.piano && W.piano.codice) || W.bozzaId || '', uid: (W.piano && W.piano.uid) || '', tipologia: mp.tipologia || '', comando: mp.comando, squadra: mp.squadra, inizio: mp.inizio } });
     attesa(); toast('✅ ' + persona.nome + ' registrato' + (jr && jr.avviso ? ' · ⚠️ ' + jr.avviso : ''), jr && jr.avviso ? 8000 : 3000);
     $('agg-box').innerHTML = '';
-    if ($('agg-fatti')) $('agg-fatti').insertAdjacentHTML('beforeend', `<div style="font-size:13px;margin-top:6px">✅ ${esc(persona.nome)}${funzione ? ' · ' + esc(funzione.replace(/^[^\p{L}]+/u, '')) : ''}</div>`);
+    if ($('agg-fatti')) $('agg-fatti').insertAdjacentHTML('beforeend', `<div style="font-size:13px;margin-top:6px">✅ ${esc(persona.nome)}${fz.length ? ' · ' + esc(fz.join(', ').replace(/^[^\p{L}]+/u, '')) : ''}</div>`);
     if ($('conf-nomi')) setTimeout(caricaNominativi, 600);
   } catch (e) { attesa(); toast('Non registrato: ' + e.message, 7000); }
 }
@@ -4374,14 +4398,45 @@ async function registraPer(persona, funzione) {
 function disegnaFirme(pers) {
   const box = $('firme'); if (!box || !W) return;
   const chi = re => { const p = (pers || []).find(x => re.test(x.funzione || '')); return p ? `${p.qual} ${p.nome}`.trim() : ''; };
-  const F = [['x_firma_add', 'Responsabile Addestramento', chi(/responsabile addestramento/i)], ['x_firma_man', 'Responsabile Manovre', chi(/responsabile tecnico manovre/i)]];
-  box.innerHTML = `<b style="font-family:var(--ft)">✍️ Firme</b>
-    <p style="font-size:12.5px;color:var(--tcfcfcf);margin:4px 0 8px">Firma con il dito (o il mouse) nel riquadro: la firma va nel PDF, sopra la riga del responsabile.</p>
+  const nA = chi(/responsabile addestramento/i), nM = chi(/responsabile tecnico manovre/i), stessa = nA && nA === nM;
+  const F = stessa ? [['x_firma_add', 'Responsabile Addestramento e Responsabile Manovre', nA]] : [['x_firma_add', 'Responsabile Addestramento', nA], ['x_firma_man', 'Responsabile Manovre', nM]];
+  const io = UTENTE ? UTENTE.nome : '', altro = nome => nome && !nome.endsWith(io);
+  box.innerHTML = `<b style="font-family:var(--ft)">✍️ Firme <small class="nota">(facoltative)</small></b>
+    <p style="font-size:12.5px;color:var(--tcfcfcf);margin:4px 0 8px">Firma con il dito (o il mouse) nel riquadro: la firma va nel PDF, sopra la riga del responsabile. Il piano si può inviare anche senza firme o con una sola${stessa ? '' : '; se un responsabile non è con te, mandagli il link e firma dal suo telefono'}.</p>
     ${F.map(([id, ruolo, nome]) => `<div class="firma-blocco"><div class="firma-tit"><b>${ruolo}</b><span>${esc(nome || 'non ancora indicato')}</span></div>
       <canvas class="firma-pad" data-firma="${id}"></canvas>
-      <div class="riga-btn" style="justify-content:space-between;align-items:center"><small class="firma-stato" data-stato="${id}"></small><button class="btn grigio piccolo" data-cancella="${id}">🗑️ Cancella</button></div></div>`).join('')}`;
+      <div class="riga-btn" style="justify-content:space-between;align-items:center"><small class="firma-stato" data-stato="${id}"></small>${W.bozzaId && altro(nome) ? `<button class="btn blu piccolo" data-chiedi="${id}">📲 Chiedi la firma</button>` : ''}<button class="btn grigio piccolo" data-cancella="${id}">🗑️ Cancella</button></div></div>`).join('')}`;
   box.querySelectorAll('canvas[data-firma]').forEach(cv => padFirma(cv, cv.dataset.firma));
-  box.querySelectorAll('[data-cancella]').forEach(b => b.onclick = () => { delete W.risposte[b.dataset.cancella]; salvaWip(); disegnaFirme(pers); });
+  box.querySelectorAll('[data-cancella]').forEach(b => b.onclick = () => { delete W.risposte[b.dataset.cancella]; if (stessa) delete W.risposte.x_firma_man; salvaWip(); disegnaFirme(pers); });
+  box.querySelectorAll('[data-chiedi]').forEach(b => b.onclick = async () => {
+    const url = location.origin + location.pathname + '?firma=' + encodeURIComponent(W.bozzaId) + '&c=' + b.dataset.chiedi, t = '✍️ Firma il Piano delle Operazioni su P.U.M.A.: ' + url;
+    try { if (navigator.share) await navigator.share({ title: 'Firma il piano', text: t }); else { await navigator.clipboard.writeText(url); toast('🔗 Link copiato: mandalo al responsabile', 5000); } } catch (e) {}
+  });
+  W.firmaUnica = !!stessa; if (stessa && W.risposte.x_firma_add) W.risposte.x_firma_man = W.risposte.x_firma_add;
+  if (W.bozzaId && !W.firmeLette) { W.firmeLette = true;   // firme date dai telefoni dei responsabili
+    apiPost({ a: 'firmePiano', id: W.bozzaId }).then(j => { let n = 0; Object.keys(j.firme || {}).forEach(k => { if (!W.risposte[k]) { W.risposte[k] = j.firme[k].firma; n++; } }); if (n) { salvaWip(); toast('✍️ Arrivate ' + n + ' firme dal telefono dei responsabili'); disegnaFirme(pers); } }).catch(() => {}); }
+}
+// firma dal proprio telefono (link "Chiedi la firma")
+async function apriFirmaRemota(id, campo) {
+  W = null; mostra('v-firma'); $('sotto').textContent = 'Firma del piano';
+  const box = $('firma-corpo'); box.innerHTML = '<p class="nota">Carico il piano…</p>';
+  let b; try { b = (await apiGet({ a: 'bozza', id })).bozza; } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  const ruolo = campo === 'x_firma_add' ? 'Responsabile Addestramento' : 'Responsabile Manovre', d = String(b.inizio || '').slice(0, 10).split('-').reverse().join('/');
+  box.innerHTML = `<div class="scheda" style="margin-top:12px"><h3 style="margin:0 0 6px">✍️ Firma come ${ruolo}</h3>
+    <p style="margin:0 0 8px;font-size:14px">${esc(b.tipologia || '')} · ${esc(b.comando || '')}${b.squadra ? ' · ' + esc(b.squadra) : ''} · ${esc(d)}</p>
+    <div class="firma-blocco"><canvas class="firma-pad" id="fr-pad"></canvas></div>
+    <div class="riga-btn" style="margin-top:10px"><button class="btn verde pieno" id="fr-ok" disabled>Invia la firma</button><button class="btn grigio" id="fr-canc">Cancella</button><button class="btn grigio" onclick="vaiHome()">Annulla</button></div>
+    <p class="nota" style="margin-top:8px">La firma arriva al telefono di chi compila il piano e va nel PDF. Puoi firmare solo se sei registrato al piano come ${ruolo}.</p></div>`;
+  let dato = '';
+  const cv = $('fr-pad'), r = window.devicePixelRatio || 1, w = cv.clientWidth || 320, h = cv.clientHeight || 130;
+  const disegna = () => { cv.width = w * r; cv.height = h * r; const c = cv.getContext('2d'); c.scale(r, r); c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#0d2a6b'; return c; };
+  let c = disegna(), giu = false, ult = null;
+  const pt = e => { const q = cv.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; };
+  cv.onpointerdown = e => { giu = true; ult = pt(e); cv.setPointerCapture(e.pointerId); e.preventDefault(); };
+  cv.onpointermove = e => { if (!giu) return; const p = pt(e); c.beginPath(); c.moveTo(ult[0], ult[1]); c.lineTo(p[0], p[1]); c.stroke(); ult = p; e.preventDefault(); };
+  cv.onpointerup = cv.onpointercancel = () => { if (!giu) return; giu = false; const t = document.createElement('canvas'); t.width = 300; t.height = Math.round(300 * h / w); t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height); dato = t.toDataURL('image/png'); $('fr-ok').disabled = false; };
+  $('fr-canc').onclick = () => { c = disegna(); dato = ''; $('fr-ok').disabled = true; };
+  $('fr-ok').onclick = async () => { try { attesa('Invio la firma…'); await apiPost({ a: 'firmaPiano', id, campo, firma: dato }); attesa(); toast('✅ Firma inviata', 4000); vaiHome(); } catch (e) { attesa(); toast(e.message, 7000); } };
 }
 function padFirma(cv, id) {
   const r = window.devicePixelRatio || 1, w = cv.clientWidth || 320, h = cv.clientHeight || 130;
@@ -4398,7 +4453,7 @@ function padFirma(cv, id) {
     if (!giu) return; giu = false;
     const t = document.createElement('canvas'); t.width = 300; t.height = Math.round(300 * h / w);   // piccola: sta nel foglio
     t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);
-    W.risposte[id] = t.toDataURL('image/png'); salvaWip(); stato();
+    W.risposte[id] = t.toDataURL('image/png'); if (W.firmaUnica && id === 'x_firma_add') W.risposte.x_firma_man = W.risposte[id]; salvaWip(); stato();
   };
 }
 // Squadra di Pronto Intervento (campo della beta: x_spi, salvato con il piano e stampato nel PDF)
@@ -4593,7 +4648,7 @@ function apriMappa(id) {
   if (!MAPPA) {
     MAPPA = L.map('mappa', { zoomControl: true, doubleClickZoom: false }).setView([42.5, 12.5], 6);
     curaMappaTelefono(MAPPA, $('mappa'));
-    stOSM = L.tileLayer(TILE_OSM, { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(MAPPA);
+    stOSM = L.tileLayer(TILE_TOPO, { subdomains: 'abc', maxNativeZoom: 17, maxZoom: 19, attribution: '© OpenStreetMap · © OpenTopoMap (CC-BY-SA)' }).addTo(MAPPA);
     stSAT = L.tileLayer(TILE_SAT, { maxZoom: 19, attribution: '© Esri' });
     MAPPA.on('click', e => scegliPunto([e.latlng.lat, e.latlng.lng]));
   }
