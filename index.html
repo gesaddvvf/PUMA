@@ -4379,17 +4379,28 @@ async function registraPer(persona, funzione) {
     const rs = await schema('registrazione'), mp = metaPianoCorrente();
     const w = nuovoStato(rs, 'semplice', {});
     precompilaDaPiano(w, mp);
-    const salva = UTENTE; UTENTE = { comando: persona.comando, nome: persona.nome, qual: '' };   // precompila come se fosse lui
+    const pe = ((PERSONE || []).concat(PERSONE_NV || []).find(c => c.comando === persona.comando) || { persone: [] }).persone.find(x => x[0] === persona.nome);
+    const salva = UTENTE; UTENTE = { comando: persona.comando, nome: persona.nome, qual: pe ? pe[1] : '', k: pe ? pe[3] : '' };   // precompila come se fosse lui
     try { precompila(w); } finally { UTENTE = salva; }
     const it = tutteItems(w).find(x => /incident command/i.test(x.titolo || ''));
     const fz = [].concat(funzione || []).filter(Boolean);
     if (it && fz.length) w.risposte[it.id] = it.tipo === 'CHECKBOX' ? fz : fz.join(', ');
     percorsoCompleto(w);
-    const mancano = [].concat(...w.storia.map(i => errorePagina(i, w))).map(e => (tutteItems(w).find(x => x.id === e.id) || {}).titolo).filter(Boolean);
-    if (mancano.length) throw new Error('mancano: ' + mancano.join(', ') + '. Fatelo compilare a lui da "Partecipa".');
+    // chi compila il piano registra in autonomia: ciò che manca si ricava dal piano; quello che resta vuoto non blocca
+    const vuote = () => [].concat(...w.storia.map(i => errorePagina(i, w))).map(e => tutteItems(w).find(x => x.id === e.id)).filter(Boolean);
+    const indizi = [persona.comando, mp.comando, mp.squadra, mp.tipologia, mp.settore, UTENTE && UTENTE.comando, pe && pe[1]].filter(Boolean).map(x => String(x).toLowerCase());
+    vuote().forEach(it => {
+      const sc = (it.scelte || []).map(c => c.v || c);
+      if (sc.length) { const v = sc.find(c => indizi.includes(String(c).toLowerCase())) || sc.find(c => indizi.some(x => String(c).toLowerCase().includes(x) || x.includes(String(c).toLowerCase())));
+        if (v) w.risposte[it.id] = it.tipo === 'CHECKBOX' ? [v] : v; }
+      else if (/DATE/.test(it.tipo || '') && mp.inizio) w.risposte[it.id] = /ora.*fine|fine/i.test(it.titolo || '') && mp.fine ? mp.fine : mp.inizio;
+      else if (!it.tipo || it.tipo === 'TEXT' || it.tipo === 'PARAGRAPH_TEXT') w.risposte[it.id] = /qualifica/i.test(it.titolo || '') && pe ? pe[1] : /nominativ|personale|cognome|nome/i.test(it.titolo || '') ? persona.nome : '';
+    });
+    percorsoCompleto(w);
+    const restano = vuote().map(it => it.titolo);
     const jr = await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, risposte: risposteDelPercorso(w),
       piano: { codice: (W.piano && W.piano.codice) || W.bozzaId || '', uid: (W.piano && W.piano.uid) || '', tipologia: mp.tipologia || '', comando: mp.comando, squadra: mp.squadra, inizio: mp.inizio } });
-    attesa(); toast('✅ ' + persona.nome + ' registrato' + (jr && jr.avviso ? ' · ⚠️ ' + jr.avviso : ''), jr && jr.avviso ? 8000 : 3000);
+    attesa(); toast('✅ ' + persona.nome + ' registrato' + (restano.length ? ' (campi lasciati vuoti: ' + restano.join(', ') + ')' : '') + (jr && jr.avviso ? ' · ⚠️ ' + jr.avviso : ''), jr && jr.avviso || restano.length ? 8000 : 3000);
     $('agg-box').innerHTML = '';
     if ($('agg-fatti')) $('agg-fatti').insertAdjacentHTML('beforeend', `<div style="font-size:13px;margin-top:6px">✅ ${esc(persona.nome)}${fz.length ? ' · ' + esc(fz.join(', ').replace(/^[^\p{L}]+/u, '')) : ''}</div>`);
     if ($('conf-nomi')) setTimeout(caricaNominativi, 600);
