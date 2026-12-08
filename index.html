@@ -2773,11 +2773,12 @@ function installataQualunque() { return matchMedia('(display-mode: standalone)')
 function vecchiaApp() { try { return sessionStorage.getItem('puma_vecchia_app') === '1'; } catch (e) { return false; } }
 function installata() { return installataQualunque() && !vecchiaApp(); }
 async function installaApp() {
-  if (PROMPT_INST) { PROMPT_INST.prompt(); const r = await PROMPT_INST.userChoice; PROMPT_INST = null; if (r.outcome === 'accepted') return; return; }
+  if (PROMPT_INST) { PROMPT_INST.prompt(); const r = await PROMPT_INST.userChoice; PROMPT_INST = null;
+    if (r.outcome === 'accepted') toast('📲 Installata: se non vedi l\'icona sulla schermata Home, cercala tra tutte le app', 7000); return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   alertBox('📲 Installa PUMA', ios
     ? 'Su iPhone/iPad apri questa pagina con <b>Safari</b>, tocca <b>Condividi</b> ⬆️ e poi <b>Aggiungi alla schermata Home</b>.'
-    : 'Apri questa pagina con <b>Chrome</b>, tocca il menu <b>⋮</b> e scegli <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>). Su PC trovi l\'icona di installazione nella barra degli indirizzi.');
+    : 'Apri questa pagina con <b>Chrome</b>, tocca il menu <b>⋮</b> in alto a destra e scegli <b>Aggiungi a schermata Home</b> → <b>Installa</b> (o <b>Installa app</b>).<br><br>Se l\'icona non compare sulla schermata Home, cercala tra <b>tutte le app</b> (scorri verso l\'alto): tienila premuta e trascinala dove vuoi. Se avevi la vecchia icona di prova, eliminala.<br><br>Su PC trovi l\'icona di installazione nella barra degli indirizzi.');
 }
 function mappaLogin() {
   const f = $('rt-login-f'); if (f.src) return;
