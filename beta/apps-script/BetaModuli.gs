@@ -1,4 +1,4 @@
-/** [beta 2026-12-08 n · release 2026.12.1]
+/** [beta 2026-12-08 o · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -132,6 +132,7 @@ function doPost(e) {
       case 'quiescenze': return betaQuiescenze_(d);
       case 'personaleComando': return betaPersonaleComando_(d);
       case 'personaleModifica': return betaPersonaleModifica_(d);
+      case 'personaleTurno': return betaPersonaleTurno_(d);
       case 'quiescenzaImposta': return betaQuiescenzaImposta_(d);
       case 'quiescenzaDecidi': return betaQuiescenzaDecidi_(d);
       case 'sessione': { const x = betaSessione_(d.token);   // sessione rinnovata a ogni apertura: chi usa l'app resta dentro
@@ -2567,7 +2568,9 @@ function betaPersonaleComando_(d) {
   try { const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Personale_Comando');
     if (sh && sh.getLastRow() > 1) { const ult = {}; sh.getRange(2, 1, sh.getLastRow() - 1, BETA_PERSCOM_COL.length).getDisplayValues().forEach(r => { if (String(r[4]).trim() === comando) ult[String(r[2]).trim() + '|' + String(r[3]).trim().toUpperCase()] = r; });
       tolti = Object.values(ult).filter(r => r[1] === 'TOLTO').map(r => ({ nome: r[2], cf: r[3] ? '*'.repeat(12) + String(r[3]).slice(-4) : '', qual: r[5], motivo: r[8], il: r[0], da: r[9] })); } } catch (e) {}
-  return { comando, persone: g ? g.persone : [], richieste: q.richieste, attive: q.attive, qualifiche: qual, tolti };
+  const turni = {};   // turno e salto di ognuno (BETA_Profili)
+  try { betaFoglioProfili_().getDataRange().getDisplayValues().slice(1).forEach(r => { if (String(r[1]).trim() === comando) turni[String(r[0]).trim()] = [r[2], r[3]]; }); } catch (e) {}
+  return { comando, persone: g ? g.persone : [], richieste: q.richieste, attive: q.attive, qualifiche: qual, tolti, turni };
 }
 function betaPersonaleModifica_(d) {   // { azione: AGGIUNTO|TOLTO|SISTEMATO|RIPRISTINATO, nome, cf, comando, qual, nuovoNome, nuovoComando, motivo }
   const a = betaRichiedi_(d.token, 0), comando = String(d.comando || '').trim(), az = String(d.azione || '');
@@ -2582,7 +2585,18 @@ function betaPersonaleModifica_(d) {   // { azione: AGGIUNTO|TOLTO|SISTEMATO|RIP
   if (nc && !/^(comando|direzione)/i.test(nc)) throw new Error('Nuovo Comando non valido');
   if (az === 'TOLTO' && !String(d.motivo || '').trim()) throw new Error('Indica il motivo (trasferito, cessato, doppione…)');
   betaFoglioPersCom_().appendRow([new Date(), az, nome, cf, comando, pulisci(d.qual), pulisci(d.nuovoNome), nc, pulisci(d.motivo), a.nome]);
+  if (az === 'AGGIUNTO' && d.turno) betaSalvaProfilo_({ nome, comando, turno: d.turno, salto: /^[ABCD]$/.test(d.turno) ? d.salto : '' });
   try { betaRegistro_(a, 'PERSONALE ' + az, '', 'personale', nome + ' · ' + comando + (d.motivo ? ' · ' + d.motivo : '')); } catch (e) {}
   betaPersoneSvuota_();
   return { ok: true };
+}
+
+function betaPersonaleTurno_(d) {   // gestione rapida di turno e salto dal Personale del Comando
+  const a = betaRichiedi_(d.token, 0), comando = String(d.comando || '').trim(), nome = String(d.nome || '').trim();
+  if (!betaPuoQuiescenza_(a, comando)) throw new Error('🔒 Non puoi gestire il personale di ' + comando);
+  const turno = String(d.turno || ''), salto = /^[ABCD]$/.test(turno) ? String(d.salto || '') : '';
+  if (/^[ABCD]$/.test(turno) && !/^[1-8]$/.test(salto)) throw new Error('Scegli anche il salto (1-8)');
+  const r = betaSalvaProfilo_({ nome, comando, turno, salto });
+  try { betaRegistro_(a, 'TURNO', '', 'personale', nome + ' · ' + comando + ' · ' + (turno || '—') + (salto ? ' salto ' + salto : '')); } catch (e) {}
+  return r;
 }

@@ -534,6 +534,7 @@
   .leaflet-container { font-family: var(--ff); z-index: 0; isolation: isolate; }   /* le mappe restano sotto menu e tendine */
 .id-tenue{display:inline-block;font:11px ui-monospace,monospace;color:var(--tenue);opacity:.7;margin-left:4px}
 .prog-g{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--bordo)} .prog-g b{font-size:12.5px} .prog-g input,.prog-g select{font-size:13.5px}
+.pc-turno select{flex:1;min-width:0;padding:6px 8px;font-size:13.5px}
 </style>
 </head>
 <body>
@@ -1858,7 +1859,11 @@ async function quiescenzaMia(dal) {
   catch (e) { attesa(); toast(e.message, 6000); }
 }
 /* ================= PERSONALE DEL COMANDO (Referente, amministratori, ROP, Funzionario di Settore) ================= */
-let PC = null, PC_Q = '';
+let PC = null, PC_Q = '', PC_T = '';
+const TURNI_OPZ = ['A', 'B', 'C', 'D', 'Giornaliero (non turnista)'];
+function testoTurno(t) { return !t || !t[0] ? '' : /^[ABCD]$/.test(t[0]) ? `Turno ${t[0]}${t[1] ? ' · ' + t[1] : ''}` : 'Giornaliero'; }
+function selTurno(t, id) { return `<select data-tt="${id}"><option value="">Turno</option>${TURNI_OPZ.map(x => `<option value="${esc(x)}"${t && t[0] === x ? ' selected' : ''}>${esc(/^[ABCD]$/.test(x) ? 'Turno ' + x : 'Giornaliero')}</option>`).join('')}</select>
+  <select data-ts="${id}"${t && /^[ABCD]$/.test(t[0]) ? '' : ' disabled'}><option value="">Salto</option>${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${t && String(t[1]) === String(n) ? ' selected' : ''}>Salto ${n}</option>`).join('')}</select>`; }
 async function apriPersonaleComando(comando) {
   W = null; mostra('v-perscom'); $('sotto').textContent = 'Personale del Comando';
   const box = $('perscom-corpo'); box.innerHTML = '<p class="nota">Carico il personale…</p>';
@@ -1868,23 +1873,36 @@ async function apriPersonaleComando(comando) {
 }
 function disegnaPersonaleComando() {
   const box = $('perscom-corpo'), q = PC_Q.toLowerCase(), att = {}; PC.attive.forEach(x => att[x.nome] = x);
-  const el = PC.persone.filter(p => !q || (p[0] + ' ' + (p[2] || '') + ' ' + p[1]).toLowerCase().includes(q));
+  const T = PC.turni || {}, tk = p => { const t = T[p[0]]; return !t || !t[0] ? '-' : /^[ABCD]$/.test(t[0]) ? t[0] : 'G'; };
+  const el = PC.persone.filter(p => (!q || (p[0] + ' ' + (p[2] || '') + ' ' + p[1]).toLowerCase().includes(q)) && (!PC_T || tk(p) === PC_T));
+  const conta = k => PC.persone.filter(p => tk(p) === k).length;
   const nQ = PC.persone.filter(p => p[4] === 'Q').length;
   box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0"><b>${esc(PC.comando)}</b> · ${PC.persone.length} persone${nQ ? ` · ${nQ} in quiescenza` : ''}. Le modifiche valgono in P.U.M.A. (accesso, elenchi, piani); l'elenco ufficiale del personale non cambia.</p>
     ${PC.richieste.length ? `<div class="avviso giallo"><b>🪑 Richieste di quiescenza</b>${PC.richieste.map(r => `<div class="riga-btn" style="margin-top:6px;align-items:center"><span style="flex:1">${esc(r.nome)} · dal ${esc(dataIt(r.dal))}</span>
         <button class="btn verde piccolo" data-qok="${esc(r.nome)}">Conferma</button><button class="btn grigio piccolo" data-qno="${esc(r.nome)}">Rifiuta</button></div>`).join('')}</div>` : ''}
+ <div class="seg-tab" style="margin:8px 0;flex-wrap:wrap">${[['', 'Tutti'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D'], ['G', 'Giorn.'], ['-', 'Senza']].map(([k, n]) => `<button class="${PC_T === k ? 'on' : ''}" data-ft="${k}">${n}${k ? ' ' + conta(k) : ''}</button>`).join('')}</div>
     <div class="riga-btn" style="margin:8px 0"><input type="search" id="pc-cerca" placeholder="Cerca nel personale…" value="${esc(PC_Q)}" style="flex:1"><button class="btn blu" id="pc-add">➕ Aggiungi</button></div>
     ${el.map((p, i) => { const qi = p[4] === 'Q';
       return `<div class="scheda" style="padding:8px 10px"><div class="t" style="align-items:center"><b style="flex:1">${esc(p[2] || p[0])}</b>${qi ? `<span class="badge b-domani">🪑 quiescenza${att[p[0]] ? ' dal ' + esc(dataIt(att[p[0]].dal)) : ''}</span>` : ''}</div>
         <div class="m" style="font-size:12.5px">${esc(p[1] || 'Qualifica non indicata')}${p[2] ? ' · ' + esc(p[0]) : ''}</div>
+        <div class="riga-btn pc-turno" style="margin-top:6px;align-items:center">${selTurno(T[p[0]], esc(p[0]))}</div>
         <div class="riga-btn" style="margin-top:6px"><button class="btn grigio piccolo" data-pfix="${esc(p[0])}">✏️ Sistema</button>
           ${qi ? `<button class="btn grigio piccolo" data-qrie="${esc(p[0])}">↩️ Rientro in servizio</button>` : `<button class="btn grigio piccolo" data-qset="${esc(p[0])}">🪑 Quiescenza</button>`}
           <button class="btn grigio piccolo" data-pvia="${esc(p[0])}">🗑️ Togli</button></div></div>`; }).join('') || '<div class="vuoto-el">Nessuno trovato.</div>'}
     ${PC.tolti.length ? `<details style="margin-top:10px"><summary style="cursor:pointer">Tolti dall'elenco (${PC.tolti.length})</summary>${PC.tolti.map(t => `<div class="riga-btn" style="margin-top:6px;align-items:center"><span style="flex:1;font-size:13px">${esc(t.nome)} · ${esc(t.motivo || '')} <small style="color:var(--tenue)">(${esc(t.da || '')})</small></span><button class="btn grigio piccolo" data-prip="${esc(t.nome)}">Ripristina</button></div>`).join('')}</details>` : ''}`;
+  box.querySelectorAll('[data-ft]').forEach(b => b.onclick = () => { PC_T = b.dataset.ft; disegnaPersonaleComando(); });
+  box.querySelectorAll('[data-tt],[data-ts]').forEach(e => e.onchange = async () => {   // turno e salto: si salva subito
+    const nome = e.dataset.tt || e.dataset.ts, riga = e.closest('.pc-turno'), tt = riga.querySelector('[data-tt]'), ts = riga.querySelector('[data-ts]');
+    ts.disabled = !/^[ABCD]$/.test(tt.value); if (ts.disabled) ts.value = '';
+    if (!tt.value || (!ts.disabled && !ts.value)) return;
+    try { await apiPost({ a: 'personaleTurno', comando: PC.comando, nome, turno: tt.value, salto: ts.value }); (PC.turni = PC.turni || {})[nome] = [tt.value, ts.value]; toast('🕐 ' + nome + ': ' + testoTurno([tt.value, ts.value]));
+      if (UTENTE && nome === UTENTE.nome && PC.comando === UTENTE.comando) { UTENTE.turno = tt.value; UTENTE.salto = ts.value; lsSet(LS.utente, UTENTE); } }
+    catch (err) { toast(err.message, 6000); }
+  });
   $('pc-cerca').oninput = e => { PC_Q = e.target.value; const pos = e.target.selectionStart; disegnaPersonaleComando(); $('pc-cerca').focus(); $('pc-cerca').setSelectionRange(pos, pos); };
   const invia = async (dati, ok) => { try { attesa('Salvo…'); await apiPost(Object.assign({ comando: PC.comando }, dati)); attesa(); toast(ok); PERSONE = null; apriPersonaleComando(PC.comando); } catch (e) { attesa(); toast(e.message, 6000); } };
   const qualOpz = sel => `<option value="">— qualifica —</option>` + PC.qualifiche.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
-  $('pc-add').onclick = () => editorPersona(null, qualOpz(''), d => invia(Object.assign({ a: 'personaleModifica', azione: 'AGGIUNTO' }, d), '➕ Aggiunto'));
+  $('pc-add').onclick = () => editorPersona(null, qualOpz(''), d => invia(Object.assign({ a: 'personaleModifica', azione: 'AGGIUNTO' }, d, { comando: PC.comando }), '➕ Aggiunto'));
   box.querySelectorAll('[data-pfix]').forEach(b => b.onclick = () => { const p = PC.persone.find(x => x[0] === b.dataset.pfix);
     editorPersona(p, qualOpz(p[1]), d => invia({ a: 'personaleModifica', azione: 'SISTEMATO', nome: p[0], qual: d.qual !== p[1] ? d.qual : '', nuovoNome: d.nome !== p[0] ? d.nome : '', nuovoComando: d.comando !== PC.comando ? d.comando : '' }, '✏️ Sistemato')); });
   box.querySelectorAll('[data-pvia]').forEach(b => b.onclick = () => { const m = prompt('Togli ' + b.dataset.pvia + ' dal personale del Comando.\nMotivo (es. trasferito a…, cessato, doppione):'); if (m && m.trim()) invia({ a: 'personaleModifica', azione: 'TOLTO', nome: b.dataset.pvia, motivo: m.trim() }, '🗑️ Tolto'); });
@@ -1909,14 +1927,17 @@ function editorPersona(p, qualOpz, salva) {   // p = null per aggiungere
     <label style="display:block;margin-top:6px;font-size:13px">Cognome e nome<input type="text" id="pe-nome" value="${esc(p ? p[0] : '')}" placeholder="Rossi Mario"></label>
     ${p ? '' : '<label style="display:block;margin-top:6px;font-size:13px">Codice fiscale<input type="text" id="pe-cf" maxlength="16" style="text-transform:uppercase"></label>'}
     <label style="display:block;margin-top:6px;font-size:13px">Qualifica<select id="pe-qual">${qualOpz}</select></label>
+    ${p ? '' : `<div style="margin-top:6px;font-size:13px">Turno e salto</div><div class="riga-btn pc-turno" id="pe-turno">${selTurno(null, 'nuovo')}</div>`}
     ${p ? `<label style="display:block;margin-top:6px;font-size:13px">Comando (per un trasferimento)<select id="pe-com">${(PERSONE || []).map(c => `<option${c.comando === PC.comando ? ' selected' : ''}>${esc(c.comando)}</option>`).join('')}</select></label>` : ''}
     <div class="riga-btn" style="margin-top:8px"><button class="btn verde pieno" id="pe-ok">Salva</button><button class="btn grigio" id="pe-no">Annulla</button></div>`;
   box.prepend(d); d.scrollIntoView({ behavior: 'smooth' });
+  d.querySelectorAll('[data-tt]').forEach(e => e.onchange = () => { const ts = d.querySelector('[data-ts]'); ts.disabled = !/^[ABCD]$/.test(e.value); if (ts.disabled) ts.value = ''; });
   $('pe-no').onclick = () => d.remove();
   $('pe-ok').onclick = () => { const nome = $('pe-nome').value.trim().replace(/\s+/g, ' ');
     if (!/\S+\s+\S+/.test(nome)) return toast('Scrivi cognome e nome');
     const x = { nome, qual: $('pe-qual').value, comando: $('pe-com') ? $('pe-com').value : PC.comando };
-    if (!p) { x.cf = $('pe-cf').value.trim().toUpperCase(); if (!/^[A-Z0-9]{16}$/.test(x.cf)) return toast('Codice fiscale non valido'); }
+    if (!p) { x.cf = $('pe-cf').value.trim().toUpperCase(); if (!/^[A-Z0-9]{16}$/.test(x.cf)) return toast('Codice fiscale non valido');
+      x.turno = d.querySelector('[data-tt]').value; x.salto = d.querySelector('[data-ts]').value; if (/^[ABCD]$/.test(x.turno) && !x.salto) return toast('Scegli anche il salto'); }
     salva(x); };
 }
 /* ================= DA CONFERMARE (ROP e Funzionario di Settore: individuali e interventi) ================= */
