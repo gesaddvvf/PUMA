@@ -545,6 +545,7 @@
   #lg-diretto-ris .pwd-linea .pw-occhio { position: absolute; right: 4px; left: auto; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; padding: 0; margin: 0; border: 0; background: none; display: block; text-align: center; }
   #lg-diretto-ris .pwd-linea .btn { width: auto; margin: 0; display: inline-flex; align-items: center; justify-content: center; }
   #lg-diretto-ris button.scelto { border-color: var(--gold, #ffd600); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  body.ricerca-su #v-login { padding-bottom: 75vh; } body.ricerca-su #inst-bar { display: none; }   /* spazio per far salire il campo sopra la tastiera */
 </style>
 </head>
 <body>
@@ -619,7 +620,7 @@
       <p class="intro" style="margin:8px 0 4px">Scrivi il tuo cognome (o il tuo alias) e scegli il tuo nominativo: moduli, pianificazioni e report si compilano con i tuoi dati.</p>
       <div class="seg-tab piccolo" style="margin-top:10px"><button id="tp-vvf" class="on" onclick="tipoPers(false)">🚒 Personale VVF</button><button id="tp-nv" onclick="tipoPers(true)">🤝 Personale non VVF</button></div>
       <div class="passo" style="margin-top:12px">🔎 Il tuo nominativo</div>
-      <input type="search" id="lg-diretto" placeholder="Cognome e nome…" oninput="cercaDiretto()" autocomplete="off" style="font-size:17px">
+      <input type="search" id="lg-diretto" placeholder="Cognome e nome…" oninput="cercaDiretto()" onfocus="alzaRicerca()" onblur="setTimeout(()=>{ if (!document.querySelector('.pwd-linea')) document.body.classList.remove('ricerca-su'); },400)" autocomplete="off" enterkeyhint="search" style="font-size:17px">
       <div class="lista-scelta" id="lg-diretto-ris"></div>
       <div id="lg-passi" style="display:none">
       <div class="oppure"><span>oppure scegli il Comando</span></div>
@@ -959,6 +960,7 @@ window.addEventListener('DOMContentLoaded', function avvio() {
   const q = new URLSearchParams(location.search);
   if (q.get('api')) { lsSet(LS.api, q.get('api')); history.replaceState(null, '', location.pathname); }
   if (q.get('demo') === '1') lsSet(LS.api, 'demo');
+  if (q.get('da') === 'beta') { if (installataQualunque()) try { sessionStorage.setItem('puma_vecchia_app', '1'); } catch (e) {} q.delete('da'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
   if (q.get('p')) { try { sessionStorage.setItem('puma_beta_partecipa', JSON.stringify({ c: q.get('p'), g: q.get('g') || '' })); } catch (e) {} history.replaceState(null, '', location.pathname); }
   API = lsGet(LS.api, '');
   if (!API) return mostra('v-config');
@@ -1090,7 +1092,13 @@ async function mostraLogin() {
   if ($('lg-diretto') && $('lg-diretto').value.trim().length >= 2) cercaDiretto();   // chi ha scritto mentre l'elenco arrivava
 }
 // ricerca del nominativo in tutti i Comandi (o enti non VVF) senza scegliere prima il Comando
+function alzaRicerca() {
+  const el = $('lg-diretto'); if (!el) return;
+  document.body.classList.add('ricerca-su');
+  setTimeout(() => { const h = ($('page-header') || {}).offsetHeight || 0; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - h - 8, behavior: 'smooth' }); }, 250);
+}
 function cercaDiretto() {
+  if (document.activeElement === $('lg-diretto') && !document.body.classList.contains('ricerca-su')) alzaRicerca();
   const q = $('lg-diretto').value.trim().toLowerCase().replace(/\s+/g, ' ');
   $('lg-passi').hidden = q.length >= 2;
   if (q.length < 2) { $('lg-diretto-ris').innerHTML = ''; return; }
@@ -2747,19 +2755,23 @@ addEventListener('appinstalled', () => { PROMPT_INST = null; lsSet('puma_beta_in
 function bannerInstalla() {
   let b = $('inst-bar');
   const vista = (document.querySelector('.vista.on') || {}).id;
-  const nascosta = Number(localStorage.getItem('puma_beta_inst_no') || 0) > Date.now();
+  const nascosta = !vecchiaApp() && Number(localStorage.getItem('puma_inst_no') || 0) > Date.now();
   const mostra = !installata() && !nascosta && (vista === 'v-home' || vista === 'v-login');
   if (!mostra) { if (b) b.hidden = true; return; }
   if (!b) { b = document.createElement('div'); b.id = 'inst-bar'; document.body.appendChild(b); }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  b.innerHTML = `<img src="icona-192.png" alt=""><span><b>Installa PUMA</b><small>${PROMPT_INST ? 'Icona sulla schermata del telefono, si apre come un\'app' : ios ? 'Aggiungila alla schermata Home' : 'Icona sulla schermata del telefono'}</small></span>
+  b.innerHTML = vecchiaApp() ? `<img src="icona-192.png" alt=""><span><b>Installa la nuova PUMA</b><small>Questa icona è della versione di prova: installa la nuova e poi elimina la vecchia</small></span>
+    <button type="button" class="btn oro piccolo" id="inst-si">📲 Installa</button><button type="button" class="inst-x" id="inst-no" title="Non ora">✕</button>` : `<img src="icona-192.png" alt=""><span><b>Installa PUMA</b><small>${PROMPT_INST ? 'Icona sulla schermata del telefono, si apre come un\'app' : ios ? 'Aggiungila alla schermata Home' : 'Icona sulla schermata del telefono'}</small></span>
     <button type="button" class="btn oro piccolo" id="inst-si">📲 Installa</button><button type="button" class="inst-x" id="inst-no" title="Non ora">✕</button>`;
   b.hidden = false;
   $('inst-si').onclick = () => installaApp();
-  $('inst-no').onclick = () => { localStorage.setItem('puma_beta_inst_no', String(Date.now() + 7 * 864e5)); b.hidden = true; };
+  $('inst-no').onclick = () => { localStorage.setItem('puma_inst_no', String(Date.now() + 864e5)); b.hidden = true; };   // torna il giorno dopo
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-function installata() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+function installataQualunque() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+// l'icona della vecchia beta (/PUMA/beta) apre ancora come app, ma va sostituita con la nuova
+function vecchiaApp() { try { return sessionStorage.getItem('puma_vecchia_app') === '1'; } catch (e) { return false; } }
+function installata() { return installataQualunque() && !vecchiaApp(); }
 async function installaApp() {
   if (PROMPT_INST) { PROMPT_INST.prompt(); const r = await PROMPT_INST.userChoice; PROMPT_INST = null; if (r.outcome === 'accepted') return; return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
