@@ -1054,6 +1054,9 @@ function tipoPers(nv) {
   $('lg-passo1').textContent = nv ? '1 · Ente / condizione' : '1 · Comando / Direzione di appartenenza';
   disegnaLogin();
 }
+// turni: A-D (con salto) e E-H per chi fa 24/72 (senza salto), oppure giornaliero
+const TURNI_TUTTI = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'Giornaliero (non turnista)'];
+const nomeTurno = t => /^[A-D]$/.test(t) ? 'Turno ' + t : /^[E-H]$/.test(t) ? 'Turno ' + t + ' (24/72)' : t;
 let PERSONE_NV = [], PERSONE_T = [];   // PERSONE_T: tolti dal loro Comando (al primo accesso indicano il nuovo)
 // link / QR di partecipazione aperto senza essere entrati: prima si accede, poi si va dritti al piano
 function avvisoLinkPartecipa(dove) {
@@ -1885,9 +1888,9 @@ async function chiediMioComando() {
 }
 /* ================= PERSONALE DEL COMANDO (Referente, amministratori, ROP, Funzionario di Settore) ================= */
 let PC = null, PC_Q = '', PC_T = '';
-const TURNI_OPZ = ['A', 'B', 'C', 'D', 'Giornaliero (non turnista)'];
-function testoTurno(t) { return !t || !t[0] ? '' : /^[ABCD]$/.test(t[0]) ? `Turno ${t[0]}${t[1] ? ' · ' + t[1] : ''}` : 'Giornaliero'; }
-function selTurno(t, id) { return `<select data-tt="${id}"><option value="">Turno</option>${TURNI_OPZ.map(x => `<option value="${esc(x)}"${t && t[0] === x ? ' selected' : ''}>${esc(/^[ABCD]$/.test(x) ? 'Turno ' + x : 'Giornaliero')}</option>`).join('')}</select>
+const TURNI_OPZ = TURNI_TUTTI;
+function testoTurno(t) { return !t || !t[0] ? '' : /^[A-H]$/.test(t[0]) ? `Turno ${t[0]}${/^[A-D]$/.test(t[0]) && t[1] ? ' · ' + t[1] : ''}` : 'Giornaliero'; }
+function selTurno(t, id) { return `<select data-tt="${id}"><option value="">Turno</option>${TURNI_OPZ.map(x => `<option value="${esc(x)}"${t && t[0] === x ? ' selected' : ''}>${esc(/^[A-H]$/.test(x) ? nomeTurno(x) : 'Giornaliero')}</option>`).join('')}</select>
   <select data-ts="${id}"${t && /^[ABCD]$/.test(t[0]) ? '' : ' disabled'}><option value="">Salto</option>${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${t && String(t[1]) === String(n) ? ' selected' : ''}>Salto ${n}</option>`).join('')}</select>`; }
 async function apriPersonaleComando(comando) {
   W = null; mostra('v-perscom'); $('sotto').textContent = 'Personale del Comando';
@@ -1898,14 +1901,14 @@ async function apriPersonaleComando(comando) {
 }
 function disegnaPersonaleComando() {
   const box = $('perscom-corpo'), q = PC_Q.toLowerCase(), att = {}; PC.attive.forEach(x => att[x.nome] = x);
-  const T = PC.turni || {}, tk = p => { const t = T[p[0]]; return !t || !t[0] ? '-' : /^[ABCD]$/.test(t[0]) ? t[0] : 'G'; };
+  const T = PC.turni || {}, tk = p => { const t = T[p[0]]; return !t || !t[0] ? '-' : /^[A-H]$/.test(t[0]) ? t[0] : 'GN'; };
   const el = PC.persone.filter(p => (!q || (p[0] + ' ' + (p[2] || '') + ' ' + p[1]).toLowerCase().includes(q)) && (!PC_T || tk(p) === PC_T));
   const conta = k => PC.persone.filter(p => tk(p) === k).length;
   const nQ = PC.persone.filter(p => p[4] === 'Q').length;
   box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0"><b>${esc(PC.comando)}</b> · ${PC.persone.length} persone${nQ ? ` · ${nQ} in quiescenza` : ''}. Le modifiche valgono in P.U.M.A. (accesso, elenchi, piani); l'elenco ufficiale del personale non cambia.</p>
     ${PC.richieste.length ? `<div class="avviso giallo"><b>🪑 Richieste di quiescenza</b>${PC.richieste.map(r => `<div class="riga-btn" style="margin-top:6px;align-items:center"><span style="flex:1">${esc(r.nome)} · dal ${esc(dataIt(r.dal))}</span>
         <button class="btn verde piccolo" data-qok="${esc(r.nome)}">Conferma</button><button class="btn grigio piccolo" data-qno="${esc(r.nome)}">Rifiuta</button></div>`).join('')}</div>` : ''}
- <div class="seg-tab" style="margin:8px 0;flex-wrap:wrap">${[['', 'Tutti'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D'], ['G', 'Giorn.'], ['-', 'Senza']].map(([k, n]) => `<button class="${PC_T === k ? 'on' : ''}" data-ft="${k}">${n}${k ? ' ' + conta(k) : ''}</button>`).join('')}</div>
+ <div class="seg-tab" style="margin:8px 0;flex-wrap:wrap">${[['', 'Tutti'], ...'ABCDEFGH'.split('').map(x => [x, x]), ['GN', 'Giorn.'], ['-', 'Senza']].filter(([k]) => !k || k === PC_T || k === 'GN' || k === '-' || 'ABCD'.includes(k) || conta(k)).map(([k, n]) => `<button class="${PC_T === k ? 'on' : ''}" data-ft="${k}">${n}${k ? ' ' + conta(k) : ''}</button>`).join('')}</div>
     <div class="riga-btn" style="margin:8px 0"><input type="search" id="pc-cerca" placeholder="Cerca nel personale…" value="${esc(PC_Q)}" style="flex:1"><button class="btn blu" id="pc-add">➕ Aggiungi</button></div>
     ${el.map((p, i) => { const qi = p[4] === 'Q';
       return `<div class="scheda" style="padding:8px 10px"><div class="t" style="align-items:center"><b style="flex:1">${esc(p[2] || p[0])}</b>${qi ? `<span class="badge b-domani">🪑 quiescenza${att[p[0]] ? ' dal ' + esc(dataIt(att[p[0]].dal)) : ''}</span>` : ''}</div>
@@ -2907,7 +2910,7 @@ function salvaCF(d, chiave) {
 function apriPersonale() {
   W = null; mostra('v-pers'); $('sotto').textContent = 'Area personale';
   const ini = UTENTE.nome.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
-  const ts = UTENTE.turno ? (/^[ABCD]$/.test(UTENTE.turno) ? `Turno ${UTENTE.turno}${UTENTE.salto ? ' · salto ' + UTENTE.salto : ''}` : UTENTE.turno) : '';
+  const ts = UTENTE.turno ? (/^[A-D]$/.test(UTENTE.turno) ? `Turno ${UTENTE.turno}${UTENTE.salto ? ' · salto ' + UTENTE.salto : ''}` : nomeTurno(UTENTE.turno)) : '';
   const liv = `<span class="pill ${livEff() >= 2 ? 'p-oro' : livEff() ? 'p-ara' : ''}">${UTENTE.token ? '🔓' : '🔒'} ${esc(nomeLivello(livEff()))}</span>`;
   const tur = UTENTE.nonvvf ? '<span class="pill">Personale non VVF</span>' : `<span class="pill ${ts ? 'p-blu' : 'p-ara'}">🕐 ${esc(ts || 'Turno da impostare')}</span>`;
   $('pers-card').innerHTML = `<div class="av">${esc(ini)}</div><div class="pc-info">
@@ -3016,7 +3019,7 @@ function aggiornaNotifiche() {
 function modificaTurno(boxId, dopo) {
   const box = $(boxId || 'turno-mod');
   box.innerHTML = `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-    <select id="mt-turno" style="flex:1;min-width:120px">${UTENTE.turno ? '' : '<option value="" selected disabled>— scegli il turno —</option>'}${['A', 'B', 'C', 'D', 'Giornaliero (non turnista)'].map(t => `<option${t === UTENTE.turno ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <select id="mt-turno" style="flex:1;min-width:120px">${UTENTE.turno ? '' : '<option value="" selected disabled>— scegli il turno —</option>'}${TURNI_TUTTI.map(t => `<option value="${t}"${t === UTENTE.turno ? ' selected' : ''}>${esc(nomeTurno(t))}</option>`).join('')}</select>
     <select id="mt-salto" style="width:110px">${SALTI.map(x => `<option value="${x.v}"${x.v === String(UTENTE.salto) ? ' selected' : ''}>salto ${x.v}</option>`).join('')}</select>
     <button class="btn oro pieno piccolo" id="mt-ok">Salva</button></div>`;
   const agg = () => { $('mt-salto').hidden = !/^[ABCD]$/.test($('mt-turno').value); }; $('mt-turno').onchange = agg; agg();
@@ -3041,7 +3044,7 @@ async function aggiornaDati() {
   if (d.completo && d.extra) { UTENTE.extra = d.extra; UTENTE.insaragPrevisto = haInsarag(d.corsi); UTENTE.k9Previsto = haK9(d.corsi); lsSet(LS.utente, UTENTE); aggiornaNotifiche(); }
   const avv = avvisiExtra();
   const bloccoTurno = UTENTE.nonvvf ? '' : `<div class="dom${turnoMancante() ? ' errore' : ''}" id="dturno" style="margin-bottom:12px"><label class="passo" style="margin-top:0">🕐 Turno e salto turno <span style="color:#ef5350">*</span></label>
-      ${turnoMancante() ? '<div class="avviso giallo" style="margin:4px 0 0">Obbligatorio: indica il tuo turno e il salto turno.</div>' : `<div style="font-size:14px">Attuale: <b>${esc(UTENTE.turno)}${UTENTE.salto ? ' · salto ' + esc(UTENTE.salto) : ''}</b></div>`}
+      ${turnoMancante() ? '<div class="avviso giallo" style="margin:4px 0 0">Obbligatorio: indica il tuo turno (e il salto, per i turni A-D).</div>' : `<div style="font-size:14px">Attuale: <b>${esc(nomeTurno(UTENTE.turno))}${/^[A-D]$/.test(UTENTE.turno) && UTENTE.salto ? ' · salto ' + esc(UTENTE.salto) : ''}</b></div>`}
       <div id="dati-turno"></div></div>`;
   if (!d.trovato) {
     box.innerHTML = bloccoTurno + `<div class="avviso giallo">Non risulti ancora nell'elenco del personale${UTENTE.nonvvf ? ' non VVF' : ' di ' + esc(UTENTE.comando)}. Compila la profilazione: dopo l'invio i tuoi dati compariranno qui.</div>
@@ -3151,8 +3154,8 @@ const SALTI = ['1', '2', '3', '4', '5', '6', '7', '8'].map(v => ({ v }));
 const EXTRA_CONDIZIONATI = [
   // Profilazione: turno e salto per il personale VVF (appartenenza "Comando…" o "Direzione…")
   { modulo: 'profilazione', dopo: /direzione\s*\/\s*comando appartenenza|comando\s*\/\s*direzione appartenenza/i, items: [
-    { id: 'x_turno', tipo: 'LIST', titolo: 'Turno', obbl: true, extra: true, aiuto: 'Solo personale VVF. Il turno di servizio (A, B, C, D) oppure giornaliero.',
-      scelte: ['A', 'B', 'C', 'D', 'Giornaliero (non turnista)'].map(v => ({ v })), cond: { padre: 'dopo', re: '^(comando|direzione)' } },
+    { id: 'x_turno', tipo: 'LIST', titolo: 'Turno', obbl: true, extra: true, aiuto: 'Solo personale VVF. Il turno di servizio: A, B, C, D (con salto), E, F, G, H per chi fa 24/72, oppure giornaliero.',
+      scelte: TURNI_TUTTI.map(v => ({ v })), cond: { padre: 'dopo', re: '^(comando|direzione)' } },
     { id: 'x_salto', tipo: 'LIST', titolo: 'Salto turno', obbl: true, extra: true, aiuto: 'Il tuo salto (da 1 a 8).', scelte: SALTI, cond: { padre: 'x_turno', re: '^[ABCD]$' } }
   ] },
   // Altri enti (non VVF): regione e provincia in cui operano

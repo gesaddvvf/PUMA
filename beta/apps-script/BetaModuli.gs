@@ -1,4 +1,4 @@
-/** [beta 2026-12-08 p · release 2026.12.1]
+/** [beta 2026-12-08 q · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1297,7 +1297,7 @@ function betaLeggiProfilo_(nome, comando) {
 }
 function betaSalvaProfilo_(d) {
   if (!d.nome || !d.comando) throw new Error('Nome e Comando obbligatori');
-  if (d.turno && !/^(A|B|C|D|Giornaliero.*)$/i.test(d.turno)) throw new Error('Turno non valido');
+  if (d.turno && !/^([A-H]|Giornaliero.*)$/i.test(d.turno)) throw new Error('Turno non valido');   // E-H: 24/72, senza salto
   if (d.salto && !/^[1-8]$/.test(String(d.salto))) throw new Error('Salto non valido');
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
