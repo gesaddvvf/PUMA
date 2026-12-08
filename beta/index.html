@@ -538,6 +538,7 @@
   /* testo sempre giustificato (paragrafi e spiegazioni; non titoli, tasti, tabelle) */
   .intro, .aiuto, .nota, .avviso, .scheda p, .vista > p, #pag-corpo p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
   .riga-btn, .riga-btn *, .avviso b, .avviso .t, td, th { text-align: left; hyphens: manual; }
+.dati-tab tr.manca th, .dati-tab tr.manca td { color: #ff8a80; font-weight: 700; } .dati-tab tr.manca { outline: 2px solid #e53935; outline-offset: -2px; }
 </style>
 </head>
 <body>
@@ -1448,7 +1449,9 @@ const DID_EXTRA = {
         ['🪜', 'Scala', 'Scala appoggiata al muro: piede minimo contro il ribaltamento', "apriPagina('calcoli-saf.html?m=scala','Scala','doc')"],
         ['🏗️', 'Palo pescante', 'Pianta, quote e angoli degli ancoraggi, vista 3D, compressione e tiri', "apriPagina('calcoli-saf.html?m=palo','Palo pescante','doc')"],
         ['🚠', 'Teleferica', 'Portanti, freccia, allungamenti, traenti e pescante', "apriPagina('calcoli-saf.html?m=teleferica','Teleferica','doc')"]],
-  GEN: [['📘', 'Manuale di P.U.M.A.', 'Come si usa P.U.M.A.', "apriPagina('manuale.html','Manuale di P.U.M.A.','doc')"]]
+  GEN: [['📘', 'Manuale di P.U.M.A.', 'Come si usa P.U.M.A.', "apriPagina('manuale.html','Manuale di P.U.M.A.','doc')"],
+        ['📥', 'Manuale in PDF', 'Da scaricare o stampare', "window.open('../manuale/Manuale-PUMA.pdf','_blank')"],
+        ['📄', 'Guida rapida non VVF', 'Una pagina per il personale esterno', "window.open('../manuale/Guida-rapida-personale-non-VVF.pdf','_blank')"]]
 };
 let DID_DOC = null, DID_SET = '';
 async function caricaDocDidattica() {
@@ -2993,7 +2996,22 @@ function avvisiExtra() {
   }
   return out;
 }
+// dati mancanti nell'Area personale: evidenziati e con notifica finché non sono completati
+function datiMancanti(d) {
+  if (!d) return UTENTE && UTENTE.mancanti || [];
+  if (!d.trovato) return ['Profilazione'];
+  const out = [], vuoto = v => !v || /^[-\s*]+$/.test(String(v));
+  if (!d.nonvvf && vuoto(d.qualifica)) out.push('Qualifica');
+  if (d.completo) { if (vuoto(d.email)) out.push('E-mail'); if (vuoto(d.cellulare)) out.push('Cellulare'); }
+  return out;
+}
+function salvaMancanti(d) { UTENTE.mancanti = datiMancanti(d); UTENTE.datiLetti = UTENTE.token || 'x'; lsSet(LS.utente, UTENTE); aggiornaNotifiche(); }
+async function caricaMancanti() {
+  if (!UTENTE || !UTENTE.token || UTENTE.datiLetti === UTENTE.token) return;
+  try { const d = await apiPost({ a: 'mieiDati', nome: UTENTE.nome, comando: UTENTE.comando }); MIEI_DATI = d; salvaMancanti(d); if ($('home-avvisi') && document.querySelector('#v-home.on')) vaiHome(); } catch (e) {}
+}
 async function caricaExtra() {
+  caricaMancanti();
   if (DEMO || !UTENTE || !UTENTE.token || UTENTE.extraLetto === UTENTE.token) return;
   try { const j = await apiPost({ a: 'leggiExtra' }); UTENTE.extra = j.extra || {}; UTENTE.insaragPrevisto = haInsarag(j.corsi); UTENTE.k9Previsto = haK9(j.corsi); UTENTE.extraLetto = UTENTE.token; lsSet(LS.utente, UTENTE); aggiornaNotifiche(); } catch (e) {}
 }
@@ -3040,7 +3058,7 @@ function collegaExtra() {
   };
 }
 function aggiornaNotifiche() {
-  const m = turnoMancante() || avvisiExtra().length > 0;
+  const m = turnoMancante() || avvisiExtra().length > 0 || !!(UTENTE && UTENTE.token && (UTENTE.mancanti || []).length);
   document.querySelectorAll('#nav [data-n=pers], #utente, .mt[onclick="aggiornaDati()"], .grande-att[onclick="apriPersonale()"]').forEach(e => e.classList.toggle('notifica', m));
 }
 function modificaTurno(boxId, dopo) {
@@ -3067,7 +3085,7 @@ async function aggiornaDati() {
   let d;
   try { d = await apiPost({ a: 'mieiDati', nome: UTENTE.nome, comando: UTENTE.comando }); }
   catch (e) { box.innerHTML = `<div class="avviso rosso">Dati non letti: ${esc(e.message)}</div>`; return; }
-  MIEI_DATI = d; salvaCF(d);
+  MIEI_DATI = d; salvaCF(d); salvaMancanti(d);
   if (d.completo && d.extra) { UTENTE.extra = d.extra; UTENTE.insaragPrevisto = haInsarag(d.corsi); UTENTE.k9Previsto = haK9(d.corsi); lsSet(LS.utente, UTENTE); aggiornaNotifiche(); }
   const avv = avvisiExtra();
   const bloccoTurno = UTENTE.nonvvf ? '' : `<div class="dom${turnoMancante() ? ' errore' : ''}" id="dturno" style="margin-bottom:12px"><label class="passo" style="margin-top:0">🕐 Turno e salto turno <span style="color:#ef5350">*</span></label>
@@ -3079,11 +3097,11 @@ async function aggiornaDati() {
     if ($('dati-turno')) modificaTurno('dati-turno', aggiornaDati);
     return;
   }
-  const riga = (k, v) => v ? `<tr><th>${k}</th><td>${v}</td></tr>` : '';
-  box.innerHTML = bloccoTurno + `<table class="dati-tab">
+  const manca = datiMancanti(d), riga = (k, v, chiave) => manca.includes(chiave) ? `<tr class="manca"><th>${k}</th><td>⚠️ Da completare</td></tr>` : v ? `<tr><th>${k}</th><td>${v}</td></tr>` : '';
+  box.innerHTML = (manca.length ? `<div class="avviso rosso">📋 <b>Dati da completare:</b> ${manca.map(esc).join(', ')}. Tocca <b>Aggiorna i miei dati</b> qui sotto: l'avviso resta finché non sono completi.</div>` : '') + bloccoTurno + `<table class="dati-tab">
       ${riga('Cognome', esc(d.cognome))}${riga('Nome', esc(d.nome))}${riga('Codice fiscale', esc(d.cf))}
-      ${riga('Qualifica', esc(d.qualifica))}${riga(d.nonvvf ? 'Appartenenza' : 'Comando / Direzione', esc(d.nonvvf ? (d.ente || d.comando) : d.comando))}
-      ${riga('E-mail', esc(d.email))}${riga('Cellulare', esc(d.cellulare))}
+      ${riga('Qualifica', esc(d.qualifica), 'Qualifica')}${riga(d.nonvvf ? 'Appartenenza' : 'Comando / Direzione', esc(d.nonvvf ? (d.ente || d.comando) : d.comando))}
+      ${riga('E-mail', esc(d.email), 'E-mail')}${riga('Cellulare', esc(d.cellulare), 'Cellulare')}
       ${riga('Corsi in possesso', d.corsi.length ? '<div class="corsi">' + d.corsi.map(c => `<span>${esc(c)}</span>`).join('') + '</div>' : '<i>nessuno</i>')}
       ${riga('Categoria collettivo', esc(d.categoria))}${riga('Ultima profilazione', esc(d.aggiornato))}
     </table>
@@ -3309,6 +3327,7 @@ async function vaiHome() {
   const wip = lsGet(LS.wip, null);
   if (wip && wip.risposte) av.push(`<div class="avviso giallo">✏️ Hai una compilazione non finita (${esc(nomeModo(wip.modo))}, ${new Date(wip.t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}).
      <div class="riga-btn" style="margin-top:8px"><button class="btn oro piccolo" onclick="riprendiWip()">Riprendi</button><button class="btn grigio piccolo" onclick="lsDel(LS.wip);vaiHome()">Scarta</button></div></div>`);
+  if (UTENTE.token && (UTENTE.mancanti || []).length) av.push(`<div class="avviso rosso">📋 Completa i tuoi dati: <b>${UTENTE.mancanti.map(esc).join(', ')}</b>. <a href="#" onclick="aggiornaDati();return false">Completa ora</a>.</div>`);
   if (!UTENTE.nonvvf && !UTENTE.turno) av.push('<div class="avviso giallo">🕐 Indica il tuo <b>turno e salto</b>: <a href="#" onclick="aggiornaDati();return false">impostali ora</a>.</div>');
   $('home-avvisi').innerHTML = av.join('');
   $('info-ver').textContent = 'P.U.M.A. beta · release ' + PUMA_RELEASE + (DEMO ? ' · modalità esempio' : '');
@@ -3853,7 +3872,7 @@ function disegnaPagina() {
   let h = w.piano ? `<div class="avviso blu">📌 Ti registri a <span class="codice">${esc(w.piano.codice)}</span> ${esc(w.piano.comando || '')}${w.piano.squadra ? ' · ' + esc(w.piano.squadra) : ''}${w.piano.tipologia ? '<br>' + esc(w.piano.tipologia) : ''}</div>` : '';
   h += `<div class="pag-testa">${p.titolo ? `<h2>${esc(p.titolo)}</h2>` : ''}${p.descr ? `<div class="descr">${linkify(p.descr)}</div>` : ''}</div>`;
   if (soloRegistro(w)) h += `<div class="avviso blu">📝 <b>Compilazione semplificata</b> per ${esc(valore(RE.tipologia, w))}: niente matrice, mezzi e presidi; il PDF è il solo registro presenze.</div>`;
-  if (w.s.soloTest && i === 0) h += '<div class="avviso giallo">🧪 Beta in collaudo: il piano parte come <b>Test</b> e il PDF arriva solo all\'indirizzo di test.</div>';
+  if (w.s.soloTest && i === 0) h += '<div class="avviso giallo avv-collaudo">🧪 Beta in collaudo: il piano parte come <b>Test</b> e il PDF arriva solo all\'indirizzo di test.</div>';
   if (its.some(codiceVoce)) h += '<div id="rischio-box"></div>';
   if (its.some(it => RE.meteo.test(it.titolo) || RE.temperatura.test(it.titolo))) h += '<div id="meteo-box"></div>';
   const pezzi = its.map(disegnaItem);
@@ -4452,6 +4471,7 @@ async function invia() {
     W.cur = 'FINE';
     if ($('condividi-box') && W.piano) bloccoCondividi($('condividi-box'), W.piano);
     if (W.m === 'profilazione') {
+      if (UTENTE) { UTENTE.datiLetti = ''; lsSet(LS.utente, UTENTE); setTimeout(caricaMancanti, 8000); }   // i dati nuovi arrivano dall'elenco dopo l'invio
       const ts = turnoDa(W);
       const u = utenteDaProfilazione(W) || UTENTE;
       if (u && (ts.turno || ts.regione)) { Object.assign(u, ts); apiPost(Object.assign({ a: 'salvaProfilo', nome: u.nome, comando: u.comando }, ts)).catch(e => toast('Turno non salvato: ' + e.message, 5000)); }

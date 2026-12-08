@@ -34,7 +34,7 @@
 <body>
 <main>
   <h1>📘 Manuale di P.U.M.A.</h1>
-  <div class="sotto">Piattaforma Unificata Monitoraggio Addestramenti · Forma. Qualifica. Avanza. · release 2026.12.1 (7 dicembre 2026)</div>
+  <div class="sotto">Piattaforma Unificata Monitoraggio Addestramenti · Forma. Qualifica. Avanza. · release 2026.12.1 (8 dicembre 2026)</div>
 
   <div class="indice"><b>Indice</b>
     <ol>
@@ -71,7 +71,7 @@
   <h3>Accedi</h3>
   <ul>
     <li>Anche senza accedere puoi aprire la <b>Mappa Real Time</b> in sola consultazione, in fondo alla pagina di accesso.</li>
-    <li><b>Il tuo nominativo</b>: scrivi cognome (e nome) e tocca il tuo nome, senza scegliere il Comando. Accanto a ogni nome ci sono qualifica e Comando. Per alcuni c'è un <b>alias</b> (nome alternativo, utile per gli omonimi): si cerca anche per alias. Gli alias si inseriscono nella scheda <i>BETA_Alias</i> del DB (Nominativo, Codice fiscale, Comando, Alias).</li>
+    <li><b>Il tuo nominativo</b>: scrivi cognome (e nome) e tocca il tuo nome, senza scegliere il Comando. Accanto a ogni nome ci sono qualifica e Comando. Per alcuni c'è un <b>alias</b> (nome alternativo, utile per gli omonimi): si cerca anche per alias. Gli alias li inseriscono gli amministratori nel database.</li>
     <li>Al <b>primo accesso</b> imposti la tua password con un codice di 6 cifre che arriva all'e-mail registrata (o con il link di invito). Dalle volte successive entri con la password.</li>
   </ul>
   <div class="box blu">🔐 In futuro si potrà entrare anche con le <b>credenziali dipartimentali</b> (<i>nome.cognome</i> e password della posta VVF).</div>
@@ -164,7 +164,7 @@
     <li>Finché non è <b>confermata</b> la puoi <b>modificare</b> o <b>cancellare</b>; dopo la conferma resta bloccata.</li>
     <li><b>Conferma collettiva</b>: il Responsabile Addestramento (IC) conferma i presenti spuntando «Confermo i nominativi» in Compila (all'invio); anche dopo, dal dettaglio dell'addestramento con <b>✅ Conferma presenti</b> (chiede conferma).</li>
     <li><b>Individuali e interventi</b>: li confermano ROP e Funzionario di Settore del Comando di appartenenza in <i>Area Comando → ✅ Da confermare</i> (gli interventi: qualsiasi settore).</li>
-    <li>Ogni inserimento, modifica, cancellazione e conferma resta nel <b>registro</b> (scheda BETA_Registro_Eventi: chi, cosa, quando).</li>
+    <li>Ogni inserimento, modifica, cancellazione e conferma resta nel <b>registro</b> (chi, cosa, quando).</li>
     <li><b>Utenti esterni (altri enti)</b>: partecipano agli addestramenti, non hanno report individuale e non possono cambiare livello; in <i>Area personale → 📜 Attestati di presenza</i> richiedono l'attestato degli addestramenti con presenza confermata. La richiesta compare come «📩 richiesto» a ROP e Funzionario di Settore; quando lo scaricano passa a «✍️ In firma dal Comandante» (il resto dell'iter di firma arriverà più avanti).</li>
     <li><b>Attestati altri enti</b>: ROP e Funzionario di Settore (o il Referente) li scaricano in <i>Area Comando → 📜 Attestati da scaricare</i> (con il conto di quelli ancora da scaricare): PDF con dati dell'attività, funzione ICS e ID evento, da far firmare al <b>Comandante Provinciale</b> (addestramenti del Comando) o al <b>Comandante Regionale</b> (della Direzione). Uno per persona o tutti in un unico PDF.</li>
     <li><b>Personale del Comando</b> (<i>Area Comando → 👥</i>; Referente di Comando, ROP, Funzionario di Settore, amministratori): elenco del personale con ricerca; <b>Aggiungi</b> (nome, codice fiscale, qualifica), <b>Sistema</b> (nome, qualifica, trasferimento ad altro Comando), <b>turno e salto</b> (A-D con salto; E-H per chi fa 24/72, senza salto; giornaliero) da cambiare al volo nella scheda (si salvano subito, con filtro per turno), <b>Togli</b> con il motivo (ripristinabile): al suo primo accesso la persona tolta deve indicare il nuovo Comando di appartenenza (e turno e salto); password e storico restano, il livello riparte da base. Le modifiche valgono in P.U.M.A.; l'elenco ufficiale non cambia.</li>
@@ -173,7 +173,7 @@
 
   <h2 id="pdf">7. Il PDF del Piano delle Operazioni</h2>
   <p>Stesso schema della Scheda Unica Addestramento: pianificazione con mappa e scala, punti di ritrovo, matrice di rischio con grafico, meteo, organigramma ICS, registro presenze, Squadra di Pronto Intervento, documento d'impianto e sito, firme. Le pagine «PAGINA VUOTA» servono per la stampa fronte/retro. Per le tipologie semplificate il PDF è il solo registro.</p>
-  <p><b>Invio</b>: quando l'IC invia da <b>Compila</b> (dopo aver confermato i presenti), la pagina prepara il PDF e P.U.M.A. lo <b>archivia</b> nella cartella del Comando › anno e lo <b>manda per e-mail</b>: in A alla Sala Operativa del Comando organizzatore, al Responsabile Addestramento (IC) e al Responsabile Manovre, in CC ai destinatari impostati in <i>Area Comando → Destinatari del Piano</i> (ROP e Funzionario di Settore del settore, uffici del Comando; ROR e uffici della Direzione). Gli altri enti indicati ricevono solo un'informativa senza PDF. Un solo invio, niente "AGGIORNAMENTO!". Il PDF resta consultabile dalla <b>Mappa Real Time</b> (📄 PDF del piano sul punto dell'addestramento). La beta non usa più i Moduli Google: scrive le risposte direttamente negli stessi fogli del database.</p>
+  <p><b>Invio</b>: quando l'IC invia da <b>Compila</b> (dopo aver confermato i presenti), la pagina prepara il PDF e P.U.M.A. lo <b>archivia</b> nella cartella del Comando › anno e lo <b>manda per e-mail</b>: in A alla Sala Operativa del Comando organizzatore, al Responsabile Addestramento (IC) e al Responsabile Manovre, in CC ai destinatari impostati in <i>Area Comando → Destinatari del Piano</i> (ROP e Funzionario di Settore del settore, uffici del Comando; ROR e uffici della Direzione). Gli altri enti indicati ricevono solo un'informativa senza PDF. Un solo invio, niente "AGGIORNAMENTO!". Il PDF resta consultabile dalla <b>Mappa Real Time</b> (📄 PDF del piano sul punto dell'addestramento). P.U.M.A. non usa i Moduli Google: scrive le risposte direttamente negli stessi fogli del database.</p>
 
   <h2 id="individuali" class="att">8. Attività individuali</h2>
   <p><b>Addestramento</b> e <b>Intervento</b> registrano le attività svolte da soli o in servizio, con i tuoi dati già compilati.</p>
@@ -220,7 +220,7 @@
     <tr><td>L'addestramento non compare in Partecipa</td><td>Cambia giorno con ‹ ›; l'addestramento deve essere stato pianificato.</td></tr>
   </table>
 
-  <footer>P.U.M.A. — Forma. Qualifica. Avanza. · Manuale della release 2026.12.1, aggiornato al 7 dicembre 2026. · <a href="./" style="color:#90caf9">Torna a P.U.M.A.</a></footer>
+  <footer>P.U.M.A. — Forma. Qualifica. Avanza. · Manuale della release 2026.12.1, aggiornato all'8 dicembre 2026 · <a href="https://gesaddvvf.github.io/PUMA">gesaddvvf.github.io/PUMA</a>. · <a href="./" style="color:#90caf9">Torna a P.U.M.A.</a></footer>
 </main>
 </body>
 </html>
