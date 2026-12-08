@@ -1,4 +1,4 @@
-/** [beta 2026-12-08 q · release 2026.12.1]
+/** [beta 2026-12-08 r · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -99,6 +99,7 @@ function doPost(e) {
       case 'verificaIdentita': return betaVerificaIdentita_(d);
       case 'mieiDati': return betaMieiDati_(d);
       case 'salvaImpianto': return betaSalvaImpianto_(d);
+      case 'caricaDocPiano': return betaCaricaDocPiano_(d);
       case 'accediVVF': return betaAccediVVF_(d);
       case 'archiviaImpianto': return betaArchiviaImpianto_(d);
       case 'presaVisione': return betaPresaVisione_(d);
@@ -773,7 +774,9 @@ function betaInviaPdfPiano_(d, ts, id) {
   const oggetto = 'Piano delle Operazioni – ' + [m.tipologia, m.comando, giorno.split('-').reverse().join('/'), m.squadra ? 'Squadra ' + m.squadra : ''].filter(Boolean).join(' – ');
   const corpo = '<p>In allegato il <b>Piano delle Operazioni</b> dell\'addestramento:</p><ul>' +
     [['Tipologia', m.tipologia], ['Comando organizzatore', m.comando], ['Squadra', m.squadra], ['Inizio', String(m.inizio || '').replace('T', ' ')], ['Codice', id]]
-      .filter(x => x[1]).map(x => '<li>' + x[0] + ': <b>' + x[1] + '</b></li>').join('') + '</ul><p style="color:#666;font-size:12px">Inviato da P.U.M.A. (beta)</p>';
+      .filter(x => x[1]).map(x => '<li>' + x[0] + ': <b>' + x[1] + '</b></li>').join('') + '</ul>' +
+    (() => { const dp = (d.risposte || {}).x_doc_pdf; return dp && dp.url ? '<p>📎 Documento dell\'addestramento (attività e siti): <a href="' + String(dp.url).replace(/"/g, '') + '">' + String(dp.nome || 'PDF').replace(/[<>&]/g, '') + '</a></p>' : ''; })() +
+    '<p style="color:#666;font-size:12px">Inviato da P.U.M.A. (beta)</p>';
   const nomeMitt = 'Gestionale Addestramenti Vigili del fuoco';
   const itC = betaItemsSchema_('piano').find(i => /^\s*compilazione\s*$/i.test(i.titolo || ''));
   if (BETA_SOLO_TEST || /test/i.test(String(itC ? (d.risposte || {})[itC.id] || '' : ''))) {
@@ -2630,4 +2633,23 @@ function betaMioComando_(d) {
   try { betaRegistro_(a, 'PERSONALE TRASFERITO', '', 'personale', a.nome + ' · ' + a.comando + ' → ' + nc); } catch (e) {}
   betaPersoneSvuota_();
   return { comando: nc, token: betaFirma_(a.nome, nc, a.k), livello: 0 };
+}
+
+// ================= DOCUMENTO DELL'ADDESTRAMENTO (PDF preparato a parte per un piano) =================
+// Descrive attività e sito o siti scelti per l'occasione (anche più siti in base al meteo). Si allega in Pianifica o Compila.
+const BETA_CARTELLA_DOCPIANI = 'PUMA - Documenti degli addestramenti';
+function betaCaricaDocPiano_(d) {
+  const a = betaRichiedi_(d.token, 0), x = d.pdf || {};
+  if (!x.dati) throw new Error('Manca il PDF');
+  const byt = Utilities.base64Decode(String(x.dati).replace(/^data:[^,]*,/, ''));
+  if (byt.length > 15 * 1024 * 1024) throw new Error('PDF troppo grande (massimo 15 MB)');
+  if (String.fromCharCode.apply(null, byt.slice(0, 4).map(b => b & 255)) !== '%PDF') throw new Error('Il file non è un PDF');
+  const it = DriveApp.getFoldersByName(BETA_CARTELLA_DOCPIANI), radice = it.hasNext() ? it.next() : DriveApp.createFolder(BETA_CARTELLA_DOCPIANI);
+  const com = String(a.comando || 'Altri').trim(), ic = radice.getFoldersByName(com), cart = ic.hasNext() ? ic.next() : radice.createFolder(com);
+  const nome = String(x.nome || 'documento.pdf').replace(/[^\w\-. àèéìòù]+/g, '_').slice(0, 100);
+  const f = cart.createFile(Utilities.newBlob(byt, 'application/pdf', nome));
+  f.setDescription('Caricato da ' + a.nome + ' (' + com + ') con P.U.M.A.');
+  try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { Logger.log('Condivisione PDF: ' + e); }
+  try { betaRegistro_(a, 'DOCUMENTO ADDESTRAMENTO', '', 'piano', nome); } catch (e) {}
+  return { id: f.getId(), nome, url: 'https://drive.google.com/file/d/' + f.getId() + '/view' };
 }

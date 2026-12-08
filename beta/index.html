@@ -2550,6 +2550,24 @@ async function riempiImpianto() {
   };
   box.querySelectorAll('input[name="imp-sito"]').forEach(x => x.onchange = () => applicaSito(+x.value));
 }
+// PDF preparato a parte per questo addestramento: attività e sito (o siti in base al meteo)
+function disegnaDocPiano() {
+  const box = $('docpiano-box'), r = W.risposte, dp = r.x_doc_pdf;
+  box.innerHTML = `<div id="docp" style="border:1px dashed var(--t777777);border-radius:6px;padding:10px 11px;margin:0 0 12px">
+    <label class="passo" style="margin-top:0">📎 Documento dell'addestramento <small class="nota">(facoltativo, PDF)</small></label>
+    <div class="aiuto" style="margin:2px 0 6px">Un PDF preparato a parte che descrive le attività e il sito scelto per l'occasione, o più siti in base alle condizioni meteo. I partecipanti lo leggono in Partecipa; va con la mail del Piano.</div>
+    ${dp && dp.url ? `<div class="riga-btn">${linkDocPiano(dp)}<button class="btn grigio piccolo" id="docp-togli">✕ Togli</button></div>` : `<input type="file" id="docp-file" accept="application/pdf">`}</div>`;
+  if ($('docp-togli')) $('docp-togli').onclick = () => { delete r.x_doc_pdf; salvaWip(); disegnaDocPiano(); };
+  if ($('docp-file')) $('docp-file').onchange = ev => { const f = ev.target.files[0]; if (!f) return;
+    if (f.size > 15 * 1024 * 1024) return toast('PDF troppo grande (massimo 15 MB)');
+    if (!/pdf$/i.test(f.type || f.name)) return toast('Serve un file PDF');
+    if (!UTENTE.token) return toast('Per caricare il documento entra con la password', 5000);
+    const rd = new FileReader(); rd.onload = async () => {
+      try { attesa('Carico il PDF…'); const j = await apiPost({ a: 'caricaDocPiano', pdf: { nome: f.name, dati: rd.result } }); attesa();
+        r.x_doc_pdf = { id: j.id, nome: j.nome, url: j.url }; salvaWip(); toast('📎 Documento caricato'); disegnaDocPiano(); }
+      catch (e) { attesa(); toast(e.message, 6000); } };
+    rd.readAsDataURL(f); };
+}
 function applicaSito(i) {
   const r = W.risposte, z = (r.x_impianto_siti || [])[i]; if (!z) return;
   r.x_sito = i; r.x_sito_nome = z.nome || ''; r.x_sito_meteo = z.meteo || '';
@@ -2563,19 +2581,25 @@ const coordDaSito = () => W && W.risposte.x_impianto && W.risposte.x_sito != nul
 
 // --- Partecipa: il documento d'impianto del piano scelto e la presa visione
 async function impiantoDelPiano(piano) {
-  const id = piano && piano.risposte && piano.risposte.x_impianto; if (!id) return null;
-  try { const d = (await impiantiDi(piano.comando)).find(x => x.id === id); if (d) return d; } catch (e) {}
-  return { id, titolo: piano.risposte.x_impianto_titolo || id, siti: piano.risposte.x_impianto_siti || [], descrizione: '' };
+  const r = piano && piano.risposte || {}, id = r.x_impianto, dp = r.x_doc_pdf && r.x_doc_pdf.url ? r.x_doc_pdf : null;
+  if (!id) return dp ? { id: 'doc:' + (dp.id || ''), titolo: 'Documento dell\'addestramento', siti: [], descrizione: '', soloDoc: true, docPiano: dp } : null;
+  let d = null; try { d = (await impiantiDi(piano.comando)).find(x => x.id === id); } catch (e) {}
+  d = Object.assign({}, d || { id, titolo: r.x_impianto_titolo || id, siti: r.x_impianto_siti || [], descrizione: '' });
+  if (dp) d.docPiano = dp;
+  return d;
 }
+const linkDocPiano = dp => dp && dp.url ? `<a class="btn blu piccolo" href="${esc(dp.url)}" target="_blank" rel="noopener">📎 ${esc(dp.nome || 'Documento dell\'addestramento')}</a>` : '';
 function htmlPresaVisione(w) {
   const d = w.impianto; if (!d) return '';
   const sito = w.piano.risposte && w.piano.risposte.x_sito != null ? d.siti[w.piano.risposte.x_sito] : null;
-  if (w.risposte.x_presa_visione) return `<div class="avviso verde">📑 Documento d'impianto <b>${esc(d.titolo)}</b>: presa visione registrata ✅ ${linkPdf(d)}</div>`;
-  return `<div class="dom presa" id="dpresa"><b style="font-family:var(--ft)">📑 Documento d'impianto: ${esc(d.titolo)}</b>
+  const nomeDoc = d.soloDoc ? 'il documento dell\'addestramento' : d.docPiano ? 'il documento d\'impianto e il documento dell\'addestramento' : 'il documento d\'impianto';
+  if (w.risposte.x_presa_visione) return `<div class="avviso verde">📑 ${d.soloDoc ? 'Documento dell\'addestramento' : `Documento d'impianto <b>${esc(d.titolo)}</b>`}: presa visione registrata ✅ ${linkPdf(d)} ${linkDocPiano(d.docPiano)}</div>`;
+  return `<div class="dom presa" id="dpresa"><b style="font-family:var(--ft)">📑 ${d.soloDoc ? 'Documento dell\'addestramento' : 'Documento d\'impianto: ' + esc(d.titolo)}</b>
     ${d.descrizione ? `<p style="font-size:13px;margin:6px 0;white-space:pre-wrap">${esc(d.descrizione)}</p>` : ''}
     ${sito ? `<p style="font-size:13px;margin:4px 0">Sito: <b>${esc(sito.nome)}</b> <span style="color:var(--tenue)">· ${esc(descrSito(sito))}</span>${sito.note ? '<br>' + esc(sito.note) : ''}</p>` : ''}
-    ${d.pdfUrl ? `<div class="riga-btn" style="margin:6px 0">${linkPdf(d)}</div>` : ''}
-    <label class="sito-opz" style="margin-top:8px"><input type="checkbox" id="presa-chk"><span><b>Dichiaro di aver letto</b> il documento d'impianto<small>Obbligatorio per registrarsi a questo addestramento</small></span></label>
+    ${d.pdfUrl || d.docPiano ? `<div class="riga-btn" style="margin:6px 0">${linkPdf(d)}${linkDocPiano(d.docPiano)}</div>` : ''}
+    ${d.docPiano ? '<p style="font-size:12.5px;margin:2px 0;color:var(--tenue)">📎 Documento dell\'addestramento: attività previste e siti scelti per l\'occasione.</p>' : ''}
+    <label class="sito-opz" style="margin-top:8px"><input type="checkbox" id="presa-chk"><span><b>Dichiaro di aver letto</b> ${nomeDoc}<small>Obbligatorio per registrarsi a questo addestramento</small></span></label>
     <div class="err"></div></div>`;
 }
 function collegaPresaVisione() {
@@ -3478,7 +3502,7 @@ async function vediPiano(codice) {
       return `<div class="sez-tit">🗓️ Programma</div><div class="scheda"><div class="m">${pg.map(g => `<b>${esc(new Date(g.data + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' }))}</b> ${esc(testoGiorno(p.risposte, g.data, siti) || 'come da piano')}`).join('<br>')}</div></div>`; })()}
     <div class="sez-tit">👥 Chi</div><div class="scheda" id="vedi-chi"><p class="nota">Carico i partecipanti…</p></div>
     <div class="sez-tit">📑 Documenti</div>
-    <div class="scheda">${imp ? `<b>Documento d'impianto:</b> ${esc(imp.titolo)}${imp.descrizione ? `<p style="font-size:13px;white-space:pre-wrap;margin:6px 0">${esc(imp.descrizione)}</p>` : ''}<div style="margin-top:6px">${linkPdf(imp) || '<i>nessun PDF allegato</i>'}</div>` : '<i>Nessun documento d\'impianto collegato a questo addestramento.</i>'}</div>
+    <div class="scheda">${imp ? `<b>Documento d'impianto:</b> ${esc(imp.titolo)}${imp.descrizione ? `<p style="font-size:13px;white-space:pre-wrap;margin:6px 0">${esc(imp.descrizione)}</p>` : ''}<div style="margin-top:6px">${linkPdf(imp) || '<i>nessun PDF allegato</i>'}</div>` : '<i>Nessun documento d\'impianto collegato a questo addestramento.</i>'}${p.risposte && p.risposte.x_doc_pdf && p.risposte.x_doc_pdf.url ? `<div style="margin-top:8px"><b>Documento dell'addestramento:</b> attività e siti per l'occasione<div style="margin-top:6px">${linkDocPiano(p.risposte.x_doc_pdf)}</div></div>` : ''}</div>
     <button class="btn grigio" style="width:100%;margin-top:12px" onclick="mostra('v-scegli')">‹ Torna agli addestramenti</button>`;
   try {
     const j = await apiGet({ a: 'datiPdf', comando: p.comando, squadra: p.squadra || '', giorni: giorno, tipologia: p.tipologia || '' });
@@ -3629,7 +3653,7 @@ function errorePagina(i, w = W) {
     else if (!vuota(v) && it.tipo === 'TEXT' && RE.mail.test(it.titolo) && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(v).trim())) err.push({ id: it.id, msg: 'Indirizzo e-mail non valido' });
     else if (!vuota(v) && it.coord && !leggiCoord(v)) err.push({ id: it.id, msg: 'Coordinate non riconosciute (es. 44.2226, 12.0407)' });
   });
-  if (w.piano && w.impianto && w.m !== 'piano' && !w.risposte.x_presa_visione) err.push({ id: 'presa', msg: 'Spunta "Dichiaro di aver letto" il documento d\'impianto' });
+  if (w.piano && w.impianto && w.m !== 'piano' && !w.risposte.x_presa_visione) err.push({ id: 'presa', msg: 'Spunta "Dichiaro di aver letto" ' + (w.impianto.soloDoc ? 'il documento dell\'addestramento' : 'il documento d\'impianto') });
   if (w.s.soloTest) {
     const mt = trovaItem(RE.mailTest, w);
     if (mt && itemsVisibili(i, w).includes(mt) && vuota(w.risposte[mt.id])) err.push({ id: mt.id, msg: 'In collaudo il PDF arriva solo a questo indirizzo: inseriscilo' });
@@ -3833,7 +3857,7 @@ function disegnaPagina() {
   if (its.some(codiceVoce)) h += '<div id="rischio-box"></div>';
   if (its.some(it => RE.meteo.test(it.titolo) || RE.temperatura.test(it.titolo))) h += '<div id="meteo-box"></div>';
   const pezzi = its.map(disegnaItem);
-  if (w.m === 'piano') { const ic = its.findIndex(it => !it.extra && RE.coordinate.test(it.titolo || '')); if (ic >= 0) pezzi.splice(ic, 0, '<div id="imp-box"><small class="nota">📑 Carico i documenti d\'impianto…</small></div>'); }
+  if (w.m === 'piano') { const ic = its.findIndex(it => !it.extra && RE.coordinate.test(it.titolo || '')); if (ic >= 0) pezzi.splice(ic, 0, '<div id="imp-box"><small class="nota">📑 Carico i documenti d\'impianto…</small></div><div id="docpiano-box"></div>'); }
   if (w.m === 'piano' && (eCorso(w) || W.modo === 'pianifica' || orarioDi(w))) { const ii = its.findIndex(it => RE.inizio.test(it.titolo || '')); if (ii >= 0) pezzi.splice(ii, 0, '<div id="orario-box"></div>'); }
   if (w.piano && w.m !== 'piano' && !w.storia.length) h += COMPITI_HTML;
   if (w.piano && w.impianto && w.m !== 'piano') h += htmlPresaVisione(w);
@@ -3845,6 +3869,7 @@ function disegnaPagina() {
   collegaEventi();
   if (W.m === 'piano') suggerisciSquadra();
   if ($('imp-box')) riempiImpianto();
+  if ($('docpiano-box')) disegnaDocPiano();
   if ($('orario-box')) disegnaOrario();
   collegaPresaVisione();
   if ($('meteo-box')) caricaMeteo();
@@ -4967,6 +4992,7 @@ async function creaPDF(w, comeDati, opz) {
     ];
     sediVvf.forEach((x, i) => righe.push([x.permanente ? 'Sede permanente più vicina' : sediVvf.filter(y => !y.permanente).length > 1 ? 'Sede VVF più vicina (' + (i + 1) + ')' : 'Sede VVF più vicina', x.nome + (x.comune && !x.nome.includes(x.comune) ? ' – ' + x.comune : '') + (x.sigla ? ' (' + x.sigla + ')' : '') + (x.telefono ? ' · tel. ' + x.telefono : ''),
       'Distanza (in linea d’aria)', (x.km < 10 ? x.km.toFixed(1).replace('.', ',') : Math.round(x.km)) + ' km' + (x.km <= SEDE_MAX_MAPPA_KM ? ' – VF sulla mappa' : '')]));
+    if (w.risposte.x_doc_pdf && w.risposte.x_doc_pdf.url) righe.push(["Documento dell'addestramento", w.risposte.x_doc_pdf.nome || 'PDF', 'Link', w.risposte.x_doc_pdf.url]);
     if (w.risposte.x_impianto) { const zs = (w.risposte.x_impianto_siti || [])[w.risposte.x_sito]; righe.push(["Documento d'impianto", w.risposte.x_impianto_titolo || w.risposte.x_impianto, 'Sito', zs ? [zs.nome, zs.meteo ? 'consigliato in caso di ' + zs.meteo.toLowerCase() : ''].filter(Boolean).join(' – ') : '—']); }
     { const gp = (() => { const o = orarioDi(w); return o && programmaDi(w.risposte) ? giornoCompila(o) : null; })(); if (gp && (gp.attivita || gp.luogo)) righe.push(['Attività del giorno', gp.attivita || '', 'Luogo del giorno', gp.luogo || '']); }
     const spiN = spiNomi(w, pers);
