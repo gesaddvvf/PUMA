@@ -3594,6 +3594,10 @@ async function vediPiano(codice) {
     const sonoIC = pers.some(x => /responsabile addestramento/i.test(x.funzione || '') && String(x.nome).trim().toLowerCase() === String(UTENTE.nome).trim().toLowerCase());
     $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn grigio pieno" id="b-qr-piano" style="width:100%;margin-top:10px">📲 QR, link e foglio da stampare</button><div id="qr-piano-box"></div>`);
     $('b-qr-piano').onclick = () => { $('b-qr-piano').remove(); bloccoCondividi($('qr-piano-box'), p); };
+    if (UTENTE.token && (sonoIC || livEff() >= 1 || String(p.autore || p.inseritoDa || '').trim() === String(UTENTE.nome).trim())) {
+      $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn blu pieno" id="b-agg-vedi" style="width:100%;margin-top:10px">➕ Aggiungi partecipante</button><div id="agg-box-vedi"></div><div class="agg-fatti"></div>`);
+      $('b-agg-vedi').onclick = () => apriAggiungi(-1, { codice: p.codice, uid: p.uid || '', comando: p.comando, squadra: p.squadra || '', tipologia: p.tipologia || '', inizio: p.inizio, fine: p.fine, dopo: () => vediPiano(p.codice) }, $('agg-box-vedi'));
+    }
     if (pers.length && (sonoIC || livEff() >= 1)) {
       $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn verde pieno" id="b-conf-pres" style="width:100%;margin-top:10px">✅ Conferma presenti (${pers.length})</button>`);
       $('b-conf-pres').onclick = async () => {
@@ -4324,8 +4328,11 @@ function mostraFine() {
 // Aggiunta / modifica di un partecipante: si invia per lui la Registrazione attività (modulo vero),
 // così compare nel Piano, nel registro presenze e nel suo libretto individuale.
 let NOMINATIVI = [];
-async function apriAggiungi(i) {
-  const box = $('agg-box'); if (!box) return;
+// ctx (facoltativo): il piano a cui aggiungere, quando non è quello aperto in Compila (Pianifica finita, dettaglio del piano)
+let AGG_CTX = null, AGG_BOX = null;
+async function apriAggiungi(i, ctx, boxEl) {
+  const box = boxEl || $('agg-box'); if (!box) return;
+  AGG_CTX = ctx || null; AGG_BOX = box;
   const p = i >= 0 ? NOMINATIVI[i] : null;
   box.innerHTML = '<div class="vuoto-el" style="padding:12px">Carico…</div>';
   try {
@@ -4334,7 +4341,7 @@ async function apriAggiungi(i) {
     const rs = await schema('registrazione');
     const ics = tutteItems(nuovoStato(rs, 'semplice', {})).find(it => /incident command/i.test(it.titolo || '') && it.scelte);
     const comandi = gruppi.map(c => c.comando);
-    const comIniz = p ? p.comando : (UTENTE && UTENTE.comando) || metaPianoCorrente().comando;
+    const comIniz = p ? p.comando : (UTENTE && UTENTE.comando) || (AGG_CTX || metaPianoCorrente()).comando;
     box.innerHTML = `<div class="conf-nomi" style="border-color:var(--info);margin-top:10px">
       <b style="font-family:var(--ft);color:var(--t90caf9)">${p ? '✏️ Cambia funzione di ' + esc(p.qual + ' ' + p.nome) : '➕ Aggiungi partecipante'}</b>
       <div ${p ? 'hidden' : ''}>
@@ -4342,12 +4349,11 @@ async function apriAggiungi(i) {
         <select id="agg-com">${comandi.map(c => `<option${c === comIniz ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
         <div class="passo">Nominativo</div>
         <input type="search" id="agg-cerca" placeholder="Cerca cognome…" style="margin-bottom:6px"><select id="agg-nome" size="5" style="height:auto"></select>
-        <div class="passo">Non è nell'elenco?</div>
-        <input type="text" id="agg-libero" placeholder="Scrivi cognome e nome (es. Rossi Mario)" autocomplete="off">
+        <div style="font-size:12px;color:var(--tenue);margin-top:4px">Solo personale registrato in P.U.M.A. (anche non VVF).</div>
       </div>
       <div class="passo">Funzione ICS <small class="nota">(anche più di una)</small></div>
       <div id="agg-ics" class="agg-ics">${ics ? ics.scelte.map(c => `<label><input type="checkbox" value="${esc(c.v)}"${p && String(p.funzione || '').split(/,\s*(?=[^\w\s(]*\s*Funzione)/).map(x => x.trim()).includes(c.v) ? ' checked' : ''}> ${esc(senzaNumero(c.v))}</label>`).join('') : '<i>Nessuna funzione disponibile</i>'}</div>
-      <div class="riga-btn" style="margin-top:10px"><button class="btn blu pieno" style="flex:1" id="agg-ok">${p ? 'Salva funzione' : 'Registra partecipante'}</button><button class="btn grigio" onclick="$('agg-box').innerHTML=''">Annulla</button></div>
+      <div class="riga-btn" style="margin-top:10px"><button class="btn blu pieno" style="flex:1" id="agg-ok">${p ? 'Salva funzione' : 'Registra partecipante'}</button><button class="btn grigio" onclick="AGG_BOX.innerHTML=''">Annulla</button></div>
       <div style="font-size:12px;color:var(--tenue);margin-top:6px">${p ? 'Si corregge la sua registrazione già presente: nessun doppione.' : 'Viene inviata la Registrazione attività a suo nome per questo addestramento: la trova anche nel suo libretto.'}</div>
     </div>`;
     const nomi = () => {
@@ -4356,7 +4362,7 @@ async function apriAggiungi(i) {
     };
     if (!p) { $('agg-com').onchange = nomi; $('agg-cerca').oninput = nomi; nomi(); }
     const funzioni = () => [...document.querySelectorAll('#agg-ics input:checked')].map(c => c.value);
-    $('agg-ok').onclick = () => p ? cambiaFunzione(p, funzioni().join(', ')) : registraPer({ nome: ($('agg-libero').value.trim().replace(/\s+/g, ' ') || $('agg-nome').value), comando: $('agg-com').value }, funzioni());
+    $('agg-ok').onclick = () => p ? cambiaFunzione(p, funzioni().join(', ')) : registraPer({ nome: $('agg-nome').value, comando: $('agg-com').value }, funzioni());
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; }
 }
@@ -4376,7 +4382,7 @@ async function registraPer(persona, funzione) {
   if (!persona.nome) return toast('Scegli il nominativo');
   try {
     attesa('Registro ' + persona.nome + '…');
-    const rs = await schema('registrazione'), mp = metaPianoCorrente();
+    const ctx = AGG_CTX, rs = await schema('registrazione'), mp = ctx || metaPianoCorrente();
     const w = nuovoStato(rs, 'semplice', {});
     precompilaDaPiano(w, mp);
     const pe = ((PERSONE || []).concat(PERSONE_NV || []).find(c => c.comando === persona.comando) || { persone: [] }).persone.find(x => x[0] === persona.nome);
@@ -4399,11 +4405,14 @@ async function registraPer(persona, funzione) {
     percorsoCompleto(w);
     const restano = vuote().map(it => it.titolo);
     const jr = await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, risposte: risposteDelPercorso(w),
-      piano: { codice: (W.piano && W.piano.codice) || W.bozzaId || '', uid: (W.piano && W.piano.uid) || '', tipologia: mp.tipologia || '', comando: mp.comando, squadra: mp.squadra, inizio: mp.inizio } });
+      piano: ctx ? { codice: ctx.codice, uid: ctx.uid || '', tipologia: ctx.tipologia || '', comando: ctx.comando, squadra: ctx.squadra, inizio: ctx.inizio }
+        : { codice: (W.piano && W.piano.codice) || W.bozzaId || '', uid: (W.piano && W.piano.uid) || '', tipologia: mp.tipologia || '', comando: mp.comando, squadra: mp.squadra, inizio: mp.inizio } });
     attesa(); toast('✅ ' + persona.nome + ' registrato' + (restano.length ? ' (campi lasciati vuoti: ' + restano.join(', ') + ')' : '') + (jr && jr.avviso ? ' · ⚠️ ' + jr.avviso : ''), jr && jr.avviso || restano.length ? 8000 : 3000);
-    $('agg-box').innerHTML = '';
-    if ($('agg-fatti')) $('agg-fatti').insertAdjacentHTML('beforeend', `<div style="font-size:13px;margin-top:6px">✅ ${esc(persona.nome)}${fz.length ? ' · ' + esc(fz.join(', ').replace(/^[^\p{L}]+/u, '')) : ''}</div>`);
-    if ($('conf-nomi')) setTimeout(caricaNominativi, 600);
+    const fatti = (AGG_BOX && AGG_BOX.nextElementSibling && AGG_BOX.nextElementSibling.classList.contains('agg-fatti')) ? AGG_BOX.nextElementSibling : $('agg-fatti');
+    if (AGG_BOX) AGG_BOX.innerHTML = '';
+    if (ctx && ctx.dopo) setTimeout(ctx.dopo, 800);
+    if (fatti) fatti.insertAdjacentHTML('beforeend', `<div style="font-size:13px;margin-top:6px">✅ ${esc(persona.nome)}${fz.length ? ' · ' + esc(fz.join(', ').replace(/^[^\p{L}]+/u, '')) : ''}</div>`);
+    if (!ctx && $('conf-nomi')) setTimeout(caricaNominativi, 600);
   } catch (e) { attesa(); toast('Non registrato: ' + e.message, 7000); }
 }
 // Firme grafiche del Responsabile Addestramento e del Responsabile Manovre (campi della beta x_firma_*)
@@ -4489,7 +4498,7 @@ async function caricaNominativi() {
       <label style="display:flex;gap:8px;align-items:center;flex:1;font-weight:600"><input type="checkbox" id="conf-ok" style="width:22px;height:22px;accent-color:var(--ok)"> Confermo i nominativi</label>
       <button class="btn grigio piccolo" onclick="caricaNominativi()">🔄 Aggiorna</button>
     </div>
-    <button class="btn blu piccolo" style="width:100%;margin-top:8px" onclick="apriAggiungi(-1)">➕ Aggiungi un partecipante non registrato</button>
+    <button class="btn blu piccolo" style="width:100%;margin-top:8px" onclick="apriAggiungi(-1)">➕ Aggiungi partecipante (dal personale registrato)</button>
     <div id="agg-box"></div>`;
   NOMINATIVI = pers;
   disegnaFirme(pers);
@@ -4534,6 +4543,10 @@ async function salvaBozza(finale) {
         <p class="intro">Il giorno dell'addestramento passa prima da <b>✋ Partecipa</b> e registrati (tutti, anche chi ha pianificato); poi da <b>✅ Compila</b> completi matrice di rischio e meteo e invii il Piano.</p>
         <div class="riga-btn">${q.k === 'oggi' ? `<button class="btn verde pieno" onclick="apriBozza('${esc(j.id)}','concludi')">✅ Concludi subito</button>` : ''}<button class="btn oro ${q.k === 'oggi' ? '' : 'pieno'}" onclick="vaiHome()">🏠 Home</button><button class="btn grigio" onclick="pdfCorrente()">📄 PDF pianificazione</button></div><div id="condividi-box" style="margin-top:12px"></div>`;
       bloccoCondividi($('condividi-box'), { codice: j.id, uid: j.uid || '', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia, inizio: meta.inizio, risposte: wp.risposte });
+      $('condividi-box').insertAdjacentHTML('afterend', `<div class="conf-nomi" style="margin-top:12px"><b style="font-family:var(--ft)">👥 Partecipanti</b><div style="font-size:12.5px;color:var(--tenue);margin:4px 0 8px">Puoi già registrare tu chi parteciperà, scegliendolo dal personale registrato.</div>
+        <button class="btn blu piccolo" style="width:100%" id="b-agg-pian">➕ Aggiungi partecipante</button><div id="agg-box-pian"></div><div class="agg-fatti"></div></div>`);
+      const ctxP = { codice: j.id, uid: j.uid || '', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia, inizio: meta.inizio, fine: meta.fine };
+      $('b-agg-pian').onclick = () => apriAggiungi(-1, ctxP, $('agg-box-pian'));
       navDopoInvio();
     } else toast('Salvato ✓ — codice addestramento ' + j.id, 4000);
   } catch (e) { attesa(); toast('Non salvato: ' + e.message + ' — resta salvato sul telefono', 6000); }
