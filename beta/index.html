@@ -1332,6 +1332,13 @@ async function registratiUtente() {
   try { await avviaWizard('profilazione', 'semplice', {}, null); W.nuovoUtente = true; disegnaPagina(); }
   catch (e) { toast('Errore: ' + e.message, 5000); }
 }
+// Profilazione del personale non VVF (altri enti, volontari…): il numero di telefono è obbligatorio
+function nonVVFProfilo(w) {
+  w = w || W; if (!w || w.m !== 'profilazione') return false;
+  const it = tutteItems(w).find(i => /amministrazione\s*\/\s*ente/i.test(i.titolo || '')), v = it ? [].concat(w.risposte[it.id] || [])[0] : '';
+  return !!v && !/^\s*(corpo nazionale dei )?vigili del fuoco/i.test(String(v));
+}
+function obblDi(it, w) { return !!it.obbl || (it.tipo === 'TEXT' && RE.tel.test(it.titolo || '') && nonVVFProfilo(w)); }
 function turnoDa(w) {
   const v = re => { const it = tutteItems(w).find(i => re.test(i.id) && visibile(i, w)); return it ? (w.risposte[it.id] || '') : ''; };
   const turno = v(/^x_turno/), salto = /^[ABCD]$/.test(turno) ? v(/^x_salto/) : '', regione = v(/^x_regione/), provincia = v(/^x_provincia/);
@@ -3475,7 +3482,8 @@ function errorePagina(i, w = W) {
   const err = [];
   itemsMostrati(i, w).forEach(it => {
     const v = w.risposte[it.id];
-    if (it.obbl && vuota(v)) err.push({ id: it.id, msg: 'Risposta obbligatoria' });
+    if (obblDi(it, w) && vuota(v)) err.push({ id: it.id, msg: it.obbl ? 'Risposta obbligatoria' : 'Obbligatorio per il personale non VVF' });
+    else if (!vuota(v) && it.tipo === 'TEXT' && RE.tel.test(it.titolo || '') && String(v).replace(/\D/g, '').length < 8) err.push({ id: it.id, msg: 'Numero di telefono non valido' });
     else if (!vuota(v) && it.tipo === 'TEXT' && RE.mail.test(it.titolo) && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(v).trim())) err.push({ id: it.id, msg: 'Indirizzo e-mail non valido' });
     else if (!vuota(v) && it.coord && !leggiCoord(v)) err.push({ id: it.id, msg: 'Coordinate non riconosciute (es. 44.2226, 12.0407)' });
   });
@@ -3812,7 +3820,7 @@ function disegnaItem(it) {
     default: corpo = `<div class="avviso rosso">Domanda di tipo "${esc(it.tipo)}" non gestita dalla beta: va compilata nel modulo Google.</div>`;
   }
   return `<div class="dom${chi}${it.extra ? ' extra' : ''}" id="d${it.id}">
-    <label class="tit">${esc(it.titolo)}${it.obbl ? '<span class="obbl">*</span>' : ''}${it.extra ? '<span class="tag-extra">NUOVO</span>' : ''}</label>
+    <label class="tit">${esc(it.titolo)}${obblDi(it) ? '<span class="obbl">*</span>' : ''}${it.extra ? '<span class="tag-extra">NUOVO</span>' : ''}</label>
     ${it.aiuto ? `<div class="aiuto">${linkify(it.aiuto)}</div>` : ''}
     ${corpo}<div class="err"></div></div>`;
 }
