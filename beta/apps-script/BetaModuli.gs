@@ -1,4 +1,4 @@
-/** [beta 2026-12-08 o · release 2026.12.1]
+/** [beta 2026-12-08 p · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -133,6 +133,7 @@ function doPost(e) {
       case 'personaleComando': return betaPersonaleComando_(d);
       case 'personaleModifica': return betaPersonaleModifica_(d);
       case 'personaleTurno': return betaPersonaleTurno_(d);
+      case 'mioComando': return betaMioComando_(d);
       case 'quiescenzaImposta': return betaQuiescenzaImposta_(d);
       case 'quiescenzaDecidi': return betaQuiescenzaDecidi_(d);
       case 'sessione': { const x = betaSessione_(d.token);   // sessione rinnovata a ogni apertura: chi usa l'app resta dentro
@@ -1163,7 +1164,7 @@ function betaPersone_() {
     const al = alias[cf.trim().toUpperCase()] || alias[nome.toLowerCase() + '|' + com] || '';
     (per[com] = per[com] || {})[nome + '|' + cf] = { nome, qual: r[3] || '', o: ord[String(r[3]).trim()] || 99, alias: al, k: betaChiavePersona_(cf) };
   });
-  betaPersComApplica_(ss, per, ord, alias);
+  const via = betaPersComApplica_(ss, per, ord, alias) || {};
   // stesso nome nello stesso Comando:
   //  - se uno dei codici fiscali è sbagliato (errore di battitura: carattere di controllo non valido) è la stessa persona → resta solo quello valido
   //  - se sono persone diverse (omonimi veri, data di nascita diversa) e non hanno alias → "Moretti Massimo 68" / "Moretti Massimo 71"
@@ -1194,7 +1195,9 @@ function betaPersone_() {
     const cfN = String(String(r[1] || '').split(' - ')[1] || '').trim().toUpperCase();
     (nv[ente] = nv[ente] || {})[nome + '|' + cfN] = { nome, qual: /^-+$/.test(r[3]) ? '' : (r[3] || ''), alias: alias[cfN] || '', k: betaChiavePersona_(cfN) };
   });
-  const out = { comandi: gruppi(per), nonvvf: gruppi(nv) };
+  // persone tolte dal loro Comando: restano nell'accesso, che al primo ingresso chiede il nuovo Comando
+  const tolti = {}; Object.keys(via).forEach(kk => { const com = kk.split('|')[0], t = via[kk]; (tolti[com] = tolti[com] || []).push([t.p.nome, t.p.qual, t.p.alias || '', t.p.k || '', 'T', t.motivo || '']); });
+  const out = { comandi: gruppi(per), nonvvf: gruppi(nv), tolti: Object.keys(tolti).map(c => ({ comando: c, persone: tolti[c] })) };
   betaCacheScrivi_('persone6', JSON.stringify(out));
   return out;
 }
@@ -1542,7 +1545,7 @@ function betaSessione_(token) {   // { nome, comando, livello } oppure null
   if (!o || o.e < Date.now()) return null;
   if (/[?\uFFFD]/.test(o.n + o.c)) { const g = betaRiparaNomi_(o.n, o.c); o.n = g.n; o.c = g.c; }   // token firmati prima della correzione UTF-8
   if (!BETA_K_REQ && o.k) BETA_K_REQ = o.k;   // la chiave della persona viaggia nel token
-  return { nome: o.n, comando: o.c, k: o.k || '', livello: betaLivello_(o.n, o.c, o.k || ''), quiescenza: betaQuiescente_(o.n, o.c) };
+  return { nome: o.n, comando: o.c, k: o.k || '', livello: betaLivello_(o.n, o.c, o.k || ''), quiescenza: betaQuiescente_(o.n, o.c), tolto: betaTolto_(o.n, o.c) };
 }
 function betaRiparaNomi_(n, c) {   // "Comando Forl?-Cesena" -> "Comando Forlì-Cesena" (cerca tra gli utenti registrati)
   const re = x => new RegExp('^' + String(x).replace(/[.*+^${}()|[\]\\]/g, '\\$&').replace(/[?\uFFFD]/g, '.{1,2}') + '$');
@@ -1617,7 +1620,7 @@ function betaPuoGestire_(admin, nome, comando, livello) {   // può decidere su 
 function betaStatoUtente_(nome, comando) {
   const u = betaTrovaUtente_(nome, comando, false);
   const livello = betaLivello_(nome, comando);
-  return { livello, nomeLivello: BETA_LIVELLI[livello], haPassword: !!(u.r && u.r[9]), quiescenza: betaQuiescente_(nome, comando), quiescenzaRichiesta: betaQuiescenzaRichiesta_(nome, comando),
+  return { livello, nomeLivello: BETA_LIVELLI[livello], haPassword: !!(u.r && u.r[9]), quiescenza: betaQuiescente_(nome, comando), quiescenzaRichiesta: betaQuiescenzaRichiesta_(nome, comando), tolto: betaTolto_(nome, comando),
            richiesta: u.r && u.r[3] !== '' ? { livello: Number(u.r[3]), motivo: u.r[4], data: u.r[5] } : null,
            email: betaMaschera_(betaEmail_(nome, comando) || '') };
 }
@@ -2541,7 +2544,7 @@ function betaPersoneSvuota_() { try { CacheService.getScriptCache().remove('pers
 const BETA_PERSCOM_COL = ['Data', 'Azione', 'Nominativo', 'Codice fiscale', 'Comando', 'Qualifica', 'Nuovo nominativo', 'Nuovo Comando', 'Motivo', 'Da'];
 function betaFoglioPersCom_() { return betaFoglio_('BETA_Personale_Comando', BETA_PERSCOM_COL); }
 function betaPersComApplica_(ss, per, ord, alias) {
-  const sh = ss.getSheetByName('BETA_Personale_Comando'); if (!sh || sh.getLastRow() < 2) return;
+  const sh = ss.getSheetByName('BETA_Personale_Comando'); if (!sh || sh.getLastRow() < 2) return {};
   const v = sh.getRange(2, 1, sh.getLastRow() - 1, BETA_PERSCOM_COL.length).getDisplayValues();
   const trova = (com, nome, cf) => Object.keys(per[com] || {}).filter(key => per[com][key].nome === nome && (!cf || !key.split('|')[1] || key.split('|')[1].trim().toUpperCase() === cf));
   const via = {};   // persone tolte, per poterle ripristinare uguali
@@ -2550,7 +2553,11 @@ function betaPersComApplica_(ss, per, ord, alias) {
     if (az === 'RIPRISTINATO' && via[com + '|' + nome]) { const t = via[com + '|' + nome]; (per[com] = per[com] || {})[t.key] = t.p; delete via[com + '|' + nome]; }
     else if (az === 'AGGIUNTO' || az === 'RIPRISTINATO') {
       if (!trova(com, nome, cf).length) (per[com] = per[com] || {})[nome + '|' + cf] = { nome, qual: r[5] || '', o: ord[String(r[5]).trim()] || 99, alias: alias[cf] || '', k: cf ? betaChiavePersona_(cf) : '' };
-    } else if (az === 'TOLTO') trova(com, nome, cf).forEach(key => { via[com + '|' + nome] = { key, p: per[com][key] }; delete per[com][key]; });
+    } else if (az === 'TOLTO') trova(com, nome, cf).forEach(key => { via[com + '|' + nome] = { key, p: per[com][key], motivo: r[8] }; delete per[com][key]; });
+    else if (az === 'TRASFERITO' && via[com + '|' + nome]) {   // la persona tolta ha indicato il nuovo Comando al primo accesso
+      const t = via[com + '|' + nome], nc = String(r[7] || '').trim(); delete via[com + '|' + nome];
+      if (nc) (per[nc] = per[nc] || {})[t.key] = t.p;
+    }
     else if (az === 'SISTEMATO') trova(com, nome, cf).forEach(key => {
       const p = per[com][key], nn = String(r[6] || '').trim(), nc = String(r[7] || '').trim();
       if (r[5]) { p.qual = r[5]; p.o = ord[String(r[5]).trim()] || 99; }
@@ -2558,6 +2565,7 @@ function betaPersComApplica_(ss, per, ord, alias) {
       if (nc && nc !== com) { delete per[com][key]; (per[nc] = per[nc] || {})[p.nome + '|' + key.split('|')[1]] = p; }
     });
   });
+  return via;
 }
 function betaPersonaleComando_(d) {
   const a = betaRichiedi_(d.token, 0), comando = String(d.comando || a.comando).trim();
@@ -2599,4 +2607,27 @@ function betaPersonaleTurno_(d) {   // gestione rapida di turno e salto dal Pers
   const r = betaSalvaProfilo_({ nome, comando, turno, salto });
   try { betaRegistro_(a, 'TURNO', '', 'personale', nome + ' · ' + comando + ' · ' + (turno || '—') + (salto ? ' salto ' + salto : '')); } catch (e) {}
   return r;
+}
+
+// persona tolta dal suo Comando (trasferita, doppione…): { motivo } oppure null
+function betaTolto_(nome, comando) {
+  try { const g = (betaPersone_().tolti || []).find(x => x.comando === String(comando).trim()); const p = g && g.persone.find(x => x[0] === String(nome).trim()); return p ? { motivo: p[5] || '' } : null; }
+  catch (e) { return null; }
+}
+// al primo accesso dopo essere stata tolta, la persona indica il nuovo Comando di appartenenza (e il turno)
+function betaMioComando_(d) {
+  const a = betaRichiedi_(d.token, 0), nc = String(d.nuovoComando || '').trim();
+  if (!betaTolto_(a.nome, a.comando)) throw new Error('Il tuo Comando di appartenenza è già ' + a.comando);
+  if (!/^(comando|direzione)/i.test(nc) || !(betaPersone_().comandi || []).some(x => x.comando === nc)) throw new Error('Scegli il Comando dall\'elenco');
+  if (nc === a.comando) throw new Error('Il ' + nc + ' ti ha tolto dal suo personale: se è un errore avvisa il Referente di Comando');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    betaFoglioPersCom_().appendRow([new Date(), 'TRASFERITO', a.nome, '', a.comando, '', '', nc, 'Indicato dalla persona al primo accesso', a.nome]);
+    const u = betaTrovaUtente_(a.nome, a.comando, false, a.k);   // l'account (password) segue la persona; il livello riparte da base
+    if (u.riga) u.sh.getRange(u.riga, 2, 1, 5).setValues([[nc, 0, '', '', '']]);
+  } finally { lock.releaseLock(); }
+  if (d.turno) try { betaSalvaProfilo_({ nome: a.nome, comando: nc, turno: d.turno, salto: /^[ABCD]$/.test(d.turno) ? d.salto : '' }); } catch (e) {}
+  try { betaRegistro_(a, 'PERSONALE TRASFERITO', '', 'personale', a.nome + ' · ' + a.comando + ' → ' + nc); } catch (e) {}
+  betaPersoneSvuota_();
+  return { comando: nc, token: betaFirma_(a.nome, nc, a.k), livello: 0 };
 }

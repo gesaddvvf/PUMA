@@ -716,6 +716,7 @@
   <section class="vista" id="v-attpres"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Attestati di presenza</b></div><div id="attpres-corpo"></div></section>
   <section class="vista" id="v-eventi"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Le mie registrazioni</b></div><div id="eventi-corpo"></div></section>
   <section class="vista" id="v-attestati"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Attestati da scaricare</b></div><div id="att-corpo"></div></section>
+  <section class="vista" id="v-miocom"><div id="miocom-corpo"></div></section>
   <section class="vista" id="v-perscom"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Personale del Comando</b></div><div id="perscom-corpo"></div></section>
   <section class="vista" id="v-daconf"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Da confermare</b></div><div id="daconf-corpo"></div></section>
   <section class="vista" id="v-asso"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Associazione a P.U.M.A. DIPVVF</b></div>
@@ -1053,7 +1054,7 @@ function tipoPers(nv) {
   $('lg-passo1').textContent = nv ? '1 · Ente / condizione' : '1 · Comando / Direzione di appartenenza';
   disegnaLogin();
 }
-let PERSONE_NV = [];
+let PERSONE_NV = [], PERSONE_T = [];   // PERSONE_T: tolti dal loro Comando (al primo accesso indicano il nuovo)
 // link / QR di partecipazione aperto senza essere entrati: prima si accede, poi si va dritti al piano
 function avvisoLinkPartecipa(dove) {
   let lp = null; try { lp = JSON.parse(sessionStorage.getItem('puma_beta_partecipa') || 'null'); } catch (e) {}
@@ -1069,7 +1070,7 @@ async function mostraLogin() {
   lgCom = null; $('lg-com-cerca').value = ''; $('lg-pers-cerca').value = ''; if ($('lg-diretto')) { $('lg-diretto').value = ''; cercaDiretto(); }
   if (!PERSONE) {
     $('lg-comandi').innerHTML = '<div class="vuoto-el">Carico l\'elenco del personale…</div>';
-    try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; }
+    try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; }
     catch (e) { $('lg-comandi').innerHTML = `<div class="avviso rosso">Elenco non disponibile: ${esc(e.message)}</div>`; return; }
   }
   disegnaLogin();
@@ -1081,7 +1082,7 @@ function cercaDiretto() {
   if (q.length < 2) { $('lg-diretto-ris').innerHTML = ''; return; }
   const parole = q.split(' ');
   const ris = [];
-  ((lgNonVVF ? PERSONE_NV : PERSONE) || []).forEach(c => c.persone.forEach(p => {
+  ((lgNonVVF ? PERSONE_NV : (PERSONE || []).concat(PERSONE_T || [])) || []).forEach(c => c.persone.forEach(p => {
     const n = (String(p[0]) + ' ' + String(p[2] || '')).toLowerCase();   // anche l'alias
     if (parole.every(w => n.includes(w))) ris.push({ c, p });
   }));
@@ -1119,7 +1120,7 @@ async function entraCome(u) {
     attesa();
     if (j.profilo) { u.turno = j.profilo.turno; u.salto = j.profilo.salto; }
     const acc = j.accesso || { livello: 0, haPassword: false };
-    Object.assign(u, { livello: acc.livello, haPassword: acc.haPassword, email: acc.email, richiesta: acc.richiesta, quiescenza: !!acc.quiescenza, quiescenzaRichiesta: acc.quiescenzaRichiesta || null, token: null });
+    Object.assign(u, { livello: acc.livello, haPassword: acc.haPassword, email: acc.email, richiesta: acc.richiesta, quiescenza: !!acc.quiescenza, quiescenzaRichiesta: acc.quiescenzaRichiesta || null, tolto: acc.tolto || null, token: null });
     UTENTE = u; lsSet(LS.utente, UTENTE);
     // primo accesso: la password va impostata subito (con il codice via e-mail o il link di invito)
     return apriPassword(acc.haPassword ? 'accedi' : 'primo');
@@ -1185,6 +1186,7 @@ async function aggiornaSessione() {
     const j = await apiPost({ a: 'sessione' });
     if (!j.sessione) { UTENTE.token = null; lsSet(LS.utente, UTENTE); toast('Sessione scaduta: rientra con la password'); return entraConPassword(); }
     if (j.sessione.token) { UTENTE.token = j.sessione.token; lsSet(LS.utente, UTENTE); }
+    if (!!j.sessione.tolto !== !!UTENTE.tolto) { UTENTE.tolto = j.sessione.tolto || null; lsSet(LS.utente, UTENTE); if (UTENTE.tolto) return chiediMioComando(); }
     if (!!j.sessione.quiescenza !== !!UTENTE.quiescenza) { UTENTE.quiescenza = !!j.sessione.quiescenza; lsSet(LS.utente, UTENTE); const v = document.querySelector('.vista.on'); if (v) mostra(v.id); }
     if (j.sessione.livello !== UTENTE.livello) { UTENTE.livello = j.sessione.livello; lsSet(LS.utente, UTENTE); RUOLI_TOKEN = ''; const v = document.querySelector('.vista.on'); if (v) mostra(v.id); }
   } catch (e) {}
@@ -1317,7 +1319,7 @@ async function pwTemporanea(u) {
   catch (e) { attesa(); toast(e.message, 6000); }
 }
 async function assegnaNuovo() {
-  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) { return toast(e.message); } }
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) { return toast(e.message); } }
   const tutti = PERSONE.concat(PERSONE_NV), max = maxAssegnabile();
   // Referente Comando: solo il suo Comando · Referente Direzione: tutti i Comandi della Direzione del suo Comando
   const miaDir = (PERSONE.find(c => c.comando === UTENTE.comando) || {}).direzione || (/^direzione/i.test(UTENTE.comando) ? UTENTE.comando : '');
@@ -1553,7 +1555,7 @@ function apriGrazie() {
 /* ================= ARCHIVIO e REPORT COLLETTIVO: sempre filtrati sull'ambito dell'utente ================= */
 // Enti visibili: super amministratore tutti; Referente di Direzione la sua Direzione e i suoi Comandi; Referente di Comando il suo Comando
 async function entiAmbito() {
-  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }
   const l = livEff();
   if (l >= L_GEN) return null;   // nessun filtro
   if (l === 3 && PERSONE) { const c = PERSONE.find(x => x.comando === UTENTE.comando), dir = c && c.direzione;
@@ -1646,7 +1648,7 @@ let ORG_VISTA = 'comando', ORG_COM = '';
 async function apriOrganigramma() {
   if (livEff() < 2) return apriComando();
   W = null; mostra('v-org'); $('sotto').textContent = 'Organigramma';
-  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }
   await loghiSettori; disegnaOrganigramma();
 }
 function orgSettori(ruoli) {
@@ -1858,6 +1860,29 @@ async function quiescenzaMia(dal) {
     lsSet(LS.utente, UTENTE); toast(j.stato === 'ATTIVA' ? '🪑 Quiescenza registrata' : '📨 Richiesta inviata: la conferma il Referente di Comando, il ROP o il Funzionario di Settore', 6000); apriPersonale(); }
   catch (e) { attesa(); toast(e.message, 6000); }
 }
+/* ================= COMANDO DI APPARTENENZA (chi è stato tolto dal suo Comando, al primo accesso) ================= */
+async function chiediMioComando() {
+  W = null; mostra('v-miocom'); $('sotto').textContent = 'Comando di appartenenza';
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }
+  const com = (PERSONE || []).map(c => c.comando).filter(c => /^(comando|direzione)/i.test(c) && c !== UTENTE.comando);
+  $('miocom-corpo').innerHTML = `<div class="scheda" style="margin-top:12px"><h3 style="margin:0 0 6px">🏢 Qual è il tuo Comando di appartenenza?</h3>
+    <p style="margin:0 0 10px;font-size:14px">Il <b>${esc(UTENTE.comando)}</b> ti ha tolto dal suo personale${UTENTE.tolto && UTENTE.tolto.motivo ? ` (<i>${esc(UTENTE.tolto.motivo)}</i>)` : ''}. Indica dove sei ora: il tuo storico e la tua password restano; il livello di accesso riparte da base.</p>
+    <label style="font-size:13px">Comando o Direzione<select id="mc-com"><option value="">— scegli —</option>${com.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
+    <div style="margin-top:8px;font-size:13px">Turno e salto</div><div class="riga-btn pc-turno" id="mc-turno">${selTurno(null, 'mio')}</div>
+    <div class="riga-btn" style="margin-top:12px"><button class="btn verde pieno" id="mc-ok">Conferma</button><button class="btn grigio" id="mc-esci">Esci</button></div>
+    <p class="nota" style="margin-top:10px">È un errore o sei in quiescenza? Avvisa il Referente del ${esc(UTENTE.comando)}: può ripristinarti dall'Area Comando.</p></div>`;
+  const tt = document.querySelector('#mc-turno [data-tt]'), ts = document.querySelector('#mc-turno [data-ts]');
+  tt.onchange = () => { ts.disabled = !/^[ABCD]$/.test(tt.value); if (ts.disabled) ts.value = ''; };
+  $('mc-esci').onclick = () => esci();
+  $('mc-ok').onclick = async () => {
+    const nc = $('mc-com').value; if (!nc) return toast('Scegli il Comando');
+    if (/^[ABCD]$/.test(tt.value) && !ts.value) return toast('Scegli anche il salto');
+    try { attesa('Salvo…'); const j = await apiPost({ a: 'mioComando', nuovoComando: nc, turno: tt.value, salto: ts.value }); attesa();
+      Object.assign(UTENTE, { comando: j.comando, token: j.token, livello: 0, tolto: null }, tt.value ? { turno: tt.value, salto: ts.value } : {}); lsSet(LS.utente, UTENTE);
+      PERSONE = null; toast('🏢 Ora sei nel ' + j.comando, 5000); vaiHome(); }
+    catch (e) { attesa(); toast(e.message, 6000); }
+  };
+}
 /* ================= PERSONALE DEL COMANDO (Referente, amministratori, ROP, Funzionario di Settore) ================= */
 let PC = null, PC_Q = '', PC_T = '';
 const TURNI_OPZ = ['A', 'B', 'C', 'D', 'Giornaliero (non turnista)'];
@@ -1867,7 +1892,7 @@ function selTurno(t, id) { return `<select data-tt="${id}"><option value="">Turn
 async function apriPersonaleComando(comando) {
   W = null; mostra('v-perscom'); $('sotto').textContent = 'Personale del Comando';
   const box = $('perscom-corpo'); box.innerHTML = '<p class="nota">Carico il personale…</p>';
-  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }
   try { PC = await apiPost({ a: 'personaleComando', comando: comando || (PC && PC.comando) || UTENTE.comando }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   disegnaPersonaleComando();
 }
@@ -1969,7 +1994,7 @@ let DEST_VISTA = 'comando', DEST_ENTE = '', DEST = null;
 async function apriDestinatari() {
   if (livEff() < 2) return apriComando();
   W = null; mostra('v-dest'); $('sotto').textContent = 'Destinatari del Piano';
-  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }
   disegnaDestinatari();
 }
 async function disegnaDestinatari() {
@@ -2032,7 +2057,7 @@ let RUOLI_COM = '', RUOLI = null, RUOLI_DIR = false;
 async function apriRuoli() {
   if (livEff() < 2) return apriComando();
   W = null; mostra('v-ruoli'); $('sotto').textContent = 'Gestione ruoli';
-  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }
   const amb = ambitiGestibili();
   if (!RUOLI_COM || !amb.some(x => x.ambito === RUOLI_COM)) RUOLI_COM = (amb.find(x => x.ambito === UTENTE.comando) || amb[0] || {}).ambito || UTENTE.comando;
   await loghiSettori; caricaRuoli();
@@ -2154,7 +2179,7 @@ async function apriImpianti() {
   await caricaMieiRuoli(); await loghiSettori;
   if (!puoImpianti()) return toast("🔒 Riservato a Referenti, Funzionari di Settore e ROP");
   W = null; IMP_EDIT = null; IMP_DA_SITI = false; mostra('v-imp'); $('sotto').textContent = "Documenti d'impianto";
-  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }
   const amb = ambitiGestibili();
   if (!IMP_AMBITO || !amb.some(x => x.ambito === IMP_AMBITO)) IMP_AMBITO = (amb.find(x => x.ambito === UTENTE.comando) || amb[0] || {}).ambito || UTENTE.comando;
   disegnaImpianti();
@@ -3238,6 +3263,7 @@ async function aggiornaModuli() {
 async function vaiHome() {
   if (UTENTE) setTimeout(preparaModuli, 1200);
   if (!UTENTE) return mostraLogin();
+  if (UTENTE.tolto && UTENTE.token) return chiediMioComando();   // tolto dal suo Comando: prima indica quello nuovo
   // link di partecipazione (QR o messaggio): dopo l'accesso si apre Partecipa sul piano
   try { const lp = JSON.parse(sessionStorage.getItem('puma_beta_partecipa') || 'null');
     if (lp && UTENTE.token) { sessionStorage.removeItem('puma_beta_partecipa'); return apriPartecipaCodice(lp.c, lp.g); } } catch (e) {}
@@ -3355,7 +3381,7 @@ function apriPartecipaCodice(codice, giorno) {
 function cambiaGiorno(n) { const d = new Date($('sc-giorno').value + 'T12:00'); d.setDate(d.getDate() + n); $('sc-giorno').value = oggiISO(d); caricaPiani(); }
 async function caricaPiani() {
   $('sc-lista').innerHTML = '<div class="vuoto-el">Carico i piani…</div>';
-  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }   // per sapere di quale Direzione è ogni Comando
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }   // per sapere di quale Direzione è ogni Comando
   try { PIANI = (await apiGet({ a: 'pianiGiorno', giorno: $('sc-giorno').value, nome: UTENTE ? UTENTE.nome : '' })).piani || []; disegnaPiani(); }
   catch (e) { $('sc-lista').innerHTML = `<div class="avviso rosso">Piani non disponibili: ${esc(e.message)}</div>`; }
 }
