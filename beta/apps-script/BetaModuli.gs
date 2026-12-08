@@ -1,4 +1,4 @@
-/** [beta 2026-12-07 m · release 2026.12.1]
+/** [beta 2026-12-08 n · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -129,6 +129,11 @@ function doPost(e) {
       case 'assistenza': return betaAssistenza_(d);
       case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
       case 'invita': { const a = betaRichiedi_(d.token, 2); if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito'); return betaInvita_(d.nome, d.comando, a.nome); }
+      case 'quiescenze': return betaQuiescenze_(d);
+      case 'personaleComando': return betaPersonaleComando_(d);
+      case 'personaleModifica': return betaPersonaleModifica_(d);
+      case 'quiescenzaImposta': return betaQuiescenzaImposta_(d);
+      case 'quiescenzaDecidi': return betaQuiescenzaDecidi_(d);
       case 'sessione': { const x = betaSessione_(d.token);   // sessione rinnovata a ogni apertura: chi usa l'app resta dentro
         return { sessione: x ? Object.assign(x, { nomeLivello: BETA_LIVELLI[x.livello], token: betaFirma_(x.nome, x.comando, x.k) }) : null }; }
       default:             throw new Error('Azione non valida: ' + d.a);
@@ -1157,6 +1162,7 @@ function betaPersone_() {
     const al = alias[cf.trim().toUpperCase()] || alias[nome.toLowerCase() + '|' + com] || '';
     (per[com] = per[com] || {})[nome + '|' + cf] = { nome, qual: r[3] || '', o: ord[String(r[3]).trim()] || 99, alias: al, k: betaChiavePersona_(cf) };
   });
+  betaPersComApplica_(ss, per, ord, alias);
   // stesso nome nello stesso Comando:
   //  - se uno dei codici fiscali è sbagliato (errore di battitura: carattere di controllo non valido) è la stessa persona → resta solo quello valido
   //  - se sono persone diverse (omonimi veri, data di nascita diversa) e non hanno alias → "Moretti Massimo 68" / "Moretti Massimo 71"
@@ -1177,7 +1183,7 @@ function betaPersone_() {
     ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().forEach((r, i) => { const d = k >= 0 && tab[i] ? String(tab[i][k]).trim() : ''; if (/^direzione/i.test(d)) dirDi[String(r[0]).trim()] = d; });
   } catch (e) { Logger.log('Direzioni non lette: ' + e); }
   const gruppi = m => Object.keys(m).sort((a, b) => a.localeCompare(b, 'it'))
-    .map(cm => ({ comando: cm, direzione: /^direzione/i.test(cm) ? cm : (dirDi[cm] || ''), persone: Object.values(m[cm]).sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(p => [p.nome, p.qual, p.alias || '', p.k || '']) }));
+    .map(cm => ({ comando: cm, direzione: /^direzione/i.test(cm) ? cm : (dirDi[cm] || ''), persone: Object.values(m[cm]).sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(p => [p.nome, p.qual, p.alias || '', p.k || '', betaQuiescente_(p.nome, cm) ? 'Q' : '']) }));
   // Personale non VVF: raggruppato per ente (ultima colonna), altrimenti per appartenenza
   const nv = {};
   const shN = ss.getSheetByName('Elenco_Filtrato_NONVVF');
@@ -1502,6 +1508,7 @@ function betaMigraLivelli_(sh) {
 const betaSuper_ = nome => BETA_SUPER_ADMIN.some(n => n.toLowerCase() === String(nome).trim().toLowerCase());
 function betaLivello_(nome, comando, k) {
   if (betaSuper_(nome)) return BETA_SUPER;
+  if (betaQuiescente_(nome, comando)) return 0;   // in quiescenza: come un utente esterno
   const u = betaTrovaUtente_(nome, comando, false, k), dato = u.r ? Number(u.r[2]) || 0 : 0;
   let daRuolo = 0;
   try { const r = betaRuoliUtente_({ nome, comando }).filter(x => x.ruolo !== 'Staff');
@@ -1534,7 +1541,7 @@ function betaSessione_(token) {   // { nome, comando, livello } oppure null
   if (!o || o.e < Date.now()) return null;
   if (/[?\uFFFD]/.test(o.n + o.c)) { const g = betaRiparaNomi_(o.n, o.c); o.n = g.n; o.c = g.c; }   // token firmati prima della correzione UTF-8
   if (!BETA_K_REQ && o.k) BETA_K_REQ = o.k;   // la chiave della persona viaggia nel token
-  return { nome: o.n, comando: o.c, k: o.k || '', livello: betaLivello_(o.n, o.c, o.k || '') };
+  return { nome: o.n, comando: o.c, k: o.k || '', livello: betaLivello_(o.n, o.c, o.k || ''), quiescenza: betaQuiescente_(o.n, o.c) };
 }
 function betaRiparaNomi_(n, c) {   // "Comando Forl?-Cesena" -> "Comando Forlì-Cesena" (cerca tra gli utenti registrati)
   const re = x => new RegExp('^' + String(x).replace(/[.*+^${}()|[\]\\]/g, '\\$&').replace(/[?\uFFFD]/g, '.{1,2}') + '$');
@@ -1609,7 +1616,7 @@ function betaPuoGestire_(admin, nome, comando, livello) {   // può decidere su 
 function betaStatoUtente_(nome, comando) {
   const u = betaTrovaUtente_(nome, comando, false);
   const livello = betaLivello_(nome, comando);
-  return { livello, nomeLivello: BETA_LIVELLI[livello], haPassword: !!(u.r && u.r[9]),
+  return { livello, nomeLivello: BETA_LIVELLI[livello], haPassword: !!(u.r && u.r[9]), quiescenza: betaQuiescente_(nome, comando), quiescenzaRichiesta: betaQuiescenzaRichiesta_(nome, comando),
            richiesta: u.r && u.r[3] !== '' ? { livello: Number(u.r[3]), motivo: u.r[4], data: u.r[5] } : null,
            email: betaMaschera_(betaEmail_(nome, comando) || '') };
 }
@@ -1661,7 +1668,7 @@ function betaImpostaPassword_(d) {
 const betaEsterno_ = comando => !!comando && !/^(comando|direzione)/i.test(String(comando).trim());   // utente esterno (altri enti): livello 0 fisso
 function betaRichiediLivello_(d) {
   const liv = Number(d.livello);
-  if (betaEsterno_(d.comando)) throw new Error('Gli utenti esterni (altri enti) non possono cambiare livello');
+  if (betaEsterno_(d.comando) || betaQuiescente_(d.nome, d.comando)) throw new Error('Gli utenti esterni (altri enti) e il personale in quiescenza non possono cambiare livello');
   if (!(liv >= 1 && liv <= BETA_GEN)) throw new Error('Livello non valido');
   const u = betaTrovaUtente_(d.nome, d.comando, true);
   u.sh.getRange(u.riga, 4, 1, 3).setValues([[liv, String(d.motivo || '').slice(0, 300), new Date()]]);
@@ -1679,7 +1686,7 @@ function betaUtenti_(d) {
 function betaDecidi_(d) {
   const a = betaRichiedi_(d.token, 2);
   const liv = Number(d.livello);
-  if (!d.rifiuta && liv > 0 && betaEsterno_(d.comando)) throw new Error('Gli utenti esterni (altri enti) restano al livello base');
+  if (!d.rifiuta && liv > 0 && (betaEsterno_(d.comando) || betaQuiescente_(d.nome, d.comando))) throw new Error('Gli utenti esterni (altri enti) e il personale in quiescenza restano al livello base');
   if (!betaPuoGestire_(a, d.nome, d.comando, isNaN(liv) ? 0 : liv)) throw new Error('Non puoi assegnare questo livello a questo utente');
   if (betaSuper_(d.nome)) throw new Error('I Super amministratori non si modificano da qui');
   const u = betaTrovaUtente_(d.nome, d.comando, true);
@@ -2453,3 +2460,129 @@ function betaAssociaConferma_(d) {
   } finally { lock.releaseLock(); }
 }
 
+
+
+// ================= QUIESCENZA =================
+// Chi va in quiescenza diventa come un utente esterno: tiene storico e libretto, può solo partecipare e chiedere attestati.
+// La imposta il Referente di Comando, un amministratore, il ROP o il Funzionario di Settore del Comando;
+// la persona può chiederla da sé (Area personale): resta RICHIESTA finché uno di loro non la conferma.
+const BETA_FOGLIO_QUIESC = 'BETA_Quiescenza';
+const BETA_QUIESC_COL = ['Nominativo', 'Comando', 'Chiave persona', 'Stato', 'Dal', 'Richiesta da', 'Data richiesta', 'Deciso da', 'Data decisione'];
+function betaFoglioQuiesc_() {
+  const ss = SpreadsheetApp.openById(BETA_DB_ID); let sh = ss.getSheetByName(BETA_FOGLIO_QUIESC);
+  if (!sh) { sh = ss.insertSheet(BETA_FOGLIO_QUIESC); sh.getRange(1, 1, 1, BETA_QUIESC_COL.length).setValues([BETA_QUIESC_COL]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function betaQuiescRighe_() {   // ultima riga per persona (nome|comando), con cache breve
+  const c = CacheService.getScriptCache(), x = c.get('quiesc1'); if (x) return JSON.parse(x);
+  const v = betaFoglioQuiesc_().getDataRange().getDisplayValues(), m = {};
+  for (let r = 1; r < v.length; r++) m[v[r][0].trim() + '|' + v[r][1].trim()] = { riga: r + 1, nome: v[r][0], comando: v[r][1], stato: v[r][3], dal: v[r][4], da: v[r][5], il: v[r][6], deciso: v[r][7], decisoIl: v[r][8] };
+  try { c.put('quiesc1', JSON.stringify(m), 300); } catch (e) {}
+  return m;
+}
+function betaQuiescStato_(nome, comando) { return betaQuiescRighe_()[String(nome).trim() + '|' + String(comando).trim()] || null; }
+function betaQuiescente_(nome, comando) { const q = betaQuiescStato_(nome, comando); return !!(q && q.stato === 'ATTIVA'); }
+function betaQuiescenzaRichiesta_(nome, comando) { const q = betaQuiescStato_(nome, comando); return q && q.stato === 'RICHIESTA' ? { dal: q.dal, il: q.il } : null; }
+function betaPuoQuiescenza_(a, comando) {
+  if (betaPuoRuoli_(a, comando)) return true;   // Referente di Comando / Direzione, amministratori
+  return (betaRuoliUtente_(a) || []).some(r => /funzionario di settore|responsabile operativo provinciale/i.test(r.ruolo) && !r.regionale && String(r.ambito || a.comando).trim() === String(comando).trim());
+}
+function betaQuiescScrivi_(riga, valori) {
+  const sh = betaFoglioQuiesc_();
+  if (riga) sh.getRange(riga, 1, 1, valori.length).setValues([valori]); else sh.appendRow(valori);
+  CacheService.getScriptCache().remove('quiesc1');
+  betaPersoneSvuota_();
+}
+function betaQuiescenze_(d) {   // richieste e personale in quiescenza del Comando
+  const a = betaRichiedi_(d.token, 0), comando = String(d.comando || a.comando).trim();
+  if (!betaPuoQuiescenza_(a, comando)) throw new Error('🔒 Non puoi gestire la quiescenza di ' + comando);
+  const l = Object.values(betaQuiescRighe_()).filter(q => q.comando.trim() === comando && q.stato !== 'ANNULLATA');
+  return { comando, richieste: l.filter(q => q.stato === 'RICHIESTA'), attive: l.filter(q => q.stato === 'ATTIVA') };
+}
+function betaQuiescenzaImposta_(d) {   // { nome, comando, dal, rientro? }
+  const a = betaRichiedi_(d.token, 0), nome = String(d.nome || '').trim(), comando = String(d.comando || '').trim();
+  if (!nome || !comando) throw new Error('Nominativo e Comando obbligatori');
+  if (betaEsterno_(comando)) throw new Error('Solo per il personale VVF');
+  const se = nome === String(a.nome).trim() && comando === String(a.comando).trim(), puo = betaPuoQuiescenza_(a, comando);
+  if (!se && !puo) throw new Error('🔒 Non puoi gestire la quiescenza di ' + comando);
+  const dal = /^\d{4}-\d{2}-\d{2}$/.test(String(d.dal || '')) ? d.dal : Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const q = betaQuiescStato_(nome, comando), ora = new Date();
+    if (d.rientro) {   // rientro in servizio (errore o richiesta ritirata)
+      if (!q || q.stato === 'ANNULLATA') throw new Error('Nessuna quiescenza da annullare');
+      if (!puo && !(se && q.stato === 'RICHIESTA')) throw new Error('Solo il Referente, il ROP o il Funzionario di Settore possono annullarla');
+      betaQuiescScrivi_(q.riga, [nome, comando, BETA_K_REQ || '', 'ANNULLATA', q.dal, q.da, q.il, a.nome, ora]);
+      try { betaRegistro_(a, 'QUIESCENZA ANNULLATA', '', 'quiescenza', nome + ' · ' + comando); } catch (e) {}
+      return { stato: 'ANNULLATA' };
+    }
+    if (q && q.stato === 'ATTIVA') throw new Error(nome + ' è già in quiescenza');
+    const stato = puo ? 'ATTIVA' : 'RICHIESTA';
+    betaQuiescScrivi_(q && q.stato === 'RICHIESTA' ? q.riga : 0, [nome, comando, se ? (BETA_K_REQ || '') : '', stato, dal, a.nome, ora, puo ? a.nome : '', puo ? ora : '']);
+    try { betaRegistro_(a, 'QUIESCENZA ' + stato, '', 'quiescenza', nome + ' · ' + comando + ' · dal ' + dal); } catch (e) {}
+    return { stato };
+  } finally { lock.releaseLock(); }
+}
+function betaQuiescenzaDecidi_(d) {   // { nome, comando, ok }
+  const a = betaRichiedi_(d.token, 0), comando = String(d.comando || '').trim(), nome = String(d.nome || '').trim();
+  if (!betaPuoQuiescenza_(a, comando)) throw new Error('🔒 Non puoi gestire la quiescenza di ' + comando);
+  const q = betaQuiescStato_(nome, comando); if (!q || q.stato !== 'RICHIESTA') throw new Error('Nessuna richiesta in attesa');
+  betaQuiescScrivi_(q.riga, [nome, comando, '', d.ok ? 'ATTIVA' : 'ANNULLATA', q.dal, q.da, q.il, a.nome, new Date()]);
+  try { betaRegistro_(a, 'QUIESCENZA ' + (d.ok ? 'CONFERMATA' : 'RIFIUTATA'), '', 'quiescenza', nome + ' · ' + comando); } catch (e) {}
+  return { stato: d.ok ? 'ATTIVA' : 'ANNULLATA' };
+}
+
+function betaPersoneSvuota_() { try { CacheService.getScriptCache().remove('persone6_n'); } catch (e) {} }
+
+// ================= PERSONALE DEL COMANDO (aggiungere, togliere, sistemare) =================
+// L'elenco viene da Elenco_Filtrato (le profilazioni); le modifiche del Comando stanno in BETA_Personale_Comando
+// e si applicano sopra, senza toccare i fogli di produzione. Ultima azione per persona vince.
+const BETA_PERSCOM_COL = ['Data', 'Azione', 'Nominativo', 'Codice fiscale', 'Comando', 'Qualifica', 'Nuovo nominativo', 'Nuovo Comando', 'Motivo', 'Da'];
+function betaFoglioPersCom_() { return betaFoglio_('BETA_Personale_Comando', BETA_PERSCOM_COL); }
+function betaPersComApplica_(ss, per, ord, alias) {
+  const sh = ss.getSheetByName('BETA_Personale_Comando'); if (!sh || sh.getLastRow() < 2) return;
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, BETA_PERSCOM_COL.length).getDisplayValues();
+  const trova = (com, nome, cf) => Object.keys(per[com] || {}).filter(key => per[com][key].nome === nome && (!cf || !key.split('|')[1] || key.split('|')[1].trim().toUpperCase() === cf));
+  const via = {};   // persone tolte, per poterle ripristinare uguali
+  v.forEach(r => {
+    const az = r[1], nome = String(r[2]).trim(), cf = String(r[3] || '').trim().toUpperCase(), com = String(r[4]).trim(); if (!nome || !com) return;
+    if (az === 'RIPRISTINATO' && via[com + '|' + nome]) { const t = via[com + '|' + nome]; (per[com] = per[com] || {})[t.key] = t.p; delete via[com + '|' + nome]; }
+    else if (az === 'AGGIUNTO' || az === 'RIPRISTINATO') {
+      if (!trova(com, nome, cf).length) (per[com] = per[com] || {})[nome + '|' + cf] = { nome, qual: r[5] || '', o: ord[String(r[5]).trim()] || 99, alias: alias[cf] || '', k: cf ? betaChiavePersona_(cf) : '' };
+    } else if (az === 'TOLTO') trova(com, nome, cf).forEach(key => { via[com + '|' + nome] = { key, p: per[com][key] }; delete per[com][key]; });
+    else if (az === 'SISTEMATO') trova(com, nome, cf).forEach(key => {
+      const p = per[com][key], nn = String(r[6] || '').trim(), nc = String(r[7] || '').trim();
+      if (r[5]) { p.qual = r[5]; p.o = ord[String(r[5]).trim()] || 99; }
+      if (nn) p.nome = nn;
+      if (nc && nc !== com) { delete per[com][key]; (per[nc] = per[nc] || {})[p.nome + '|' + key.split('|')[1]] = p; }
+    });
+  });
+}
+function betaPersonaleComando_(d) {
+  const a = betaRichiedi_(d.token, 0), comando = String(d.comando || a.comando).trim();
+  if (!betaPuoQuiescenza_(a, comando)) throw new Error('🔒 Non puoi gestire il personale di ' + comando);
+  const g = (betaPersone_().comandi || []).find(x => x.comando === comando), q = betaQuiescenze_(d);
+  let qual = []; try { qual = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Qualifiche').getDataRange().getDisplayValues().slice(1).map(r => String(r[0]).trim()).filter(Boolean); } catch (e) {}
+  let tolti = [];
+  try { const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Personale_Comando');
+    if (sh && sh.getLastRow() > 1) { const ult = {}; sh.getRange(2, 1, sh.getLastRow() - 1, BETA_PERSCOM_COL.length).getDisplayValues().forEach(r => { if (String(r[4]).trim() === comando) ult[String(r[2]).trim() + '|' + String(r[3]).trim().toUpperCase()] = r; });
+      tolti = Object.values(ult).filter(r => r[1] === 'TOLTO').map(r => ({ nome: r[2], cf: r[3] ? '*'.repeat(12) + String(r[3]).slice(-4) : '', qual: r[5], motivo: r[8], il: r[0], da: r[9] })); } } catch (e) {}
+  return { comando, persone: g ? g.persone : [], richieste: q.richieste, attive: q.attive, qualifiche: qual, tolti };
+}
+function betaPersonaleModifica_(d) {   // { azione: AGGIUNTO|TOLTO|SISTEMATO|RIPRISTINATO, nome, cf, comando, qual, nuovoNome, nuovoComando, motivo }
+  const a = betaRichiedi_(d.token, 0), comando = String(d.comando || '').trim(), az = String(d.azione || '');
+  if (!/^(AGGIUNTO|TOLTO|SISTEMATO|RIPRISTINATO)$/.test(az)) throw new Error('Azione non valida');
+  if (!betaPuoQuiescenza_(a, comando)) throw new Error('🔒 Non puoi gestire il personale di ' + comando);
+  const pulisci = x => String(x || '').replace(/^[=+\-@]/, "'").trim().slice(0, 120);
+  const nome = pulisci(d.nome).replace(/\s+/g, ' '), cf = String(d.cf || '').trim().toUpperCase();
+  if (!nome) throw new Error('Nominativo obbligatorio');
+  if (az === 'AGGIUNTO' && !betaCfValido_(cf)) throw new Error('Codice fiscale non valido');
+  if (cf && az !== 'AGGIUNTO' && !/^[A-Z0-9]{16}$/.test(cf)) throw new Error('Codice fiscale non valido');
+  const nc = String(d.nuovoComando || '').trim();
+  if (nc && !/^(comando|direzione)/i.test(nc)) throw new Error('Nuovo Comando non valido');
+  if (az === 'TOLTO' && !String(d.motivo || '').trim()) throw new Error('Indica il motivo (trasferito, cessato, doppione…)');
+  betaFoglioPersCom_().appendRow([new Date(), az, nome, cf, comando, pulisci(d.qual), pulisci(d.nuovoNome), nc, pulisci(d.motivo), a.nome]);
+  try { betaRegistro_(a, 'PERSONALE ' + az, '', 'personale', nome + ' · ' + comando + (d.motivo ? ' · ' + d.motivo : '')); } catch (e) {}
+  betaPersoneSvuota_();
+  return { ok: true };
+}

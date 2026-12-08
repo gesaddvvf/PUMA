@@ -194,6 +194,13 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
       if (d.a === 'attestatiPiani') { serve(d.token, 1); return { ok: true, piani: [{ codice: 'EMIFC-20261205-ALF-SAF', comando: 'Comando Forlì-Cesena', squadra: 'ALFA', tipologia: 'SAF (Speleo Alpino Fluviale) BASICO', inizio: '2026-12-05T08:30', daScaricare: 2 }] }; }
       if (d.a === 'attestatiScaricati') return { ok: true };
       if (d.a === 'mieiAttestati') return { ok: true, eventi: [{ id: 'EV-20261205-R4TQ8M', stato: 'CONFERMATO', organizzatore: 'Comando Forlì-Cesena', squadra: 'ALFA', tipologia: 'SAF (Speleo Alpino Fluviale) BASICO', giorno: '2026-12-05', attestato: localStorage.getItem('puma_beta_demo_attric') || '', richiesto: localStorage.getItem('puma_beta_demo_attric') ? new Date().toISOString() : '' }, { id: 'EV-20261207-H2KD9W', stato: 'DA CONFERMARE', organizzatore: 'Comando Forlì-Cesena', squadra: 'BRAVO', tipologia: 'SFA', giorno: '2026-12-07', attestato: '' }] };
+      if (d.a === 'personaleComando') { const q = JSON.parse(localStorage.getItem('puma_beta_demo_quiesc') || '{}');
+        return { ok: true, comando: d.comando, qualifiche: ['CS', 'CR', 'VE', 'VC', 'VV'], tolti: [{ nome: 'Neri Paolo', motivo: 'Trasferito a Comando Bologna', qual: 'VE', da: 'Rossi Mario' }],
+          richieste: [{ nome: 'Verdi Luigi', dal: '2026-12-31' }], attive: Object.keys(q).map(n => ({ nome: n, dal: q[n] })),
+          persone: [['Bianchi Marco', 'CS', '', ''], ['Pelizza Andrea', 'VE', '', ''], ['Rossi Mario', 'CR', 'Rossi Mario 76', ''], ['Verdi Luigi', 'VC', '', '']].map(p => q[p[0]] ? p.concat('Q') : p) }; }
+      if (d.a === 'quiescenzaImposta' || d.a === 'quiescenzaDecidi') { const q = JSON.parse(localStorage.getItem('puma_beta_demo_quiesc') || '{}');
+        if (d.rientro || d.ok === false) delete q[d.nome]; else q[d.nome] = d.dal || '2026-12-31'; localStorage.setItem('puma_beta_demo_quiesc', JSON.stringify(q)); return { ok: true, stato: d.rientro ? 'ANNULLATA' : 'ATTIVA' }; }
+      if (d.a === 'personaleModifica') return { ok: true };
       if (d.a === 'richiediAttestato') { localStorage.setItem('puma_beta_demo_attric', 'RICHIESTO'); return { ok: true }; }
       if (d.a === 'attestatiPersone') return { ok: true, persone: [{ nome: 'Bianchi Laura', qual: 'Volontaria', ente: 'Soccorso Alpino e Speleologico Emilia-Romagna', funzione: '🔴Funzione Operazioni (per la maggioranza del personale presente agli  addestramenti)', id: 'EV-20261205-R4TQ8M', stato: 'CONFERMATO' }, { nome: 'Neri Paolo', qual: '', ente: 'Croce Rossa Italiana', funzione: '🟡Funzione Logistica', id: '', stato: '' }] };
       if (d.a === 'confermaEventi') return { ok: true, confermati: (d.ids || []).length };

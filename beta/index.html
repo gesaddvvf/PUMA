@@ -706,6 +706,7 @@
       <button class="mt" id="mt-att-pres" hidden onclick="apriAttestatiPresenza()"><span class="ic">📜</span><b>Attestati di presenza</b><small>Richiedi l'attestato degli addestramenti a cui hai partecipato</small></button>
       <button class="mt" onclick="apriEventi()"><span class="ic">📒</span><b>Le mie registrazioni</b><small>Stato, modifica o cancella finché non confermate</small></button>
       <button class="mt" onclick="apriAssociazione()"><span class="ic">🔗</span><b>Associazione a P.U.M.A. DIPVVF</b><small id="pers-asso-p">Collega il tuo indirizzo @vigilfuoco.it</small></button>
+      <button class="mt" id="mt-quiesc" onclick="miaQuiescenza()"><span class="ic">🪑</span><b>Quiescenza</b><small id="mt-quiesc-p">Comunica la cessazione dal servizio</small></button>
       <button class="mt" data-solovvf onclick="richiestaLivello()"><span class="ic">⬆️</span><b>Livello di accesso</b><small id="pers-liv-p">Richiedi un accesso superiore</small></button>
       <button class="mt" onclick="esci()"><span class="ic">🚪</span><b>Esci</b><small>Cambia utente su questo telefono</small></button>
     </div></div>
@@ -714,6 +715,7 @@
   <section class="vista" id="v-attpres"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Attestati di presenza</b></div><div id="attpres-corpo"></div></section>
   <section class="vista" id="v-eventi"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Le mie registrazioni</b></div><div id="eventi-corpo"></div></section>
   <section class="vista" id="v-attestati"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Attestati da scaricare</b></div><div id="att-corpo"></div></section>
+  <section class="vista" id="v-perscom"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Personale del Comando</b></div><div id="perscom-corpo"></div></section>
   <section class="vista" id="v-daconf"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Da confermare</b></div><div id="daconf-corpo"></div></section>
   <section class="vista" id="v-asso"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Associazione a P.U.M.A. DIPVVF</b></div>
     <div id="asso-corpo"></div>
@@ -996,8 +998,8 @@ addEventListener('popstate', () => {
   rimetti();
 });
 // personale di altri enti (non VVF): può solo partecipare agli addestramenti
-function altroEnte() { return !!(UTENTE && UTENTE.comando && !/^(comando|direzione)/i.test(String(UTENTE.comando).trim())); }
-function soloPartecipa() { if (!altroEnte()) return false; toast('Il personale di altri enti può solo partecipare agli addestramenti (Partecipa)', 5000); return true; }
+function altroEnte() { return !!(UTENTE && UTENTE.comando && (UTENTE.quiescenza || !/^(comando|direzione)/i.test(String(UTENTE.comando).trim()))); }
+function soloPartecipa() { if (!altroEnte()) return false; toast(UTENTE.quiescenza ? 'Il personale in quiescenza può solo partecipare agli addestramenti (Partecipa)' : 'Il personale di altri enti può solo partecipare agli addestramenti (Partecipa)', 5000); return true; }
 function mostra(id) {
   if (soloLettura() && !VISTE_LIBERE.includes(id) && !(id === 'v-pag' && ['rt', 'doc', 'home'].includes(PAG_SEZ))) {
     W = null; toast('🔒 Per questa sezione accedi con la password', 4000); id = 'v-home';
@@ -1009,6 +1011,8 @@ function mostra(id) {
   setTimeout(bannerInstalla, 0);
   if (altroEnte()) document.querySelectorAll('[data-solovvf]').forEach(e => e.hidden = true);   // utenti esterni (altri enti): solo Partecipa e attestati
   if ($('mt-att-pres')) $('mt-att-pres').hidden = !altroEnte();
+  if ($('mt-quiesc')) { const vvf = UTENTE && /^(comando|direzione)/i.test(String(UTENTE.comando || '').trim()); $('mt-quiesc').hidden = !vvf;
+    if (vvf) $('mt-quiesc-p').textContent = UTENTE.quiescenza ? 'Sei in quiescenza' : UTENTE.quiescenzaRichiesta ? 'Richiesta inviata: in attesa di conferma' : 'Comunica la cessazione dal servizio'; }
   $('piede').classList.toggle('on', id === 'v-wiz');
   document.body.classList.toggle('pagina-piena', id === 'v-pag');
   if (id !== 'v-pag' && document.body.classList.contains('pag-piena')) espandiPagina(false);
@@ -1114,7 +1118,7 @@ async function entraCome(u) {
     attesa();
     if (j.profilo) { u.turno = j.profilo.turno; u.salto = j.profilo.salto; }
     const acc = j.accesso || { livello: 0, haPassword: false };
-    Object.assign(u, { livello: acc.livello, haPassword: acc.haPassword, email: acc.email, richiesta: acc.richiesta, token: null });
+    Object.assign(u, { livello: acc.livello, haPassword: acc.haPassword, email: acc.email, richiesta: acc.richiesta, quiescenza: !!acc.quiescenza, quiescenzaRichiesta: acc.quiescenzaRichiesta || null, token: null });
     UTENTE = u; lsSet(LS.utente, UTENTE);
     // primo accesso: la password va impostata subito (con il codice via e-mail o il link di invito)
     return apriPassword(acc.haPassword ? 'accedi' : 'primo');
@@ -1180,6 +1184,7 @@ async function aggiornaSessione() {
     const j = await apiPost({ a: 'sessione' });
     if (!j.sessione) { UTENTE.token = null; lsSet(LS.utente, UTENTE); toast('Sessione scaduta: rientra con la password'); return entraConPassword(); }
     if (j.sessione.token) { UTENTE.token = j.sessione.token; lsSet(LS.utente, UTENTE); }
+    if (!!j.sessione.quiescenza !== !!UTENTE.quiescenza) { UTENTE.quiescenza = !!j.sessione.quiescenza; lsSet(LS.utente, UTENTE); const v = document.querySelector('.vista.on'); if (v) mostra(v.id); }
     if (j.sessione.livello !== UTENTE.livello) { UTENTE.livello = j.sessione.livello; lsSet(LS.utente, UTENTE); RUOLI_TOKEN = ''; const v = document.querySelector('.vista.on'); if (v) mostra(v.id); }
   } catch (e) {}
 }
@@ -1833,6 +1838,87 @@ async function apriAttestatiPresenza() {
     catch (e) { attesa(); toast(e.message, 6000); }
   });
 }
+/* ================= QUIESCENZA (dall'Area personale) ================= */
+async function miaQuiescenza() {
+  if (UTENTE.quiescenza) return toast('🪑 Sei in quiescenza: puoi partecipare agli addestramenti e chiedere gli attestati di presenza. Per un errore chiedi al Referente di Comando.', 7000);
+  if (!UTENTE.token) return entraConPassword();
+  if (UTENTE.quiescenzaRichiesta) {
+    if (!confirm('Hai già chiesto la quiescenza (dal ' + dataIt(UTENTE.quiescenzaRichiesta.dal || '?') + '). Ritirare la richiesta?')) return;
+    try { await apiPost({ a: 'quiescenzaImposta', nome: UTENTE.nome, comando: UTENTE.comando, rientro: true }); UTENTE.quiescenzaRichiesta = null; lsSet(LS.utente, UTENTE); toast('Richiesta ritirata'); apriPersonale(); } catch (e) { toast(e.message, 6000); }
+    return;
+  }
+  let qb = $('quiesc-box'); if (qb) { qb.remove(); return; }
+  qb = document.createElement('div'); qb.id = 'quiesc-box'; qb.className = 'scheda'; qb.innerHTML = '<b>🪑 Quiescenza</b>'; $('pers-card').after(qb);
+  chiediData(qb, 'Sono in quiescenza dal giorno', 'La richiesta va al Referente di Comando, al ROP o al Funzionario di Settore, che la confermano. Dopo potrai solo partecipare agli addestramenti e chiedere gli attestati; il tuo storico resta.', dal => quiescenzaMia(dal));
+}
+async function quiescenzaMia(dal) {
+  try { attesa('Invio…'); const j = await apiPost({ a: 'quiescenzaImposta', nome: UTENTE.nome, comando: UTENTE.comando, dal: dal.trim() }); attesa();
+    if (j.stato === 'ATTIVA') UTENTE.quiescenza = true; else UTENTE.quiescenzaRichiesta = { dal: dal.trim() };
+    lsSet(LS.utente, UTENTE); toast(j.stato === 'ATTIVA' ? '🪑 Quiescenza registrata' : '📨 Richiesta inviata: la conferma il Referente di Comando, il ROP o il Funzionario di Settore', 6000); apriPersonale(); }
+  catch (e) { attesa(); toast(e.message, 6000); }
+}
+/* ================= PERSONALE DEL COMANDO (Referente, amministratori, ROP, Funzionario di Settore) ================= */
+let PC = null, PC_Q = '';
+async function apriPersonaleComando(comando) {
+  W = null; mostra('v-perscom'); $('sotto').textContent = 'Personale del Comando';
+  const box = $('perscom-corpo'); box.innerHTML = '<p class="nota">Carico il personale…</p>';
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; } catch (e) {} }
+  try { PC = await apiPost({ a: 'personaleComando', comando: comando || (PC && PC.comando) || UTENTE.comando }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  disegnaPersonaleComando();
+}
+function disegnaPersonaleComando() {
+  const box = $('perscom-corpo'), q = PC_Q.toLowerCase(), att = {}; PC.attive.forEach(x => att[x.nome] = x);
+  const el = PC.persone.filter(p => !q || (p[0] + ' ' + (p[2] || '') + ' ' + p[1]).toLowerCase().includes(q));
+  const nQ = PC.persone.filter(p => p[4] === 'Q').length;
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0"><b>${esc(PC.comando)}</b> · ${PC.persone.length} persone${nQ ? ` · ${nQ} in quiescenza` : ''}. Le modifiche valgono in P.U.M.A. (accesso, elenchi, piani); l'elenco ufficiale del personale non cambia.</p>
+    ${PC.richieste.length ? `<div class="avviso giallo"><b>🪑 Richieste di quiescenza</b>${PC.richieste.map(r => `<div class="riga-btn" style="margin-top:6px;align-items:center"><span style="flex:1">${esc(r.nome)} · dal ${esc(dataIt(r.dal))}</span>
+        <button class="btn verde piccolo" data-qok="${esc(r.nome)}">Conferma</button><button class="btn grigio piccolo" data-qno="${esc(r.nome)}">Rifiuta</button></div>`).join('')}</div>` : ''}
+    <div class="riga-btn" style="margin:8px 0"><input type="search" id="pc-cerca" placeholder="Cerca nel personale…" value="${esc(PC_Q)}" style="flex:1"><button class="btn blu" id="pc-add">➕ Aggiungi</button></div>
+    ${el.map((p, i) => { const qi = p[4] === 'Q';
+      return `<div class="scheda" style="padding:8px 10px"><div class="t" style="align-items:center"><b style="flex:1">${esc(p[2] || p[0])}</b>${qi ? `<span class="badge b-domani">🪑 quiescenza${att[p[0]] ? ' dal ' + esc(dataIt(att[p[0]].dal)) : ''}</span>` : ''}</div>
+        <div class="m" style="font-size:12.5px">${esc(p[1] || 'Qualifica non indicata')}${p[2] ? ' · ' + esc(p[0]) : ''}</div>
+        <div class="riga-btn" style="margin-top:6px"><button class="btn grigio piccolo" data-pfix="${esc(p[0])}">✏️ Sistema</button>
+          ${qi ? `<button class="btn grigio piccolo" data-qrie="${esc(p[0])}">↩️ Rientro in servizio</button>` : `<button class="btn grigio piccolo" data-qset="${esc(p[0])}">🪑 Quiescenza</button>`}
+          <button class="btn grigio piccolo" data-pvia="${esc(p[0])}">🗑️ Togli</button></div></div>`; }).join('') || '<div class="vuoto-el">Nessuno trovato.</div>'}
+    ${PC.tolti.length ? `<details style="margin-top:10px"><summary style="cursor:pointer">Tolti dall'elenco (${PC.tolti.length})</summary>${PC.tolti.map(t => `<div class="riga-btn" style="margin-top:6px;align-items:center"><span style="flex:1;font-size:13px">${esc(t.nome)} · ${esc(t.motivo || '')} <small style="color:var(--tenue)">(${esc(t.da || '')})</small></span><button class="btn grigio piccolo" data-prip="${esc(t.nome)}">Ripristina</button></div>`).join('')}</details>` : ''}`;
+  $('pc-cerca').oninput = e => { PC_Q = e.target.value; const pos = e.target.selectionStart; disegnaPersonaleComando(); $('pc-cerca').focus(); $('pc-cerca').setSelectionRange(pos, pos); };
+  const invia = async (dati, ok) => { try { attesa('Salvo…'); await apiPost(Object.assign({ comando: PC.comando }, dati)); attesa(); toast(ok); PERSONE = null; apriPersonaleComando(PC.comando); } catch (e) { attesa(); toast(e.message, 6000); } };
+  const qualOpz = sel => `<option value="">— qualifica —</option>` + PC.qualifiche.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  $('pc-add').onclick = () => editorPersona(null, qualOpz(''), d => invia(Object.assign({ a: 'personaleModifica', azione: 'AGGIUNTO' }, d), '➕ Aggiunto'));
+  box.querySelectorAll('[data-pfix]').forEach(b => b.onclick = () => { const p = PC.persone.find(x => x[0] === b.dataset.pfix);
+    editorPersona(p, qualOpz(p[1]), d => invia({ a: 'personaleModifica', azione: 'SISTEMATO', nome: p[0], qual: d.qual !== p[1] ? d.qual : '', nuovoNome: d.nome !== p[0] ? d.nome : '', nuovoComando: d.comando !== PC.comando ? d.comando : '' }, '✏️ Sistemato')); });
+  box.querySelectorAll('[data-pvia]').forEach(b => b.onclick = () => { const m = prompt('Togli ' + b.dataset.pvia + ' dal personale del Comando.\nMotivo (es. trasferito a…, cessato, doppione):'); if (m && m.trim()) invia({ a: 'personaleModifica', azione: 'TOLTO', nome: b.dataset.pvia, motivo: m.trim() }, '🗑️ Tolto'); });
+  box.querySelectorAll('[data-prip]').forEach(b => b.onclick = () => { const t = PC.tolti.find(x => x.nome === b.dataset.prip); invia({ a: 'personaleModifica', azione: 'RIPRISTINATO', nome: t.nome, qual: t.qual }, '↩️ Ripristinato'); });
+  box.querySelectorAll('[data-qset]').forEach(b => b.onclick = () => chiediData(b.closest('.scheda'), 'In quiescenza dal giorno', 'Resta il suo storico; potrà solo partecipare agli addestramenti e chiedere gli attestati.', dal => invia({ a: 'quiescenzaImposta', nome: b.dataset.qset, dal }, '🪑 In quiescenza')));
+  box.querySelectorAll('[data-qrie]').forEach(b => b.onclick = () => { if (confirm(b.dataset.qrie + ': annullare la quiescenza (rientro in servizio)?')) invia({ a: 'quiescenzaImposta', nome: b.dataset.qrie, rientro: true }, '↩️ Rientrato in servizio'); });
+  box.querySelectorAll('[data-qok]').forEach(b => b.onclick = () => invia({ a: 'quiescenzaDecidi', nome: b.dataset.qok, ok: true }, '🪑 Quiescenza confermata'));
+  box.querySelectorAll('[data-qno]').forEach(b => b.onclick = () => invia({ a: 'quiescenzaDecidi', nome: b.dataset.qno, ok: false }, 'Richiesta rifiutata'));
+}
+function dataIt(d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? d.split('-').reverse().join('/') : String(d || ''); }
+function chiediData(dove, titolo, nota, ok) {   // riquadro con il calendario al posto di prompt()
+  const v = dove.querySelector('.chiedi-data'); if (v) return v.remove();
+  const d = document.createElement('div'); d.className = 'chiedi-data'; d.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed var(--bordo)';
+  d.innerHTML = `<label style="font-size:13px">${esc(titolo)}<input type="date" value="${oggiISO()}"></label>${nota ? `<div class="aiuto" style="margin:4px 0">${esc(nota)}</div>` : ''}
+    <div class="riga-btn"><button class="btn verde piccolo">Conferma</button><button class="btn grigio piccolo">Annulla</button></div>`;
+  dove.appendChild(d); const [si, no] = d.querySelectorAll('button');
+  no.onclick = () => (d.parentNode.id === 'quiesc-box' ? d.parentNode : d).remove(); si.onclick = () => { const x = d.querySelector('input').value; if (!x) return toast('Scegli la data'); ok(x); };
+}
+function editorPersona(p, qualOpz, salva) {   // p = null per aggiungere
+  const box = $('perscom-corpo'), d = document.createElement('div'); d.className = 'scheda'; d.style.borderColor = 'var(--info)';
+  d.innerHTML = `<b>${p ? '✏️ Sistema ' + esc(p[0]) : '➕ Aggiungi una persona'}</b>
+    <label style="display:block;margin-top:6px;font-size:13px">Cognome e nome<input type="text" id="pe-nome" value="${esc(p ? p[0] : '')}" placeholder="Rossi Mario"></label>
+    ${p ? '' : '<label style="display:block;margin-top:6px;font-size:13px">Codice fiscale<input type="text" id="pe-cf" maxlength="16" style="text-transform:uppercase"></label>'}
+    <label style="display:block;margin-top:6px;font-size:13px">Qualifica<select id="pe-qual">${qualOpz}</select></label>
+    ${p ? `<label style="display:block;margin-top:6px;font-size:13px">Comando (per un trasferimento)<select id="pe-com">${(PERSONE || []).map(c => `<option${c.comando === PC.comando ? ' selected' : ''}>${esc(c.comando)}</option>`).join('')}</select></label>` : ''}
+    <div class="riga-btn" style="margin-top:8px"><button class="btn verde pieno" id="pe-ok">Salva</button><button class="btn grigio" id="pe-no">Annulla</button></div>`;
+  box.prepend(d); d.scrollIntoView({ behavior: 'smooth' });
+  $('pe-no').onclick = () => d.remove();
+  $('pe-ok').onclick = () => { const nome = $('pe-nome').value.trim().replace(/\s+/g, ' ');
+    if (!/\S+\s+\S+/.test(nome)) return toast('Scrivi cognome e nome');
+    const x = { nome, qual: $('pe-qual').value, comando: $('pe-com') ? $('pe-com').value : PC.comando };
+    if (!p) { x.cf = $('pe-cf').value.trim().toUpperCase(); if (!/^[A-Z0-9]{16}$/.test(x.cf)) return toast('Codice fiscale non valido'); }
+    salva(x); };
+}
 /* ================= DA CONFERMARE (ROP e Funzionario di Settore: individuali e interventi) ================= */
 async function apriDaConfermare() {
   W = null; mostra('v-daconf'); $('sotto').textContent = 'Da confermare';
@@ -2457,6 +2543,7 @@ function disegnaComando() {
     $('com-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🔓 <b>${esc(LIVELLI[l])}</b> · ambito: ${l === 3 ? 'la tua Direzione e i suoi Comandi' : esc(UTENTE.comando)}</p>
       <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🏢 Area Comando</div><div class="mini">
         <button class="mt" onclick="apriArchivio()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Archivio</b><small>${l === 3 ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
+<button class="mt" onclick="apriPersonaleComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">👥</span><b>Personale del Comando</b><small>Aggiungi, togli, sistema; quiescenza</small></button>
         <button class="mt" onclick="apriDaConfermare()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">✅</span><b>Da confermare</b><small>Addestramenti individuali e interventi del tuo settore</small></button>
         <button class="mt" onclick="apriAttestati()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📜</span><b>Attestati da scaricare</b><small>Altri enti, da far firmare al Comandante</small></button>
       </div></div>`;
@@ -2473,6 +2560,7 @@ function disegnaComando() {
   $('com-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🔓 <b>${esc(LIVELLI[l])}</b> · ambito: ${amb}</p>
     <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🏢 Area Comando</div><div class="mini">
       <button class="mt" onclick="apriAdmin()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🛡️</span><b>Livelli di accesso</b><small>Richieste, assegnazioni, inviti e password</small></button>
+      <button class="mt" onclick="apriPersonaleComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">👥</span><b>Personale del Comando</b><small>Aggiungi, togli, sistema; quiescenza</small></button>
       <button class="mt" onclick="apriOrganigramma()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🏛️</span><b>Organigramma</b><small>Referenti e ruoli, vista Direzione o Comando</small></button>
       <button class="mt" onclick="apriRuoli()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff</small></button>
       <button class="mt" onclick="apriDaConfermare()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">✅</span><b>Da confermare</b><small>Addestramenti individuali e interventi</small></button>
@@ -2487,6 +2575,7 @@ function disegnaLegendaLivelli() {
   const l = livEff();
   const righe = [
     ['Utente esterno (altri enti)', 'Partecipa agli addestramenti e richiede i propri attestati di presenza; niente report, livello non modificabile', '—'],
+    ['Personale in quiescenza', 'Come l\'utente esterno: tiene storico e libretto, partecipa e richiede gli attestati. Lo imposta il Referente di Comando, il ROP, il Funzionario di Settore o un amministratore (o lo chiede la persona)', '—'],
     ['Utente ordinario', 'Partecipa, pianifica e conclude gli addestramenti, registra le attività, il proprio libretto', '—'],
     ['ROP / Funzionario di Settore', 'Dalla Gestione ruoli. Report individuali di tutto il personale del Comando, report collettivi (ROP: solo il suo settore), siti e documenti d\'impianto del settore, Archivio', 'Il proprio Comando'],
     ['Referente di Comando', 'Area Comando: ruoli, archivio, report collettivo, documenti d\'impianto; assegna fino al livello 1', 'Il proprio Comando'],
