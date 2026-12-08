@@ -539,6 +539,12 @@
   .intro, .aiuto, .nota, .avviso, .scheda p, .vista > p, #pag-corpo p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
   .riga-btn, .riga-btn *, .avviso b, .avviso .t, td, th { text-align: left; hyphens: manual; }
 .dati-tab tr.manca th, .dati-tab tr.manca td { color: #ff8a80; font-weight: 700; } .dati-tab tr.manca { outline: 2px solid #e53935; outline-offset: -2px; }
+.pwd-linea { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 10px; margin: -4px 0 8px; border: 1px solid var(--gold, #ffd600); border-top: 0; border-radius: 0 0 8px 8px; background: var(--t232323, #232323); }
+  .pwd-linea .pl-sotto, .pwd-linea .avviso { grid-column: 1 / -1; font-size: 13px; } .pwd-linea input { min-width: 0; width: 100%; padding-right: 48px; }
+  .pwd-linea .pw-wrap { display: block; position: relative; min-width: 0; }
+  #lg-diretto-ris .pwd-linea .pw-occhio { position: absolute; right: 4px; left: auto; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; padding: 0; margin: 0; border: 0; background: none; display: block; text-align: center; }
+  #lg-diretto-ris .pwd-linea .btn { width: auto; margin: 0; display: inline-flex; align-items: center; justify-content: center; }
+  #lg-diretto-ris button.scelto { border-color: var(--gold, #ffd600); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 </style>
 </head>
 <body>
@@ -1078,9 +1084,10 @@ async function mostraLogin() {
   if (!PERSONE) {
     $('lg-comandi').innerHTML = '<div class="vuoto-el">Carico l\'elenco del personale…</div>';
     try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; }
-    catch (e) { $('lg-comandi').innerHTML = `<div class="avviso rosso">Elenco non disponibile: ${esc(e.message)}</div>`; return; }
+    catch (e) { $('lg-comandi').innerHTML = `<div class="avviso rosso">Elenco non disponibile: ${esc(e.message)}</div>`; if ($('lg-diretto-ris')) $('lg-diretto-ris').innerHTML = `<div class="avviso rosso">Elenco del personale non disponibile: ${esc(e.message)}. Riprova tra poco.</div>`; return; }
   }
   disegnaLogin();
+  if ($('lg-diretto') && $('lg-diretto').value.trim().length >= 2) cercaDiretto();   // chi ha scritto mentre l'elenco arrivava
 }
 // ricerca del nominativo in tutti i Comandi (o enti non VVF) senza scegliere prima il Comando
 function cercaDiretto() {
@@ -1097,8 +1104,38 @@ function cercaDiretto() {
   $('lg-diretto-ris').innerHTML = ris.slice(0, 40).map((x, i) => `<button data-i="${i}">${esc(x.p[2] || x.p[0])}<small>${esc([x.p[2] ? x.p[0] : '', x.p[1], x.c.comando].filter(Boolean).join(' · '))}</small></button>`).join('')
     + (ris.length > 40 ? `<div class="vuoto-el">Altri ${ris.length - 40}: scrivi anche il nome</div>` : '')
     || '<div class="vuoto-el">Nessun nominativo trovato. Prova solo il cognome.</div>';
-  $('lg-diretto-ris').querySelectorAll('button').forEach(b => b.onclick = () => { const x = ris[+b.dataset.i];
-    entraCome({ comando: x.c.comando, nome: x.p[0], qual: x.p[1], k: x.p[3] || '', nonvvf: lgNonVVF }); });
+  $('lg-diretto-ris').querySelectorAll('button[data-i]').forEach(b => b.onclick = () => { const x = ris[+b.dataset.i];
+    pwdInLinea(b, { comando: x.c.comando, nome: x.p[0], qual: x.p[1], k: x.p[3] || '', nonvvf: lgNonVVF }); });
+}
+// accesso rapido: sotto al nominativo scelto compare subito il campo password (niente schermata successiva)
+function pwdInLinea(btn, u) {
+  document.querySelectorAll('.pwd-linea').forEach(e => e.remove());
+  document.querySelectorAll('#lg-diretto-ris button.scelto').forEach(e => e.classList.remove('scelto'));
+  btn.classList.add('scelto');
+  const box = document.createElement('div'); box.className = 'pwd-linea';
+  box.innerHTML = `<input type="password" autocomplete="current-password" placeholder="Password">
+    <button class="btn oro pieno">Entra</button>
+    <div class="pl-sotto"><a href="#" data-pl="primo">Primo accesso o password dimenticata?</a></div>`;
+  btn.after(box);
+  const inp = box.querySelector('input'), ok = box.querySelector('.btn'); setTimeout(() => inp.focus(), 50);
+  K_PERSONA = u.k || '';
+  const prof = apiGet({ a: 'profilo', nome: u.nome, comando: u.comando }).then(j => {   // si legge mentre si scrive la password
+    if (j.profilo) { u.turno = j.profilo.turno; u.salto = j.profilo.salto; }
+    const acc = j.accesso || { livello: 0, haPassword: false };
+    Object.assign(u, { livello: acc.livello, haPassword: acc.haPassword, email: acc.email, richiesta: acc.richiesta, quiescenza: !!acc.quiescenza, quiescenzaRichiesta: acc.quiescenzaRichiesta || null, tolto: acc.tolto || null, token: null });
+    if (!acc.haPassword && box.isConnected) box.innerHTML = `<div class="avviso blu" style="margin:0">🔐 <b>Primo accesso</b>: non hai ancora una password.</div><button class="btn oro pieno">Imposta la password</button>`,
+      box.querySelector('.btn').onclick = () => { UTENTE = u; lsSet(LS.utente, UTENTE); apriPassword('primo'); };
+    return u;
+  });
+  prof.catch(e => toast('Errore: ' + e.message, 5000));
+  box.querySelector('[data-pl]').onclick = async ev => { ev.preventDefault(); try { await prof; UTENTE = u; lsSet(LS.utente, UTENTE); apriPassword(u.haPassword ? 'codice' : 'primo'); } catch (e) {} };
+  const entra = async () => {
+    if (!inp.value) return inp.focus();
+    try { attesa('Verifico…'); await prof; UTENTE = u; lsSet(LS.utente, UTENTE);
+      const j = await apiPost({ a: 'accedi', nome: u.nome, comando: u.comando, password: inp.value }); attesa(); sessioneOk(j); }
+    catch (e) { attesa(); toast(e.message, 5000); inp.select(); }
+  };
+  ok.onclick = entra; inp.onkeydown = e => { if (e.key === 'Enter') entra(); };
 }
 function disegnaLogin() {
   const qc = $('lg-com-cerca').value.trim().toLowerCase();
