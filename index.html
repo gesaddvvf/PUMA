@@ -547,6 +547,10 @@
   #lg-diretto-ris button.scelto { border-color: var(--gold, #ffd600); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
   body.ricerca-su #v-login { padding-bottom: 75vh; } body.ricerca-su #inst-bar { display: none; }   /* spazio per far salire il campo sopra la tastiera */
   .agg-ics { display: grid; gap: 4px; max-height: 220px; overflow: auto; border: 1px solid var(--bordo); border-radius: 6px; padding: 6px 8px; } .agg-ics label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+  .did-settori { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 6px 0 8px; }
+  .did-set { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 12px 8px; border-radius: 12px; border: 1px solid var(--bordo); background: var(--t232323, #232323); color: inherit; font: inherit; cursor: pointer; text-align: center; }
+  .did-set:hover, .did-set:focus-visible { border-color: var(--cl, #90caf9); }
+  .did-set b { font-size: 14.5px; line-height: 1.2; } .did-set .ic { height: 40px; display: flex; align-items: center; justify-content: center; font-size: 32px; line-height: 1; }
 </style>
 </head>
 <body>
@@ -1498,10 +1502,11 @@ const DID_EXTRA = {
         ['🪜', 'Scala', 'Scala appoggiata al muro: piede minimo contro il ribaltamento', "apriPagina('calcoli-saf.html?m=scala','Scala','doc')"],
         ['🏗️', 'Palo pescante', 'Pianta, quote e angoli degli ancoraggi, vista 3D, compressione e tiri', "apriPagina('calcoli-saf.html?m=palo','Palo pescante','doc')"],
         ['🚠', 'Teleferica', 'Portanti, freccia, allungamenti, traenti e pescante', "apriPagina('calcoli-saf.html?m=teleferica','Teleferica','doc')"]],
-  GEN: [['📘', 'Manuale di P.U.M.A.', 'Come si usa P.U.M.A.', "apriPagina('manuale.html','Manuale di P.U.M.A.','doc')"],
-        ['📥', 'Manuale in PDF', 'Da scaricare o stampare', "window.open('manuale/Manuale-PUMA.pdf','_blank')"],
-        ['📄', 'Guida rapida non VVF', 'Una pagina per il personale esterno', "window.open('manuale/Guida-rapida-personale-non-VVF.pdf','_blank')"]]
 };
+// manuali di P.U.M.A.: sempre in vista in Didattica, sopra i settori
+const DID_PUMA = [['📘', 'Manuale di P.U.M.A.', 'Da leggere qui, sempre aggiornato', "apriPagina('manuale.html','Manuale di P.U.M.A.','doc')"],
+  ['📥', 'Manuale in PDF', 'Da scaricare o stampare', "window.open('manuale/Manuale-PUMA.pdf','_blank')"],
+  ['📄', 'Guida rapida non VVF', 'Una pagina per il personale esterno', "window.open('manuale/Guida-rapida-personale-non-VVF.pdf','_blank')"]];
 let DID_DOC = null, DID_SET = '';
 async function caricaDocDidattica() {
   if (DID_DOC) return DID_DOC;
@@ -1510,26 +1515,35 @@ async function caricaDocDidattica() {
   DID_DOC = (new Function('SITO_DOC', 'return ' + t.slice(i + 12, j + 2)))('');
   return DID_DOC;
 }
-function apriDidattica(k) { if (k !== undefined) DID_SET = k; mostra('v-doc'); $('sotto').textContent = 'Didattica' + (DID_SET ? ' · ' + (DID_SETTORI.find(x => x.k === DID_SET) || {}).nome : ''); disegnaDidattica(); }
+function apriDidattica(k) { if (k !== undefined) DID_SET = k; mostra('v-doc');
+  const nst = DID_SET ? (DID_SETTORI.find(x => x.k === DID_SET) || {}).nome : '';
+  document.querySelector('#v-doc .briciole').innerHTML = `<a href="#" onclick="vaiHome();return false">Home</a> › ${nst ? `<a href="#" onclick="DID_SET='';apriDidattica();return false">Didattica</a> › <b>${esc(nst)}</b>` : '<b>Didattica</b>'}`; $('sotto').textContent = 'Didattica' + (DID_SET ? ' · ' + (DID_SETTORI.find(x => x.k === DID_SET) || {}).nome : ''); disegnaDidattica(); }
 async function disegnaDidattica() {
   if (!LOGHI_SET) { try { await loghiSettori; } catch (e) {} }
-  $('doc-settori').innerHTML = DID_SETTORI.map(x => `<button class="chip${x.k === DID_SET ? ' on' : ''}" data-dset="${x.k}">${x.logo ? simboloSettore(x.logo, 18) : '📚'} ${esc(x.nome)}</button>`).join('');
-  $('doc-settori').querySelectorAll('[data-dset]').forEach(b => b.onclick = () => { DID_SET = DID_SET === b.dataset.dset ? '' : b.dataset.dset; apriDidattica(); });
-  const box = $('doc-corpo');
-  if (!DID_SET) { box.innerHTML = '<p class="nota" style="margin:6px 2px 4px">Scegli un settore per vedere manuali, circolari e strumenti.</p>'; return; }
+  const box = $('doc-corpo'), tasti = l => `<div class="mini">${l.map(e => `<button class="mt" data-dclick="${esc(e[3])}"><span class="ic">${e[0]}</span><b>${esc(e[1])}</b><small>${esc(e[2])}</small></button>`).join('')}</div>`;
+  const collega = () => box.querySelectorAll('[data-dclick]').forEach(b => b.onclick = () => { try { (new Function(b.dataset.dclick))(); } catch (e) { toast(e.message); } });
+  if (!DID_SET) {   // pagina iniziale: manuali di P.U.M.A. e un tasto per ogni settore
+    $('doc-settori').innerHTML = '';
+    box.innerHTML = `<h3 class="doc-sez">Manuali di P.U.M.A.</h3>${tasti(DID_PUMA)}
+      <h3 class="doc-sez">Settori</h3><div class="did-settori">${DID_SETTORI.map(x => `<button class="did-set" data-dset="${x.k}"><span class="ic">${x.logo ? simboloSettore(x.logo, 38) : '📚'}</span><b>${esc(x.nome)}</b></button>`).join('')}</div>`;
+    box.querySelectorAll('[data-dset]').forEach(b => b.onclick = () => { DID_SET = b.dataset.dset; apriDidattica(); window.scrollTo(0, 0); });
+    collega(); return;
+  }
+  $('doc-settori').innerHTML = `<button class="chip" id="did-indietro">‹ Tutti i settori</button>`;
+  $('did-indietro').onclick = () => { DID_SET = ''; apriDidattica(); };
   const st = DID_SETTORI.find(x => x.k === DID_SET), extra = DID_EXTRA[DID_SET] || [];
   box.innerHTML = '<p class="nota">Carico i documenti…</p>';
   let doc = null; try { doc = await caricaDocDidattica(); } catch (e) {}
   if (DID_SET !== st.k) return;
-  const blocchi = [];
-  if (extra.length) blocchi.push(`<div class="mini">${extra.map(e => `<button class="mt" data-dclick="${esc(e[3])}"><span class="ic">${e[0]}</span><b>${esc(e[1])}</b><small>${esc(e[2])}</small></button>`).join('')}</div>`);
+  const blocchi = [`<h3 class="doc-sez" style="display:flex;gap:8px;align-items:center;margin-top:4px">${st.logo ? simboloSettore(st.logo, 26) : '📚'} ${esc(st.nome)}</h3>`];
+  if (extra.length) blocchi.push(tasti(extra));
   const sezioni = (chi, tit) => { if (!doc || !doc[chi]) return; doc[chi].sezioni.filter(([n]) => st.re.test(n)).forEach(([n, voci]) => blocchi.push(`<h3 class="doc-sez">${esc(tit)} · ${esc(n.replace(/^[A-Z]+ - /, ''))}</h3>
       <div class="doc-lista">${voci.map(v => `<a href="#" class="doc-voce${v[2] ? ' sotto' : ''}" data-drive="${esc(v[1])}" data-tit="${esc(v[0])}">📄 ${esc(v[0])}</a>`).join('')}</div>`)); };
   if (DID_SET === 'GEN') sezioni('doc-puma', 'Manuali P.U.M.A.');
   sezioni('doc-manuali', 'Manuali'); sezioni('doc-circolari', 'Circolari');
   box.innerHTML = blocchi.join('') || `<div class="avviso">Ancora nessun documento per ${esc(st.nome)}.</div>`;
   if (!doc) box.insertAdjacentHTML('beforeend', '<p class="nota">Manuali e circolari non raggiungibili ora.</p>');
-  box.querySelectorAll('[data-dclick]').forEach(b => b.onclick = () => { try { (new Function(b.dataset.dclick))(); } catch (e) { toast(e.message); } });
+  collega();
   box.querySelectorAll('[data-drive]').forEach(a => a.onclick = ev => { ev.preventDefault(); apriPagina('https://drive.google.com/file/d/' + encodeURIComponent(a.dataset.drive) + '/preview', a.dataset.tit, 'doc'); });
 }
 /* ================= SAFe – Supporto Operatore SAF (dati pubblici di saf-vvf.github.io) ================= */
