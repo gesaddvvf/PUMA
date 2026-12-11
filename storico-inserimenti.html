@@ -659,6 +659,7 @@ function elabora(piano, reg) {
     const comandoRaw = colonne.comando ? (row[colonne.comando] || '').trim() : '';
     const tip = colonne.tipologia ? (row[colonne.tipologia] || '').trim() : '';
     if (/\btest\d*\b/i.test(comandoRaw + ' ' + tip)) { prove++; return; }   // righe di prova
+    { const kc = headersPiano.find(h => /^compilazione/i.test(String(h).trim())); if (kc && /test/i.test(row[kc] || '')) { prove++; return; } }   // piani di Test (Compilazione: Test)
     const c = colonne.coordinate ? parseCoord(row[colonne.coordinate]) : null;
     if (!c) senzaCoord++;
     const squadra = colonne.squadra && !isNA(row[colonne.squadra]) ? (row[colonne.squadra] || '').trim() : '';

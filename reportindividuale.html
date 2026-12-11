@@ -962,6 +962,7 @@ function elaboraReg(reg, pianoIdx) {
     const i = head.findIndex(h => re.test(h));
     colReg[k] = i >= 0 ? i : letterIdx(lettera);
   });
+  colReg.idev = head.findIndex(h => /^id evento$/i.test(h));   // "TEST-EV-…" = registrazione di prova: non conta nei report
   // "fine" non deve prendere "Giorno ed Ora Inizio"... ma neanche altre colonne con "fine" nel testo
   const iFine = head.findIndex(h => /giorno ed ora fine/i.test(h));
   if (iFine >= 0) colReg.fine = iFine;
@@ -986,6 +987,7 @@ function elaboraReg(reg, pianoIdx) {
     if (!nome && !g(r, 'cronologiche')) return;
     righe++;
     if (nome.length < 3 || NOME_NON_REALE.test(nome)) { scartate++; return; }
+    if (colReg.idev >= 0 && /^TEST-/i.test(val(r[colReg.idev]))) { scartate++; return; }   // registrazioni di Test: fuori dai report
 
     // Tipo: si incrociano più colonne.
     //  D "Che cosa vuoi fare?": "2a - CONFERMA presenza addestramento collettivo odierno",
@@ -1041,6 +1043,9 @@ function elaboraReg(reg, pianoIdx) {
         const f = cand.filter(p => normKey(p.tipologia).includes(ka) || ka.includes(normKey(p.tipologia)));
         if (f.length) cand = f;
       }
+      // registrazioni a un piano di Test (Compilazione: Test): fuori dai report
+      if (cand.length && cand.every(p => p.test)) { scartate++; return; }
+      cand = cand.filter(p => !p.test);
       if (cand.length) {
         const p = cand[cand.length - 1];
         a.piano = p; a.pianiMultipli = cand.length > 1;
