@@ -972,9 +972,9 @@ window.addEventListener('DOMContentLoaded', function avvio() {
   if (q.get('da') === 'beta') { if (installataQualunque()) try { sessionStorage.setItem('puma_vecchia_app', '1'); } catch (e) {} q.delete('da'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
   if (q.get('firma')) { try { sessionStorage.setItem('puma_firma', JSON.stringify({ id: q.get('firma'), c: q.get('c') || 'x_firma_man' })); } catch (e) {} history.replaceState(null, '', location.pathname); }
   if (q.get('p')) { try { sessionStorage.setItem('puma_beta_partecipa', JSON.stringify({ c: q.get('p'), g: q.get('g') || '' })); } catch (e) {} history.replaceState(null, '', location.pathname); }
-  API = lsGet(LS.api, '') || API_PREDEFINITA;
+  { const a = lsGet(LS.api, ''); API = a === 'demo' || (a && localStorage.getItem('puma_api_super') === '1') ? a : API_PREDEFINITA; }
   if (API === 'demo') DEMO = true;
-  else fetch(API + '?a=ping').catch(() => {});   // sveglia il server mentre si scrive il nome: l'accesso è più rapido
+  else fetch(API + '?a=ping&scalda=1').catch(() => {});   // sveglia il server mentre si scrive il nome: l'accesso è più rapido
 
   UTENTE = lsGet(LS.utente, null);
   K_PERSONA = UTENTE && UTENTE.k || '';
@@ -1098,12 +1098,28 @@ async function mostraLogin() {
   }
   if (!PERSONE) {
     $('lg-comandi').innerHTML = '<div class="vuoto-el">Carico l\'elenco del personale…</div>';
-    try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; salvaPersoneLocali(j); }
-    catch (e) { $('lg-comandi').innerHTML = `<div class="avviso rosso">Elenco non disponibile: ${esc(e.message)}</div>`; if ($('lg-diretto-ris')) $('lg-diretto-ris').innerHTML = `<div class="avviso rosso">Elenco del personale non disponibile: ${esc(e.message)}. Riprova tra poco.</div>`; return; }
+    try { await caricaPersoneLogin(); }
+    catch (e) { const m = `<div class="avviso rosso">Elenco del personale non disponibile: ${esc(e.message)}.<br><button class="btn piccolo" style="margin-top:6px" onclick="mostraLogin()">🔄 Riprova</button></div>`;
+      $('lg-comandi').innerHTML = m; if ($('lg-diretto-ris')) $('lg-diretto-ris').innerHTML = m; LG_CARICO = 0; return; }
   }
   disegnaLogin();
   if ($('lg-diretto') && $('lg-diretto').value.trim().length >= 2) cercaDiretto();   // chi ha scritto mentre l'elenco arrivava
 }
+// primo accesso da un dispositivo nuovo: fino a 3 tentativi da 30 s (il server intanto prepara l'elenco, il tentativo dopo è rapido)
+let LG_CARICO = 0;
+async function caricaPersoneLogin() {
+  LG_CARICO = Date.now(); let ultimo;
+  for (let i = 1; i <= 3; i++) {
+    try { const j = await apiGet({ a: 'persone', t: Date.now() }, 30000); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; salvaPersoneLocali(j); LG_CARICO = 0; return; }
+    catch (e) { ultimo = e; }
+  }
+  throw ultimo;
+}
+setInterval(() => {   // durante l'attesa si vedono i secondi che passano: non sembra bloccato
+  if (!LG_CARICO || PERSONE) return; const el = document.querySelector('#lg-diretto-ris .vuoto-el, #lg-comandi .vuoto-el'); if (!el) return;
+  const s = Math.round((Date.now() - LG_CARICO) / 1000);
+  document.querySelectorAll('#lg-diretto-ris .vuoto-el, #lg-comandi .vuoto-el').forEach(x => x.textContent = `⏳ Carico l'elenco del personale… ${s} s` + (s > 25 ? ' (il server si sta avviando, ancora un momento)' : ''));
+}, 1000);
 function salvaPersoneLocali(j) { try { localStorage.setItem('puma_persone', JSON.stringify({ comandi: j.comandi || [], nonvvf: j.nonvvf || [], tolti: j.tolti || [], v: j.v || '', il: Date.now() })); } catch (e) {} }
 async function aggiornaPersone() {   // in sottofondo: elenco nuovo (solo se è cambiato), poi si rifà la ricerca in corso
   try { let v = ''; try { v = (JSON.parse(localStorage.getItem('puma_persone') || '{}').v) || ''; } catch (e) {}
@@ -3254,7 +3270,7 @@ function precompila(w) {
 function salvaConfig() {
   const u = $('cfg-url').value.trim();
   if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(u)) return toast('Serve l\'URL /exec di Apps Script');
-  lsSet(LS.api, u); API = u; DEMO = false; PERSONE = null; UTENTE ? vaiHome() : mostraLogin();
+  lsSet(LS.api, u); try { localStorage.setItem('puma_api_super', u === API_PREDEFINITA ? '0' : '1'); } catch (e) {} API = u; DEMO = false; PERSONE = null; UTENTE ? vaiHome() : mostraLogin();
 }
 function avviaDemo() { lsSet(LS.api, 'demo'); API = 'demo'; DEMO = true; PERSONE = null; UTENTE ? vaiHome() : mostraLogin(); }
 // strumenti bloccati finché non si rientra con la password
@@ -3264,10 +3280,10 @@ function mostraConfig() { if (!DEMO && !UTENTE) return toast('🔒 Prima accedi:
 /* ---------------- API ---------------- */
 // chiave della persona (dal codice fiscale, per gli omonimi): viaggia con ogni richiesta
 let K_PERSONA = '';
-async function apiGet(par) {
+async function apiGet(par, attesaMs) {
   if (K_PERSONA && par && !('k' in par)) par = Object.assign({ k: K_PERSONA }, par);
   if (DEMO) return DemoAPI.get(par);
-  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 90000);   // niente attese infinite: dopo 90 s si mostra l'errore
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), attesaMs || 90000);   // niente attese infinite: dopo 90 s si mostra l'errore
   let r; try { r = await fetch(API + '?' + new URLSearchParams(par), { redirect: 'follow', signal: ac.signal }); }
   catch (e) { throw new Error(e.name === 'AbortError' ? 'il server non risponde, riprova tra poco' : 'connessione non riuscita (' + e.message + ')'); }
   finally { clearTimeout(t); }

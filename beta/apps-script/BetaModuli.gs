@@ -1,4 +1,4 @@
-/** [beta 2026-12-11 w · release 2026.12.1]
+/** [beta 2026-12-11 x · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -73,7 +73,8 @@ function doGet(e) {
       case 'pianiPeriodo': return { piani: betaPianiPeriodo_(p.da, p.al, p.comando) };
       case 'pdfPiano': return betaPdfPiano_(p);
       case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String), p.tipologia);
-      case 'ping':   return { ok: true, soloTest: BETA_SOLO_TEST, ora: new Date().toISOString() };
+      case 'ping':   { if (p.scalda === '1') try { betaPersone_(); } catch (e) {}   // all'apertura della pagina: prepara l'elenco del personale in cache
+        return { ok: true, soloTest: BETA_SOLO_TEST, ora: new Date().toISOString() }; }
       default:       throw new Error('Azione non valida: ' + p.a);
     }
   });
