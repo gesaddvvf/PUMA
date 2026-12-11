@@ -1073,6 +1073,18 @@ function mostra(id) {
   try { contestoTest(id); } catch (e) {}
   window.scrollTo(0, 0);
 }
+// "Chi" di un addestramento: nominativi raggruppati per funzione ICS (chi ne ha più di una sta sotto la prima, in ordine)
+const ICS_ORDINE = [/responsabile addestramento|\bIC\b/i, /tecnico manovre/i, /operazioni/i, /pianificazione/i, /logistica/i, /amministra|finanz/i, /.+/];
+function funzioniDi(f) { return String(f || '').split(/,\s*(?=[^\p{L}]*\s*Funzione)/u).map(x => x.replace(/^[^\p{L}]+/u, '').replace(/\s*\(per la maggioranza[^)]*\)/i, '').trim()).filter(Boolean); }
+function gruppiFunzione(pers) {
+  const g = new Map();
+  pers.forEach((x, i) => {
+    const fz = funzioniDi(x.funzione);
+    const k = fz.length ? fz.slice().sort((a, b) => ICS_ORDINE.findIndex(r => r.test(a)) - ICS_ORDINE.findIndex(r => r.test(b)))[0] : '';
+    if (!g.has(k)) g.set(k, []); g.get(k).push({ x, i, altre: fz.filter(f => f !== k) });
+  });
+  return [...g.entries()].sort((a, b) => (a[0] ? ICS_ORDINE.findIndex(r => r.test(a[0])) : 99) - (b[0] ? ICS_ORDINE.findIndex(r => r.test(b[0])) : 99));
+}
 // piano di Test nella vista corrente? (Partecipa → dettaglio, registrazione, compilazione, riepilogo)
 let VEDI_TEST = false;
 function contestoTest(id) {
@@ -3665,12 +3677,14 @@ async function vediPiano(codice) {
   try {
     const j = await apiGet({ a: 'datiPdf', comando: p.comando, squadra: p.squadra || '', giorni: giorno, tipologia: p.tipologia || '' });
     const pers = j.personale || [];
-    $('vedi-chi').innerHTML = pers.length ? `<div class="m" style="margin-bottom:6px">${pers.length} registrati</div>` + pers.map(x => `<div style="padding:5px 0;border-top:1px solid var(--t333333);font-size:14px"><b>${esc(x.nome)}</b>${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${/responsabile|comando/i.test(x.funzione || '') ? `<br><small style="color:var(--tenue)">${esc(String(x.funzione).replace(/⚪/g, '').trim())}</small>` : ''}</div>`).join('') : '<i>Nessuno si è ancora registrato.</i>';
+    const chiHtml = modifica => `<div class="m" style="margin-bottom:6px">${pers.length} registrati</div>` + gruppiFunzione(pers).map(([k, el]) =>
+      `<div class="sez-tit" style="margin:12px 0 2px;${k ? '' : 'color:#ef5350'}">${k ? esc(k) : '⚠️ Senza funzione ICS'} <small style="font-weight:400">(${el.length})</small></div>` + el.map(({ x, i, altre }) =>
+        `<div style="padding:5px 0;border-top:1px solid var(--t333333);font-size:14px;display:flex;gap:6px;align-items:flex-start"><span style="flex:1"><b>${esc(x.nome)}</b>${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${altre.length ? `<br><small style="color:var(--tenue)">anche: ${esc(altre.join(', '))}</small>` : ''}</span>${modifica ? `<button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" data-fz="${i}" title="Cambia funzione">✏️</button>` : ''}</div>`).join('')).join('');
+    $('vedi-chi').innerHTML = pers.length ? chiHtml(false) : '<i>Nessuno si è ancora registrato.</i>';
     const sonoIC = pers.some(x => /responsabile addestramento/i.test(x.funzione || '') && String(x.nome).trim().toLowerCase() === String(UTENTE.nome).trim().toLowerCase());
     const ctxV = { codice: p.codice, uid: p.uid || '', comando: p.comando, squadra: p.squadra || '', tipologia: p.tipologia || '', inizio: p.inizio, fine: p.fine, dopo: () => vediPiano(p.codice) };
     if (pers.length && UTENTE.token && (sonoIC || livEff() >= 1)) {   // chi conferma vede e corregge la funzione ICS di ognuno
-      const fz = f => String(f || '').replace(/[⚪🔴🟡🔵🟢⚫🟣🟠]/gu, '').replace(/\s*\(per la maggioranza[^)]*\)/i, '').trim();
-      $('vedi-chi').innerHTML = `<div class="m" style="margin-bottom:6px">${pers.length} registrati</div>` + pers.map((x, i) => `<div style="padding:5px 0;border-top:1px solid var(--t333333);font-size:14px;display:flex;gap:6px;align-items:flex-start"><span style="flex:1"><b>${esc(x.nome)}</b>${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}<br><small style="${fz(x.funzione) ? 'color:var(--tenue)' : 'color:#ef5350;font-weight:700'}">${esc(fz(x.funzione) || '⚠️ manca la funzione ICS')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" data-fz="${i}" title="Cambia funzione">✏️</button></div>`).join('') + '<div id="agg-box-fz"></div>';
+      $('vedi-chi').innerHTML = chiHtml(true) + '<div id="agg-box-fz"></div>';
       NOMINATIVI = pers;
       $('vedi-chi').querySelectorAll('[data-fz]').forEach(b => b.onclick = () => apriAggiungi(+b.dataset.fz, ctxV, $('agg-box-fz')));
     }
