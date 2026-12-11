@@ -4650,6 +4650,11 @@ function spiNomi(w, pers) {
 }
 function spiScelti() { return Array.isArray(W && W.risposte.x_spi) ? W.risposte.x_spi : []; }
 // Conferma dei nominativi prima dell'invio: chi si è registrato al piano (stessa regola del registro presenze)
+// in compilazione servono sempre il Responsabile Addestramento (IC) e il Responsabile Tecnico Manovre
+function mancaRuoli(pers) {
+  const ha = re => (pers || []).some(p => re.test(p.funzione || ''));
+  return [ha(/responsabile addestramento/i) ? '' : 'il Responsabile Addestramento (IC)', ha(/tecnico manovre/i) ? '' : 'il Responsabile Tecnico Manovre'].filter(Boolean);
+}
 let NOM_NOMI = null;
 async function caricaNominativi(auto) {
   const box = $('conf-nomi'); if (!box) return;
@@ -4663,7 +4668,7 @@ async function caricaNominativi(auto) {
       <ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><label class="spi-chk" title="Squadra di Pronto Intervento"><input type="checkbox" data-spi="${esc(p.nome)}"${spiScelti().includes(p.nome) ? ' checked' : ''}>SPI</label><span style="flex:1"${nuovi.has(p.nome) ? ' class="chi-nuovo"' : ''}>${nuovi.has(p.nome) ? '<small class="chi-badge">NUOVO</small> ' : ''}${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small${fun(p.funzione) ? '' : ' style="color:#ef5350;font-weight:700"'}>${esc(fun(p.funzione) || '⚠️ manca la funzione ICS: tocca ✏️')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="togliPartecipante(NOMINATIVI[${i}])" title="Togli dall'addestramento">🗑️</button></div></li>`).join('')}</ol>`
       : '<div class="avviso giallo" style="margin:8px 0">Nessuno si è ancora registrato a questo addestramento. Il Piano può partire lo stesso: le regole di invio aspettano i registrati e mandano gli aggiornamenti.</div>'}
     ${pers.filter(p => !fun(p.funzione)).length ? `<div class="avviso rosso" style="margin:4px 0 8px">⚠️ ${pers.filter(p => !fun(p.funzione)).length} senza funzione ICS: assegnala con ✏️ (almeno una a testa) prima di confermare.</div>` : ''}
-    ${pers.length && !pers.some(p => /responsabile addestramento/i.test(p.funzione)) ? '<div class="avviso giallo" style="margin:4px 0 8px">⚠️ Manca il Responsabile Addestramento (IC).</div>' : ''}
+    ${mancaRuoli(pers).length ? `<div class="avviso rosso" style="margin:4px 0 8px">⛔ Manca ${mancaRuoli(pers).map(x => '<b>' + x + '</b>').join(' e ')}: assegnalo con ✏️ (o aggiungi chi lo fa) prima di confermare e inviare.</div>` : ''}
     <div class="riga-btn" style="align-items:center">
       <label style="display:flex;gap:8px;align-items:center;flex:1;font-weight:600"><input type="checkbox" id="conf-ok" style="width:22px;height:22px;accent-color:var(--ok)"> Confermo i nominativi</label>
       <button class="btn grigio piccolo" onclick="caricaNominativi(true)">🔄 Aggiorna</button>
@@ -4679,7 +4684,8 @@ async function caricaNominativi(auto) {
     $('spi-n').textContent = W.risposte.x_spi.length || 'nessuno';
   });
   $('conf-ok').onchange = () => {
-    if ($('conf-ok').checked && pers.some(p => !fun(p.funzione))) { $('conf-ok').checked = false; toast('Prima assegna la funzione ICS a tutti (✏️ accanto al nome)', 5000); }
+    if ($('conf-ok').checked && mancaRuoli(pers).length) { $('conf-ok').checked = false; alertBox('⛔ Non si può continuare', 'Nel piano manca ' + mancaRuoli(pers).join(' e ') + '.<br>Assegna la funzione con ✏️ accanto al nome, oppure aggiungi il partecipante che la svolge.'); }
+    else if ($('conf-ok').checked && pers.some(p => !fun(p.funzione))) { $('conf-ok').checked = false; toast('Prima assegna la funzione ICS a tutti (✏️ accanto al nome)', 5000); }
     const b = $('b-invia'); if (b) b.disabled = !$('conf-ok').checked; };
   const b = $('b-invia'); if (b) b.disabled = true;
 }
@@ -4740,6 +4746,7 @@ function esitoInvioPiano(j) {
     : `<div class="avviso verde">📧 PDF archiviato e inviato${el ? `:<ul style="margin:6px 0 0 18px">${el}</ul>` : ''}</div>`;
 }
 async function invia() {
+  if (W.m === 'piano' && mancaRuoli(NOMINATIVI).length) return alertBox('⛔ Non si può continuare', 'Nel piano manca ' + mancaRuoli(NOMINATIVI).join(' e ') + '.<br>Assegna la funzione con ✏️ accanto al nome, oppure aggiungi il partecipante che la svolge.');
   if (W.m === 'piano' && !($('conf-ok') && $('conf-ok').checked)) return toast('Prima conferma i nominativi');
   const b = $('b-invia'); if (b) b.disabled = true;
   try {
