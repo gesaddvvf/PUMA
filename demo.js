@@ -165,7 +165,8 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
           { nome: 'Pelizza Andrea', cf: 'PLZNDR80A01A001X', qual: 'VE', comando: 'Comando Forlì-Cesena', funzione: '🔴Funzione Operazioni (per la maggioranza del personale presente agli addestramenti)', cell: '' },
           { nome: 'Neri Giulia', qual: 'VF', comando: 'Comando Ravenna', funzione: '🟡Funzione Logistica', cell: '' }]
           .filter(x => !JSON.parse(localStorage.getItem('puma_beta_demo_reg') || '[]').some(y => y.nome === x.nome))
-          .concat(JSON.parse(localStorage.getItem('puma_beta_demo_reg') || '[]')) };
+          .concat(JSON.parse(localStorage.getItem('puma_beta_demo_reg') || '[]'))
+          .filter(x => !JSON.parse(localStorage.getItem('puma_beta_demo_tolti') || '[]').includes(x.nome)) };
       if (p.a === 'bozza') { const b = leggi().find(b => b.id === p.id); if (!b) throw new Error('non trovata'); return { ok: true, bozza: b }; }
       return { ok: true };
     },
@@ -279,6 +280,8 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
       if (d.a === 'invita') { serve(d.token, 2); return { ok: true, email: d.nome[0].toLowerCase() + '*****@vigilfuoco.it', demo: location.pathname + '?demo=1&invito=' + encodeURIComponent('inv|' + d.nome + '|' + d.comando) }; }
       if (d.a === 'passwordTemporanea') { serve(d.token, 2); const x = U(), k = kk(d.nome, d.comando), pw = 'temp' + Math.random().toString(36).slice(2, 8); x[k] = Object.assign(x[k] || {}, { pw, nome: d.nome, comando: d.comando }); salvaU(x); return { ok: true, password: pw }; }
       if (d.a === 'salvaProfilo') { const pr = JSON.parse(localStorage.getItem('puma_beta_demo_prof') || '{}'); pr[d.nome + '|' + d.comando] = { turno: d.turno, salto: d.salto }; localStorage.setItem('puma_beta_demo_prof', JSON.stringify(pr)); return { ok: true }; }
+      if (d.a === 'togliPartecipante') { serve(d.token, 0); if (!d.motivo) throw new Error('Scrivi il motivo');
+        const t = JSON.parse(localStorage.getItem('puma_beta_demo_tolti') || '[]'); t.push(d.nome); localStorage.setItem('puma_beta_demo_tolti', JSON.stringify(t)); return { ok: true }; }
       if (d.a === 'cambiaFunzione') {
         const ag = JSON.parse(localStorage.getItem('puma_beta_demo_reg') || '[]'), x = ag.find(y => y.nome === d.nome);
         if (x) x.funzione = d.funzione; else ag.push({ nome: d.nome, cf: '', qual: '', comando: 'Comando Forlì-Cesena', funzione: d.funzione });

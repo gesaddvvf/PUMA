@@ -1,4 +1,4 @@
-/** [beta 2026-12-11 z · release 2026.12.1]
+/** [beta 2026-12-11 z2 · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -89,6 +89,7 @@ function doPost(e) {
       case 'eliminaBozza': return betaEliminaBozza_(d.id, betaRichiedi_(d.token, 0));
       case 'invia':        if (d.m !== 'profilazione') betaRichiedi_(d.token, 0); return betaInvia_(d);
       case 'cambiaFunzione': betaRichiedi_(d.token, 0); return betaCambiaFunzione_(d);
+      case 'togliPartecipante': return betaTogliPartecipante_(d);
       case 'salvaProfilo': return betaSalvaProfilo_(d);
       case 'associaStato': return betaAssociaStato_(d);
       case 'associaRichiedi': return betaAssociaRichiedi_(d);
@@ -1454,6 +1455,36 @@ function betaCambiaFunzione_(d) {
   } finally { lock.releaseLock(); }
 }
 
+// Toglie dal piano un nominativo registrato per errore: si cancella la sua registrazione (tutti i fogli) e l'evento resta come TOLTO
+function betaTogliPartecipante_(d) {
+  const a = betaRichiedi_(d.token, 0), motivo = String(d.motivo || '').trim();
+  if (!motivo) throw new Error('Scrivi il motivo');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const tz = Session.getScriptTimeZone(), ss = SpreadsheetApp.openById(BETA_DB_ID);
+    const sh = ss.getSheetByName('Registrazione_Attivita_Semplificata');
+    const v = sh.getDataRange().getValues(), h = v[0].map(x => String(x).trim()), c = n => h.indexOf(n);
+    const iNom = c('Personale partecipante'), iOrg = c('Comando/Direzione ORGANIZZATORE'), iTeam = c('Team'), iId = c('ID evento');
+    const giorni = [].concat(d.giorni || []);
+    for (let r = v.length - 1; r >= 1; r--) {
+      const x = v[r];
+      if (String(x[iNom]).split(' - ')[0].trim() !== String(d.nome).trim()) continue;
+      if (String(x[iOrg]).trim() !== String(d.comando).trim()) continue;
+      if (d.squadra && String(x[iTeam]).trim() !== String(d.squadra).trim()) continue;
+      if (!(x[0] instanceof Date) || giorni.indexOf(Utilities.formatDate(x[0], tz, 'yyyy-MM-dd')) < 0) continue;
+      const id = iId >= 0 ? String(x[iId] || '').trim() : '';
+      if (id) {
+        const { sh: shE, righe } = betaEventi_(), ev = righe.find(y => y.r[0] === id);
+        if (ev && ev.r[2] === 'CONFERMATO' && a.livello < 2) throw new Error('Presenza già confermata: la può togliere solo il Referente');
+        [BETA_MODULI.registrazione.foglio, 'Registrazione_Attivita_Semplificata', 'BETA_Iscrizioni'].forEach(f => { const y = ss.getSheetByName(f); if (y) betaCancellaRighePerId_(y, id); });
+        if (ev) { shE.getRange(ev.riga, 3).setValue('TOLTO'); shE.getRange(ev.riga, 13).setValue(new Date()); }
+      } else sh.deleteRow(r + 1);
+      betaRegistro_(a, 'TOLTO DAL PIANO', id, 'registrazione', { nome: d.nome, comando: d.comando, squadra: d.squadra || '', motivo });
+      return { ok: true, id };
+    }
+    throw new Error('Registrazione di ' + d.nome + ' non trovata per questo addestramento');
+  } finally { lock.releaseLock(); }
+}
 
 // ================= PROVE DALL'EDITOR =================
 // Lancia questa con Esegui: controlla che i tre moduli si leggano e conta le domande.

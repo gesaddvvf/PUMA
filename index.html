@@ -3724,7 +3724,7 @@ async function caricaChi(p, auto) {
     CHI_NOMI = new Set(pers.map(x => x.nome));
     const chiHtml = modifica => `<div class="m" style="margin-bottom:6px">${pers.length} registrati</div>` + gruppiFunzione(pers).map(([k, el]) =>
       `<div class="sez-tit" style="margin:12px 0 2px;display:flex;align-items:center;gap:7px;${!k ? 'color:#ef5350' : coloreFunzione(k) === '#e0e0e0' ? '' : 'color:' + coloreFunzione(k)}">${k ? `<span style="width:12px;height:12px;border-radius:50%;background:${coloreFunzione(k)};flex-shrink:0;box-shadow:0 0 0 1px rgba(0,0,0,.4)"></span>` : ''}<span>${k ? esc(k) : '⚠️ Senza funzione ICS'} <small style="font-weight:400">(${el.length})</small></span></div>` + el.map(({ x, i, altre }) =>
-        `<div style="padding:5px 0 5px 9px;border-top:1px solid var(--t333333);border-left:4px solid ${k ? coloreFunzione(k) : '#ef5350'};font-size:14px;display:flex;gap:6px;align-items:flex-start"><span style="flex:1"${nuovi.has(x.nome) ? ' class="chi-nuovo"' : ''}><b>${esc(x.nome)}</b>${nuovi.has(x.nome) ? ' <small class="chi-badge">NUOVO</small>' : ''}${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${altre.length ? `<br><small style="color:var(--tenue)">anche: ${esc(altre.join(', '))}</small>` : ''}</span>${modifica ? `<button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" data-fz="${i}" title="Cambia funzione">✏️</button>` : ''}</div>`).join('')).join('');
+        `<div style="padding:5px 0 5px 9px;border-top:1px solid var(--t333333);border-left:4px solid ${k ? coloreFunzione(k) : '#ef5350'};font-size:14px;display:flex;gap:6px;align-items:flex-start"><span style="flex:1"${nuovi.has(x.nome) ? ' class="chi-nuovo"' : ''}><b>${esc(x.nome)}</b>${nuovi.has(x.nome) ? ' <small class="chi-badge">NUOVO</small>' : ''}${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${altre.length ? `<br><small style="color:var(--tenue)">anche: ${esc(altre.join(', '))}</small>` : ''}</span>${modifica ? `<button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" data-fz="${i}" title="Cambia funzione">✏️</button><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" data-togli="${i}" title="Togli dall'addestramento">🗑️</button>` : ''}</div>`).join('')).join('');
     const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const barra = `<div class="chi-agg"><span>🔄 Si aggiorna da solo · ultimo controllo ${ora}</span><button class="btn grigio piccolo" onclick="caricaChi(VEDI_P, true)">🔄 Aggiorna</button></div>`;
     $('vedi-chi').innerHTML = barra + (pers.length ? chiHtml(false) : '<i>Nessuno si è ancora registrato.</i>');
@@ -3734,6 +3734,7 @@ async function caricaChi(p, auto) {
       $('vedi-chi').innerHTML = barra + chiHtml(true) + '<div id="agg-box-fz"></div>';
       NOMINATIVI = pers;
       $('vedi-chi').querySelectorAll('[data-fz]').forEach(b => b.onclick = () => apriAggiungi(+b.dataset.fz, ctxV, $('agg-box-fz')));
+      $('vedi-chi').querySelectorAll('[data-togli]').forEach(b => b.onclick = () => togliPartecipante(pers[+b.dataset.togli], ctxV));
     }
     $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn grigio pieno" id="b-qr-piano" style="width:100%;margin-top:10px">📲 QR, link e foglio da stampare</button><div id="qr-piano-box"></div>`);
     $('b-qr-piano').onclick = () => { $('b-qr-piano').remove(); bloccoCondividi($('qr-piano-box'), p); };
@@ -4527,6 +4528,18 @@ async function cambiaFunzione(p, funzione, ctx) {
     if (ctx && ctx.dopo) setTimeout(ctx.dopo, 500); else setTimeout(caricaNominativi, 500);
   } catch (e) { attesa(); toast('Non aggiornata: ' + e.message, 7000); }
 }
+// toglie dal piano un nominativo che non c'entra (registrato per errore): chiede conferma e motivo
+async function togliPartecipante(p, ctx) {
+  const m = prompt(`Togliere ${(p.qual ? p.qual + ' ' : '') + p.nome} da questo addestramento?\nLa sua registrazione viene cancellata.\n\nMotivo (es. registrato per errore, non presente):`);
+  if (m == null) return; if (!m.trim()) return toast('Scrivi il motivo', 4000);
+  try {
+    attesa('Tolgo ' + p.nome + '…');
+    const mp = ctx || metaBozza(W), giorni = new Set([oggiISO(), String(mp.inizio || '').slice(0, 10)]);
+    await apiPost({ a: 'togliPartecipante', nome: p.nome, comando: mp.comando, squadra: mp.squadra, giorni: [...giorni], motivo: m.trim() });
+    attesa(); toast('🗑️ ' + p.nome + ' tolto dall\'addestramento', 4000);
+    if (ctx && ctx.dopo) setTimeout(ctx.dopo, 400); else setTimeout(() => caricaNominativi(true), 400);
+  } catch (e) { attesa(); toast('Non tolto: ' + e.message, 7000); }
+}
 function metaPianoCorrente() {
   if (W.piano) return { comando: W.piano.comando, squadra: W.piano.squadra, tipologia: W.piano.tipologia, inizio: W.piano.inizio, fine: W.piano.fine };
   const mp = metaBozza(W); return { comando: mp.comando, squadra: mp.squadra, tipologia: mp.tipologia, inizio: mp.inizio, fine: valore(RE.fine) };
@@ -4647,7 +4660,7 @@ async function caricaNominativi(auto) {
   const fun = f => String(f || '').replace(/^[^\p{L}]+/u, '').replace(/\s*\(per la maggioranza.*\)$/i, '').trim();
   box.innerHTML = `<b style="font-family:var(--ft)">👥 Nominativi registrati: ${pers.length}</b>
     ${pers.length ? `<div class="spi-nota">🚑 Spunta <b>SPI</b> per chi fa parte della <b>Squadra di Pronto Intervento</b> · scelti: <b id="spi-n">${spiScelti().length || 'nessuno'}</b></div>
-      <ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><label class="spi-chk" title="Squadra di Pronto Intervento"><input type="checkbox" data-spi="${esc(p.nome)}"${spiScelti().includes(p.nome) ? ' checked' : ''}>SPI</label><span style="flex:1"${nuovi.has(p.nome) ? ' class="chi-nuovo"' : ''}>${nuovi.has(p.nome) ? '<small class="chi-badge">NUOVO</small> ' : ''}${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small${fun(p.funzione) ? '' : ' style="color:#ef5350;font-weight:700"'}>${esc(fun(p.funzione) || '⚠️ manca la funzione ICS: tocca ✏️')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button></div></li>`).join('')}</ol>`
+      <ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><label class="spi-chk" title="Squadra di Pronto Intervento"><input type="checkbox" data-spi="${esc(p.nome)}"${spiScelti().includes(p.nome) ? ' checked' : ''}>SPI</label><span style="flex:1"${nuovi.has(p.nome) ? ' class="chi-nuovo"' : ''}>${nuovi.has(p.nome) ? '<small class="chi-badge">NUOVO</small> ' : ''}${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small${fun(p.funzione) ? '' : ' style="color:#ef5350;font-weight:700"'}>${esc(fun(p.funzione) || '⚠️ manca la funzione ICS: tocca ✏️')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="togliPartecipante(NOMINATIVI[${i}])" title="Togli dall'addestramento">🗑️</button></div></li>`).join('')}</ol>`
       : '<div class="avviso giallo" style="margin:8px 0">Nessuno si è ancora registrato a questo addestramento. Il Piano può partire lo stesso: le regole di invio aspettano i registrati e mandano gli aggiornamenti.</div>'}
     ${pers.filter(p => !fun(p.funzione)).length ? `<div class="avviso rosso" style="margin:4px 0 8px">⚠️ ${pers.filter(p => !fun(p.funzione)).length} senza funzione ICS: assegnala con ✏️ (almeno una a testa) prima di confermare.</div>` : ''}
     ${pers.length && !pers.some(p => /responsabile addestramento/i.test(p.funzione)) ? '<div class="avviso giallo" style="margin:4px 0 8px">⚠️ Manca il Responsabile Addestramento (IC).</div>' : ''}
