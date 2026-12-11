@@ -3654,7 +3654,8 @@ function disegnaPiani() {
   const gSel = $('sc-giorno').value, codG = p => codiceGiorno(p.codice, gSel).toLowerCase();   // codice del giorno (corsi su più giorni)
   // link con l'ID interno del piano (PN…): si mostra il codice del giorno
   { const u = PIANI.find(p => p.uid && p.uid.toLowerCase() === q); if (u) { $('sc-cerca').value = codiceGiorno(u.codice, gSel); return disegnaPiani(); } }
-  const aperto = p => p.comando === mioCom || delMioTerritorio(p) || p.fonte !== 'beta' || !p.risposte || Object.keys(p.risposte).some(k => /^x_interregionale/.test(k) && [].concat(p.risposte[k]).filter(Boolean).length) || (q && (p.codice.toLowerCase() === q || codG(p) === q));
+  const aperto = p => livEff() >= L_SUPER || p.comando === mioCom ||   // i Super amministratori vedono i piani di tutti
+    delMioTerritorio(p) || p.fonte !== 'beta' || !p.risposte || Object.keys(p.risposte).some(k => /^x_interregionale/.test(k) && [].concat(p.risposte[k]).filter(Boolean).length) || (q && (p.codice.toLowerCase() === q || codG(p) === q));
   const el = PIANI.filter(aperto).filter(p => !q || [p.codice, codG(p), p.comando, p.squadra, p.tipologia, p.descrizione].join(' ').toLowerCase().includes(q))
     .sort((a, b) => mio(a) - mio(b) || String(a.inizio).localeCompare(String(b.inizio)));
   if (!el.length) { $('sc-lista').innerHTML = `<div class="vuoto-el">${PIANI.length ? 'Nessun piano corrisponde alla ricerca.' : 'Nessun addestramento pianificato per questo giorno.'}</div>`; return; }
