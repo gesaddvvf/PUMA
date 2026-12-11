@@ -386,6 +386,12 @@
   .strumenti { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .strumenti .btn { width: 100%; padding: 7px 4px; font-size: 12.5px; white-space: nowrap; min-height: 38px; }
   @media (max-width: 420px) { .strumenti .btn { font-size: 11px; gap: 4px; } }
   .briciole { font-size: 13px; color: var(--tenue); margin: 2px 0 10px; } .briciole a { color: var(--tenue); }
+  /* contesto di Test (Partecipa, registrazione, compilazione, riepilogo di un piano di Test): sempre ben visibile */
+  #banda-test { position: sticky; top: var(--hdr, 0px); z-index: 30; background: repeating-linear-gradient(135deg, #f0a020 0 14px, #e08e00 14px 28px); color: #1b1b1b;
+    font-family: var(--ft); font-weight: 800; font-size: 13px; letter-spacing: .5px; text-align: center; padding: 5px 8px; border-radius: 4px; margin: 0 0 8px; }
+  body.contesto-test .vista.on .briciole { background: rgba(240,160,32,.14); border: 1px dashed #f0a020; border-radius: 4px; padding: 4px 8px; }
+  body.contesto-test .vista.on .briciole::after { content: ' · 🧪 TEST'; color: #f0a020; font-weight: 800; }
+  body.contesto-test #v-wiz.on, body.contesto-test #v-fine.on, body.contesto-test #v-vedi.on { border-left: 4px dashed #f0a020; padding-left: 8px; }
   .conf-nomi { background: var(--pan); border: 1px solid var(--bordo); border-radius: 6px; padding: 12px; margin: 10px 0; }
   .firma-blocco { margin: 8px 0 12px; }
   .firma-tit { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-bottom: 4px; } .firma-tit span { color: var(--tenue); text-align: right; }
@@ -593,6 +599,7 @@
 </aside>
 
 <main>
+  <div id="banda-test" hidden>🧪 PIANO DI TEST · non è un addestramento vero</div>
   <!-- ===== CONFIGURAZIONE ===== -->
   <section class="vista" id="v-config">
     <h2 style="color:var(--gold);font-size:19px;margin:6px 0">Collega il database</h2>
@@ -1063,7 +1070,19 @@ function mostra(id) {
   if (UTENTE) { etichettaUtente(); caricaCF(); }
   aggiornaNotifiche(); caricaMieiRuoli(); caricaExtra();
   apriMenu(false);
+  try { contestoTest(id); } catch (e) {}
   window.scrollTo(0, 0);
+}
+// piano di Test nella vista corrente? (Partecipa → dettaglio, registrazione, compilazione, riepilogo)
+let VEDI_TEST = false;
+function contestoTest(id) {
+  id = id || (document.querySelector('.vista.on') || {}).id;
+  let t = false;
+  if (id === 'v-vedi') t = VEDI_TEST;
+  else if ((id === 'v-wiz' || id === 'v-fine') && W) t = !!(W.piano && W.piano.test) || (W.m === 'piano' && (!!W.s.soloTest || metaBozza(W).test));
+  document.body.classList.toggle('contesto-test', t);
+  if ($('banda-test')) { $('banda-test').hidden = !t; $('banda-test').textContent = W && W.m === 'piano' && id !== 'v-vedi' ? '🧪 PIANO DI TEST · non parte nessuna mail vera' : '🧪 PIANO DI TEST · non è un addestramento vero'; }
+  return t;
 }
 function attesa(t) { $('attesa-txt').textContent = t || 'Attendere…'; $('attesa').classList.toggle('on', !!t); }
 let toastT;
@@ -3616,7 +3635,7 @@ async function registraSuPiano(codice) {
 // Consultazione di un addestramento (anche per chi è già registrato): dove, chi, documenti
 async function vediPiano(codice) {
   const p = PIANI.find(x => x.codice === codice); if (!p) return;
-  mostra('v-vedi'); $('sotto').textContent = p.codice;
+  VEDI_TEST = !!p.test; mostra('v-vedi'); $('sotto').textContent = p.codice;
   const box = $('vedi-corpo'), giorno = String(p.inizio).slice(0, 10);
   const ora = t => t ? new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
   box.innerHTML = '<p class="nota">Carico l\'addestramento…</p>';
