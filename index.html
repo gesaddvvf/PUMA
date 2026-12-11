@@ -397,6 +397,10 @@
   .alb-n { margin-left: auto; background: var(--t2a2a2a); border: 1px solid var(--bordo); border-radius: 10px; padding: 1px 8px; font-size: 12px; color: var(--tenue); }
   .alb-tuo { font-weight: 400; font-size: 11px; color: var(--ok, #66bb6a); border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; }
   .lg-cf { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 400; color: var(--tenue); letter-spacing: .3px; margin-top: 2px; }
+  .chi-agg { display: flex; align-items: center; gap: 8px; justify-content: space-between; font-size: 12px; color: var(--tenue); margin: 0 0 6px; }
+  .chi-badge { background: #2e7d32; color: #fff; font-family: var(--ft); font-weight: 800; font-size: 10.5px; border-radius: 3px; padding: 1px 5px; vertical-align: middle; }
+  .chi-nuovo { animation: chiNuovo 1.2s ease-in-out 3; border-radius: 4px; }
+  @keyframes chiNuovo { 50% { background: rgba(102,187,106,.35); } }
   .briciole { font-size: 13px; color: var(--tenue); margin: 2px 0 10px; } .briciole a { color: var(--tenue); }
   /* contesto di Test (Partecipa, registrazione, compilazione, riepilogo di un piano di Test): sempre ben visibile */
   #banda-test { position: sticky; top: var(--hdr, 0px); z-index: 30; background: repeating-linear-gradient(135deg, #f0a020 0 14px, #e08e00 14px 28px); color: #1b1b1b;
@@ -1099,6 +1103,11 @@ function gruppiFunzione(pers) {
   });
   return [...g.entries()].sort((a, b) => (a[0] ? ICS_ORDINE.findIndex(r => r.test(a[0])) : 99) - (b[0] ? ICS_ORDINE.findIndex(r => r.test(b[0])) : 99));
 }
+setInterval(() => {
+  if (document.hidden) return;
+  if (VEDI_P && document.querySelector('#v-vedi.on')) caricaChi(VEDI_P, true);
+  else if (W && W.m === 'piano' && document.querySelector('#v-fine.on') && $('conf-nomi') && !document.querySelector('#agg-box .conf-nomi') && !($('conf-ok') && $('conf-ok').checked)) caricaNominativi(true);
+}, 25000);
 // piano di Test nella vista corrente? (Partecipa → dettaglio, registrazione, compilazione, riepilogo)
 let VEDI_TEST = false;
 function contestoTest(id) {
@@ -3699,17 +3708,30 @@ async function vediPiano(codice) {
     <div class="sez-tit">📑 Documenti</div>
     <div class="scheda">${imp ? `<b>Documento d'impianto:</b> ${esc(imp.titolo)}${imp.descrizione ? `<p style="font-size:13px;white-space:pre-wrap;margin:6px 0">${esc(imp.descrizione)}</p>` : ''}<div style="margin-top:6px">${linkPdf(imp) || '<i>nessun PDF allegato</i>'}</div>` : '<i>Nessun documento d\'impianto collegato a questo addestramento.</i>'}${p.risposte && p.risposte.x_doc_pdf && p.risposte.x_doc_pdf.url ? `<div style="margin-top:8px"><b>Documento dell'addestramento:</b> attività e siti per l'occasione<div style="margin-top:6px">${linkDocPiano(p.risposte.x_doc_pdf)}</div></div>` : ''}</div>
     <button class="btn grigio" style="width:100%;margin-top:12px" onclick="mostra('v-scegli')">‹ Torna agli addestramenti</button>`;
+  await caricaChi(p);
+}
+// "Chi" di un piano: si ricarica da solo ogni 25 s mentre la pagina è aperta (e con il tasto Aggiorna); i nuovi arrivati lampeggiano
+let VEDI_P = null, CHI_NOMI = null;
+async function caricaChi(p, auto) {
+  VEDI_P = p; const giorno = String(p.inizio).slice(0, 10);
+  if (!auto) CHI_NOMI = null;
   try {
     const j = await apiGet({ a: 'datiPdf', comando: p.comando, squadra: p.squadra || '', giorni: giorno, tipologia: p.tipologia || '' });
+    if (VEDI_P !== p || !document.querySelector('#v-vedi.on')) return;
+    if (auto && (document.querySelector('#agg-box-fz .conf-nomi, #agg-box-vedi .conf-nomi, #qr-piano-box *'))) return;   // sta modificando: non si tocca
     const pers = j.personale || [];
+    const nuovi = new Set(CHI_NOMI ? pers.map(x => x.nome).filter(n => !CHI_NOMI.has(n)) : []);
+    CHI_NOMI = new Set(pers.map(x => x.nome));
     const chiHtml = modifica => `<div class="m" style="margin-bottom:6px">${pers.length} registrati</div>` + gruppiFunzione(pers).map(([k, el]) =>
       `<div class="sez-tit" style="margin:12px 0 2px;display:flex;align-items:center;gap:7px;${!k ? 'color:#ef5350' : coloreFunzione(k) === '#e0e0e0' ? '' : 'color:' + coloreFunzione(k)}">${k ? `<span style="width:12px;height:12px;border-radius:50%;background:${coloreFunzione(k)};flex-shrink:0;box-shadow:0 0 0 1px rgba(0,0,0,.4)"></span>` : ''}<span>${k ? esc(k) : '⚠️ Senza funzione ICS'} <small style="font-weight:400">(${el.length})</small></span></div>` + el.map(({ x, i, altre }) =>
-        `<div style="padding:5px 0 5px 9px;border-top:1px solid var(--t333333);border-left:4px solid ${k ? coloreFunzione(k) : '#ef5350'};font-size:14px;display:flex;gap:6px;align-items:flex-start"><span style="flex:1"><b>${esc(x.nome)}</b>${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${altre.length ? `<br><small style="color:var(--tenue)">anche: ${esc(altre.join(', '))}</small>` : ''}</span>${modifica ? `<button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" data-fz="${i}" title="Cambia funzione">✏️</button>` : ''}</div>`).join('')).join('');
-    $('vedi-chi').innerHTML = pers.length ? chiHtml(false) : '<i>Nessuno si è ancora registrato.</i>';
+        `<div style="padding:5px 0 5px 9px;border-top:1px solid var(--t333333);border-left:4px solid ${k ? coloreFunzione(k) : '#ef5350'};font-size:14px;display:flex;gap:6px;align-items:flex-start"><span style="flex:1"${nuovi.has(x.nome) ? ' class="chi-nuovo"' : ''}><b>${esc(x.nome)}</b>${nuovi.has(x.nome) ? ' <small class="chi-badge">NUOVO</small>' : ''}${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${altre.length ? `<br><small style="color:var(--tenue)">anche: ${esc(altre.join(', '))}</small>` : ''}</span>${modifica ? `<button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" data-fz="${i}" title="Cambia funzione">✏️</button>` : ''}</div>`).join('')).join('');
+    const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const barra = `<div class="chi-agg"><span>🔄 Si aggiorna da solo · ultimo controllo ${ora}</span><button class="btn grigio piccolo" onclick="caricaChi(VEDI_P, true)">🔄 Aggiorna</button></div>`;
+    $('vedi-chi').innerHTML = barra + (pers.length ? chiHtml(false) : '<i>Nessuno si è ancora registrato.</i>');
     const sonoIC = pers.some(x => /responsabile addestramento/i.test(x.funzione || '') && String(x.nome).trim().toLowerCase() === String(UTENTE.nome).trim().toLowerCase());
-    const ctxV = { codice: p.codice, uid: p.uid || '', comando: p.comando, squadra: p.squadra || '', tipologia: p.tipologia || '', inizio: p.inizio, fine: p.fine, dopo: () => vediPiano(p.codice) };
+    const ctxV = { codice: p.codice, uid: p.uid || '', comando: p.comando, squadra: p.squadra || '', tipologia: p.tipologia || '', inizio: p.inizio, fine: p.fine, dopo: () => caricaChi(p, true) };
     if (pers.length && UTENTE.token && (sonoIC || livEff() >= 1)) {   // chi conferma vede e corregge la funzione ICS di ognuno
-      $('vedi-chi').innerHTML = chiHtml(true) + '<div id="agg-box-fz"></div>';
+      $('vedi-chi').innerHTML = barra + chiHtml(true) + '<div id="agg-box-fz"></div>';
       NOMINATIVI = pers;
       $('vedi-chi').querySelectorAll('[data-fz]').forEach(b => b.onclick = () => apriAggiungi(+b.dataset.fz, ctxV, $('agg-box-fz')));
     }
@@ -3717,7 +3739,7 @@ async function vediPiano(codice) {
     $('b-qr-piano').onclick = () => { $('b-qr-piano').remove(); bloccoCondividi($('qr-piano-box'), p); };
     if (UTENTE.token && (sonoIC || livEff() >= 1 || String(p.autore || p.inseritoDa || '').trim() === String(UTENTE.nome).trim())) {
       $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn blu pieno" id="b-agg-vedi" style="width:100%;margin-top:10px">➕ Aggiungi partecipante</button><div id="agg-box-vedi"></div><div class="agg-fatti"></div>`);
-      $('b-agg-vedi').onclick = () => apriAggiungi(-1, { codice: p.codice, uid: p.uid || '', comando: p.comando, squadra: p.squadra || '', tipologia: p.tipologia || '', inizio: p.inizio, fine: p.fine, dopo: () => vediPiano(p.codice) }, $('agg-box-vedi'));
+      $('b-agg-vedi').onclick = () => apriAggiungi(-1, { codice: p.codice, uid: p.uid || '', comando: p.comando, squadra: p.squadra || '', tipologia: p.tipologia || '', inizio: p.inizio, fine: p.fine, dopo: () => caricaChi(p, true) }, $('agg-box-vedi'));
     }
     if (pers.length && (sonoIC || livEff() >= 1)) {
       $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn verde pieno" id="b-conf-pres" style="width:100%;margin-top:10px">✅ Conferma presenti (${pers.length})</button>`);
@@ -4615,21 +4637,25 @@ function spiNomi(w, pers) {
 }
 function spiScelti() { return Array.isArray(W && W.risposte.x_spi) ? W.risposte.x_spi : []; }
 // Conferma dei nominativi prima dell'invio: chi si è registrato al piano (stessa regola del registro presenze)
-async function caricaNominativi() {
+let NOM_NOMI = null;
+async function caricaNominativi(auto) {
   const box = $('conf-nomi'); if (!box) return;
-  box.innerHTML = 'Carico i nominativi registrati…';
+  if (!auto) { box.innerHTML = 'Carico i nominativi registrati…'; NOM_NOMI = null; }
   const d = await datiPdf(W), pers = d.personale || [];
+  if (auto && (!$('conf-nomi') || document.querySelector('#agg-box .conf-nomi') || ($('conf-ok') && $('conf-ok').checked))) return;
+  const nuovi = new Set(NOM_NOMI ? pers.map(x => x.nome).filter(n => !NOM_NOMI.has(n)) : []); NOM_NOMI = new Set(pers.map(x => x.nome));
   const fun = f => String(f || '').replace(/^[^\p{L}]+/u, '').replace(/\s*\(per la maggioranza.*\)$/i, '').trim();
   box.innerHTML = `<b style="font-family:var(--ft)">👥 Nominativi registrati: ${pers.length}</b>
     ${pers.length ? `<div class="spi-nota">🚑 Spunta <b>SPI</b> per chi fa parte della <b>Squadra di Pronto Intervento</b> · scelti: <b id="spi-n">${spiScelti().length || 'nessuno'}</b></div>
-      <ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><label class="spi-chk" title="Squadra di Pronto Intervento"><input type="checkbox" data-spi="${esc(p.nome)}"${spiScelti().includes(p.nome) ? ' checked' : ''}>SPI</label><span style="flex:1">${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small${fun(p.funzione) ? '' : ' style="color:#ef5350;font-weight:700"'}>${esc(fun(p.funzione) || '⚠️ manca la funzione ICS: tocca ✏️')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button></div></li>`).join('')}</ol>`
+      <ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><label class="spi-chk" title="Squadra di Pronto Intervento"><input type="checkbox" data-spi="${esc(p.nome)}"${spiScelti().includes(p.nome) ? ' checked' : ''}>SPI</label><span style="flex:1"${nuovi.has(p.nome) ? ' class="chi-nuovo"' : ''}>${nuovi.has(p.nome) ? '<small class="chi-badge">NUOVO</small> ' : ''}${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small${fun(p.funzione) ? '' : ' style="color:#ef5350;font-weight:700"'}>${esc(fun(p.funzione) || '⚠️ manca la funzione ICS: tocca ✏️')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button></div></li>`).join('')}</ol>`
       : '<div class="avviso giallo" style="margin:8px 0">Nessuno si è ancora registrato a questo addestramento. Il Piano può partire lo stesso: le regole di invio aspettano i registrati e mandano gli aggiornamenti.</div>'}
     ${pers.filter(p => !fun(p.funzione)).length ? `<div class="avviso rosso" style="margin:4px 0 8px">⚠️ ${pers.filter(p => !fun(p.funzione)).length} senza funzione ICS: assegnala con ✏️ (almeno una a testa) prima di confermare.</div>` : ''}
     ${pers.length && !pers.some(p => /responsabile addestramento/i.test(p.funzione)) ? '<div class="avviso giallo" style="margin:4px 0 8px">⚠️ Manca il Responsabile Addestramento (IC).</div>' : ''}
     <div class="riga-btn" style="align-items:center">
       <label style="display:flex;gap:8px;align-items:center;flex:1;font-weight:600"><input type="checkbox" id="conf-ok" style="width:22px;height:22px;accent-color:var(--ok)"> Confermo i nominativi</label>
-      <button class="btn grigio piccolo" onclick="caricaNominativi()">🔄 Aggiorna</button>
+      <button class="btn grigio piccolo" onclick="caricaNominativi(true)">🔄 Aggiorna</button>
     </div>
+    <div style="font-size:12px;color:var(--tenue);margin-top:4px">🔄 Si aggiorna da solo ogni 25 secondi · ultimo controllo ${new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div>
     <button class="btn blu piccolo" style="width:100%;margin-top:8px" onclick="apriAggiungi(-1)">➕ Aggiungi partecipante (dal personale registrato)</button>
     <div id="agg-box"></div>`;
   NOMINATIVI = pers;
