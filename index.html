@@ -396,6 +396,7 @@
   .alb-com .scheda { margin-left: 4px; }
   .alb-n { margin-left: auto; background: var(--t2a2a2a); border: 1px solid var(--bordo); border-radius: 10px; padding: 1px 8px; font-size: 12px; color: var(--tenue); }
   .alb-tuo { font-weight: 400; font-size: 11px; color: var(--ok, #66bb6a); border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; }
+  .lg-cf { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 400; color: var(--tenue); letter-spacing: .3px; margin-top: 2px; }
   .briciole { font-size: 13px; color: var(--tenue); margin: 2px 0 10px; } .briciole a { color: var(--tenue); }
   /* contesto di Test (Partecipa, registrazione, compilazione, riepilogo di un piano di Test): sempre ben visibile */
   #banda-test { position: sticky; top: var(--hdr, 0px); z-index: 30; background: repeating-linear-gradient(135deg, #f0a020 0 14px, #e08e00 14px 28px); color: #1b1b1b;
@@ -1086,6 +1087,8 @@ function mostra(id) {
 }
 // "Chi" di un addestramento: nominativi raggruppati per funzione ICS (chi ne ha più di una sta sotto la prima, in ordine)
 const ICS_ORDINE = [/responsabile addestramento|\bIC\b/i, /tecnico manovre/i, /operazioni/i, /pianificazione/i, /logistica/i, /amministra|finanz/i, /.+/];
+// colori ICS (come i pallini del modulo): Comando bianco, Operazioni rosso, Pianificazione blu, Logistica giallo, Amministrazione verde
+function coloreFunzione(k) { return /comando|responsabile|\bIC\b/i.test(k) ? '#e0e0e0' : /operazion/i.test(k) ? '#e53935' : /pianific/i.test(k) ? '#1e88e5' : /logistic/i.test(k) ? '#fdd835' : /amministra|finanz/i.test(k) ? '#43a047' : '#9e9e9e'; }
 function funzioniDi(f) { return String(f || '').split(/,\s*(?=[^\p{L}]*\s*Funzione)/u).map(x => x.replace(/^[^\p{L}]+/u, '').replace(/\s*\(per la maggioranza[^)]*\)/i, '').trim()).filter(Boolean); }
 function gruppiFunzione(pers) {
   const g = new Map();
@@ -1189,11 +1192,11 @@ function cercaDiretto() {
   const parole = q.split(' ');
   const ris = [];
   ((lgNonVVF ? PERSONE_NV : (PERSONE || []).concat(PERSONE_T || [])) || []).forEach(c => c.persone.forEach(p => {
-    const n = (String(p[0]) + ' ' + String(p[2] || '')).toLowerCase();   // anche l'alias
+    const n = (String(p[0]) + ' ' + String(p[2] || '') + ' ' + String(p[5] || '')).toLowerCase();   // anche l'alias e il codice fiscale
     if (parole.every(w => n.includes(w))) ris.push({ c, p });
   }));
   ris.sort((a, b) => String(a.p[2] || a.p[0]).localeCompare(String(b.p[2] || b.p[0])));
-  $('lg-diretto-ris').innerHTML = ris.slice(0, 40).map((x, i) => `<button data-i="${i}">${esc(x.p[2] || x.p[0])}<small>${esc([x.p[2] ? x.p[0] : '', x.p[1], x.c.comando].filter(Boolean).join(' · '))}</small></button>`).join('')
+  $('lg-diretto-ris').innerHTML = ris.slice(0, 40).map((x, i) => `<button data-i="${i}"><span>${esc(x.p[2] || x.p[0])}${x.p[5] ? `<span class="lg-cf">${esc(x.p[5])}</span>` : ''}</span><small>${esc([x.p[2] ? x.p[0] : '', x.p[1], x.c.comando].filter(Boolean).join(' · '))}</small></button>`).join('')
     + (ris.length > 40 ? `<div class="vuoto-el">Altri ${ris.length - 40}: scrivi anche il nome</div>` : '')
     + (!ris.length ? `<div class="vuoto-el">Nessun nominativo trovato per «${esc($('lg-diretto').value.trim())}»${lgNonVVF ? ' tra il personale non VVF' : ''}. Controlla il cognome${(PERSONE || []).length ? '' : ' · elenco vuoto: riprova tra poco'}.</div>` : '')
     || '<div class="vuoto-el">Nessun nominativo trovato. Prova solo il cognome.</div>';
@@ -1243,7 +1246,7 @@ function disegnaLogin() {
   }
   const qp = $('lg-pers-cerca').value.trim().toLowerCase();
   const el = lgCom.persone.filter(p => !qp || p[0].toLowerCase().includes(qp));
-  $('lg-persone').innerHTML = el.map(p => `<button data-n="${esc(p[0])}" data-q="${esc(p[1])}">${esc(p[0])}<small>${esc(p[1])}</small></button>`).join('') || '<div class="vuoto-el">Nessun nominativo trovato</div>';
+  $('lg-persone').innerHTML = el.map(p => `<button data-n="${esc(p[0])}" data-q="${esc(p[1])}"><span>${esc(p[0])}${p[5] ? `<span class="lg-cf">${esc(p[5])}</span>` : ''}</span><small>${esc(p[1])}</small></button>`).join('') || '<div class="vuoto-el">Nessun nominativo trovato</div>';
   $('lg-persone').querySelectorAll('button').forEach(b => b.onclick = () => {
     entraCome({ comando: lgCom.comando, nome: b.dataset.n, qual: b.dataset.q, nonvvf: lgNonVVF });
   });
@@ -3700,8 +3703,8 @@ async function vediPiano(codice) {
     const j = await apiGet({ a: 'datiPdf', comando: p.comando, squadra: p.squadra || '', giorni: giorno, tipologia: p.tipologia || '' });
     const pers = j.personale || [];
     const chiHtml = modifica => `<div class="m" style="margin-bottom:6px">${pers.length} registrati</div>` + gruppiFunzione(pers).map(([k, el]) =>
-      `<div class="sez-tit" style="margin:12px 0 2px;${k ? '' : 'color:#ef5350'}">${k ? esc(k) : '⚠️ Senza funzione ICS'} <small style="font-weight:400">(${el.length})</small></div>` + el.map(({ x, i, altre }) =>
-        `<div style="padding:5px 0;border-top:1px solid var(--t333333);font-size:14px;display:flex;gap:6px;align-items:flex-start"><span style="flex:1"><b>${esc(x.nome)}</b>${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${altre.length ? `<br><small style="color:var(--tenue)">anche: ${esc(altre.join(', '))}</small>` : ''}</span>${modifica ? `<button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" data-fz="${i}" title="Cambia funzione">✏️</button>` : ''}</div>`).join('')).join('');
+      `<div class="sez-tit" style="margin:12px 0 2px;display:flex;align-items:center;gap:7px;${!k ? 'color:#ef5350' : coloreFunzione(k) === '#e0e0e0' ? '' : 'color:' + coloreFunzione(k)}">${k ? `<span style="width:12px;height:12px;border-radius:50%;background:${coloreFunzione(k)};flex-shrink:0;box-shadow:0 0 0 1px rgba(0,0,0,.4)"></span>` : ''}<span>${k ? esc(k) : '⚠️ Senza funzione ICS'} <small style="font-weight:400">(${el.length})</small></span></div>` + el.map(({ x, i, altre }) =>
+        `<div style="padding:5px 0 5px 9px;border-top:1px solid var(--t333333);border-left:4px solid ${k ? coloreFunzione(k) : '#ef5350'};font-size:14px;display:flex;gap:6px;align-items:flex-start"><span style="flex:1"><b>${esc(x.nome)}</b>${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${altre.length ? `<br><small style="color:var(--tenue)">anche: ${esc(altre.join(', '))}</small>` : ''}</span>${modifica ? `<button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" data-fz="${i}" title="Cambia funzione">✏️</button>` : ''}</div>`).join('')).join('');
     $('vedi-chi').innerHTML = pers.length ? chiHtml(false) : '<i>Nessuno si è ancora registrato.</i>';
     const sonoIC = pers.some(x => /responsabile addestramento/i.test(x.funzione || '') && String(x.nome).trim().toLowerCase() === String(UTENTE.nome).trim().toLowerCase());
     const ctxV = { codice: p.codice, uid: p.uid || '', comando: p.comando, squadra: p.squadra || '', tipologia: p.tipologia || '', inizio: p.inizio, fine: p.fine, dopo: () => vediPiano(p.codice) };

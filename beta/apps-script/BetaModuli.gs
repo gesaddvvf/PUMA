@@ -1,4 +1,4 @@
-/** [beta 2026-12-11 y · release 2026.12.1]
+/** [beta 2026-12-11 z · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1179,7 +1179,7 @@ function betaCfValido_(cf) {
 let BETA_PERSONE_MEM = null;
 function betaPersone_() {
   if (BETA_PERSONE_MEM) return BETA_PERSONE_MEM;
-  const c = betaCacheLeggi_('persone6');
+  const c = betaCacheLeggi_('persone7');
   if (c) return (BETA_PERSONE_MEM = JSON.parse(c));
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   const el = ss.getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues();
@@ -1215,7 +1215,8 @@ function betaPersone_() {
     ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().forEach((r, i) => { const d = k >= 0 && tab[i] ? String(tab[i][k]).trim() : ''; if (/^direzione/i.test(d)) dirDi[String(r[0]).trim()] = d; });
   } catch (e) { Logger.log('Direzioni non lette: ' + e); }
   const gruppi = m => Object.keys(m).sort((a, b) => a.localeCompare(b, 'it'))
-    .map(cm => ({ comando: cm, direzione: /^direzione/i.test(cm) ? cm : (dirDi[cm] || ''), persone: Object.values(m[cm]).sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(p => [p.nome, p.qual, p.alias || '', p.k || '', betaQuiescente_(p.nome, cm) ? 'Q' : '']) }));
+    .map(cm => ({ comando: cm, direzione: /^direzione/i.test(cm) ? cm : (dirDi[cm] || ''), persone: Object.keys(m[cm]).sort((a, b) => m[cm][a].nome.localeCompare(m[cm][b].nome, 'it')).map(key => { const p = m[cm][key];   // 6° elemento: codice fiscale (mostrato accanto al nome nell'accesso)
+      return [p.nome, p.qual, p.alias || '', p.k || '', betaQuiescente_(p.nome, cm) ? 'Q' : '', String(key.split('|')[1] || '').trim().toUpperCase()]; }) }));
   // Personale non VVF: raggruppato per ente (ultima colonna), altrimenti per appartenenza
   const nv = {};
   const shN = ss.getSheetByName('Elenco_Filtrato_NONVVF');
@@ -1226,10 +1227,10 @@ function betaPersone_() {
     (nv[ente] = nv[ente] || {})[nome + '|' + cfN] = { nome, qual: /^-+$/.test(r[3]) ? '' : (r[3] || ''), alias: alias[cfN] || '', k: betaChiavePersona_(cfN) };
   });
   // persone tolte dal loro Comando: restano nell'accesso, che al primo ingresso chiede il nuovo Comando
-  const tolti = {}; Object.keys(via).forEach(kk => { const com = kk.split('|')[0], t = via[kk]; (tolti[com] = tolti[com] || []).push([t.p.nome, t.p.qual, t.p.alias || '', t.p.k || '', 'T', t.motivo || '']); });
+  const tolti = {}; Object.keys(via).forEach(kk => { const com = kk.split('|')[0], t = via[kk]; (tolti[com] = tolti[com] || []).push([t.p.nome, t.p.qual, t.p.alias || '', t.p.k || '', 'T', String(String(t.key || '').split('|')[1] || '').trim().toUpperCase(), t.motivo || '']); });
   const out = { comandi: gruppi(per), nonvvf: gruppi(nv), tolti: Object.keys(tolti).map(c => ({ comando: c, persone: tolti[c] })) };
   out.v = betaVersioneElenco_(out);   // la versione viaggia con l'elenco in cache
-  betaCacheScrivi_('persone6', JSON.stringify(out));
+  betaCacheScrivi_('persone7', JSON.stringify(out));
   return (BETA_PERSONE_MEM = out);
 }
 
@@ -2569,7 +2570,7 @@ function betaQuiescenzaDecidi_(d) {   // { nome, comando, ok }
   return { stato: d.ok ? 'ATTIVA' : 'ANNULLATA' };
 }
 
-function betaPersoneSvuota_() { BETA_PERSONE_MEM = null; try { CacheService.getScriptCache().remove('persone6_n'); } catch (e) {} }
+function betaPersoneSvuota_() { BETA_PERSONE_MEM = null; try { CacheService.getScriptCache().remove('persone7_n'); } catch (e) {} }
 
 // ================= PERSONALE DEL COMANDO (aggiungere, togliere, sistemare) =================
 // L'elenco viene da Elenco_Filtrato (le profilazioni); le modifiche del Comando stanno in BETA_Personale_Comando
