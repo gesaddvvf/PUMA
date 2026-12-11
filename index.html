@@ -2845,6 +2845,8 @@ function mappaLogin() {
 }
 // Le voci dei Moduli Google hanno i numeri della vecchia procedura (1, 2A, 2B, 3…): nella beta si mostrano senza (il valore inviato resta quello)
 function senzaNumero(v) { return String(v).replace(/^\s*\d+\s*[a-z]?\s*[-–.)]\s*/i, ''); }
+// titoli delle sezioni del vecchio Modulo Google ("1 - …", "2a - CONFERMA…", "2b - …", "3 - …", "P.U.M.A. VVF - MODULO …"): in P.U.M.A. non si mostrano
+const titoloVecchioModulo = t => /^\s*\d+\s*[a-z]?\s*[-–.)]/i.test(String(t || '')) || /modulo\s+registrazione|^\s*p\.?u\.?m\.?a\.?\s+vvf\s*-/i.test(String(t || ''));
 function alertBox(tit, html) {
   let d = $('box-avviso'); if (!d) { d = document.createElement('div'); d.id = 'box-avviso'; document.body.appendChild(d); }
   d.innerHTML = `<div class="ba-in"><h3>${tit}</h3><p>${html}</p><button type="button" class="btn pieno area-neu" onclick="this.closest('#box-avviso').remove()">OK</button></div>`;
@@ -3991,7 +3993,7 @@ function disegnaPagina() {
   $('wiz-modo').innerHTML = modi[w.modo] || '';
   const its = itemsMostrati(i).sort((a, b) => (a.mostraSu === i ? -1 : 0) - (b.mostraSu === i ? -1 : 0));
   let h = w.piano ? `<div class="avviso blu">📌 Ti registri a <span class="codice">${esc(w.piano.codice)}</span> ${esc(w.piano.comando || '')}${w.piano.squadra ? ' · ' + esc(w.piano.squadra) : ''}${w.piano.tipologia ? '<br>' + esc(w.piano.tipologia) : ''}</div>` : '';
-  h += `<div class="pag-testa">${p.titolo ? `<h2>${esc(p.titolo)}</h2>` : ''}${p.descr ? `<div class="descr">${linkify(p.descr)}</div>` : ''}</div>`;
+  h += `<div class="pag-testa">${p.titolo && !titoloVecchioModulo(p.titolo) ? `<h2>${esc(p.titolo)}</h2>` : ''}${p.descr ? `<div class="descr">${linkify(p.descr)}</div>` : ''}</div>`;
   if (soloRegistro(w)) h += `<div class="avviso blu">📝 <b>Compilazione semplificata</b> per ${esc(valore(RE.tipologia, w))}: niente matrice, mezzi e presidi; il PDF è il solo registro presenze.</div>`;
   if (w.s.soloTest && i === 0) h += '<div class="avviso giallo avv-collaudo">🧪 Fase di prova: il piano parte come <b>Test</b> e il PDF arriva solo all\'indirizzo di test.</div>';
   if (its.some(codiceVoce)) h += '<div id="rischio-box"></div>';
@@ -4027,7 +4029,7 @@ function disegnaItem(it) {
   const chi = eDomandaChiusura(it, W) ? ' chiusura' : '';
   if (W.bloccati && W.bloccati.has(it.id)) return `<div class="dom" id="d${it.id}" style="background:var(--t1b1b1b)"><label class="tit" style="font-size:13px;color:var(--tenue)">${esc(it.titolo)}</label>
     <div style="font-weight:600">🔒 ${esc([].concat(W.risposte[it.id]).join(', ').split(' - ')[0])} <small style="color:var(--tenue);font-weight:400">· dal tuo accesso</small></div></div>`;
-  if (it.tipo === 'SECTION_HEADER') return `<div class="pag-testa" style="margin-top:14px"><h2 style="font-size:16px">${esc(it.titolo)}</h2>${it.aiuto ? `<div class="descr">${linkify(it.aiuto)}</div>` : ''}</div>`;
+  if (it.tipo === 'SECTION_HEADER') return `<div class="pag-testa" style="margin-top:14px">${titoloVecchioModulo(it.titolo) ? '' : `<h2 style="font-size:16px">${esc(it.titolo)}</h2>`}${it.aiuto ? `<div class="descr">${linkify(it.aiuto)}</div>` : ''}</div>`;
   if (it.tipo === 'IMAGE' || it.tipo === 'VIDEO') return it.titolo ? `<div class="avviso blu">🖼️ ${esc(it.titolo)} <small>(immagine del modulo originale)</small></div>` : '';
   let corpo = '';
   const nome = 'q' + it.id;
@@ -4335,7 +4337,8 @@ function testoRisposta(it, v) {
   if (it.tipo === 'DATETIME' || it.tipo === 'DATE') { const d = new Date(v); return isNaN(d) ? v : d.toLocaleString('it-IT', it.tipo === 'DATE' ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' }); }
   if (it.tipo === 'GRID') return (it.righe || []).map((r, i) => r + ': ' + (v[i] || '—')).join('\n');
   if (it.tipo === 'CHECKBOX_GRID') return (it.righe || []).map((r, i) => r + ': ' + ((v[i] || []).join(', ') || '—')).join('\n');
-  return Array.isArray(v) ? v.join(', ') : String(v);
+  const sn = (it.scelte || []).length ? senzaNumero : String;   // scelte senza i numeri del vecchio Modulo ("2a - …")
+  return Array.isArray(v) ? v.map(sn).join(', ') : sn(v);
 }
 function metaBozza(w = W) {
   return { comando: valore(RE.comando, w) || '', squadra: valore(RE.squadra, w) || '', tipologia: valore(RE.tipologia, w) || '',
