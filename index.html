@@ -4655,12 +4655,35 @@ function mancaRuoli(pers) {
   const ha = re => (pers || []).some(p => re.test(p.funzione || ''));
   return [ha(/responsabile addestramento/i) ? '' : 'il Responsabile Addestramento (IC)', ha(/tecnico manovre/i) ? '' : 'il Responsabile Tecnico Manovre'].filter(Boolean);
 }
+// doppioni: più persone con lo stesso ruolo di responsabile → si sceglie chi lo tiene
+const RUOLI_UNICI = [['il Responsabile Addestramento (IC)', /responsabile addestramento/i], ['il Responsabile Tecnico Manovre', /tecnico manovre/i]];
+function doppioniRuoli(pers) { return RUOLI_UNICI.map(([nome, re], r) => ({ r, nome, chi: (pers || []).filter(p => re.test(p.funzione || '')) })).filter(x => x.chi.length > 1); }
+function bloccoRuoli(pers) {
+  const m = mancaRuoli(pers), d = doppioniRuoli(pers);
+  return m.length ? 'Nel piano manca ' + m.join(' e ') + '.<br>Assegna la funzione con ✏️ accanto al nome, oppure aggiungi il partecipante che la svolge.'
+    : d.length ? 'Ci sono più persone come ' + d.map(x => x.nome).join(' e come ') + '.<br>Scegli chi tiene il ruolo nel riquadro rosso sopra l\'elenco.' : '';
+}
+async function tieniRuolo(r) {
+  const re = RUOLI_UNICI[r][1], scelto = (document.querySelector(`input[name="tieni${r}"]:checked`) || {}).value;
+  if (!scelto) return toast('Scegli chi tiene il ruolo', 4000);
+  try {
+    attesa('Aggiorno le funzioni…');
+    const rs = await schema('registrazione'), ics = tutteItems(nuovoStato(rs, 'semplice', {})).find(it => /incident command/i.test(it.titolo || '') && it.scelte);
+    const oper = ics ? (ics.scelte.map(c => c.v).find(v => /operazion/i.test(v)) || '') : '';
+    const mp = metaBozza(W), giorni = [...new Set([oggiISO(), String(mp.inizio || '').slice(0, 10)])];
+    for (const p of NOMINATIVI.filter(p => re.test(p.funzione || '') && p.nome !== scelto)) {
+      const resto = String(p.funzione || '').split(/,\s*(?=[^\p{L}]*\s*Funzione)/u).map(x => x.trim()).filter(x => x && !re.test(x));
+      await apiPost({ a: 'cambiaFunzione', nome: p.nome, comando: mp.comando, squadra: mp.squadra, giorni, funzione: (resto.length ? resto : [oper]).filter(Boolean).join(', ') });
+    }
+    attesa(); toast('✅ Ruolo assegnato a ' + scelto, 4000); setTimeout(caricaNominativi, 400);
+  } catch (e) { attesa(); toast('Non aggiornato: ' + e.message, 7000); }
+}
 let NOM_NOMI = null;
 async function caricaNominativi(auto) {
   const box = $('conf-nomi'); if (!box) return;
   if (!auto) { box.innerHTML = 'Carico i nominativi registrati…'; NOM_NOMI = null; }
   const d = await datiPdf(W), pers = d.personale || [];
-  if (auto && (!$('conf-nomi') || document.querySelector('#agg-box .conf-nomi') || ($('conf-ok') && $('conf-ok').checked))) return;
+  if (auto && (!$('conf-nomi') || document.querySelector('#agg-box .conf-nomi, input[name^="tieni"]:checked') || ($('conf-ok') && $('conf-ok').checked))) return;
   const nuovi = new Set(NOM_NOMI ? pers.map(x => x.nome).filter(n => !NOM_NOMI.has(n)) : []); NOM_NOMI = new Set(pers.map(x => x.nome));
   const fun = f => String(f || '').replace(/^[^\p{L}]+/u, '').replace(/\s*\(per la maggioranza.*\)$/i, '').trim();
   box.innerHTML = `<b style="font-family:var(--ft)">👥 Nominativi registrati: ${pers.length}</b>
@@ -4668,6 +4691,9 @@ async function caricaNominativi(auto) {
       <ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><label class="spi-chk" title="Squadra di Pronto Intervento"><input type="checkbox" data-spi="${esc(p.nome)}"${spiScelti().includes(p.nome) ? ' checked' : ''}>SPI</label><span style="flex:1"${nuovi.has(p.nome) ? ' class="chi-nuovo"' : ''}>${nuovi.has(p.nome) ? '<small class="chi-badge">NUOVO</small> ' : ''}${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small${fun(p.funzione) ? '' : ' style="color:#ef5350;font-weight:700"'}>${esc(fun(p.funzione) || '⚠️ manca la funzione ICS: tocca ✏️')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="togliPartecipante(NOMINATIVI[${i}])" title="Togli dall'addestramento">🗑️</button></div></li>`).join('')}</ol>`
       : '<div class="avviso giallo" style="margin:8px 0">Nessuno si è ancora registrato a questo addestramento. Il Piano può partire lo stesso: le regole di invio aspettano i registrati e mandano gli aggiornamenti.</div>'}
     ${pers.filter(p => !fun(p.funzione)).length ? `<div class="avviso rosso" style="margin:4px 0 8px">⚠️ ${pers.filter(p => !fun(p.funzione)).length} senza funzione ICS: assegnala con ✏️ (almeno una a testa) prima di confermare.</div>` : ''}
+    ${doppioniRuoli(pers).map(d => `<div class="avviso rosso" style="margin:4px 0 8px">⛔ <b>${d.chi.length} persone</b> risultano come <b>${d.nome.replace(/^il /, '')}</b>: ne serve una sola. Scegli chi tiene il ruolo (gli altri restano con le loro altre funzioni, oppure Operazioni):
+      <div style="margin:6px 0">${d.chi.map(p => `<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="radio" name="tieni${d.r}" value="${esc(p.nome)}" style="width:20px;height:20px"> ${esc((p.qual ? p.qual + ' ' : '') + p.nome)}</label>`).join('')}</div>
+      <button class="btn piccolo" onclick="tieniRuolo(${d.r})">Tieni questo</button></div>`).join('')}
     ${mancaRuoli(pers).length ? `<div class="avviso rosso" style="margin:4px 0 8px">⛔ Manca ${mancaRuoli(pers).map(x => '<b>' + x + '</b>').join(' e ')}: assegnalo con ✏️ (o aggiungi chi lo fa) prima di confermare e inviare.</div>` : ''}
     <div class="riga-btn" style="align-items:center">
       <label style="display:flex;gap:8px;align-items:center;flex:1;font-weight:600"><input type="checkbox" id="conf-ok" style="width:22px;height:22px;accent-color:var(--ok)"> Confermo i nominativi</label>
@@ -4684,7 +4710,7 @@ async function caricaNominativi(auto) {
     $('spi-n').textContent = W.risposte.x_spi.length || 'nessuno';
   });
   $('conf-ok').onchange = () => {
-    if ($('conf-ok').checked && mancaRuoli(pers).length) { $('conf-ok').checked = false; alertBox('⛔ Non si può continuare', 'Nel piano manca ' + mancaRuoli(pers).join(' e ') + '.<br>Assegna la funzione con ✏️ accanto al nome, oppure aggiungi il partecipante che la svolge.'); }
+    if ($('conf-ok').checked && bloccoRuoli(pers)) { $('conf-ok').checked = false; alertBox('⛔ Non si può continuare', bloccoRuoli(pers)); }
     else if ($('conf-ok').checked && pers.some(p => !fun(p.funzione))) { $('conf-ok').checked = false; toast('Prima assegna la funzione ICS a tutti (✏️ accanto al nome)', 5000); }
     const b = $('b-invia'); if (b) b.disabled = !$('conf-ok').checked; };
   const b = $('b-invia'); if (b) b.disabled = true;
@@ -4746,7 +4772,7 @@ function esitoInvioPiano(j) {
     : `<div class="avviso verde">📧 PDF archiviato e inviato${el ? `:<ul style="margin:6px 0 0 18px">${el}</ul>` : ''}</div>`;
 }
 async function invia() {
-  if (W.m === 'piano' && mancaRuoli(NOMINATIVI).length) return alertBox('⛔ Non si può continuare', 'Nel piano manca ' + mancaRuoli(NOMINATIVI).join(' e ') + '.<br>Assegna la funzione con ✏️ accanto al nome, oppure aggiungi il partecipante che la svolge.');
+  if (W.m === 'piano' && bloccoRuoli(NOMINATIVI)) return alertBox('⛔ Non si può continuare', bloccoRuoli(NOMINATIVI));
   if (W.m === 'piano' && !($('conf-ok') && $('conf-ok').checked)) return toast('Prima conferma i nominativi');
   const b = $('b-invia'); if (b) b.disabled = true;
   try {
