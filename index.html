@@ -764,7 +764,7 @@
     <p class="tenue-pref" id="home-pref-vuoto" hidden>Nessun preferito: apri il menu e tocca la ☆ accanto alle voci che vuoi trovare qui.</p>
     <div class="sez-tit">Strumenti</div>
     <div class="riga-btn strumenti">
-      <button class="btn grigio piccolo blocca-pwd" id="b-collega" onclick="sbloccato() && mostraConfig()">⚙️ Collegamento</button>
+      <button class="btn grigio piccolo blocca-pwd" id="b-collega" hidden onclick="sbloccato() && mostraConfig()">⚙️ Collegamento</button>
       <button class="btn grigio piccolo" onclick="apriGrazie()">🙏 Ringraziamenti</button>
     </div>
     <p style="color:var(--t777777);font-size:11.5px;margin-top:14px" id="info-ver"></p>
@@ -941,6 +941,8 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
 
 let API = '', DEMO = false;
+// database di P.U.M.A.: già collegato per tutti (lo cambia solo il Super amministratore da Strumenti → Collegamento)
+const API_PREDEFINITA = 'https://script.google.com/macros/s/AKfycbySk6cjy41AHL2c9pCMPUNJbZkGNVVglK4z6_7Vt_3hwY6djt8oR17q8j1_430AFDOGyw/exec';
 const SCHEMI = {};
 let W = null;               // compilazione in corso
 let BOZZE = [];
@@ -970,9 +972,9 @@ window.addEventListener('DOMContentLoaded', function avvio() {
   if (q.get('da') === 'beta') { if (installataQualunque()) try { sessionStorage.setItem('puma_vecchia_app', '1'); } catch (e) {} q.delete('da'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
   if (q.get('firma')) { try { sessionStorage.setItem('puma_firma', JSON.stringify({ id: q.get('firma'), c: q.get('c') || 'x_firma_man' })); } catch (e) {} history.replaceState(null, '', location.pathname); }
   if (q.get('p')) { try { sessionStorage.setItem('puma_beta_partecipa', JSON.stringify({ c: q.get('p'), g: q.get('g') || '' })); } catch (e) {} history.replaceState(null, '', location.pathname); }
-  API = lsGet(LS.api, '');
-  if (!API) return mostra('v-config');
+  API = lsGet(LS.api, '') || API_PREDEFINITA;
   if (API === 'demo') DEMO = true;
+  else fetch(API + '?a=ping').catch(() => {});   // sveglia il server mentre si scrive il nome: l'accesso è più rapido
 
   UTENTE = lsGet(LS.utente, null);
   K_PERSONA = UTENTE && UTENTE.k || '';
@@ -1102,9 +1104,11 @@ async function mostraLogin() {
   disegnaLogin();
   if ($('lg-diretto') && $('lg-diretto').value.trim().length >= 2) cercaDiretto();   // chi ha scritto mentre l'elenco arrivava
 }
-function salvaPersoneLocali(j) { try { localStorage.setItem('puma_persone', JSON.stringify({ comandi: j.comandi || [], nonvvf: j.nonvvf || [], tolti: j.tolti || [], il: Date.now() })); } catch (e) {} }
-async function aggiornaPersone() {   // in sottofondo: elenco nuovo, poi si rifà la ricerca in corso
-  try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; salvaPersoneLocali(j);
+function salvaPersoneLocali(j) { try { localStorage.setItem('puma_persone', JSON.stringify({ comandi: j.comandi || [], nonvvf: j.nonvvf || [], tolti: j.tolti || [], v: j.v || '', il: Date.now() })); } catch (e) {} }
+async function aggiornaPersone() {   // in sottofondo: elenco nuovo (solo se è cambiato), poi si rifà la ricerca in corso
+  try { let v = ''; try { v = (JSON.parse(localStorage.getItem('puma_persone') || '{}').v) || ''; } catch (e) {}
+    const j = await apiGet(v ? { a: 'persone', v } : { a: 'persone' }); if (j.uguale) return;
+    PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; salvaPersoneLocali(j);
     if ($('lg-diretto') && document.querySelector('#v-login.on') && $('lg-diretto').value.trim().length >= 2 && !document.querySelector('.pwd-linea')) cercaDiretto(); } catch (e) {}
 }
 // ricerca del nominativo in tutti i Comandi (o enti non VVF) senza scegliere prima il Comando
@@ -3255,7 +3259,7 @@ function salvaConfig() {
 function avviaDemo() { lsSet(LS.api, 'demo'); API = 'demo'; DEMO = true; PERSONE = null; UTENTE ? vaiHome() : mostraLogin(); }
 // strumenti bloccati finché non si rientra con la password
 function sbloccato() { if (UTENTE && !UTENTE.token) { toast('🔒 Reinserisci la password per usarlo'); entraConPassword(); return false; } return true; }
-function mostraConfig() { if (UTENTE && API && !DEMO && livEff() < L_SUPER) { if (!UTENTE.token) return sbloccato(); return toast('🔒 Il Collegamento è riservato ai Super amministratori'); } $('cfg-torna').hidden = !UTENTE; $('cfg-url').value = DEMO ? '' : API; mostra('v-config'); }
+function mostraConfig() { if (!DEMO && !UTENTE) return toast('🔒 Prima accedi: il Collegamento è riservato ai Super amministratori'); if (UTENTE && API && !DEMO && livEff() < L_SUPER) { if (!UTENTE.token) return sbloccato(); return toast('🔒 Il Collegamento è riservato ai Super amministratori'); } $('cfg-torna').hidden = !UTENTE; $('cfg-url').value = DEMO ? '' : API; mostra('v-config'); }
 
 /* ---------------- API ---------------- */
 // chiave della persona (dal codice fiscale, per gli omonimi): viaggia con ogni richiesta
@@ -3407,6 +3411,7 @@ async function vaiHome() {
     if (lf && UTENTE.token) { sessionStorage.removeItem('puma_firma'); return apriFirmaRemota(lf.id, lf.c); }
     if (lf && !UTENTE.token) toast('✍️ Entra con la password per firmare il piano', 5000); } catch (e) {}
   W = null; mostra('v-home');
+  if ($('b-collega')) $('b-collega').hidden = !(DEMO || (UTENTE && UTENTE.token && livEff() >= L_SUPER));   // Collegamento: solo Super amministratori
   $('t-rep-ind').href = 'reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome);
   $('t-rep-ind-p').textContent = 'Libretto di ' + UTENTE.nome;
   $('el-mio-com').textContent = UTENTE.comando;
@@ -4437,7 +4442,7 @@ async function registraPer(persona, funzione) {
     });
     percorsoCompleto(w);
     const restano = vuote().map(it => it.titolo);
-    const jr = await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, risposte: risposteDelPercorso(w),
+    const jr = await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, persona: { nome: persona.nome, comando: persona.comando, k: pe ? pe[3] : '' }, risposte: risposteDelPercorso(w),
       piano: ctx ? { codice: ctx.codice, uid: ctx.uid || '', tipologia: ctx.tipologia || '', comando: ctx.comando, squadra: ctx.squadra, inizio: ctx.inizio }
         : { codice: (W.piano && W.piano.codice) || W.bozzaId || '', uid: (W.piano && W.piano.uid) || '', tipologia: mp.tipologia || '', comando: mp.comando, squadra: mp.squadra, inizio: mp.inizio } });
     attesa(); toast('✅ ' + persona.nome + ' registrato' + (restano.length ? ' (campi lasciati vuoti: ' + restano.join(', ') + ')' : '') + (jr && jr.avviso ? ' · ⚠️ ' + jr.avviso : ''), jr && jr.avviso || restano.length ? 8000 : 3000);

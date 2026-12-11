@@ -1,4 +1,4 @@
-/** [beta 2026-12-08 v · release 2026.12.1]
+/** [beta 2026-12-11 w · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -61,7 +61,10 @@ function doGet(e) {
       case 'schema': return betaSchema_(p.m, p.nocache === '1');
       case 'bozze':  return { bozze: betaElencoBozze_(p.stato || 'PIANIFICATO') };
       case 'bozza':  return { bozza: betaLeggiBozza_(p.id) };
-      case 'persone': return betaPersone_();
+      case 'persone': {   // con v = versione già sul telefono, se non è cambiato nulla non si rimanda l'elenco (accesso più veloce)
+        const o = betaPersone_(), v = o.v || (o.v = betaVersioneElenco_(o));
+        return p.v && p.v === v ? { uguale: true, v } : o;
+      }
       case 'invito': return betaLeggiInvito_(p.t);
       case 'canali': return betaCanali_(p.comando);
       case 'impianti': return { impianti: betaImpianti_(p.comando) };
@@ -678,7 +681,7 @@ function betaScriviRisposta_(m, risposte, extra, rigaEsistente) {
     });
     Object.keys(risposte).forEach(id => { if (!/^x_/.test(id) && !perId[id] && !(risposte[id] == null || risposte[id] === '')) errori.push('domanda ' + id + ' non più presente'); });
     if (errori.length) throw new Error('Risposte non valide → ' + errori.join(' · '));
-    Object.keys(extra || {}).forEach(t => { const k = colonna(t); riga[k] = extra[t]; });
+    Object.keys(extra || {}).forEach(t => { const k = colonna(t); riga[k] = extra[t]; if (/^elenco personale/i.test(t)) valori[t] = extra[t]; });
     if (rigaEsistente) {   // modifica: stessa riga, si tiene l'ora del primo invio
       const prima = sh.getRange(rigaEsistente, 1).getValue(); if (prima instanceof Date) riga[0] = prima;
       sh.getRange(rigaEsistente, 1, 1, riga.length).setValues([riga]);
@@ -1081,7 +1084,20 @@ function betaInvia_(d) {
   const titoli = {}; items.forEach(i => titoli[i.id] = i.titolo);
   const chi = betaSessione_(d.token) || { nome: '', comando: '' };
   const idEvento = d.m === 'registrazione' ? betaNuovoIdEvento_() : '';
-  const scritto = betaScriviRisposta_(d.m, risposte, idEvento ? { 'ID evento': idEvento } : null), ts = scritto.ts;
+  const extraReg = idEvento ? { 'ID evento': idEvento } : null;
+  // registrazione: il nominativo ("Nome - CF") si scrive sempre. Gli elenchi del modulo possono non contenere la persona
+  // (sono una copia del vecchio Modulo Google): senza nominativo la presenza non si vedeva tra i partecipanti.
+  if (d.m === 'registrazione') {
+    const gia = Object.keys(risposte).some(id => /^elenco personale/i.test(titoli[id] || '') && String([].concat(risposte[id])[0] || '').trim());
+    if (!gia) {
+      const per = d.persona && d.persona.nome ? d.persona : chi, chiave = betaChiaveNominativo_(per.nome, per.comando, per.k || chi.k || '');
+      if (chiave) {
+        const itE = items.find(i => /^elenco personale/i.test(i.titolo || '') && String(i.titolo).toLowerCase().indexOf(String(per.comando).toLowerCase().replace(/^(comando|direzione)\s+/, '')) >= 0);
+        extraReg[itE ? itE.titolo : 'Elenco personale ' + per.comando] = chiave;
+      }
+    }
+  }
+  const scritto = betaScriviRisposta_(d.m, risposte, extraReg), ts = scritto.ts;
   let avviso = '';
   if (d.m === 'registrazione') { try { betaScriviSemplificata_(ts, scritto.valori, idEvento); } catch (e) { Logger.log('Semplificata non scritta: ' + e); avviso = 'Registrazione salvata, ma non nel foglio semplificato (' + e.message + '): avvisa l\'amministratore'; } }
 
@@ -1104,7 +1120,7 @@ function betaInvia_(d) {
     // registrazione a un addestramento: si annota anche la tipologia (le registrazioni del Modulo non la hanno),
     // così report e PDF distinguono squadre con la stessa lettera ma tipologia diversa. I dati vecchi restano abbinati come prima.
     if (d.m === 'registrazione' && d.piano && d.piano.tipologia) {
-      const nomi = Object.keys(risposte).filter(id => /^elenco personale/i.test(titoli[id] || '')).map(id => String(risposte[id]).trim()).filter(Boolean);
+      const nomi = Object.keys(scritto.valori).filter(t => /^elenco personale/i.test(t)).map(t => String([].concat(scritto.valori[t])[0] || '').trim()).filter(Boolean);
       const g = String(d.piano.inizio || '').slice(0, 10);
       if (nomi.length) betaFoglio_('BETA_Iscrizioni', ['Data', 'Nominativo', 'Comando organizzatore', 'Squadra', 'Giorno', 'Tipologia', 'Codice addestramento'])
         .appendRow([ts, nomi[0], d.piano.comando || '', d.piano.squadra || '', g, d.piano.tipologia, d.piano.codice || '', idEvento]);
@@ -1205,6 +1221,7 @@ function betaPersone_() {
   // persone tolte dal loro Comando: restano nell'accesso, che al primo ingresso chiede il nuovo Comando
   const tolti = {}; Object.keys(via).forEach(kk => { const com = kk.split('|')[0], t = via[kk]; (tolti[com] = tolti[com] || []).push([t.p.nome, t.p.qual, t.p.alias || '', t.p.k || '', 'T', t.motivo || '']); });
   const out = { comandi: gruppi(per), nonvvf: gruppi(nv), tolti: Object.keys(tolti).map(c => ({ comando: c, persone: tolti[c] })) };
+  out.v = betaVersioneElenco_(out);   // la versione viaggia con l'elenco in cache
   betaCacheScrivi_('persone6', JSON.stringify(out));
   return (BETA_PERSONE_MEM = out);
 }
@@ -2687,4 +2704,24 @@ function betaFirmaPiano_(d) {   // { id, campo, firma (data URL png) | '' per ca
   betaFoglioFirme_().appendRow([new Date(), id, campo, a.nome, firma]);
   try { betaRegistro_(a, firma ? 'FIRMA PIANO' : 'FIRMA CANCELLATA', '', 'piano', id + ' · ' + campo); } catch (e) {}
   return { ok: true };
+}
+
+// "Nome Cognome - CF" come negli elenchi (Elenco_Filtrato / _NONVVF): per i nominativi delle registrazioni
+function betaChiaveNominativo_(nome, comando, k) {
+  nome = String(nome || '').trim(); comando = String(comando || '').trim(); if (!nome) return '';
+  const ss = SpreadsheetApp.openById(BETA_DB_ID), trovati = [];
+  ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF'].forEach(f => {
+    const sh = ss.getSheetByName(f); if (!sh) return;
+    sh.getRange(2, 2, Math.max(1, sh.getLastRow() - 1), 2).getDisplayValues().forEach(r => {
+      if (String(r[0]).split(' - ')[0].trim() === nome && (f !== 'Elenco_Filtrato' || String(r[1]).trim() === comando)) trovati.push(String(r[0]).trim());
+    });
+  });
+  if (!trovati.length) return nome;
+  if (trovati.length > 1 && k) { const x = trovati.find(t => { const cf = (t.split(' - ')[1] || '').trim(); return cf && betaChiavePersona_(cf) === k; }); if (x) return x; }
+  return trovati[trovati.length - 1];
+}
+
+function betaVersioneElenco_(o) {
+  const d = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify({ a: o.comandi, b: o.nonvvf, t: o.tolti }), Utilities.Charset.UTF_8);
+  return d.map(b => ((b & 255) + 256).toString(16).slice(1)).join('').slice(0, 16);
 }
