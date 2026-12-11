@@ -1,4 +1,4 @@
-/** [beta 2026-12-11 x · release 2026.12.1]
+/** [beta 2026-12-11 y · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -510,7 +510,7 @@ function betaPianiGiorno_(giorno, nome) {
     try { const o = JSON.parse((b.risposte || {}).x_orario || 'null'); if (o && o.giorni && o.giorni.length) giorni = o.giorni.filter(g => !g.festivo).map(g => String(g.data)); } catch (e) {}
     if (!['PIANIFICATO', 'CONCLUSO'].includes(b.stato) || giorni.indexOf(giorno) < 0) return;
     // le risposte servono alla pagina per ricavare orario di fine e area (le legge con lo schema del modulo)
-    out.push({ codice: b.id, uid: b.uid, fonte: 'beta', stato: b.stato, comando: b.comando, squadra: b.squadra, tipologia: b.tipologia, inizio: b.inizio, descrizione: b.descrizione, autore: b.note, risposte: b.risposte });
+    out.push({ codice: b.id, uid: b.uid, fonte: 'beta', stato: b.stato, test: betaPianoTest_(x.r), comando: b.comando, squadra: b.squadra, tipologia: b.tipologia, inizio: b.inizio, descrizione: b.descrizione, autore: b.note, risposte: b.risposte });
     chiavi[k(b.comando, b.squadra, b.inizio)] = 1;
   });
   const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Piano_Di_Sicurezza');
@@ -600,6 +600,11 @@ function betaSalvaBozzaSenzaLock_(d, stato) {
 }
 
 // piano di TEST: lo cancella chiunque (anche se già inviato); piano REALE: solo un livello superiore (≥1) del Comando organizzatore
+function betaRegTest_(d) {
+  const p = d.piano; if (!p) return false;
+  if (p.test || /^TEST_/i.test(String(p.codice || ''))) return true;
+  try { const x = betaRigheBozze_().righe.find(x => x.r[0] === p.codice || (p.uid && betaOggettoBozza_(x.r).uid === p.uid)); return !!x && betaPianoTest_(x.r); } catch (e) { return false; }
+}
 function betaPianoTest_(r) {
   if (BETA_SOLO_TEST) return true;
   let ris = {}; try { ris = JSON.parse(r[11] || '{}'); } catch (e) {}
@@ -1084,7 +1089,8 @@ function betaInvia_(d) {
   }
   const titoli = {}; items.forEach(i => titoli[i.id] = i.titolo);
   const chi = betaSessione_(d.token) || { nome: '', comando: '' };
-  const idEvento = d.m === 'registrazione' ? betaNuovoIdEvento_() : '';
+  // registrazione a un piano di Test: l'evento è di Test anche lui (ID "TEST-EV-…"), così si distingue da quelle vere
+  const idEvento = d.m === 'registrazione' ? (betaRegTest_(d) ? 'TEST-' : '') + betaNuovoIdEvento_() : '';
   const extraReg = idEvento ? { 'ID evento': idEvento } : null;
   // registrazione: il nominativo ("Nome - CF") si scrive sempre. Gli elenchi del modulo possono non contenere la persona
   // (sono una copia del vecchio Modulo Google): senza nominativo la presenza non si vedeva tra i partecipanti.

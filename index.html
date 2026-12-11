@@ -349,6 +349,11 @@
   .riep-pag { background: var(--pan); border: 1px solid var(--bordo); border-radius: 6px; margin: 10px 0; overflow: hidden; }
   .riep-pag h4 { margin: 0; padding: 10px 12px; font-size: 14px; color: var(--acl); background: var(--t2c2c2c); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .riep-pag dl { margin: 0; padding: 4px 12px 10px; }
+  .riep-pag { position: relative; }
+  .riep-pag .riep-mod { position: absolute; top: 8px; right: 8px; }
+  .riep-pag dt:first-of-type { padding-right: 100px; min-height: 24px; }
+  .scheda.piano-test { border: 2px dashed #f0a020; background: repeating-linear-gradient(135deg, rgba(240,160,32,.10) 0 12px, rgba(240,160,32,.04) 12px 24px); }
+  .scheda.piano-test .striscia-test { background: #f0a020; color: #1b1b1b; font-weight: 700; font-size: 12.5px; text-align: center; border-radius: 4px; padding: 3px 6px; margin: -2px 0 8px; letter-spacing: .5px; }
   .riep-pag dt { font-size: 12px; color: var(--tenue); margin-top: 8px; }
   .riep-pag dd { margin: 2px 0 0; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
   .riep-pag dd.vuoto { color: var(--t777777); font-style: italic; }
@@ -3568,7 +3573,7 @@ function disegnaPiani() {
     const tit = i === 0 || mio(el[i - 1]) !== mio(p) ? `<div class="sez-tit" style="margin:${i ? 18 : 4}px 0 8px">${GRUPPI[mio(p)]}</div>` : '';
     const ora = p.inizio ? new Date(p.inizio).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
     const st = p.stato === 'PIANIFICATO' ? '<span class="badge b-domani">PIANIFICATO</span>' : '<span class="badge b-fut">' + (p.fonte === 'modulo' ? 'INVIATO' : 'CONCLUSO') + '</span>';
-    return tit + `<div class="scheda">
+    return tit + `<div class="scheda${p.test ? ' piano-test' : ''}">${p.test ? '<div class="striscia-test">🧪 PIANO DI TEST · non è un addestramento vero</div>' : ''}
       <div class="t"><span class="codice">${esc(codiceGiorno(p.codice, gSel))}</span>${st}${p.test ? '<span class="badge b-test">TEST</span>' : ''}</div>
       <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4>
       <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.risposte && testoGiorno(p.risposte, gSel) ? '📍 ' + esc(testoGiorno(p.risposte, gSel)) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>
@@ -4341,7 +4346,7 @@ function metaBozza(w = W) {
 function mostraFine() {
   if (W) W.dalRiep = false;
   mostra('v-fine');
-  $('sotto').textContent = W.s.titoloModulo + ' · riepilogo';
+  $('sotto').textContent = 'Riepilogo';
   const pian = W.modo === 'pianifica';
   let h = `<h2 style="color:${pian ? 'var(--t90caf9)' : 'var(--acl)'};font-size:19px;margin:6px 0">${pian ? '📅 Salva la pianificazione' : '📋 Riepilogo prima dell\'invio'}</h2>`;
   if (pian) {
@@ -4358,13 +4363,13 @@ function mostraFine() {
   h += W.storia.map(i => {
     const p = W.s.pagine[i], its = itemsVisibili(i).filter(eDomanda);
     if (!its.length) return '';
-    return `<div class="riep-pag"><h4><span>${esc(p.titolo || 'Sezione ' + (i + 1))}</span><button class="btn grigio piccolo" onclick="vaiA(${i})">Modifica</button></h4><dl>${
+    return `<div class="riep-pag"><button class="btn grigio piccolo riep-mod" onclick="vaiA(${i})">✏️ Modifica</button><dl>${
       its.map(it => { const t = testoRisposta(it, W.risposte[it.id]); return `<dt>${esc(it.titolo)}</dt><dd class="${t ? '' : 'vuoto'}">${t ? esc(t) : 'non compilato'}</dd>`; }).join('')}</dl></div>`;
   }).join('');
   if (W.m === 'piano' && !pian) h += '<div id="conf-nomi" class="conf-nomi">Carico i nominativi registrati…</div><div id="firme" class="conf-nomi"></div>';
   h += `<div class="riga-btn" style="margin:16px 0 6px">${pian
       ? '<button class="btn blu pieno" style="flex:1" onclick="salvaBozza(true)">💾 Salva pianificazione</button>'
-      : '<button class="btn pieno" style="flex:1" id="b-invia" onclick="invia()"' + (W.m === 'piano' ? ' disabled' : '') + '>📨 Invia ' + esc(W.s.titoloModulo) + '</button>'}
+      : '<button class="btn pieno" style="flex:1" id="b-invia" onclick="invia()"' + (W.m === 'piano' ? ' disabled' : '') + '>📨 Invia</button>'}
       ${W.m === 'piano' ? '<button class="btn grigio" onclick="pdfCorrente()">📄 PDF</button>' : ''}</div>
       ${W.m === 'piano' && !pian ? '<div class="riga-btn" style="margin:0 0 8px"><button class="btn grigio piccolo" style="flex:1" onclick="foglioFirme(false)">🖨️ Stampa solo il foglio firme</button><button class="btn grigio piccolo" style="flex:1" onclick="foglioFirme(true)">📤 Invia il foglio firme</button></div>' : ''}
       <button class="btn grigio piccolo" onclick="indietroDaFine()">‹ Torna all'ultima sezione</button>`;
