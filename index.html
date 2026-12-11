@@ -385,6 +385,17 @@
   .scelta2 { display: grid; gap: 10px; } @media (min-width: 700px) { .scelta2 { grid-template-columns: 1fr 1fr; } }
   .strumenti { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .strumenti .btn { width: 100%; padding: 7px 4px; font-size: 12.5px; white-space: nowrap; min-height: 38px; }
   @media (max-width: 420px) { .strumenti .btn { font-size: 11px; gap: 4px; } }
+  .alb-dir { border: 1px solid var(--bordo); border-radius: 6px; margin: 8px 0; background: var(--pan); }
+  .alb-dir > summary, .alb-com > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; font-family: var(--ft); font-weight: 700; }
+  .alb-dir > summary::-webkit-details-marker, .alb-com > summary::-webkit-details-marker { display: none; }
+  .alb-dir > summary { padding: 11px 12px; font-size: 15px; color: var(--acl); }
+  .alb-dir > summary::before, .alb-com > summary::before { content: '▸'; transition: transform .15s; }
+  .alb-dir[open] > summary::before, .alb-com[open] > summary::before { transform: rotate(90deg); }
+  .alb-com { margin: 0 8px 8px 14px; border-left: 2px solid var(--bordo); padding-left: 8px; }
+  .alb-com > summary { padding: 8px 4px; font-size: 14px; }
+  .alb-com .scheda { margin-left: 4px; }
+  .alb-n { margin-left: auto; background: var(--t2a2a2a); border: 1px solid var(--bordo); border-radius: 10px; padding: 1px 8px; font-size: 12px; color: var(--tenue); }
+  .alb-tuo { font-weight: 400; font-size: 11px; color: var(--ok, #66bb6a); border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; }
   .briciole { font-size: 13px; color: var(--tenue); margin: 2px 0 10px; } .briciole a { color: var(--tenue); }
   /* contesto di Test (Partecipa, registrazione, compilazione, riepilogo di un piano di Test): sempre ben visibile */
   #banda-test { position: sticky; top: var(--hdr, 0px); z-index: 30; background: repeating-linear-gradient(135deg, #f0a020 0 14px, #e08e00 14px 28px); color: #1b1b1b;
@@ -3591,7 +3602,6 @@ function disegnaPiani() {
   const dirDi = c => { if (/^direzione/i.test(c || '')) return c; const x = (PERSONE || []).find(y => y.comando === c); return x ? x.direzione || '' : ''; };
   const mioCom = UTENTE ? UTENTE.comando : '', miaDir = dirDi(mioCom);
   const mio = p => p.comando === mioCom ? 0 : miaDir && dirDi(p.comando) === miaDir ? 1 : 2;
-  const GRUPPI = [`🏢 Il tuo Comando · ${esc(mioCom.replace(/^Comando /, ''))}`, `🏛️ La tua Direzione · ${esc(String(miaDir).replace(/^Direzione /, ''))}`, '🌍 Altri Comandi e Direzioni'];
   // i piani della beta di altri Comandi si vedono solo se "interregionali" (o cercandoli con il codice esatto)
   // altri enti: vedono anche i piani dei Comandi della provincia e della regione in cui operano
   const nn = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
@@ -3603,11 +3613,10 @@ function disegnaPiani() {
   const el = PIANI.filter(aperto).filter(p => !q || [p.codice, codG(p), p.comando, p.squadra, p.tipologia, p.descrizione].join(' ').toLowerCase().includes(q))
     .sort((a, b) => mio(a) - mio(b) || String(a.inizio).localeCompare(String(b.inizio)));
   if (!el.length) { $('sc-lista').innerHTML = `<div class="vuoto-el">${PIANI.length ? 'Nessun piano corrisponde alla ricerca.' : 'Nessun addestramento pianificato per questo giorno.'}</div>`; return; }
-  $('sc-lista').innerHTML = el.map((p, i) => {
-    const tit = i === 0 || mio(el[i - 1]) !== mio(p) ? `<div class="sez-tit" style="margin:${i ? 18 : 4}px 0 8px">${GRUPPI[mio(p)]}</div>` : '';
+  const scheda = p => {
     const ora = p.inizio ? new Date(p.inizio).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
     const st = p.stato === 'PIANIFICATO' ? '<span class="badge b-domani">PIANIFICATO</span>' : '<span class="badge b-fut">' + (p.fonte === 'modulo' ? 'INVIATO' : 'CONCLUSO') + '</span>';
-    return tit + `<div class="scheda${p.test ? ' piano-test' : ''}">${p.test ? '<div class="striscia-test">🧪 PIANO DI TEST · non è un addestramento vero</div>' : ''}
+    return `<div class="scheda${p.test ? ' piano-test' : ''}">${p.test ? '<div class="striscia-test">🧪 PIANO DI TEST · non è un addestramento vero</div>' : ''}
       <div class="t"><span class="codice">${esc(codiceGiorno(p.codice, gSel))}</span>${st}${p.test ? '<span class="badge b-test">TEST</span>' : ''}</div>
       <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4>
       <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.risposte && testoGiorno(p.risposte, gSel) ? '📍 ' + esc(testoGiorno(p.risposte, gSel)) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>
@@ -3617,6 +3626,19 @@ function disegnaPiani() {
         <button class="btn grigio piccolo" style="width:100%" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`
       : `<button class="btn pieno blu" style="width:100%" onclick="registraSuPiano('${esc(p.codice)}')">✋ Mi registro a questo addestramento</button>
         <button class="btn grigio piccolo" style="width:100%;margin-top:6px" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`}</div>`;
+  };
+  // albero: Direzione (regione) › Comando › piani. Aperti il tuo Comando e la tua Direzione; con una ricerca tutto aperto
+  const reg = d => String(d || 'Altre strutture').replace(/^Direzione (Regionale )?/i, '');
+  const dirs = new Map();
+  el.forEach(p => { const d = /^direzione/i.test(p.comando || '') ? p.comando : (dirDi(p.comando) || 'Altre strutture'); if (!dirs.has(d)) dirs.set(d, new Map());
+    const cm = dirs.get(d); if (!cm.has(p.comando)) cm.set(p.comando, []); cm.get(p.comando).push(p); });
+  const ordD = [...dirs.keys()].sort((a, b) => (b === miaDir) - (a === miaDir) || (a === 'Altre strutture') - (b === 'Altre strutture') || reg(a).localeCompare(reg(b), 'it'));
+  const tutto = !!q || el.length <= 3;
+  $('sc-lista').innerHTML = ordD.map(d => {
+    const cm = dirs.get(d), n = [...cm.values()].reduce((t, x) => t + x.length, 0), mia = d === miaDir || cm.has(mioCom);
+    const ordC = [...cm.keys()].sort((a, b) => (b === mioCom) - (a === mioCom) || /^direzione/i.test(b) - /^direzione/i.test(a) || String(a).localeCompare(String(b), 'it'));
+    return `<details class="alb-dir"${tutto || mia ? ' open' : ''}><summary>🏛️ ${esc(reg(d))}${mia ? ' <small class="alb-tuo">la tua</small>' : ''}<span class="alb-n">${n}</span></summary>${
+      ordC.map(c => `<details class="alb-com"${tutto || c === mioCom || cm.size === 1 ? ' open' : ''}><summary>${/^direzione/i.test(c) ? '🏛️' : '🏢'} ${esc(String(c).replace(/^Comando /, ''))}${c === mioCom ? ' <small class="alb-tuo">il tuo</small>' : ''}${cm.get(c).some(p => p.test) ? ' <span class="badge b-test">TEST</span>' : ''}<span class="alb-n">${cm.get(c).length}</span></summary>${cm.get(c).map(scheda).join('')}</details>`).join('')}</details>`;
   }).join('');
 }
 async function registrazioneIndividuale(tipo) {
