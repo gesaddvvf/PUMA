@@ -280,6 +280,9 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
       if (d.a === 'invita') { serve(d.token, 2); return { ok: true, email: d.nome[0].toLowerCase() + '*****@vigilfuoco.it', demo: location.pathname + '?demo=1&invito=' + encodeURIComponent('inv|' + d.nome + '|' + d.comando) }; }
       if (d.a === 'passwordTemporanea') { serve(d.token, 2); const x = U(), k = kk(d.nome, d.comando), pw = 'temp' + Math.random().toString(36).slice(2, 8); x[k] = Object.assign(x[k] || {}, { pw, nome: d.nome, comando: d.comando }); salvaU(x); return { ok: true, password: pw }; }
       if (d.a === 'salvaProfilo') { const pr = JSON.parse(localStorage.getItem('puma_beta_demo_prof') || '{}'); pr[d.nome + '|' + d.comando] = { turno: d.turno, salto: d.salto }; localStorage.setItem('puma_beta_demo_prof', JSON.stringify(pr)); return { ok: true }; }
+      if (d.a === 'avvisiIC') { serve(d.token, 0); const fatti = JSON.parse(localStorage.getItem('puma_beta_demo_tard') || '[]');
+        return { ok: true, tardive: [{ id: 'EV-DEMO-TARD1', nomi: ['Gialli Sara'], quando: new Date(Date.now() - 36e5).toISOString(), piano: { codice: 'PDS-512', comando: 'Comando Ravenna', squadra: 'ALFA', giorno: new Date().toISOString().slice(0, 10), tipologia: 'SFA (Soccorso Fluviale Alluvionale)' } }].filter(t => !fatti.includes(t.id)) }; }
+      if (d.a === 'decidiTardivo') { const f = JSON.parse(localStorage.getItem('puma_beta_demo_tard') || '[]'); f.push(d.id); localStorage.setItem('puma_beta_demo_tard', JSON.stringify(f)); return { ok: true }; }
       if (d.a === 'togliPartecipante') { serve(d.token, 0); if (!d.motivo) throw new Error('Scrivi il motivo');
         const t = JSON.parse(localStorage.getItem('puma_beta_demo_tolti') || '[]'); t.push(d.nome); localStorage.setItem('puma_beta_demo_tolti', JSON.stringify(t)); return { ok: true }; }
       if (d.a === 'cambiaFunzione') {

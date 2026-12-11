@@ -3478,6 +3478,38 @@ async function aggiornaModuli() {
 }
 
 /* ---------------- HOME ---------------- */
+// Registrazioni TARDIVE (arrivate dopo l'invio del piano o dopo la conferma dei presenti): l'IC le conferma o le toglie
+let TARDIVE = [], TARDIVE_VISTE = '';
+async function controllaTardive(apri) {
+  if (!UTENTE || !UTENTE.token || UTENTE.nonvvf) return;
+  try { const j = await apiPost({ a: 'avvisiIC' }); TARDIVE = j.tardive || []; } catch (e) { return; }
+  const box = $('home-tardive');
+  if (box) box.innerHTML = TARDIVE.length ? `<div class="avviso rosso">⏰ <b>${TARDIVE.length} ${TARDIVE.length === 1 ? 'registrazione arrivata' : 'registrazioni arrivate'} dopo</b> l'invio del piano o la conferma dei presenti: come Responsabile Addestramento devi confermarle. <a href="#" onclick="mostraTardive();return false">Apri</a></div>` : '';
+  const chiave = TARDIVE.map(t => t.id).join(',');
+  if (TARDIVE.length && (apri || chiave !== TARDIVE_VISTE)) { TARDIVE_VISTE = chiave; mostraTardive(); }
+}
+function mostraTardive() {
+  document.querySelectorAll('#box-avviso').forEach(e => e.remove());
+  if (!TARDIVE.length) return;
+  const d = document.createElement('div'); d.id = 'box-avviso';
+  const gio = g => new Date(g + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  d.innerHTML = `<div class="ba-in" style="max-height:85vh;overflow:auto"><h3>⏰ Da confermare</h3>
+    <p style="margin-bottom:8px">Si sono registrati <b>dopo</b> l'invio del piano o la conferma dei presenti. Come Responsabile Addestramento (IC) conferma chi era presente e togli chi non c'entra.</p>
+    ${TARDIVE.map((t, i) => `<div class="scheda" style="margin:8px 0;padding:10px">
+      <b>${esc(t.nomi.join(', '))}</b><div class="m" style="font-size:13px">${esc(String(t.piano.comando).replace(/^Comando /, ''))}${t.piano.squadra ? ' · ' + esc(t.piano.squadra) : ''} · ${esc(gio(t.piano.giorno))}${t.piano.tipologia ? '<br>🏷️ ' + esc(t.piano.tipologia) : ''}<br>🕗 registrato ${esc(new Date(t.quando).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }))}</div>
+      <div class="riga-btn" style="margin-top:8px"><button class="btn verde pieno piccolo" style="flex:1" data-td="${i}" data-az="conferma">✅ Confermo</button><button class="btn grigio piccolo" data-td="${i}" data-az="togli">🗑️ Togli</button></div></div>`).join('')}
+    <button type="button" class="btn grigio" style="width:100%;margin-top:6px" onclick="this.closest('#box-avviso').remove()">Più tardi</button></div>`;
+  document.body.appendChild(d);
+  d.querySelectorAll('[data-td]').forEach(b => b.onclick = async () => {
+    const t = TARDIVE[+b.dataset.td], az = b.dataset.az; let motivo = '';
+    if (az === 'togli') { motivo = prompt(`Togliere ${t.nomi.join(', ')} dall'addestramento?\nLa registrazione viene cancellata.\n\nMotivo:`); if (motivo == null) return; if (!motivo.trim()) return toast('Scrivi il motivo', 4000); }
+    try { attesa(az === 'togli' ? 'Tolgo…' : 'Confermo…'); await apiPost({ a: 'decidiTardivo', id: t.id, azione: az, motivo }); attesa();
+      toast(az === 'togli' ? '🗑️ Tolto' : '✅ Confermato', 3000); TARDIVE.splice(+b.dataset.td, 1); TARDIVE_VISTE = TARDIVE.map(x => x.id).join(',');
+      if ($('home-tardive')) controllaTardive(false); TARDIVE.length ? mostraTardive() : d.remove(); }
+    catch (e) { attesa(); toast(e.message, 7000); }
+  });
+}
+setInterval(() => { if (!document.hidden && UTENTE && UTENTE.token && !document.querySelector('#box-avviso')) controllaTardive(); }, 180000);
 async function vaiHome() {
   if (UTENTE) setTimeout(preparaModuli, 1200);
   if (!UTENTE) return mostraLogin();
@@ -3503,7 +3535,8 @@ async function vaiHome() {
      <div class="riga-btn" style="margin-top:8px"><button class="btn oro piccolo" onclick="riprendiWip()">Riprendi</button><button class="btn grigio piccolo" onclick="lsDel(LS.wip);vaiHome()">Scarta</button></div></div>`);
   if (UTENTE.token && (UTENTE.mancanti || []).length) av.push(`<div class="avviso rosso">📋 Completa i tuoi dati: <b>${UTENTE.mancanti.map(esc).join(', ')}</b>. <a href="#" onclick="aggiornaDati();return false">Completa ora</a>.</div>`);
   if (!UTENTE.nonvvf && !UTENTE.turno) av.push('<div class="avviso giallo">🕐 Indica il tuo <b>turno e salto</b>: <a href="#" onclick="aggiornaDati();return false">impostali ora</a>.</div>');
-  $('home-avvisi').innerHTML = av.join('');
+  $('home-avvisi').innerHTML = av.join('') + '<div id="home-tardive"></div>';
+  controllaTardive();
   $('info-ver').textContent = 'P.U.M.A. · release ' + PUMA_RELEASE + (DEMO ? ' · modalità esempio' : '');
   try {
     const j = await apiGet({ a: 'bozze' });

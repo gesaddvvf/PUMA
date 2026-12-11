@@ -1,4 +1,4 @@
-/** [beta 2026-12-11 z2 · release 2026.12.1]
+/** [beta 2026-12-11 z3 · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -90,6 +90,8 @@ function doPost(e) {
       case 'invia':        if (d.m !== 'profilazione') betaRichiedi_(d.token, 0); return betaInvia_(d);
       case 'cambiaFunzione': betaRichiedi_(d.token, 0); return betaCambiaFunzione_(d);
       case 'togliPartecipante': return betaTogliPartecipante_(d);
+      case 'avvisiIC': return betaAvvisiIC_(d);
+      case 'decidiTardivo': return betaDecidiTardivo_(d);
       case 'salvaProfilo': return betaSalvaProfilo_(d);
       case 'associaStato': return betaAssociaStato_(d);
       case 'associaRichiedi': return betaAssociaRichiedi_(d);
@@ -1483,6 +1485,53 @@ function betaTogliPartecipante_(d) {
       return { ok: true, id };
     }
     throw new Error('Registrazione di ' + d.nome + ' non trovata per questo addestramento');
+  } finally { lock.releaseLock(); }
+}
+
+// ---- Registrazioni TARDIVE: arrivate dopo che il piano è stato inviato o dopo la conferma dei presenti.
+//      Il Responsabile Addestramento (IC) di quel piano le vede all'accesso e le conferma o le toglie.
+function betaTardive_() {
+  const tz = Session.getScriptTimeZone(), da = Date.now() - 10 * 864e5, nT = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const gg = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v || '').slice(0, 10);
+  const ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[10] instanceof Date && x.r[10].getTime() >= da);
+  const chiave = x => x.r[17] || x.r[16] || [nT(x.r[5]), nT(x.r[6]), gg(x.r[7])].join('|');
+  const inviato = {}; try { betaRigheBozze_().righe.forEach(b => { if (b.r[3] === 'CONCLUSO' && b.r[2] instanceof Date) { inviato[b.r[0]] = b.r[2].getTime(); if (b.r[16]) inviato[b.r[16]] = b.r[2].getTime(); } }); } catch (e) {}
+  const confermato = {}; ev.forEach(x => { if (x.r[2] === 'CONFERMATO' && x.r[13] instanceof Date) { const k = chiave(x); confermato[k] = Math.min(confermato[k] || Infinity, x.r[13].getTime()); } });
+  return ev.filter(x => {
+    if (x.r[2] !== 'DA CONFERMARE') return false;
+    const t = x.r[10].getTime(), k = chiave(x), inv = inviato[x.r[17]] || inviato[x.r[16]];
+    return (confermato[k] && t > confermato[k]) || (inv && t > inv);
+  }).map(x => ({ id: x.r[0], nomi: String(x.r[3] || '').split('\n').map(n => n.split(' - ')[0].trim()).filter(Boolean), quando: x.r[10].toISOString(),
+    piano: { codice: x.r[16] || '', uid: x.r[17] || '', comando: x.r[5], squadra: x.r[6], giorno: gg(x.r[7]), tipologia: x.r[8] || '' } }));
+}
+function betaSonoICDi_(a, p) {
+  try { return (betaDatiPdf_(p.comando, p.squadra, [p.giorno], p.tipologia).personale || []).some(x => /responsabile addestramento/i.test(x.funzione) && betaNomeDi_(x.nome) === betaNomeDi_(a.nome)); }
+  catch (e) { return false; }
+}
+function betaAvvisiIC_(d) {
+  const a = betaRichiedi_(d.token, 0), memo = {};
+  const el = betaTardive_().filter(t => { const k = [t.piano.comando, t.piano.squadra, t.piano.giorno, t.piano.tipologia].join('|'); if (!(k in memo)) memo[k] = betaSonoICDi_(a, t.piano); return memo[k]; });
+  return { tardive: el };
+}
+function betaDecidiTardivo_(d) {
+  const a = betaRichiedi_(d.token, 0), t = betaTardive_().find(x => x.id === d.id);
+  if (!t) throw new Error('Registrazione non trovata o già gestita');
+  if (!betaSonoICDi_(a, t.piano) && !(a.livello >= 1 && (betaPuoRuoli_(a, t.piano.comando) || String(a.comando).trim() === String(t.piano.comando).trim())))
+    throw new Error('🔒 Solo il Responsabile Addestramento (IC) di questo addestramento');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const { sh, righe } = betaEventi_(), ev = righe.find(x => x.r[0] === d.id); if (!ev) throw new Error('Evento non trovato');
+    if (d.azione === 'togli') {
+      if (!String(d.motivo || '').trim()) throw new Error('Scrivi il motivo');
+      const ss = SpreadsheetApp.openById(BETA_DB_ID);
+      [BETA_MODULI.registrazione.foglio, 'Registrazione_Attivita_Semplificata', 'BETA_Iscrizioni'].forEach(f => { const y = ss.getSheetByName(f); if (y) betaCancellaRighePerId_(y, d.id); });
+      sh.getRange(ev.riga, 3).setValue('TOLTO'); sh.getRange(ev.riga, 13).setValue(new Date());
+      betaRegistro_(a, 'TOLTO DAL PIANO', d.id, 'registrazione', { nomi: t.nomi, piano: t.piano, motivo: d.motivo, tardiva: true });
+      return { ok: true, tolto: true };
+    }
+    sh.getRange(ev.riga, 3).setValue('CONFERMATO'); sh.getRange(ev.riga, 14, 1, 2).setValues([[new Date(), a.nome]]);
+    betaRegistro_(a, 'CONFERMATO', d.id, 'registrazione', 'registrazione tardiva confermata dall\'IC: ' + t.nomi.join(', '));
+    return { ok: true, confermato: true };
   } finally { lock.releaseLock(); }
 }
 
