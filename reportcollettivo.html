@@ -620,8 +620,10 @@ let MANOVRE_N = [];        // righe (N): attività generiche, non manovre previs
 let colReg = {}, colPiano = {}, colElenco = {}, diag = {};
 
 const ISCR = new Map();   // nome|comando|squadra|giorno → tipologia
+const ISCR_TEST = new Set();   // nome|comando|squadra|giorno di chi si è registrato a un piano di Test (codice TEST_… o ID TEST-EV-…)
 function caricaIscrizioni(rows) {
-  ISCR.clear();
+  ISCR.clear(); ISCR_TEST.clear();
+  (rows || []).slice(1).forEach(r => { if (r[1] && (/^TEST_/i.test(r[6] || '') || /^TEST-/i.test(r[7] || ''))) ISCR_TEST.add([normKey(String(r[1]).split(' - ')[0]), comandoKey(r[2]), squadraKey(r[3]), String(r[4]).slice(0, 10)].join('|')); });
   (rows || []).slice(1).forEach(r => { if (r[1] && r[5]) ISCR.set([normKey(String(r[1]).split(' - ')[0]), comandoKey(r[2]), squadraKey(r[3]), String(r[4]).slice(0, 10)].join('|'), r[5]); });
 }
 function scaricaCsv(gid, header) {
@@ -952,8 +954,9 @@ function elaboraReg(reg, pianoIdx) {
         const f = cand.filter(p => normKey(p.tipologia).includes(ka) || ka.includes(normKey(p.tipologia)));
         if (f.length) cand = f;
       }
-      // registrazioni a un piano di Test (Compilazione: Test): fuori dai report
+      // registrazioni a un piano di Test (Compilazione: Test, oppure iscrizione a un piano TEST_…): fuori dai report
       if (cand.length && cand.every(p => p.test)) { scartate++; return; }
+      if (ISCR_TEST.has([normKey(separaNome(g(r, 'nome')).nome), comandoKey(g(r, 'organizzatore')), squadraKey(a.team), a.giorno].join('|'))) { scartate++; return; }
       cand = cand.filter(p => !p.test);
       if (cand.length) {
         const p = cand[cand.length - 1];
