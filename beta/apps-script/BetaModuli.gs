@@ -1,4 +1,4 @@
-/** [beta 2026-12-11 z3 · release 2026.12.1]
+/** [beta 2026-12-11 z4 · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -585,7 +585,8 @@ function betaSalvaBozzaSenzaLock_(d, stato) {
       const sq = betaSquadraLibera_(m.comando, m.inizio, x ? x.r[0] : null, m.squadra, d.squadreAmmesse, m.tipologia, betaGiorniDi_(m.inizio, d.risposte));
       if (sq && sq !== m.squadra) { m.squadra = sq; if (d.idSquadra) (d.risposte = d.risposte || {})[d.idSquadra] = sq; }
     }
-    if (x && x.r[3] === 'CONCLUSO') throw new Error('Questa pianificazione è già stata conclusa e inviata');
+    // piano già inviato: si può modificare e reinviare solo se è di Test (resta CONCLUSO, stesso codice)
+    if (x && x.r[3] === 'CONCLUSO') { if (!betaPianoTest_(x.r)) throw new Error('Questa pianificazione è già stata conclusa e inviata'); stato = 'CONCLUSO'; }
     // il codice segue i dati: se cambiano data, squadra o tipologia prima dell'invio, si aggiorna
     const id = (x && x.r[3] === 'CONCLUSO') ? x.r[0] : betaCodiceAddestramento_(m, righe, x ? x.r[0] : null);
     const riga = [id, x ? x.r[1] : ora, ora, stato, d.m || 'piano',

@@ -3574,9 +3574,14 @@ function quando(s) {
 async function apriElenco(mie) {
   if (soloPartecipa()) return apriScelta();
   mostra('v-elenco'); $('el-mie').checked = !!mie; if (mie) $('el-mio').checked = false; $('el-lista').innerHTML = '<div class="vuoto-el">Carico…</div>';
-  try { BOZZE = ((await apiGet({ a: 'bozze' })).bozze || []).filter(b => b.modulo === 'piano'); disegnaElenco(); }
+  try {
+    const [a, c] = await Promise.all([apiGet({ a: 'bozze' }), apiGet({ a: 'bozze', stato: 'CONCLUSO' }).catch(() => ({ bozze: [] }))]);
+    BOZZE = (a.bozze || []).filter(b => b.modulo === 'piano');
+    INVIATI_TEST = (c.bozze || []).filter(b => b.modulo === 'piano' && /^TEST_/i.test(b.id));   // piani di Test già inviati: si modificano e si reinviano
+    disegnaElenco(); }
   catch (e) { $('el-lista').innerHTML = `<div class="avviso rosso">Non riesco a leggere i piani pianificati: ${esc(e.message)}</div>`; }
 }
+let INVIATI_TEST = [];
 function disegnaElenco() {
   const f = $('el-filtro').value.trim().toLowerCase();
   const mio = $('el-mio').checked && UTENTE;
@@ -3584,7 +3589,14 @@ function disegnaElenco() {
   const el = BOZZE.filter(b => !mio || b.comando === UTENTE.comando).filter(b => !mie || String(b.note || '').includes(UTENTE.nome))
     .filter(b => !f || [b.comando, b.squadra, b.tipologia, b.descrizione, b.note].join(' ').toLowerCase().includes(f))
     .sort((a, b) => (new Date(a.inizio) || 0) - (new Date(b.inizio) || 0));
-  if (!el.length) { $('el-lista').innerHTML = '<div class="vuoto-el">Nessun addestramento pianificato.<br><br><button class="btn" onclick="nuovo(\'piano\',\'pianifica\')">📅 Pianificane uno</button></div>'; return; }
+  const it = INVIATI_TEST.filter(b => !mio || b.comando === UTENTE.comando).filter(b => !mie || String(b.note || '').includes(UTENTE.nome))
+    .filter(b => !f || [b.id, b.comando, b.squadra, b.tipologia, b.descrizione, b.note].join(' ').toLowerCase().includes(f))
+    .sort((a, b) => String(b.inizio).localeCompare(String(a.inizio)));
+  const htmlTest = it.length ? `<div class="sez-tit" style="margin:18px 0 6px;color:#f0a020">🧪 Piani di Test già inviati · si possono modificare e reinviare</div>` + it.map(b => `<div class="scheda piano-test">
+      <div class="t"><span class="codice">${esc(b.id)}</span><span class="badge b-fut">INVIATO</span><span class="badge b-test">TEST</span><h4>${esc(b.comando || '')}${b.squadra ? ' · ' + esc(b.squadra) : ''}</h4></div>
+      <div class="m">${b.inizio ? '🕗 ' + esc(new Date(b.inizio).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })) + '<br>' : ''}${b.note ? '👤 ' + esc(b.note) + '<br>' : ''}${b.tipologia ? '🏷️ ' + esc(b.tipologia) : ''}</div>
+      <div class="riga-btn"><button class="btn oro pieno piccolo" onclick="apriBozza('${esc(b.id)}','completo')">✏️ Modifica e reinvia</button><button class="btn blu piccolo" onclick="pdfBozza('${esc(b.id)}')">📄 PDF</button></div></div>`).join('') : '';
+  if (!el.length) { $('el-lista').innerHTML = '<div class="vuoto-el">Nessun addestramento da compilare.<br><br><button class="btn" onclick="nuovo(\'piano\',\'pianifica\')">📅 Pianificane uno</button></div>' + htmlTest; return; }
   $('el-lista').innerHTML = el.map(b => {
     const q = quando(b.inizio);
     return `<div class="scheda">
@@ -3598,7 +3610,7 @@ function disegnaElenco() {
         <button class="btn grigio piccolo" onclick="foglioFirmeBozza('${esc(b.id)}', true)" title="Invia solo il foglio firme">📤 Firme</button>
         <button class="btn grigio piccolo" onclick="eliminaBozza('${esc(b.id)}')">🗑</button>
       </div></div>`;
-  }).join('');
+  }).join('') + htmlTest;
 }
 async function apriBozza(id, modo) {
   try {
@@ -3772,6 +3784,7 @@ async function caricaChi(p, auto) {
     }
     $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn grigio pieno" id="b-qr-piano" style="width:100%;margin-top:10px">📲 QR, link e foglio da stampare</button><div id="qr-piano-box"></div>`);
     $('b-qr-piano').onclick = () => { $('b-qr-piano').remove(); bloccoCondividi($('qr-piano-box'), p); };
+    if (UTENTE.token && p.fonte === 'beta' && p.test && p.stato === 'CONCLUSO') $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn oro pieno" style="width:100%;margin-top:10px" onclick="apriBozza('${esc(p.codice)}','completo')">✏️ Modifica e reinvia il piano (Test)</button>`);
     if (UTENTE.token && (sonoIC || livEff() >= 1 || String(p.autore || p.inseritoDa || '').trim() === String(UTENTE.nome).trim())) {
       $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn blu pieno" id="b-agg-vedi" style="width:100%;margin-top:10px">➕ Aggiungi partecipante</button><div id="agg-box-vedi"></div><div class="agg-fatti"></div>`);
       $('b-agg-vedi').onclick = () => apriAggiungi(-1, { codice: p.codice, uid: p.uid || '', comando: p.comando, squadra: p.squadra || '', tipologia: p.tipologia || '', inizio: p.inizio, fine: p.fine, dopo: () => caricaChi(p, true) }, $('agg-box-vedi'));
