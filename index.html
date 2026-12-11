@@ -879,7 +879,7 @@
     </div>
     <input type="search" id="sc-cerca" placeholder="Codice addestramento o Comando…" oninput="disegnaPiani()" style="margin-top:8px" autocapitalize="characters">
     <div id="sc-lista"></div>
-    <button class="btn grigio" style="width:100%;margin-top:12px" onclick="registrazioneLibera()">➕ Il piano non è in elenco: compila a mano</button>
+    <button class="btn grigio" data-solovvf style="width:100%;margin-top:12px" onclick="serve(0) && nuovo('piano','pianifica')">📅 Il piano non è in elenco: pianificalo</button>
   </section>
 
   <section class="vista" id="v-vedi"><div class="briciole"><a href="#" onclick="apriAttivita();return false">Attività</a> › <a href="#" onclick="mostra('v-scegli');return false">Partecipa</a> › <b>Addestramento</b></div>
