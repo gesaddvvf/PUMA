@@ -3348,7 +3348,8 @@ const EXTRA_CONDIZIONATI = [
 const SPOSTA = [{ modulo: 'piano', re: /tipologia addestramento/i, pagina: 0 }];
 function arricchisci(s) {   // inserisce i campi condizionati subito dopo la domanda indicata
   // funzione ICS: se ne possono scegliere più di una (si scrivono separate da virgola)
-  if (s.modulo === 'registrazione') s.pagine.forEach(p => p.items.forEach(it => { if (/incident command|funzione ics/i.test(it.titolo || '') && it.scelte && it.tipo !== 'CHECKBOX') { it.tipoOrig = it.tipo; it.tipo = 'CHECKBOX'; it.aiuto = ((it.aiuto || '') + ' Puoi sceglierne più di una.').trim(); } }));
+  if (s.modulo === 'registrazione') s.pagine.forEach(p => p.items.forEach(it => { if (/incident command|funzione ics/i.test(it.titolo || '') && it.scelte && it.tipo !== 'CHECKBOX') { it.tipoOrig = it.tipo; it.tipo = 'CHECKBOX'; it.aiuto = ((it.aiuto || '') + ' Almeno una, anche più di una.').trim(); }
+    if (/incident command|funzione ics/i.test(it.titolo || '') && it.scelte) it.obbl = true; }));   // funzione ICS: almeno una, sempre
   SPOSTA.filter(x => x.modulo === s.modulo).forEach(x => s.pagine.forEach(p => p.items.forEach(it => { if (x.re.test(it.titolo || '')) it.mostraSu = x.pagina; })));
   EXTRA_CONDIZIONATI.filter(g => g.modulo === s.modulo).forEach(g => s.pagine.forEach(p => {
     const i = p.items.findIndex(it => g.dopo.test(it.titolo || ''));
@@ -3647,6 +3648,13 @@ async function vediPiano(codice) {
     const pers = j.personale || [];
     $('vedi-chi').innerHTML = pers.length ? `<div class="m" style="margin-bottom:6px">${pers.length} registrati</div>` + pers.map(x => `<div style="padding:5px 0;border-top:1px solid var(--t333333);font-size:14px"><b>${esc(x.nome)}</b>${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}${/responsabile|comando/i.test(x.funzione || '') ? `<br><small style="color:var(--tenue)">${esc(String(x.funzione).replace(/⚪/g, '').trim())}</small>` : ''}</div>`).join('') : '<i>Nessuno si è ancora registrato.</i>';
     const sonoIC = pers.some(x => /responsabile addestramento/i.test(x.funzione || '') && String(x.nome).trim().toLowerCase() === String(UTENTE.nome).trim().toLowerCase());
+    const ctxV = { codice: p.codice, uid: p.uid || '', comando: p.comando, squadra: p.squadra || '', tipologia: p.tipologia || '', inizio: p.inizio, fine: p.fine, dopo: () => vediPiano(p.codice) };
+    if (pers.length && UTENTE.token && (sonoIC || livEff() >= 1)) {   // chi conferma vede e corregge la funzione ICS di ognuno
+      const fz = f => String(f || '').replace(/[⚪🔴🟡🔵🟢⚫🟣🟠]/gu, '').replace(/\s*\(per la maggioranza[^)]*\)/i, '').trim();
+      $('vedi-chi').innerHTML = `<div class="m" style="margin-bottom:6px">${pers.length} registrati</div>` + pers.map((x, i) => `<div style="padding:5px 0;border-top:1px solid var(--t333333);font-size:14px;display:flex;gap:6px;align-items:flex-start"><span style="flex:1"><b>${esc(x.nome)}</b>${x.qual ? ' · ' + esc(x.qual) : ''}${x.sigla ? ' · ' + esc(x.sigla) : ''}<br><small style="${fz(x.funzione) ? 'color:var(--tenue)' : 'color:#ef5350;font-weight:700'}">${esc(fz(x.funzione) || '⚠️ manca la funzione ICS')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" data-fz="${i}" title="Cambia funzione">✏️</button></div>`).join('') + '<div id="agg-box-fz"></div>';
+      NOMINATIVI = pers;
+      $('vedi-chi').querySelectorAll('[data-fz]').forEach(b => b.onclick = () => apriAggiungi(+b.dataset.fz, ctxV, $('agg-box-fz')));
+    }
     $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn grigio pieno" id="b-qr-piano" style="width:100%;margin-top:10px">📲 QR, link e foglio da stampare</button><div id="qr-piano-box"></div>`);
     $('b-qr-piano').onclick = () => { $('b-qr-piano').remove(); bloccoCondividi($('qr-piano-box'), p); };
     if (UTENTE.token && (sonoIC || livEff() >= 1 || String(p.autore || p.inseritoDa || '').trim() === String(UTENTE.nome).trim())) {
@@ -3656,6 +3664,8 @@ async function vediPiano(codice) {
     if (pers.length && (sonoIC || livEff() >= 1)) {
       $('vedi-chi').insertAdjacentHTML('beforeend', `<button class="btn verde pieno" id="b-conf-pres" style="width:100%;margin-top:10px">✅ Conferma presenti (${pers.length})</button>`);
       $('b-conf-pres').onclick = async () => {
+        const senza = pers.filter(x => !String(x.funzione || '').replace(/[^\p{L}]/gu, '')).map(x => x.nome);
+        if (senza.length) return toast('Prima assegna la funzione ICS (almeno una) a: ' + senza.join(', '), 7000);
         if (!confirm(`Confermi la presenza di tutti i ${pers.length} registrati a ${p.codice}?\n\n${pers.map(x => '• ' + x.nome).join('\n')}\n\nDopo la conferma le loro registrazioni non si possono più modificare.`)) return;
         try { attesa('Confermo…'); const r = await apiPost({ a: 'confermaPresenti', piano: { codice: p.codice, uid: p.uid || '', comando: p.comando, squadra: p.squadra || '', inizio: p.inizio, tipologia: p.tipologia || '' } }); attesa();
           toast(r.confermati ? '✅ Confermate ' + r.confermati + ' registrazioni' : 'Nessuna registrazione da confermare (già confermate?)', 5000); }
@@ -4408,7 +4418,7 @@ async function apriAggiungi(i, ctx, boxEl) {
         <div style="font-size:12px;color:var(--tenue);margin-top:4px">Scrivi il cognome: si cerca in tutto il personale registrato in P.U.M.A. (anche non VVF).</div>
         <div class="avviso rosso" id="agg-nonreg" hidden style="margin-top:6px">Non registrato nel DB: non si può aggiungere. La persona deve prima registrarsi in P.U.M.A. (Accedi → Registrati) oppure il Referente la aggiunge da <i>Area Comando → Personale del Comando</i>.</div>
       </div>
-      <div class="passo">Funzione ICS <small class="nota">(anche più di una)</small></div>
+      <div class="passo">Funzione ICS <small class="nota">(obbligatoria: almeno una, anche più di una)</small></div>
       <div id="agg-ics" class="agg-ics">${ics ? ics.scelte.map(c => `<label><input type="checkbox" value="${esc(c.v)}"${p && String(p.funzione || '').split(/,\s*(?=[^\w\s(]*\s*Funzione)/).map(x => x.trim()).includes(c.v) ? ' checked' : ''}> ${esc(senzaNumero(c.v))}</label>`).join('') : '<i>Nessuna funzione disponibile</i>'}</div>
       <div class="riga-btn" style="margin-top:10px"><button class="btn blu pieno" style="flex:1" id="agg-ok">${p ? 'Salva funzione' : 'Registra partecipante'}</button><button class="btn grigio" onclick="AGG_BOX.innerHTML=''">Annulla</button></div>
       <div style="font-size:12px;color:var(--tenue);margin-top:6px">${p ? 'Si corregge la sua registrazione già presente: nessun doppione.' : 'Viene inviata la Registrazione attività a suo nome per questo addestramento: la trova anche nel suo libretto.'}</div>
@@ -4423,17 +4433,18 @@ async function apriAggiungi(i, ctx, boxEl) {
     };
     if (!p) { $('agg-com').onchange = nomi; $('agg-cerca').oninput = nomi; nomi(); }
     const funzioni = () => [...document.querySelectorAll('#agg-ics input:checked')].map(c => c.value);
-    $('agg-ok').onclick = () => p ? cambiaFunzione(p, funzioni().join(', ')) : (() => { const o = $('agg-nome').selectedOptions[0]; if (!o || !o.value) return toast('Scegli un nominativo registrato nel DB', 4000);
+    $('agg-ok').onclick = () => !funzioni().length ? toast('Scegli almeno una funzione ICS', 4000) : p ? cambiaFunzione(p, funzioni().join(', '), AGG_CTX) : (() => { const o = $('agg-nome').selectedOptions[0]; if (!o || !o.value) return toast('Scegli un nominativo registrato nel DB', 4000);
       registraPer({ nome: o.value, comando: o.dataset.com || $('agg-com').value }, funzioni()); })();
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; }
 }
-async function cambiaFunzione(p, funzione) {
+async function cambiaFunzione(p, funzione, ctx) {
   try {
     attesa('Aggiorno la funzione…');
-    const mp = metaBozza(W), giorni = new Set([oggiISO(), String(mp.inizio || '').slice(0, 10)]);
+    const mp = ctx || metaBozza(W), giorni = new Set([oggiISO(), String(mp.inizio || '').slice(0, 10)]);
     await apiPost({ a: 'cambiaFunzione', nome: p.nome, comando: mp.comando, squadra: mp.squadra, giorni: [...giorni], funzione });
-    attesa(); toast('✅ Funzione aggiornata'); $('agg-box').innerHTML = ''; setTimeout(caricaNominativi, 500);
+    attesa(); toast('✅ Funzione aggiornata'); if (AGG_BOX) AGG_BOX.innerHTML = '';
+    if (ctx && ctx.dopo) setTimeout(ctx.dopo, 500); else setTimeout(caricaNominativi, 500);
   } catch (e) { attesa(); toast('Non aggiornata: ' + e.message, 7000); }
 }
 function metaPianoCorrente() {
@@ -4553,8 +4564,9 @@ async function caricaNominativi() {
   const fun = f => String(f || '').replace(/^[^\p{L}]+/u, '').replace(/\s*\(per la maggioranza.*\)$/i, '').trim();
   box.innerHTML = `<b style="font-family:var(--ft)">👥 Nominativi registrati: ${pers.length}</b>
     ${pers.length ? `<div class="spi-nota">🚑 Spunta <b>SPI</b> per chi fa parte della <b>Squadra di Pronto Intervento</b> · scelti: <b id="spi-n">${spiScelti().length || 'nessuno'}</b></div>
-      <ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><label class="spi-chk" title="Squadra di Pronto Intervento"><input type="checkbox" data-spi="${esc(p.nome)}"${spiScelti().includes(p.nome) ? ' checked' : ''}>SPI</label><span style="flex:1">${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small>${esc(fun(p.funzione) || 'nessuna funzione ICS')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button></div></li>`).join('')}</ol>`
+      <ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><label class="spi-chk" title="Squadra di Pronto Intervento"><input type="checkbox" data-spi="${esc(p.nome)}"${spiScelti().includes(p.nome) ? ' checked' : ''}>SPI</label><span style="flex:1">${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small${fun(p.funzione) ? '' : ' style="color:#ef5350;font-weight:700"'}>${esc(fun(p.funzione) || '⚠️ manca la funzione ICS: tocca ✏️')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button></div></li>`).join('')}</ol>`
       : '<div class="avviso giallo" style="margin:8px 0">Nessuno si è ancora registrato a questo addestramento. Il Piano può partire lo stesso: le regole di invio aspettano i registrati e mandano gli aggiornamenti.</div>'}
+    ${pers.filter(p => !fun(p.funzione)).length ? `<div class="avviso rosso" style="margin:4px 0 8px">⚠️ ${pers.filter(p => !fun(p.funzione)).length} senza funzione ICS: assegnala con ✏️ (almeno una a testa) prima di confermare.</div>` : ''}
     ${pers.length && !pers.some(p => /responsabile addestramento/i.test(p.funzione)) ? '<div class="avviso giallo" style="margin:4px 0 8px">⚠️ Manca il Responsabile Addestramento (IC).</div>' : ''}
     <div class="riga-btn" style="align-items:center">
       <label style="display:flex;gap:8px;align-items:center;flex:1;font-weight:600"><input type="checkbox" id="conf-ok" style="width:22px;height:22px;accent-color:var(--ok)"> Confermo i nominativi</label>
@@ -4569,7 +4581,9 @@ async function caricaNominativi() {
     W.risposte.x_spi = pers.map(p => p.nome).filter(n => sc.has(n)); salvaWip();
     $('spi-n').textContent = W.risposte.x_spi.length || 'nessuno';
   });
-  $('conf-ok').onchange = () => { const b = $('b-invia'); if (b) b.disabled = !$('conf-ok').checked; };
+  $('conf-ok').onchange = () => {
+    if ($('conf-ok').checked && pers.some(p => !fun(p.funzione))) { $('conf-ok').checked = false; toast('Prima assegna la funzione ICS a tutti (✏️ accanto al nome)', 5000); }
+    const b = $('b-invia'); if (b) b.disabled = !$('conf-ok').checked; };
   const b = $('b-invia'); if (b) b.disabled = true;
 }
 function indietroDaFine() { W.cur = W.storia.pop(); W.autoSalta = false; disegnaPagina(); }
