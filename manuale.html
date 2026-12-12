@@ -20,21 +20,21 @@
   .indice { background: #262626; border: 1px solid #3a3a3a; border-radius: 6px; padding: 12px 14px; }
   .indice ol { margin: 4px 0 0; } .indice a { color: #90caf9; text-decoration: none; } .indice a:hover { text-decoration: underline; }
   .box { background: #262626; border: 1px solid #3a3a3a; border-left: 3px solid var(--gold); border-radius: 6px; padding: 10px 13px; margin: 12px 0; font-size: 14px; }
-  .box.rosso { border-left-color: #e53935; } .box.blu { border-left-color: #1e88e5; }
+  .box.rosso { border-left-color: #e53935; } .box.blu { border-left-color: #1e88e5; } .box.viola { border-left-color: #8e24aa; } .box.giallo { border-left-color: #f0a020; }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; background: #262626; }
   th, td { border: 1px solid #3a3a3a; padding: 7px 9px; text-align: left; vertical-align: top; } th { background: #232323; color: var(--tenue); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
   .tasto { display: inline-block; border: 1px solid #777; border-radius: 4px; padding: 0 6px; font-size: 13px; font-weight: 700; background: #2a2a2a; white-space: nowrap; }
   .att { --c: #e53935; --cl: #ef9a9a; } .rt { --c: #43a047; --cl: #81c784; } .doc { --c: #1e88e5; --cl: #90caf9; } .rep { --c: #fdd835; --cl: #fff176; } .com { --c: #f5f5f5; --cl: #f5f5f5; }
   footer { margin-top: 40px; color: var(--tenue); font-size: 12.5px; border-top: 1px solid #333; padding-top: 10px; }
   /* testo sempre giustificato */
-  p, li, .intro, .box, .desc, .cop-desc { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+  p, li, .intro, .box, .desc, .cop-desc { text-align: justify; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: break-word; }
   td, th, td p, td li { text-align: left; hyphens: manual; }
 </style>
 </head>
 <body>
 <main>
   <h1>📘 Manuale di P.U.M.A.</h1>
-  <div class="sotto">Piattaforma Unificata Monitoraggio Addestramenti · Forma. Qualifica. Avanza. · release 2026.12.1 (8 dicembre 2026)</div>
+  <div class="sotto">Piattaforma Unificata Monitoraggio Addestramenti · Forma. Qualifica. Avanza. · release 2026.12.1 (12 dicembre 2026)</div>
 
   <div class="indice"><b>Indice</b>
     <ol>
@@ -71,7 +71,7 @@
   <h3>Accedi</h3>
   <ul>
     <li>Anche senza accedere puoi aprire la <b>Mappa Real Time</b> in sola consultazione, in fondo alla pagina di accesso.</li>
-    <li><b>Il tuo nominativo</b>: scrivi cognome (e nome) e tocca il tuo nome, senza scegliere il Comando. Accanto a ogni nome ci sono qualifica e Comando. Per alcuni c'è un <b>alias</b> (nome alternativo, utile per gli omonimi): si cerca anche per alias. Gli alias li inseriscono gli amministratori nel database. Sotto al nome scelto compare subito il campo <b>password</b>: scrivila e tocca <b>Entra</b>. Al primo accesso (o se l'hai dimenticata) c'è il collegamento per impostarla con il codice via e-mail.</li>
+    <li><b>Il tuo nominativo</b>: scrivi cognome (e nome) e tocca il tuo nome, senza scegliere il Comando. Accanto a ogni nome ci sono qualifica e Comando, sotto il <b>codice fiscale</b> (si può cercare anche scrivendo il codice fiscale). Per alcuni c'è un <b>alias</b> (nome alternativo, utile per gli omonimi): si cerca anche per alias. Gli alias li inseriscono gli amministratori nel database. Sotto al nome scelto compare subito il campo <b>password</b>: scrivila e tocca <b>Entra</b>. Al primo accesso (o se l'hai dimenticata) c'è il collegamento per impostarla con il codice via e-mail.</li>
     <li>Al <b>primo accesso</b> imposti la tua password con un codice di 6 cifre che arriva all'e-mail registrata (o con il link di invito). Dalle volte successive entri con la password.</li>
   </ul>
   <div class="box blu">🔐 In futuro si potrà entrare anche con le <b>credenziali dipartimentali</b> (<i>nome.cognome</i> e password della posta VVF).</div>
@@ -93,10 +93,11 @@
     <tr><td><b>3 · ROR / Funzionario di Settore Regionale</b></td><td>Report della Direzione (il ROR solo per il suo settore)</td><td>La propria Direzione</td></tr>
     <tr><td><b>4 · Referente di Direzione</b></td><td>Nomina ROR e ruoli regionali, livelli fino al 3</td><td>La Direzione e i suoi Comandi</td></tr>
     <tr><td><b>5 · Referente nazionale</b></td><td>Tutti i Comandi e le Direzioni, livelli fino al 4</td><td>Tutti</td></tr>
-    <tr><td><b>6 · Super amministratore</b></td><td>Tutto, anche il Collegamento</td><td>Tutti</td></tr>
+    <tr><td><b>6 · Super amministratore</b></td><td>Tutto, anche il Collegamento e la <b>sede fittizia</b>; in Partecipa vede i piani di tutti i Comandi</td><td>Tutti</td></tr>
   </table>
   <p>Il personale di <b>altri enti</b> (non VVF) indica in registrazione regione e provincia in cui opera e il <b>numero di cellulare</b> (obbligatorio) e può solo <b>partecipare</b> agli addestramenti: vede i piani dei Comandi del suo territorio e quelli interregionali.</p>
   <p>I livelli <b>1</b> e <b>3</b> arrivano in automatico dalla <b>Gestione ruoli</b> (Funzionario di Settore, ROP, ROR). Gli altri si chiedono da <i>Area personale → Livello di accesso</i> e li assegna chi ha un livello superiore.</p>
+  <div class="box viola">🎭 <b>Sede fittizia</b> (solo Super amministratori, per prove e collaudi): da <i>Home → Strumenti → 🎭 Sede fittizia</i> si sceglie un altro Comando e P.U.M.A. fa lavorare <b>come se</b> si fosse in servizio lì (Partecipa, registrazioni, Area Comando). In alto resta sempre una <b>banda viola</b> con la sede reale e il link <i>Torna alla sede reale</i>; ogni invio resta segnato <b>SEDE FITTIZIA</b> nel registro. Uscendo si torna alla sede reale.</div>
   <p>Accanto al nome, in alto, c'è la sigla del Comando (es. <b>COM-FC</b>) con il livello: toccandola si può vedere il sito come un livello inferiore, per controllo.</p>
 
   <h2 id="schermo">4. Lo schermo: testata, aree, menu</h2>
@@ -120,7 +121,7 @@
     <li>Scegli la <b>tipologia di addestramento</b>; per alcune (TPSS, corsi patenti…) la compilazione è semplificata e il PDF è il solo registro presenze.</li>
     <li>Per i <b>Corsi di formazione e di aggiornamento</b> c'è l'<b>orario del corso</b>: <i>standard</i> (per una o più settimane: lunedì–giovedì 8 ore con 1 ora di pausa, venerdì 4 ore, 36 ore a settimana, scegli la settimana e l'ora d'inizio) oppure <i>non standard</i> (giorni, orari e pause a scelta). I <b>festivi nazionali</b> (Pasqua e Pasquetta comprese) sono segnalati e, nell'orario standard, segnati da soli; con la spunta <b>Festivo</b> si segna anche un festivo locale (es. il patrono): in quei giorni niente ore e niente registrazioni. Inizio e fine del piano si compilano da soli e il corso compare in Partecipa in ognuno dei suoi giorni.</li>
     <li>Compila Comando organizzatore, squadra, disposizione di riferimento (numero e anno), descrizione. La <b>squadra</b> la sceglie il sistema, a caso tra le lettere libere (ALFA → ZULU) per lo stesso Comando, giorno e tipologia: niente doppioni. Al salvataggio si ricontrolla.</li>
-    <li><b>Luogo</b>: scegli un <b>documento d'impianto</b> e il sito previsto, oppure inserisci le coordinate (📍 GPS o 🗺️ mappa). Indica i punti di ritrovo per <b>ambulanza</b> ed <b>elicottero</b>.</li>
+    <li><b>Luogo</b>: scegli un <b>documento d'impianto</b> e il sito previsto, oppure inserisci le coordinate (📍 GPS o 🗺️ mappa). Indica i punti di ritrovo per <b>ambulanza</b> ed <b>elicottero</b>. Sulla mappa: <b>A</b> rossa l'area di addestramento, <b>H</b> blu il ritrovo elicottero, <b>+</b> verde il ritrovo ambulanza.</li>
     <li><b>📎 Documento dell'addestramento</b> (facoltativo): un PDF preparato a parte con le attività previste e il sito scelto per l'occasione, o più siti in base alle condizioni meteo. Si carica sotto il documento d'impianto (anche in Compila); i partecipanti lo leggono in Partecipa e ne dichiarano la lettura; il link va nella mail e nel PDF del Piano.</li>
     <li>Orari, mezzi e natanti, canali radio, cicli e manovre previste.</li>
     <li><span class="tasto">💾 Salva pianificazione</span>: nasce il <b>codice addestramento</b> (IDADD), lo stesso che userà il personale per registrarsi.</li>
@@ -128,12 +129,16 @@
   </ol>
   <h3>Partecipa</h3>
   <ol>
-    <li>Scegli il giorno e l'addestramento: l'elenco è diviso in <b>il tuo Comando</b>, <b>la tua Direzione</b> (Direzione regionale e i suoi Comandi) e <b>altri</b> (altre regioni e Direzioni centrali). Comando, squadra, data e orari si compilano da soli.</li>
+    <li>Scegli il giorno e l'addestramento: i piani sono ad <b>albero</b>, per <b>Direzione</b> (regione) e poi per <b>Comando</b>, con il numero di piani accanto; la tua regione e il tuo Comando sono in cima e già aperti, gli altri rami si aprono toccandoli (con una ricerca si apre tutto). Comando, squadra, data e orari si compilano da soli. Se il piano non c'è, <span class="tasto">📅 Il piano non è in elenco: pianificalo</span> porta a <b>Pianifica</b>.</li>
+    <li><b>Ci si registra solo il giorno dell'addestramento</b> (anche da link o QR: lo controlla anche il server). Prima di quel giorno il piano si può solo <b>consultare</b>: mappa con i punti, documento d'impianto e documento dell'addestramento, se ci sono.</li>
+    <li><b>Funzione ICS</b>: almeno una è obbligatoria (anche più di una); si può correggere dopo, in conferma o in compilazione.</li>
     <li>Leggi i <b>Compiti dei partecipanti</b>: uso corretto dei DPI in tutte le fasi; procedure idonee, in linea col manuale di settore; adeguamento alle disposizioni dei responsabili; segnalazione tempestiva di criticità o pericoli.</li>
     <li>Se c'è un <b>documento d'impianto</b> o un <b>documento dell'addestramento</b>, leggilo e spunta <b>«Dichiaro di aver letto»</b>.</li>
     <li>Se ti registri con la funzione <b>IC</b> (Responsabile Addestramento), alla fine ti viene proposto di <b>compilare subito il Piano</b>.</li>
     <li>Se sei <b>già registrato</b> a quell'addestramento non puoi registrarti di nuovo: con <span class="tasto">👁 Dove, chi e documenti</span> vedi luogo (con apertura nelle mappe), partecipanti e documento d'impianto.</li>
+    <li>In <b>Chi</b> i partecipanti sono <b>raggruppati per funzione ICS</b> (Responsabile Addestramento, Responsabile Tecnico Manovre, Operazioni, Pianificazione, Logistica, Amministrazione), con i colori delle funzioni; chi non ha funzione è in rosso in fondo. L'elenco si <b>aggiorna da solo ogni 25 secondi</b> (con l'ora dell'ultimo controllo) e con <span class="tasto">🔄 Aggiorna</span>; i nuovi arrivati sono segnati <b>NUOVO</b>. Chi conferma i presenti può cambiare la funzione (✏️) e <b>togliere</b> chi non c'entra (🗑️, con il motivo).</li>
   </ol>
+  <div class="box giallo">🧪 <b>Piani di Test</b>: finché P.U.M.A. è in collaudo, i piani di Test sono evidenziati in ogni fase con una <b>banda arancione</b> («PIANO DI TEST · non è un addestramento vero»), il percorso con «· TEST» e il bordo tratteggiato. Le registrazioni a un piano di Test hanno l'identificativo <b>TEST-EV-…</b> e <b>non contano nei report</b>. Un piano di Test già inviato si può <b>modificare e reinviare</b> (Compila → sezione arancione, o dal dettaglio del piano).</div>
   <h3>Compila (conclusione)</h3>
   <ol>
     <li>Apri la pianificazione: ritrovi tutto già compilato e passi solo dalle domande da completare.</li>
@@ -141,8 +146,8 @@
     <li><b>Meteo</b> del luogo per fasce orarie.</li>
     <li>Con «Comunicazioni difficoltose» compare l'<b>orario di contatto con la Sala Operativa</b>: se a quell'ora non c'è contatto, partono le squadre di soccorso.</li>
     <li>Con un documento d'impianto scegli il <b>sito</b> in base al meteo del giorno.</li>
-    <li><b>Conferma dei nominativi</b> e <b>SPI</b> (Squadra di Pronto Intervento).</li>
-    <li><b>Firme</b> del Responsabile Addestramento e del Responsabile Manovre.</li>
+    <li><b>Conferma dei nominativi</b> e <b>SPI</b> (Squadra di Pronto Intervento). Ogni partecipante deve avere almeno una <b>funzione ICS</b> (chi ne è senza è in rosso: ✏️ per assegnarla; 🗑️ per togliere chi non c'entra). Servono sempre <b>un solo Responsabile Addestramento (IC)</b> e <b>un solo Responsabile Tecnico Manovre</b> (anche la stessa persona): se manca qualcuno o ce n'è più di uno, conferma e invio sono bloccati e si sceglie chi tiene il ruolo. L'elenco si aggiorna da solo ogni 25 secondi.</li>
+    <li><b>Firme</b> (facoltative) del Responsabile Addestramento e del Responsabile Manovre.</li>
     <li><span class="tasto">📄 PDF</span> e <span class="tasto">📨 Invia</span>.</li>
   </ol>
 
@@ -162,7 +167,8 @@
   <ul>
     <li>Ogni registrazione inviata ha un identificativo interno (in piccolo, in fondo alla scheda), che serve solo per la tracciabilità: la trovi in <i>Area personale → 📒 Le mie registrazioni</i>.</li>
     <li>Finché non è <b>confermata</b> la puoi <b>modificare</b> o <b>cancellare</b>; dopo la conferma resta bloccata.</li>
-    <li><b>Conferma collettiva</b>: il Responsabile Addestramento (IC) conferma i presenti spuntando «Confermo i nominativi» in Compila (all'invio); anche dopo, dal dettaglio dell'addestramento con <b>✅ Conferma presenti</b> (chiede conferma).</li>
+    <li><b>Conferma collettiva</b>: il Responsabile Addestramento (IC) conferma i presenti spuntando «Confermo i nominativi» in Compila (all'invio); anche dopo, dal dettaglio dell'addestramento con <b>✅ Conferma presenti</b> (chiede conferma; non parte se qualcuno è senza funzione ICS).</li>
+    <li><b>Registrazioni tardive</b>: se qualcuno si registra dopo l'invio del piano o dopo la conferma dei presenti, il Responsabile Addestramento (IC) lo vede all'accesso nell'avviso <b>⏰ Da confermare</b> e lo <b>conferma</b> o lo <b>toglie</b> (con il motivo); con «Più tardi» resta un avviso in Home.</li>
     <li><b>Individuali e interventi</b>: li confermano ROP e Funzionario di Settore del Comando di appartenenza in <i>Area Comando → ✅ Da confermare</i> (gli interventi: qualsiasi settore).</li>
     <li>Ogni inserimento, modifica, cancellazione e conferma resta nel <b>registro</b> (chi, cosa, quando).</li>
     <li><b>Utenti esterni (altri enti)</b>: partecipano agli addestramenti, non hanno report individuale e non possono cambiare livello; in <i>Area personale → 📜 Attestati di presenza</i> richiedono l'attestato degli addestramenti con presenza confermata. La richiesta compare come «📩 richiesto» a ROP e Funzionario di Settore; quando lo scaricano passa a «✍️ In firma dal Comandante» (il resto dell'iter di firma arriverà più avanti).</li>
@@ -181,9 +187,11 @@
   <h2 id="altre" class="rt">9. Real Time, Didattica, Reportistica</h2>
   <ul>
     <li><b>Real Time</b>: Mappa Real Time, Presenze Odierne, Storico Inserimenti.</li>
-    <li><b>Didattica</b>: manuali P.U.M.A., manuali e circolari di settore, <b>SAFe – Supporto Operatore SAF</b> (l'app di Francesco Franz: stesse sezioni, ogni voce si apre nell'app) e questo manuale.</li>
-    <li><b>Strumenti SAF</b> (solo in Didattica → filtro SAF): SAFe, Paranco, Scala, Palo pescante e Teleferica.</li>
+    <li><b>Didattica</b>: in alto i manuali di P.U.M.A. (online e PDF), poi un <b>tasto per settore</b>: dentro, i <b>manuali</b> e, separate, le <b>circolari e norme</b> del settore; <b>SAFe – Supporto Operatore SAF</b> (l'app di Francesco Franz: stesse sezioni, ogni voce si apre nell'app) e questo manuale.</li>
+    <li><b>Strumenti SAF</b> (solo in Didattica → SAF): SAFe, Paranco, Scala, Palo pescante e Teleferica.</li>
     <li><b>Reportistica</b>: il tuo libretto (Report Individuale); i Report Individuali e Collettivi degli altri solo per il proprio ruolo e ambito. Nel Report Collettivo i <b>tasti rapidi</b> scelgono un settore o tutti.</li>
+    <li>Gli addestramenti di <b>Test</b> non contano nei report (né nel libretto, né nel report collettivo, né nella mappa riepilogo e nello storico).</li>
+    <li>Se si partecipa a un addestramento di un corso che <b>non si ha</b> (es. SAF Avanzato con il solo SAF Basico), le ore vanno nel <b>corso più alto che si ha nella stessa categoria</b> (es. SAF Basico), anche come collettive; nel report individuale una nota lo indica. Nel libretto l'attività resta con la tipologia svolta.</li>
     <li>Le manovre previste si contano per <b>sessioni</b>: alcune vanno fatte più volte l'anno (es. USAR M, 2 volte); per alcuni corsi vale una <b>soglia</b> (USAR M: almeno il 70% delle sessioni).</li>
   </ul>
 
@@ -220,7 +228,7 @@
     <tr><td>L'addestramento non compare in Partecipa</td><td>Cambia giorno con ‹ ›; l'addestramento deve essere stato pianificato.</td></tr>
   </table>
 
-  <footer>P.U.M.A. — Forma. Qualifica. Avanza. · Manuale della release 2026.12.1, aggiornato all'8 dicembre 2026 · <a href="https://gesaddvvf.github.io/PUMA">gesaddvvf.github.io/PUMA</a>. · <a href="./" style="color:#90caf9">Torna a P.U.M.A.</a></footer>
+  <footer>P.U.M.A. — Forma. Qualifica. Avanza. · Manuale della release 2026.12.1, aggiornato al 12 dicembre 2026 · <a href="https://gesaddvvf.github.io/PUMA">gesaddvvf.github.io/PUMA</a>. · <a href="./" style="color:#90caf9">Torna a P.U.M.A.</a></footer>
 </main>
 </body>
 </html>
