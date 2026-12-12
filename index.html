@@ -3082,9 +3082,12 @@ function apriLivRapido(ev) {
   const vero = UTENTE.livello || 0, l = livEff();
   pop.innerHTML = `<div class="tit">${esc(UTENTE.comando)} · vedi il sito come</div>` +
     LIVELLI.slice(0, vero + 1).map((n, i) => `<button class="${i === l ? 'on' : ''}" data-l="${i}">${i} · ${esc(i === vero ? nomeLivello(i) : n)}${i === vero ? ' (il tuo)' : ''}</button>`).join('') +
-    (vero === 0 ? '<div class="tit" style="text-transform:none">Hai il livello base: per un livello superiore chiedilo dall\'Area personale.</div>' : '');
+    (vero === 0 ? '<div class="tit" style="text-transform:none">Hai il livello base: per un livello superiore chiedilo dall\'Area personale.</div>' : '') +
+    (vero >= L_SUPER ? `<div class="tit">Comando</div><button data-fitt="1">🎭 ${UTENTE.comandoReale ? 'Sede fittizia: ' + esc(UTENTE.comando) + ' · cambia' : 'Sede fittizia (lavora come in un altro Comando)'}</button>${UTENTE.comandoReale ? `<button data-reale="1">↩ Torna alla sede reale (${esc(UTENTE.comandoReale)})</button>` : ''}` : '');
   const r = $('liv-rapido').getBoundingClientRect();
   pop.hidden = false; pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = Math.max(8, Math.min(r.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + 'px';
+  pop.querySelectorAll('[data-fitt]').forEach(x => x.onclick = () => { pop.hidden = true; scegliSedeFittizia(); });
+  pop.querySelectorAll('[data-reale]').forEach(x => x.onclick = () => { pop.hidden = true; tornaSedeReale(); });
   pop.querySelectorAll('[data-l]').forEach(x => x.onclick = () => {
     const n = +x.dataset.l;
     try { n >= vero ? sessionStorage.removeItem('puma_beta_vista') : sessionStorage.setItem('puma_beta_vista', String(n)); } catch (e) {}
