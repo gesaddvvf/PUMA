@@ -1,4 +1,4 @@
-/** [beta 2026-12-12 b · release 2026.12.1]
+/** [beta 2026-12-12 c · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -669,6 +669,10 @@ function betaScriviRisposta_(m, risposte, extra, rigaEsistente) {
   const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName(cfg.foglio);
   if (!sh) throw new Error('Scheda non trovata: ' + cfg.foglio);
   const ts = new Date(), valori = {}, errori = [];
+  // registrazioni: NON si scrivono in Registrazione_Attivita. Quel foglio lo svuota lo script del DB
+  // (copiaRigaDuePersonaleVersioneFinale) copiando ogni riga in Registrazione_Attivita_Semplificata: sarebbe un doppione
+  // (senza nome e senza ID evento). P.U.M.A. scrive da sé la riga semplificata, con nominativo e ID evento.
+  const scrivi = m !== 'registrazione';
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
     let h = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(x => String(x).trim());
@@ -677,7 +681,7 @@ function betaScriviRisposta_(m, risposte, extra, rigaEsistente) {
     const colonna = titolo => {   // prima colonna libera con quel titolo; se manca si aggiunge in fondo (come faceva il Modulo)
       let k = h.findIndex((x, n) => !usate.has(n) && x === titolo);
       if (k < 0) k = h.findIndex((x, n) => !usate.has(n) && norma(x) === norma(titolo));
-      if (k < 0) { k = h.length; h.push(titolo); riga.push(''); sh.getRange(1, k + 1).setValue(titolo); }
+      if (k < 0) { k = h.length; h.push(titolo); riga.push(''); if (scrivi) sh.getRange(1, k + 1).setValue(titolo); }
       usate.add(k); return k;
     };
     items.forEach(it => {
@@ -703,6 +707,7 @@ function betaScriviRisposta_(m, risposte, extra, rigaEsistente) {
     Object.keys(risposte).forEach(id => { if (!/^x_/.test(id) && !perId[id] && !(risposte[id] == null || risposte[id] === '')) errori.push('domanda ' + id + ' non più presente'); });
     if (errori.length) throw new Error('Risposte non valide → ' + errori.join(' · '));
     Object.keys(extra || {}).forEach(t => { const k = colonna(t); riga[k] = extra[t]; if (/^elenco personale/i.test(t)) valori[t] = extra[t]; });
+    if (!scrivi) return { riga: 0, ts, valori };
     if (rigaEsistente) {   // modifica: stessa riga, si tiene l'ora del primo invio
       const prima = sh.getRange(rigaEsistente, 1).getValue(); if (prima instanceof Date) riga[0] = prima;
       sh.getRange(rigaEsistente, 1, 1, riga.length).setValues([riga]);
@@ -934,8 +939,9 @@ function betaModificaEvento_(d) {
     lock.releaseLock();
     const scritto = betaScriviRisposta_('registrazione', d.risposte || {}, { 'ID evento': d.id }, rr[0] || null);
     lock.waitLock(30000);
-    betaScriviSemplificata_(scritto.ts instanceof Date ? scritto.ts : new Date(), scritto.valori, d.id);
-    const info = betaInfoRegistrazione_(scritto.valori, scritto.ts instanceof Date ? scritto.ts : new Date(), { piano: null });
+    const tsPrimo = ev.r[10] instanceof Date ? ev.r[10] : (scritto.ts instanceof Date ? scritto.ts : new Date());   // ora del primo invio
+    betaScriviSemplificata_(tsPrimo, scritto.valori, d.id);
+    const info = betaInfoRegistrazione_(scritto.valori, tsPrimo, { piano: null });
     let prima = {}; try { prima = JSON.parse(ev.r[15] || '{}'); } catch (e) {}
     sh.getRange(ev.riga, 4, 1, 1).setValue(info.nomi.join('\n'));
     if (ev.r[1] !== 'collettivo') sh.getRange(ev.riga, 8, 1, 3).setValues([[info.giorno, info.tipologia, info.settore]]);
