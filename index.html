@@ -480,6 +480,8 @@
   .arch-ente > summary::-webkit-details-marker { display: none; } .arch-ente iframe { width: 100%; height: 420px; border: 0; background: #fff; display: block; }
   .extra-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
   .extra-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--tenue); }
+  .extra-grid { align-items: start; } .extra-grid label > .et { min-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .extra-grid label > small { font-size: 11.5px; color: var(--tenue); line-height: 1.35; }
   .extra-grid label.manca { color: #ffb74d; } .extra-grid input, .extra-grid select { width: 100%; }
   .spunta-grande { display: flex; align-items: center; gap: 10px; font-size: 15px; margin: 6px 0 10px; } .spunta-grande input { width: 20px; height: 20px; }
   .org-ente { background: var(--t262626); border: 1px solid var(--t3a3a3a); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
@@ -3216,19 +3218,19 @@ function bloccoExtra(d) {
   // NB: nei dati salvati "visitaMedica" è la visita del libretto (ogni 2 anni e mezzo), "libretto" è la visita della patente VF terrestre
   return `<div class="sez-tit" style="margin-top:18px">📗 Libretto</div>
     <div class="extra-grid">
-      <label>Data dell'ultima visita medica (libretto)${stato(scadLibretto(x.visitaMedica))}<input type="date" id="ex-vis" value="${esc(x.visitaMedica || '')}">${x.visitaMedica ? `<small style="color:var(--tenue)">scade il ${esc(new Date(scadLibretto(x.visitaMedica) + 'T12:00').toLocaleDateString('it-IT'))} (ogni 2 anni e mezzo)</small>` : '<small style="color:var(--tenue)">la scadenza (2 anni e mezzo) si calcola da sola</small>'}</label>
+      <label><span class="et">Ultima visita medica${stato(scadLibretto(x.visitaMedica))}</span><input type="date" id="ex-vis" value="${esc(x.visitaMedica || '')}"><small>${x.visitaMedica ? 'scade il ' + esc(new Date(scadLibretto(x.visitaMedica) + 'T12:00').toLocaleDateString('it-IT')) + ' (ogni 2 anni e mezzo)' : 'la scadenza (2 anni e mezzo) si calcola da sola'}</small></label>
     </div>
-    <div class="sez-tit" style="margin-top:18px">🪪 Patente VF terrestre</div>
+    <div class="sez-tit" style="margin-top:18px">🚒 Patente VF terrestre</div>
     <div class="extra-grid">
-      <label>Categoria patente VF<select id="ex-pat">${PATENTI.map(p => `<option value="${p}"${p === (x.patente || '') ? ' selected' : ''}>${p || '— nessuna —'}</option>`).join('')}</select></label>
-      <label>Data della visita medica patente (rilascio o rinnovo)${stato(scadPatente(x.libretto, x.patenteScad))}<input type="date" id="ex-lib" value="${esc(x.libretto || '')}">${x.libretto ? `<small style="color:var(--tenue)">scade il ${esc(new Date(scadPatente(x.libretto, x.patenteScad) + 'T12:00').toLocaleDateString('it-IT'))}${x.patenteScad ? ' (scadenza indicata)' : ' (5 anni)'}</small>` : ''}</label>
-      <label>Scadenza più breve <small class="nota">(solo se indicata sul certificato medico o, per la I cat., dalla patente civile)</small><input type="date" id="ex-pat-sc" value="${esc(x.patenteScad || '')}"></label>
+      <label><span class="et">Categoria</span><select id="ex-pat">${PATENTI.map(p => `<option value="${p}"${p === (x.patente || '') ? ' selected' : ''}>${p || '— nessuna —'}</option>`).join('')}</select></label>
+      <label><span class="et">Visita medica patente${stato(scadPatente(x.libretto, x.patenteScad))}</span><input type="date" id="ex-lib" value="${esc(x.libretto || '')}"><small>rilascio o rinnovo${x.libretto ? ' · scade il ' + esc(new Date(scadPatente(x.libretto, x.patenteScad) + 'T12:00').toLocaleDateString('it-IT')) + (x.patenteScad ? ' (indicata)' : ' (5 anni)') : ''}</small></label>
+      <label><span class="et">Scadenza più breve</span><input type="date" id="ex-pat-sc" value="${esc(x.patenteScad || '')}"><small>solo se indicata sul certificato medico o, per la I cat., dalla patente civile</small></label>
     </div>
     <div class="sez-tit" style="margin-top:18px">⛵ Patente VF nautica</div>
     <label class="spunta-grande"><input type="checkbox" id="ex-nau"${x.nautica ? ' checked' : ''}> Ho la <b>patente nautica VF CARD</b> <small class="nota">(serve la terrestre di III cat.)</small></label>
     <div class="extra-grid" id="ex-nau-box"${x.nautica ? '' : ' hidden'}>
-      <label>Data della visita medica patente nautica (rilascio o rinnovo)${stato(scadPatente(x.nauticaVisita, x.nauticaScad))}<input type="date" id="ex-nau-vis" value="${esc(x.nauticaVisita || '')}">${x.nauticaVisita ? `<small style="color:var(--tenue)">scade il ${esc(new Date(scadPatente(x.nauticaVisita, x.nauticaScad) + 'T12:00').toLocaleDateString('it-IT'))}${x.nauticaScad ? ' (scadenza indicata)' : ' (5 anni)'}</small>` : ''}</label>
-      <label>Scadenza più breve <small class="nota">(solo se indicata sul certificato medico)</small><input type="date" id="ex-nau-sc" value="${esc(x.nauticaScad || '')}"></label>
+      <label><span class="et">Visita medica patente nautica${stato(scadPatente(x.nauticaVisita, x.nauticaScad))}</span><input type="date" id="ex-nau-vis" value="${esc(x.nauticaVisita || '')}"><small>rilascio o rinnovo${x.nauticaVisita ? ' · scade il ' + esc(new Date(scadPatente(x.nauticaVisita, x.nauticaScad) + 'T12:00').toLocaleDateString('it-IT')) + (x.nauticaScad ? ' (indicata)' : ' (5 anni)') : ''}</small></label>
+      <label><span class="et">Scadenza più breve</span><input type="date" id="ex-nau-sc" value="${esc(x.nauticaScad || '')}"><small>solo se indicata sul certificato medico</small></label>
     </div>
     <p class="nota" style="margin:6px 0 0">Patenti VF terrestri e nautiche: valgono <b>5 anni</b> dalla data del rilascio o del rinnovo (certificato medico), salvo durata inferiore indicata sul certificato. Testi coordinati in <i>Didattica → Patenti VF</i>.</p>
     ${ins ? `<div class="sez-tit" style="margin-top:18px">🌍 Certificato INSARAG (USAR M · TAST · K9)</div>
