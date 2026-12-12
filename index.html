@@ -2970,7 +2970,9 @@ function gruppiMenu() {
     return `<a class="voce liv2 area-doc" href="#" data-click="${esc(k)}"><span>${x.logo ? simboloSettore(x.logo, 16) + ' ' : '📚 '}${esc(x.nome)}</span>${stella(k)}</a>`; }).join('') });
   if (!sl && !altroEnte()) g.push({ n: 'rep', tit: 'Reportistica', area: 'rep', html: voci('rep', '#v-rep .mt') });
   if (sl) g.push({ n: 'acc', tit: '🔑 Accesso', area: 'neu', html: `<a class="voce liv2 area-neu" href="#" data-click="entraConPassword()"><span>🔑 Accedi con la password<small>Per attività, reportistica e area personale</small></span></a>` });
-  else if (livEff() >= 1) { disegnaComando(); g.push({ n: 'com', tit: 'Area Comando', area: 'com', html: voci('com', '#v-com .mt') }); }
+  else if (livEff() >= 1) { disegnaComando();   // Organizzazione: sottomenu con la freccia (Organigramma, Gestione ruoli, Destinatari del Piano)
+    const org = () => { const v = voci('com', '#v-orgz .mt'); return v ? `<details class="m-sub m-chiuso area-com"><summary>🏛️ Organizzazione</summary>${v}</details>` : ''; };
+    g.push({ n: 'com', tit: 'Area Comando', area: 'com', html: [...document.querySelectorAll('#v-com .mt')].filter(e => !e.hidden).map(e => e.getAttribute('onclick') === 'apriOrganizzazione()' ? org() : voce(e, 'com')).join('') }); }
   else g.push({ n: 'com', tit: '🔒 Area Comando', area: 'com', html: `<a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>` });
   if (!sl) { VOCI['apriPersonale()'] = { k: 'apriPersonale()', testo: 'Area personale', sm: 'Libretto, pianificazioni, dati', area: 'neu', azione: 'href="#" data-click="apriPersonale()"', ic: '👤' };
     g.push({ n: 'pers', tit: 'Area personale', area: 'neu', html: `<a class="voce liv2 area-neu" href="#" data-click="apriPersonale()"><span>👤 Area personale<small>Libretto, pianificazioni, dati</small></span>${stella('apriPersonale()')}</a>` + voci('neu', '#v-pers .mt') }); }
@@ -3053,7 +3055,7 @@ function costruisciTendina(fuori) {
     const gia = b.classList.contains('aperto'); chiudiTendina(); if (gia) return;
     const x = G[+b.dataset.i], pan = document.createElement('div');
     pan.className = 't-pan area-' + x.area; pan.innerHTML = x.html; pan.onclick = e => e.stopPropagation();
-    pan.querySelectorAll('details').forEach(d => d.open = true);
+    pan.querySelectorAll('details:not(.m-chiuso)').forEach(d => d.open = true);
     t.appendChild(pan); b.classList.add('aperto');
     pan.style.left = Math.max(0, Math.min(b.offsetLeft, t.clientWidth - pan.offsetWidth)) + 'px';
     collegaVoci(pan, chiudiTendina);
