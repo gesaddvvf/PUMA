@@ -385,6 +385,9 @@
   .scelta2 { display: grid; gap: 10px; } @media (min-width: 700px) { .scelta2 { grid-template-columns: 1fr 1fr; } }
   .strumenti { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .strumenti .btn { width: 100%; padding: 7px 4px; font-size: 12.5px; white-space: nowrap; min-height: 38px; }
   @media (max-width: 420px) { .strumenti .btn { font-size: 11px; gap: 4px; } }
+  .adm-gr { margin: 6px 0 10px; } .adm-gr > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; font-family: var(--ft); font-weight: 700; padding: 9px 10px; border: 1px solid var(--bordo); border-radius: 6px; background: var(--pan); }
+  .adm-gr > summary::-webkit-details-marker { display: none; } .adm-gr > summary::before { content: '▸'; transition: transform .15s; } .adm-gr[open] > summary::before { transform: rotate(90deg); }
+  .adm-gr[open] > summary { margin-bottom: 6px; }
   .alb-dir { border: 1px solid var(--bordo); border-radius: 6px; margin: 8px 0; background: var(--pan); }
   .alb-dir > summary, .alb-com > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; font-family: var(--ft); font-weight: 700; }
   .alb-dir > summary::-webkit-details-marker, .alb-com > summary::-webkit-details-marker { display: none; }
@@ -1443,7 +1446,10 @@ function disegnaAdmin() {
       <div class="m">${esc(a.comando)} · ${esc(new Date(a.data).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }))}<br>💬 ${esc(a.messaggio)}${a.contatto ? '<br>📞 ' + esc(a.contatto) : ''}</div>
       <div class="riga-btn"><button class="btn blu piccolo" data-as-inv="${i}">📧 Invito password</button><button class="btn grigio piccolo" data-as-pw="${i}">🔑 Password temporanea</button><button class="btn verde piccolo" data-as-ok="${i}">✓ Risolta</button></div></div>`).join('') : ''}
     <div class="sez-tit">Richieste di livello (${rich.length})</div>${rich.map(u => riga(u, UTENTI.indexOf(u), true)).join('') || '<div class="vuoto-el" style="padding:12px">Nessuna richiesta</div>'}
-    <div class="sez-tit">Utenti</div>${altri.map(u => riga(u, UTENTI.indexOf(u), false)).join('')}
+    <div class="sez-tit">Utenti per livello di accesso</div>
+    <p class="nota" style="margin:0 0 6px">Raggruppati per il livello <b>attuale</b> (prima della modifica): chi cambi resta nel suo gruppo finché non ricarichi.</p>
+    ${[...new Set(altri.map(u => u.livello || 0))].sort((a, b) => b - a).map(l => { const el = altri.filter(u => (u.livello || 0) === l).sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'it'));
+      return `<details class="adm-gr"${l > 0 || el.length <= 8 ? ' open' : ''}><summary>${l} · ${esc(LIVELLI[l])} <span class="alb-n">${el.length}</span></summary>${el.map(u => riga(u, UTENTI.indexOf(u), false)).join('')}</details>`; }).join('')}
     <div class="sez-tit">Assegna un livello a un nominativo</div>
     <button class="btn blu" style="width:100%" onclick="assegnaNuovo()">➕ Scegli dall'elenco del personale</button><div id="adm-nuovo"></div>`;
   const c = $('adm-corpo');
