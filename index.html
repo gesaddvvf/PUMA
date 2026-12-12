@@ -468,6 +468,9 @@
   .safe-el .tag { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 3px; padding: 1px 6px; margin-right: 4px; color: #fff; }
   .grazie p { font-size: 14.5px; line-height: 1.65; color: var(--tdddddd); } .grazie h3 { font-family: var(--ft); color: var(--gold); font-size: 16px; margin: 18px 0 6px; }
   body.sola-lettura .riservato { display: none !important; }
+  /* utenti non VVF (altri enti, quiescenza): solo il minimo indispensabile */
+  body.esterno .nav-btn[data-n="att"], body.esterno .nav-btn[data-n="rt"], body.esterno .nav-btn[data-n="doc"], body.esterno .nav-btn[data-n="rep"], body.esterno .nav-btn[data-n="com"],
+  body.esterno #turno-box, body.esterno .hero-intro, body.esterno #sez-strum, body.esterno .riga-btn.strumenti, body.esterno #home-pref .stella, body.esterno #home-pref-vuoto, body.esterno [data-solovvf] { display: none !important; }
   .notifica { position: relative; }
   .notifica::after { content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #e53935; border: 2px solid var(--bg); box-shadow: 0 0 0 2px rgba(229,57,53,.35); animation: pulsa 1.6s infinite; }
   @keyframes pulsa { 50% { box-shadow: 0 0 0 6px rgba(229,57,53,0); } }
@@ -767,12 +770,12 @@
     <div class="profilo" id="pers-card"></div>
     <div class="area-pan" style="--c:var(--t9e9e9e);--cl:var(--te0e0e0)"><div class="area-testa" style="color:var(--t1e1e1e)">👤 Area personale</div><div class="mini">
       <a class="mt" id="pers-lib" data-solovvf href="#"><span class="ic">📘</span><b>Il mio libretto</b><small>Report individuale delle tue attività</small></a>
-      <button class="mt" onclick="miePianificazioni()"><span class="ic">📅</span><b>Le mie pianificazioni</b><small>Piani che hai preparato</small></button>
+      <button class="mt" data-solovvf onclick="miePianificazioni()"><span class="ic">📅</span><b>Le mie pianificazioni</b><small>Piani che hai preparato</small></button>
       <button class="mt" onclick="aggiornaDati()"><span class="ic">✏️</span><b>I miei dati</b><small>I tuoi dati dall'elenco del personale</small></button>
       <button class="mt" onclick="apriPassword(UTENTE.token ? 'codice' : (UTENTE.haPassword ? 'accedi' : 'codice'))"><span class="ic">🔑</span><b>Password</b><small id="pers-pwd-p">Crea o cambia la password</small></button>
       <button class="mt" id="mt-att-pres" hidden onclick="apriAttestatiPresenza()"><span class="ic">📜</span><b>Attestati di presenza</b><small>Richiedi l'attestato degli addestramenti a cui hai partecipato</small></button>
       <button class="mt" onclick="apriEventi()"><span class="ic">📒</span><b>Le mie registrazioni</b><small>Stato, modifica o cancella finché non confermate</small></button>
-      <button class="mt" onclick="apriAssociazione()"><span class="ic">🔗</span><b>Associazione a P.U.M.A. DIPVVF</b><small id="pers-asso-p">Collega il tuo indirizzo @vigilfuoco.it</small></button>
+      <button class="mt" data-solovvf onclick="apriAssociazione()"><span class="ic">🔗</span><b>Associazione a P.U.M.A. DIPVVF</b><small id="pers-asso-p">Collega il tuo indirizzo @vigilfuoco.it</small></button>
       <button class="mt" id="mt-quiesc" onclick="miaQuiescenza()"><span class="ic">🪑</span><b>Quiescenza</b><small id="mt-quiesc-p">Comunica la cessazione dal servizio</small></button>
       <button class="mt" data-solovvf onclick="richiestaLivello()"><span class="ic">⬆️</span><b>Livello di accesso</b><small id="pers-liv-p">Richiedi un accesso superiore</small></button>
       <button class="mt" onclick="esci()"><span class="ic">🚪</span><b>Esci</b><small>Cambia utente su questo telefono</small></button>
@@ -809,10 +812,10 @@
     <p class="intro hero-intro">Centralizza il monitoraggio delle competenze, il tracciamento delle attività formative e la pianificazione degli aggiornamenti, garantendo visibilità, qualità e continuità al percorso di crescita professionale.</p>
     <div class="avviso giallo" id="banner-lettura" hidden>👁️ Sei entrato <b>senza password</b>: puoi consultare <b>Home</b>, <b>Real Time</b> e <b>Didattica</b>. Per registrare attività, vedere la reportistica e la tua area personale <a href="#" onclick="entraConPassword();return false"><b>accedi con la password</b></a>.</div>
 
-    <div class="sez-tit">⭐ Preferiti</div>
+    <div class="sez-tit" id="sez-pref">⭐ Preferiti</div>
     <div class="mini" id="home-pref"></div>
     <p class="tenue-pref" id="home-pref-vuoto" hidden>Nessun preferito: apri il menu e tocca la ☆ accanto alle voci che vuoi trovare qui.</p>
-    <div class="sez-tit">Strumenti</div>
+    <div class="sez-tit" id="sez-strum">Strumenti</div>
     <div class="riga-btn strumenti">
       <button class="btn grigio piccolo blocca-pwd" id="b-collega" hidden onclick="sbloccato() && mostraConfig()">⚙️ Collegamento</button>
       <button class="btn grigio piccolo" id="b-fitt" hidden onclick="scegliSedeFittizia()">🎭 Sede fittizia</button>
@@ -1084,9 +1087,11 @@ addEventListener('popstate', () => {
   rimetti();
 });
 // personale di altri enti (non VVF): può solo partecipare agli addestramenti
+const VISTE_VVF = ['v-attivita', 'v-coll', 'v-ind', 'v-cal', 'v-siti', 'v-rt', 'v-doc', 'v-rep', 'v-elenco', 'v-com', 'v-orgz'];
 function altroEnte() { return !!(UTENTE && UTENTE.comando && (UTENTE.quiescenza || vistaEsterno() || !/^(comando|direzione)/i.test(String(UTENTE.comando).trim()))); }
 function soloPartecipa() { if (!altroEnte()) return false; toast(UTENTE.quiescenza ? 'Il personale in quiescenza può solo partecipare agli addestramenti (Partecipa)' : 'Il personale di altri enti può solo partecipare agli addestramenti (Partecipa)', 5000); return true; }
 function mostra(id) {
+  if (altroEnte() && VISTE_VVF.includes(id)) { W = null; id = 'v-home'; }   // utenti non VVF: niente sezioni riservate al personale VVF
   if (soloLettura() && !VISTE_LIBERE.includes(id) && !(id === 'v-pag' && ['rt', 'doc', 'home'].includes(PAG_SEZ))) {
     W = null; toast('🔒 Per questa sezione accedi con la password', 4000); id = 'v-home';
   }
@@ -1095,9 +1100,11 @@ function mostra(id) {
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === id));
   navSegna(id);
   setTimeout(bannerInstalla, 0);
+  document.body.classList.toggle('esterno', altroEnte());
+  if ($('sez-pref')) $('sez-pref').textContent = altroEnte() ? 'Cosa puoi fare' : '⭐ Preferiti';
   if (altroEnte()) document.querySelectorAll('[data-solovvf]').forEach(e => e.hidden = true);   // utenti esterni (altri enti): solo Partecipa e attestati
   if ($('mt-att-pres')) $('mt-att-pres').hidden = !altroEnte();
-  if ($('mt-quiesc')) { const vvf = UTENTE && /^(comando|direzione)/i.test(String(UTENTE.comando || '').trim()); $('mt-quiesc').hidden = !vvf;
+  if ($('mt-quiesc')) { const vvf = UTENTE && !vistaEsterno() && /^(comando|direzione)/i.test(String(UTENTE.comando || '').trim()); $('mt-quiesc').hidden = !vvf;
     if (vvf) $('mt-quiesc-p').textContent = UTENTE.quiescenza ? 'Sei in quiescenza' : UTENTE.quiescenzaRichiesta ? 'Richiesta inviata: in attesa di conferma' : 'Comunica la cessazione dal servizio'; }
   $('piede').classList.toggle('on', id === 'v-wiz');
   document.body.classList.toggle('pagina-piena', id === 'v-pag');
@@ -2961,6 +2968,11 @@ function alertBox(tit, html) {
   d.onclick = e => { if (e.target === d) d.remove(); };
 }
 function gruppiMenu() {
+  if (altroEnte()) {   // utenti non VVF: solo Partecipa, attestati, area personale e tema
+    const v = (k, ic, t, sm) => { VOCI[k] = { k, testo: t, sm, area: 'neu', azione: `href="#" data-click="${esc(k)}"`, ic }; return `<a class="voce liv2 area-neu" href="#" data-click="${esc(k)}"><span>${ic} ${esc(t)}<small>${esc(sm)}</small></span></a>`; };
+    return [{ n: 'pers', tit: 'P.U.M.A.', area: 'neu', html: v('apriScelta()', '✋', 'Partecipa', 'Registrati con il piano o il codice') + v('apriAttestatiPresenza()', '📜', 'Attestati di presenza', 'Richiedi il tuo attestato') + v('apriPersonale()', '👤', 'Area personale', 'I tuoi dati, password, registrazioni') },
+      { n: 'link', tit: 'Strumenti', area: 'neu', html: `<a class="voce liv2 area-neu" href="#" data-click="cambiaTema()"><span>🌓 Tema: ${NOMI_TEMA[temaScelto()]}<small>Automatico segue il telefono o il PC</small></span></a>` + (installata() ? '' : `<a class="voce liv2 area-neu" href="#" data-click="installaApp()"><span>📲 Installa PUMA<small>Icona sulla schermata Home, si apre come un'app</small></span></a>`) }];
+  }
   const voce = (el, area) => {
     const b = el.querySelector('b'), sm = el.querySelector('small');
     if (!b || el.hidden || el.closest('[hidden]')) return '';
@@ -2995,7 +3007,7 @@ function gruppiMenu() {
 /* preferiti: stellina accanto alle voci del menu, si vedono in Home */
 const VOCI = {}, PREF_DEF = ['apriScelta()', 'serve(0) && apriElenco()', 't-rep-ind', 'apriPersonale()'];
 function chiavePref() { return 'puma_beta_pref_' + (UTENTE ? UTENTE.nome : ''); }
-function preferiti() { try { const v = JSON.parse(localStorage.getItem(chiavePref())); if (Array.isArray(v)) return v; } catch (e) {} return altroEnte() ? ['apriScelta()', 'apriAttestatiPresenza()', 'apriPersonale()'] : PREF_DEF.slice(); }
+function preferiti() { if (altroEnte()) return ['apriScelta()', 'apriAttestatiPresenza()', 'apriPersonale()']; try { const v = JSON.parse(localStorage.getItem(chiavePref())); if (Array.isArray(v)) return v; } catch (e) {} return altroEnte() ? ['apriScelta()', 'apriAttestatiPresenza()', 'apriPersonale()'] : PREF_DEF.slice(); }
 function salvaPreferiti(v) { try { localStorage.setItem(chiavePref(), JSON.stringify(v)); } catch (e) {} }
 function stella(k) { const on = preferiti().includes(k); return `<button type="button" class="stella${on ? ' on' : ''}" data-stella="${esc(k)}" title="${on ? 'Togli dai preferiti' : 'Aggiungi ai preferiti in Home'}">${on ? '★' : '☆'}</button>`; }
 function collegaStelle(root) {
