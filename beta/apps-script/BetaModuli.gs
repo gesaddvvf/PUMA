@@ -1,4 +1,4 @@
-/** [beta 2026-12-12 g · release 2026.12.1]
+/** [beta 2026-12-12 h · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -2251,13 +2251,6 @@ function betaPuoRuoli_(a, ente) {
   if (a.livello >= BETA_DIR) return !!dirA && betaDirezione_(ente) === dirA;
   return a.livello >= 2 && String(ente).trim() === String(a.comando).trim();
 }
-// destinatari del Piano: la Direzione la gestiscono anche ROR e Funzionario di Settore Regionale (livello 3) della propria Direzione
-function betaPuoDest_(a, ente) {
-  if (betaPuoRuoli_(a, ente)) return true;
-  if (!/^direzione/i.test(ente) || a.livello < 3) return false;
-  const dirA = /^direzione/i.test(a.comando) ? a.comando : betaDirezione_(a.comando);
-  return !!dirA && String(ente).trim() === dirA;
-}
 const BETA_STAFF_MAX = 3;
 // matrice aggiornata direttamente dal DB Comandi (foglio Responsabili, stesse righe di RESPONSABILI_COMANDO)
 function betaMatriceFresca_() { return SpreadsheetApp.openById(BETA_DB_COMANDI_ID).getSheetByName('Responsabili').getRange('A32:IO88').getDisplayValues(); }
@@ -2434,7 +2427,7 @@ function betaSoDirTabella_(dir) {
 function betaDestinatari_(d) {
   const a = betaRichiedi_(d.token, 2), ente = String(d.ente || '').trim(), dir = /^direzione/i.test(ente);
   if (!ente) throw new Error('Indica il Comando o la Direzione');
-  if (!betaPuoDest_(a, ente)) throw new Error('🔒 Non puoi gestire i destinatari di ' + ente);
+  if (!betaPuoRuoli_(a, ente)) throw new Error('🔒 Non puoi gestire i destinatari di ' + ente);
   const v = betaMatriceFresca_(), settori = betaSettori_();
   const ruoli = settori.map(st => dir
     ? { settore: st, ror: betaNomiRuolo_(v, ente, 'Responsabile Operativo Regionale', st), funzionario: betaNomiRuolo_(v, ente, 'Funzionario di Settore', st) }
@@ -2443,7 +2436,7 @@ function betaDestinatari_(d) {
 }
 function betaSalvaDestinatari_(d) {
   const a = betaRichiedi_(d.token, 2), ente = String(d.ente || '').trim(), dir = /^direzione/i.test(ente);
-  if (!betaPuoDest_(a, ente)) throw new Error('🔒 Non puoi gestire i destinatari di ' + ente);
+  if (!betaPuoRuoli_(a, ente)) throw new Error('🔒 Non puoi gestire i destinatari di ' + ente);
   const c = d.config || {}, pul = l => (l || []).map(u => ({ nome: String(u.nome || '').trim().slice(0, 80), email: String(u.email || '').trim().toLowerCase().slice(0, 120), soloPrimo: !!u.soloPrimo }))
     .filter(u => u.nome || u.email);
   const uffici = pul(c.uffici), altri = pul(c.altriEnti);
