@@ -736,17 +736,23 @@
   </section>
 
   <!-- ===== DESTINATARI DEL PIANO (Area Comando) ===== -->
-  <section class="vista" id="v-dest"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Destinatari del Piano</b></div>
+  <section class="vista" id="v-dest"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <a href="#" onclick="apriOrganizzazione();return false">Organizzazione</a> › <b>Destinatari del Piano</b></div>
     <div id="dest-corpo"></div>
   </section>
 
   <!-- ===== ORGANIGRAMMA (Area Comando) ===== -->
-  <section class="vista" id="v-org"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Organigramma</b></div>
+  <section class="vista" id="v-orgz"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Organizzazione</b></div>
+    <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🏛️ Organizzazione</div><div class="mini">
+      <button class="mt" onclick="apriOrganigramma()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🏛️</span><b>Organigramma</b><small>Referenti e ruoli, vista Direzione o Comando</small></button>
+      <button class="mt" onclick="apriRuoli()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff</small></button>
+      <button class="mt" onclick="apriDestinatari()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📧</span><b>Destinatari del Piano</b><small>A chi arriva il PDF del Piano delle Operazioni</small></button>
+    </div></div></section>
+  <section class="vista" id="v-org"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <a href="#" onclick="apriOrganizzazione();return false">Organizzazione</a> › <b>Organigramma</b></div>
     <div id="org-corpo"></div>
   </section>
 
   <!-- ===== GESTIONE RUOLI (Area Comando) ===== -->
-  <section class="vista" id="v-ruoli"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Gestione ruoli</b></div>
+  <section class="vista" id="v-ruoli"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <a href="#" onclick="apriOrganizzazione();return false">Organizzazione</a> › <b>Gestione ruoli</b></div>
     <div id="ruoli-corpo"></div>
   </section>
 
@@ -1094,7 +1100,7 @@ function mostra(id) {
   if ($('b-collega')) $('b-collega').hidden = !!UTENTE && !!API && !DEMO && !soloLettura() && livEff() < L_SUPER;
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-vedi': 'att', 'v-wiz': 'att', 'v-fine': 'att',
-                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-cal': 'att', 'v-asso': 'pers', 'v-ruoli': 'com', 'v-org': 'com', 'v-dest': 'com', 'v-daconf': 'com', 'v-attestati': 'com', 'v-eventi': 'pers', 'v-attpres': 'pers', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
+                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-cal': 'att', 'v-asso': 'pers', 'v-ruoli': 'com', 'v-org': 'com', 'v-orgz': 'com', 'v-dest': 'com', 'v-daconf': 'com', 'v-attestati': 'com', 'v-eventi': 'pers', 'v-attpres': 'pers', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   SEZ_ORA = sez || 'home'; document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
   const sb = livEff() >= 1; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
@@ -1535,7 +1541,7 @@ function utenteDaProfilazione(w) {
 function menuUtente() { soloLettura() ? entraConPassword() : apriPersonale(); }
 /* ---------- le pagine del sito si aprono qui dentro (niente reindirizzamenti) ---------- */
 let PAG_SEZ = 'home';
-const SEZ_VISTA = { 'v-home': 'home', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-rt': 'rt', 'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-pers': 'pers' };
+const SEZ_VISTA = { 'v-orgz': 'com', 'v-home': 'home', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-rt': 'rt', 'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-pers': 'pers' };
 const NOME_SEZ = { home: ['Home', 'vaiHome()'], att: ['Attività', 'apriAttivita()'], rt: ['Real Time', "apriArea('v-rt')"], doc: ['Didattica', "apriArea('v-doc')"], rep: ['Reportistica', "apriArea('v-rep')"], com: ['Area Comando', 'apriComando()'], pers: ['Area personale', 'apriPersonale()'] };
 function apriPagina(url, titolo, sez) {
   PAG_SEZ = sez || 'home'; W = null;
@@ -1832,6 +1838,7 @@ async function apriReportComando() {
 }
 /* ================= ORGANIGRAMMA: vista Direzione o Comando ================= */
 let ORG_VISTA = 'comando', ORG_COM = '';
+function apriOrganizzazione() { if (livEff() < 2) return apriComando(); W = null; mostra('v-orgz'); $('sotto').textContent = 'Organizzazione'; }
 async function apriOrganigramma() {
   if (livEff() < 2) return apriComando();
   W = null; mostra('v-org'); $('sotto').textContent = 'Organigramma';
@@ -2831,11 +2838,9 @@ function disegnaComando() {
     <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🏢 Area Comando</div><div class="mini">
       <button class="mt" onclick="apriAdmin()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🛡️</span><b>Livelli di accesso</b><small>Richieste, assegnazioni, inviti e password</small></button>
       <button class="mt" onclick="apriPersonaleComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">👥</span><b>Personale del Comando</b><small>Aggiungi, togli, sistema; quiescenza</small></button>
-      <button class="mt" onclick="apriOrganigramma()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🏛️</span><b>Organigramma</b><small>Referenti e ruoli, vista Direzione o Comando</small></button>
-      <button class="mt" onclick="apriRuoli()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff</small></button>
+      <button class="mt" onclick="apriOrganizzazione()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🏛️</span><b>Organizzazione</b><small>Organigramma, Gestione ruoli, Destinatari del Piano</small></button>
       <button class="mt" onclick="apriDaConfermare()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">✅</span><b>Da confermare</b><small>Addestramenti individuali e interventi</small></button>
       <button class="mt" onclick="apriAttestati()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📜</span><b>Attestati da scaricare</b><small>Altri enti, da far firmare al Comandante</small></button>
-      <button class="mt" onclick="apriDestinatari()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📧</span><b>Destinatari del Piano</b><small>A chi arriva il PDF del Piano delle Operazioni</small></button>
       <button class="mt" onclick="apriArchivio()"" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Archivio</b><small>${l >= L_GEN ? 'Tutte le Direzioni e i Comandi' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
       <button class="mt" onclick="apriReportComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📊</span><b>Report Collettivo</b><small>${l >= L_GEN ? 'Tutti i Comandi e le Direzioni' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
     </div></div>`;
