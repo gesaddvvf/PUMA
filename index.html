@@ -2187,9 +2187,11 @@ async function apriDestinatari() {
 async function disegnaDestinatari() {
   const box = $('dest-corpo'), amb = ambitiGestibili(), l = livEff();
   const miaDir = /^direzione/i.test(UTENTE.comando) ? UTENTE.comando : ((PERSONE || []).find(c => c.comando === UTENTE.comando) || {}).direzione || '';
-  const dirs = l >= L_DIR ? [...new Set([...amb.filter(x => x.livello === 'direzione').map(x => x.ambito), miaDir].filter(Boolean))] : [];
+  // la Direzione: da ROR / Funzionario di Settore Regionale (livello 3) e Referente di Direzione in su
+  const dirs = l >= 3 ? [...new Set([...amb.filter(x => x.livello === 'direzione').map(x => x.ambito), miaDir].filter(Boolean))] : [];
   const coms = amb.filter(x => x.livello === 'comando').map(x => x.ambito);
   if (!coms.includes(UTENTE.comando) && /^comando/i.test(UTENTE.comando)) coms.unshift(UTENTE.comando);
+  if (l === 3 && !DEST_ENTE && dirs.length) DEST_VISTA = 'direzione';   // ROR / Funzionario regionale: si parte dalla Direzione
   if (!dirs.length) DEST_VISTA = 'comando';
   const elenco = DEST_VISTA === 'direzione' ? dirs : coms;
   if (!elenco.includes(DEST_ENTE)) DEST_ENTE = DEST_VISTA === 'direzione' ? (dirs.includes(miaDir) ? miaDir : dirs[0]) : (coms.includes(UTENTE.comando) ? UTENTE.comando : coms[0]);
