@@ -3167,7 +3167,7 @@ const ggA = d => d ? Math.floor((new Date(d + 'T12:00:00') - new Date()) / 86400
 function avvisiExtra() {
   const x = UTENTE && UTENTE.token && UTENTE.extra; if (!x) return [];
   const out = [], sc = (d, nome) => { const g = ggA(d); if (g === null) return; if (g < 0) out.push(nome + ' scaduta'); else if (g <= 30) out.push(nome + ' in scadenza tra ' + g + ' giorni'); };
-  sc(x.visitaMedica, 'Visita medica'); sc(x.libretto, 'Visita patente');
+  sc(x.libretto, 'Visita patente (libretto)'); sc(x.visitaMedica, 'Visita medica (patente)');
   if (UTENTE.k9Previsto) {
     const c = x.cane || {};
     if (!c.nome) out.push('K9: manca il nome del cane');
@@ -3206,11 +3206,14 @@ async function caricaExtra() {
 function bloccoExtra(d) {
   const x = Object.assign({ vaccini: {} }, UTENTE.extra || {}), ins = haInsarag(d.corsi), oggi = new Date().toISOString().slice(0, 10);
   const stato = v => { const g = ggA(v); return g === null ? '' : g < 0 ? ' <span class="pill" style="background:var(--t5c1f1f);color:#ff8a80">scaduta</span>' : g <= 30 ? ` <span class="pill p-ara">tra ${g} gg</span>` : ''; };
-  return `<div class="sez-tit" style="margin-top:18px">🪪 Patente e visite</div>
+  return `<div class="sez-tit" style="margin-top:18px">📗 Libretto</div>
+    <div class="extra-grid">
+      <label>Scadenza visita patente (libretto)${stato(x.libretto)}<input type="date" id="ex-lib" value="${esc(x.libretto || '')}"></label>
+    </div>
+    <div class="sez-tit" style="margin-top:18px">🪪 Patente</div>
     <div class="extra-grid">
       <label>Livello patente VF<select id="ex-pat">${PATENTI.map(p => `<option value="${p}"${p === (x.patente || '') ? ' selected' : ''}>${p || '— nessuna —'}</option>`).join('')}</select></label>
       <label>Scadenza visita medica${stato(x.visitaMedica)}<input type="date" id="ex-vis" value="${esc(x.visitaMedica || '')}"></label>
-      <label>Scadenza visita patente (libretto)${stato(x.libretto)}<input type="date" id="ex-lib" value="${esc(x.libretto || '')}"></label>
     </div>
     ${ins ? `<div class="sez-tit" style="margin-top:18px">🌍 Certificato INSARAG (USAR M · TAST · K9)</div>
       <label class="spunta-grande"><input type="checkbox" id="ex-ins"${x.insarag ? ' checked' : ''}> Ho il <b>certificato INSARAG</b></label>
@@ -3228,7 +3231,7 @@ function bloccoExtra(d) {
       <div class="extra-grid">${VACCINI_CANE.map((v, i) => `<label${c.vaccini[v] ? '' : ' class="manca"'}>${esc(v)}${stato(c.vaccini[v])}<input type="date" data-vcane="${i}" value="${esc(c.vaccini[v] || '')}"></label>`).join('')}</div>
       <div id="ex-cane-int"${x.insarag ? '' : ' hidden'}><p class="nota" style="margin:10px 0 4px">🌍 Missioni internazionali: test anticorpale della rabbia (almeno 21 giorni dopo la vaccinazione, da allegare al passaporto del cane). Prima della partenza serve anche il trattamento contro l'echinococco (tra 5 giorni e 24 ore prima).</p>
         <div class="extra-grid"><label${c.titolazione ? '' : ' class="manca"'}>Data del test anticorpale<input type="date" id="ex-cane-tit" value="${esc(c.titolazione || '')}"></label></div></div>`; })() : ''}
-    <button class="btn oro pieno" id="ex-salva" style="margin-top:12px">💾 Salva patente e visite</button>`;
+    <button class="btn oro pieno" id="ex-salva" style="margin-top:12px">💾 Salva libretto e patente</button>`;
 }
 function collegaExtra() {
   if (!$('ex-salva')) return;
