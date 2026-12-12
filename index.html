@@ -816,6 +816,7 @@
     <div class="riga-btn strumenti">
       <button class="btn grigio piccolo blocca-pwd" id="b-collega" hidden onclick="sbloccato() && mostraConfig()">⚙️ Collegamento</button>
       <button class="btn grigio piccolo" id="b-fitt" hidden onclick="scegliSedeFittizia()">🎭 Sede fittizia</button>
+      <button class="btn grigio piccolo" id="b-est" hidden onclick="entraVistaEsterno()">👤 Vista non VVF</button>
       <button class="btn grigio piccolo" onclick="apriGrazie()">🙏 Ringraziamenti</button>
     </div>
     <p style="color:var(--t777777);font-size:11.5px;margin-top:14px" id="info-ver"></p>
@@ -1012,7 +1013,17 @@ function nomeLivello(l) {
 }
 // i livelli superiori valgono solo con la password; con il tastino accanto al nome si può vedere il sito come un livello inferiore
 const livVista = () => { try { const v = sessionStorage.getItem('puma_beta_vista'); return v == null ? 99 : +v; } catch (e) { return 99; } };
-const livEff = () => UTENTE && UTENTE.token ? Math.min(UTENTE.livello || 0, livVista()) : 0;
+const livEff = () => UTENTE && UTENTE.token ? (vistaEsterno() ? 0 : Math.min(UTENTE.livello || 0, livVista())) : 0;
+// Super amministratori: "vista utente non VVF" simulata (solo su questo dispositivo, fino alla chiusura della scheda)
+function vistaEsterno() { try { return !!(UTENTE && UTENTE.token && (UTENTE.livello || 0) >= L_SUPER && sessionStorage.getItem('puma_beta_esterno') === '1'); } catch (e) { return false; } }
+function entraVistaEsterno() {
+  if (!(UTENTE && UTENTE.token && (UTENTE.livello || 0) >= L_SUPER)) return toast('🔒 Solo per i Super amministratori');
+  try { sessionStorage.setItem('puma_beta_esterno', '1'); } catch (e) {}
+  alertBox('👤 Vista utente non VVF', 'Ora vedi P.U.M.A. come un <b>utente non VVF</b> (altri enti, volontari): solo <b>Partecipa</b>, attestati e Area personale.<br><br>È solo una vista: le registrazioni restano a tuo nome. Per tornare: banda viola in alto → <i>Torna alla vista VVF</i>.');
+  RUOLI_TOKEN = ''; vaiHome();
+}
+const nonVVF = () => !!(UTENTE && (UTENTE.nonvvf || vistaEsterno()));
+function esciVistaEsterno() { try { sessionStorage.removeItem('puma_beta_esterno'); } catch (e) {} location.reload(); }
 let PERSONE = null;
 
 /* ---------------- avvio ---------------- */
@@ -1073,7 +1084,7 @@ addEventListener('popstate', () => {
   rimetti();
 });
 // personale di altri enti (non VVF): può solo partecipare agli addestramenti
-function altroEnte() { return !!(UTENTE && UTENTE.comando && (UTENTE.quiescenza || !/^(comando|direzione)/i.test(String(UTENTE.comando).trim()))); }
+function altroEnte() { return !!(UTENTE && UTENTE.comando && (UTENTE.quiescenza || vistaEsterno() || !/^(comando|direzione)/i.test(String(UTENTE.comando).trim()))); }
 function soloPartecipa() { if (!altroEnte()) return false; toast(UTENTE.quiescenza ? 'Il personale in quiescenza può solo partecipare agli addestramenti (Partecipa)' : 'Il personale di altri enti può solo partecipare agli addestramenti (Partecipa)', 5000); return true; }
 function mostra(id) {
   if (soloLettura() && !VISTE_LIBERE.includes(id) && !(id === 'v-pag' && ['rt', 'doc', 'home'].includes(PAG_SEZ))) {
@@ -3101,7 +3112,7 @@ function siglaComando(c) {
 }
 function aggiornaLivRapido(id) {
   const b = $('liv-rapido'); if (!b) return;
-  const vis = !!UTENTE && !UTENTE.nonvvf && !altroEnte() && id !== 'v-login' && id !== 'v-config';
+  const vis = !!UTENTE && !nonVVF() && !altroEnte() && id !== 'v-login' && id !== 'v-config';
   b.hidden = !vis; if (!vis) return;
   const vero = UTENTE.token ? (UTENTE.livello || 0) : 0, l = livEff(), rid = l < vero;
   b.classList.toggle('ridotto', rid);
@@ -3117,10 +3128,11 @@ function apriLivRapido(ev) {
   pop.innerHTML = `<div class="tit">${esc(UTENTE.comando)} · vedi il sito come</div>` +
     LIVELLI.slice(0, vero + 1).map((n, i) => `<button class="${i === l ? 'on' : ''}" data-l="${i}">${i} · ${esc(i === vero ? nomeLivello(i) : n)}${i === vero ? ' (il tuo)' : ''}</button>`).join('') +
     (vero === 0 ? '<div class="tit" style="text-transform:none">Hai il livello base: per un livello superiore chiedilo dall\'Area personale.</div>' : '') +
-    (vero >= L_SUPER ? `<div class="tit">Comando</div><button data-fitt="1">🎭 ${UTENTE.comandoReale ? 'Sede fittizia: ' + esc(UTENTE.comando) + ' · cambia' : 'Sede fittizia (lavora come in un altro Comando)'}</button>${UTENTE.comandoReale ? `<button data-reale="1">↩ Torna alla sede reale (${esc(UTENTE.comandoReale)})</button>` : ''}` : '');
+    (vero >= L_SUPER ? `<div class="tit">Comando</div><button data-fitt="1">🎭 ${UTENTE.comandoReale ? 'Sede fittizia: ' + esc(UTENTE.comando) + ' · cambia' : 'Sede fittizia (lavora come in un altro Comando)'}</button>${UTENTE.comandoReale ? `<button data-reale="1">↩ Torna alla sede reale (${esc(UTENTE.comandoReale)})</button>` : ''}<button data-est="1">👤 Vista utente non VVF</button>` : '');
   const r = $('liv-rapido').getBoundingClientRect();
   pop.hidden = false; pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = Math.max(8, Math.min(r.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + 'px';
   pop.querySelectorAll('[data-fitt]').forEach(x => x.onclick = () => { pop.hidden = true; scegliSedeFittizia(); });
+  pop.querySelectorAll('[data-est]').forEach(x => x.onclick = () => { pop.hidden = true; entraVistaEsterno(); });
   pop.querySelectorAll('[data-reale]').forEach(x => x.onclick = () => { pop.hidden = true; tornaSedeReale(); });
   pop.querySelectorAll('[data-l]').forEach(x => x.onclick = () => {
     const n = +x.dataset.l;
@@ -3154,11 +3166,11 @@ function apriPersonale() {
   const ini = UTENTE.nome.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
   const ts = UTENTE.turno ? (/^[A-D]$/.test(UTENTE.turno) ? `Turno ${UTENTE.turno}${UTENTE.salto ? ' · salto ' + UTENTE.salto : ''}` : nomeTurno(UTENTE.turno)) : '';
   const liv = `<span class="pill ${livEff() >= 2 ? 'p-oro' : livEff() ? 'p-ara' : ''}">${UTENTE.token ? '🔓' : '🔒'} ${esc(nomeLivello(livEff()))}</span>`;
-  const tur = UTENTE.nonvvf ? '<span class="pill">Personale non VVF</span>' : `<span class="pill ${ts ? 'p-blu' : 'p-ara'}">🕐 ${esc(ts || 'Turno da impostare')}</span>`;
+  const tur = nonVVF() ? '<span class="pill">Personale non VVF</span>' : `<span class="pill ${ts ? 'p-blu' : 'p-ara'}">🕐 ${esc(ts || 'Turno da impostare')}</span>`;
   $('pers-card').innerHTML = `<div class="av">${esc(ini)}</div><div class="pc-info">
       <b>${esc(UTENTE.nome)}</b><small>${esc([UTENTE.qual, UTENTE.comando, UTENTE.cf].filter(Boolean).join(' · '))}</small>
       <div class="pills">${liv}${tur}</div>
-      ${!UTENTE.nonvvf ? '<button class="btn grigio piccolo" style="margin-top:8px" onclick="modificaTurno()">✏️ Turno e salto</button><div id="turno-mod"></div>' : ''}
+      ${!nonVVF() ? '<button class="btn grigio piccolo" style="margin-top:8px" onclick="modificaTurno()">✏️ Turno e salto</button><div id="turno-mod"></div>' : ''}
     </div>`;
   { const av = avvisiExtra(); if (av.length) $('pers-card').insertAdjacentHTML('beforeend', `<div class="avviso rosso" style="grid-column:1/-1;margin:10px 0 0;cursor:pointer" onclick="aggiornaDati()">⚠️ ${av.map(esc).join('<br>⚠️ ')}<br><small>Tocca per aggiornare in <b>I miei dati</b></small></div>`); }
   $('pers-lib').href = 'reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome);
@@ -3167,7 +3179,7 @@ function apriPersonale() {
   $('liv-box').innerHTML = '';
 }
 // turno e salto: obbligatori per il personale VVF (pallino di notifica finché mancano)
-const turnoMancante = () => !!UTENTE && !!UTENTE.token && !UTENTE.nonvvf && (!UTENTE.turno || (/^[ABCD]$/.test(UTENTE.turno) && !UTENTE.salto));
+const turnoMancante = () => !!UTENTE && !!UTENTE.token && !nonVVF() && (!UTENTE.turno || (/^[ABCD]$/.test(UTENTE.turno) && !UTENTE.salto));
 /* ---------- patente, visita medica, libretto, certificato INSARAG (area personale) ---------- */
 const CORSI_INSARAG = [/USAR\s*M\b/i, /\bTAST\b/i, /cinofil|\bK9\b/i];
 const CORSI_K9 = [/cinofil|\bK9\b/i];   // unità cinofile: nome e vaccinazioni del cane, sempre
@@ -3317,11 +3329,11 @@ async function aggiornaDati() {
   MIEI_DATI = d; salvaCF(d); salvaMancanti(d);
   if (d.completo && d.extra) { UTENTE.extra = d.extra; UTENTE.insaragPrevisto = haInsarag(d.corsi); UTENTE.k9Previsto = haK9(d.corsi); lsSet(LS.utente, UTENTE); aggiornaNotifiche(); }
   const avv = avvisiExtra();
-  const bloccoTurno = UTENTE.nonvvf ? '' : `<div class="dom${turnoMancante() ? ' errore' : ''}" id="dturno" style="margin-bottom:12px"><label class="passo" style="margin-top:0">🕐 Turno e salto turno <span style="color:#ef5350">*</span></label>
+  const bloccoTurno = nonVVF() ? '' : `<div class="dom${turnoMancante() ? ' errore' : ''}" id="dturno" style="margin-bottom:12px"><label class="passo" style="margin-top:0">🕐 Turno e salto turno <span style="color:#ef5350">*</span></label>
       ${turnoMancante() ? '<div class="avviso giallo" style="margin:4px 0 0">Obbligatorio: indica il tuo turno (e il salto, per i turni A-D).</div>' : `<div style="font-size:14px">Attuale: <b>${esc(nomeTurno(UTENTE.turno))}${/^[A-D]$/.test(UTENTE.turno) && UTENTE.salto ? ' · salto ' + esc(UTENTE.salto) : ''}</b></div>`}
       <div id="dati-turno"></div></div>`;
   if (!d.trovato) {
-    box.innerHTML = bloccoTurno + `<div class="avviso giallo">Non risulti ancora nell'elenco del personale${UTENTE.nonvvf ? ' non VVF' : ' di ' + esc(UTENTE.comando)}. Compila la profilazione: dopo l'invio i tuoi dati compariranno qui.</div>
+    box.innerHTML = bloccoTurno + `<div class="avviso giallo">Non risulti ancora nell'elenco del personale${nonVVF() ? ' non VVF' : ' di ' + esc(UTENTE.comando)}. Compila la profilazione: dopo l'invio i tuoi dati compariranno qui.</div>
       <button class="btn oro pieno" onclick="compilaProfilazione()">📝 Compila la profilazione</button>`;
     if ($('dati-turno')) modificaTurno('dati-turno', aggiornaDati);
     return;
@@ -3338,7 +3350,7 @@ async function aggiornaDati() {
     <button class="btn oro pieno" onclick="compilaProfilazione()">✏️ Aggiorna i miei dati</button>
     <p class="nota">I dati arrivano dall'elenco del personale (Elenco_Filtrato), che si aggiorna con le profilazioni inviate.</p>
     ${avv.length ? `<div class="avviso rosso" style="margin-top:14px">⚠️ ${avv.map(esc).join('<br>⚠️ ')}</div>` : ''}
-    ${d.completo && !UTENTE.nonvvf ? bloccoExtra(d) : ''}`;
+    ${d.completo && !nonVVF() ? bloccoExtra(d) : ''}`;
   if ($('dati-turno')) modificaTurno('dati-turno', aggiornaDati);
   collegaExtra();
 }
@@ -3547,7 +3559,7 @@ async function aggiornaModuli() {
 // Registrazioni TARDIVE (arrivate dopo l'invio del piano o dopo la conferma dei presenti): l'IC le conferma o le toglie
 let TARDIVE = [], TARDIVE_VISTE = '';
 async function controllaTardive(apri) {
-  if (!UTENTE || !UTENTE.token || UTENTE.nonvvf) return;
+  if (!UTENTE || !UTENTE.token || nonVVF()) return;
   try { const j = await apiPost({ a: 'avvisiIC' }); TARDIVE = j.tardive || []; } catch (e) { return; }
   const box = $('home-tardive');
   if (box) box.innerHTML = TARDIVE.length ? `<div class="avviso rosso">⏰ <b>${TARDIVE.length} ${TARDIVE.length === 1 ? 'registrazione arrivata' : 'registrazioni arrivate'} dopo</b> l'invio del piano o la conferma dei presenti: come Responsabile Addestramento devi confermarle. <a href="#" onclick="mostraTardive();return false">Apri</a></div>` : '';
@@ -3580,10 +3592,13 @@ setInterval(() => { if (!document.hidden && UTENTE && UTENTE.token && !document.
 function bandaFittizia() {
   if (UTENTE && UTENTE.comandoReale && UTENTE.token && UTENTE.livello < L_SUPER) { tornaSedeReale(true); return; }
   const b = $('banda-fitt'); if (!b) return;
-  const f = !!(UTENTE && UTENTE.comandoReale);
-  b.hidden = !f;
-  if (f) b.innerHTML = `🎭 SEDE FITTIZIA: <b>${esc(UTENTE.comando)}</b> · reale: ${esc(UTENTE.comandoReale)}<a href="#" onclick="tornaSedeReale();return false">Torna alla sede reale</a>`;
-  if ($('b-fitt')) $('b-fitt').hidden = !(UTENTE && UTENTE.token && UTENTE.livello >= L_SUPER);
+  const f = !!(UTENTE && UTENTE.comandoReale), e = vistaEsterno();
+  b.hidden = !f && !e;
+  if (f || e) b.innerHTML = (f ? `🎭 SEDE FITTIZIA: <b>${esc(UTENTE.comando)}</b> · reale: ${esc(UTENTE.comandoReale)}<a href="#" onclick="tornaSedeReale();return false">Torna alla sede reale</a>` : '')
+    + (e ? `${f ? '<br>' : ''}👤 VISTA UTENTE NON VVF (simulata)<a href="#" onclick="esciVistaEsterno();return false">Torna alla vista VVF</a>` : '');
+  const sup = !!(UTENTE && UTENTE.token && UTENTE.livello >= L_SUPER);
+  if ($('b-fitt')) $('b-fitt').hidden = !sup;
+  if ($('b-est')) $('b-est').hidden = !sup || e;
 }
 function scegliSedeFittizia() {
   if (!(UTENTE && UTENTE.token && UTENTE.livello >= L_SUPER)) return toast('🔒 Solo per i Super amministratori');
@@ -3645,7 +3660,7 @@ async function vaiHome() {
   if (wip && wip.risposte) av.push(`<div class="avviso giallo">✏️ Hai una compilazione non finita (${esc(nomeModo(wip.modo))}, ${new Date(wip.t).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}).
      <div class="riga-btn" style="margin-top:8px"><button class="btn oro piccolo" onclick="riprendiWip()">Riprendi</button><button class="btn grigio piccolo" onclick="lsDel(LS.wip);vaiHome()">Scarta</button></div></div>`);
   if (UTENTE.token && (UTENTE.mancanti || []).length) av.push(`<div class="avviso rosso">📋 Completa i tuoi dati: <b>${UTENTE.mancanti.map(esc).join(', ')}</b>. <a href="#" onclick="aggiornaDati();return false">Completa ora</a>.</div>`);
-  if (!UTENTE.nonvvf && !UTENTE.turno) av.push('<div class="avviso giallo">🕐 Indica il tuo <b>turno e salto</b>: <a href="#" onclick="aggiornaDati();return false">impostali ora</a>.</div>');
+  if (!nonVVF() && !UTENTE.turno) av.push('<div class="avviso giallo">🕐 Indica il tuo <b>turno e salto</b>: <a href="#" onclick="aggiornaDati();return false">impostali ora</a>.</div>');
   $('home-avvisi').innerHTML = av.join('') + '<div id="home-tardive"></div>';
   controllaTardive();
   $('info-ver').textContent = 'P.U.M.A. · release ' + PUMA_RELEASE + (DEMO ? ' · modalità esempio' : '');
