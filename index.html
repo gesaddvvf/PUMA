@@ -3227,7 +3227,7 @@ function bloccoExtra(d) {
       <label><span class="et">Scadenza più breve</span><input type="date" id="ex-pat-sc" value="${esc(x.patenteScad || '')}"><small>solo se indicata sul certificato medico o, per la I cat., dalla patente civile</small></label>
     </div>
     <div class="sez-tit" style="margin-top:18px">⛵ Patente VF nautica</div>
-    <label class="spunta-grande"><input type="checkbox" id="ex-nau"${x.nautica ? ' checked' : ''}> Ho la <b>patente nautica VF CARD</b> <small class="nota">(serve la terrestre di III cat.)</small></label>
+    <label class="spunta-grande"><input type="checkbox" id="ex-nau"${x.nautica ? ' checked' : ''}> Ho la <b>patente nautica VF CARD</b></label>
     <div class="extra-grid" id="ex-nau-box"${x.nautica ? '' : ' hidden'}>
       <label><span class="et">Visita medica patente nautica${stato(scadPatente(x.nauticaVisita, x.nauticaScad))}</span><input type="date" id="ex-nau-vis" value="${esc(x.nauticaVisita || '')}"><small>rilascio o rinnovo${x.nauticaVisita ? ' · scade il ' + esc(new Date(scadPatente(x.nauticaVisita, x.nauticaScad) + 'T12:00').toLocaleDateString('it-IT')) + (x.nauticaScad ? ' (indicata)' : ' (5 anni)') : ''}</small></label>
       <label><span class="et">Scadenza più breve</span><input type="date" id="ex-nau-sc" value="${esc(x.nauticaScad || '')}"><small>solo se indicata sul certificato medico</small></label>
