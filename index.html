@@ -3163,11 +3163,13 @@ function scadVaccino(v, vac) {   // data di scadenza (aaaa-mm-gg) o '' se non sc
 }
 const PATENTI = ['', 'I cat.', 'II cat.', 'III cat.', 'IV cat.'];
 const haInsarag = corsi => (corsi || []).some(c => CORSI_INSARAG.some(re => re.test(c)));
+// visita medica del libretto: si indica la data della visita, scade dopo 2 anni e mezzo (30 mesi)
+function scadLibretto(d) { if (!d) return ''; const x = new Date(d + 'T12:00:00'); if (isNaN(x)) return ''; x.setMonth(x.getMonth() + 30); return x.toISOString().slice(0, 10); }
 const ggA = d => d ? Math.floor((new Date(d + 'T12:00:00') - new Date()) / 86400000) : null;
 function avvisiExtra() {
   const x = UTENTE && UTENTE.token && UTENTE.extra; if (!x) return [];
   const out = [], sc = (d, nome) => { const g = ggA(d); if (g === null) return; if (g < 0) out.push(nome + ' scaduta'); else if (g <= 30) out.push(nome + ' in scadenza tra ' + g + ' giorni'); };
-  sc(x.visitaMedica, 'Visita medica del libretto'); sc(x.libretto, 'Visita patente');
+  sc(scadLibretto(x.visitaMedica), 'Visita medica del libretto'); sc(x.libretto, 'Visita patente');
   if (UTENTE.k9Previsto) {
     const c = x.cane || {};
     if (!c.nome) out.push('K9: manca il nome del cane');
@@ -3209,7 +3211,7 @@ function bloccoExtra(d) {
   // NB: nei dati salvati "visitaMedica" è la visita del libretto (ogni 2 anni e mezzo), "libretto" è la visita patente
   return `<div class="sez-tit" style="margin-top:18px">📗 Libretto</div>
     <div class="extra-grid">
-      <label>Scadenza visita medica (libretto, ogni 2 anni e mezzo)${stato(x.visitaMedica)}<input type="date" id="ex-vis" value="${esc(x.visitaMedica || '')}"></label>
+      <label>Data dell'ultima visita medica (libretto)${stato(scadLibretto(x.visitaMedica))}<input type="date" id="ex-vis" value="${esc(x.visitaMedica || '')}">${x.visitaMedica ? `<small style="color:var(--tenue)">scade il ${esc(new Date(scadLibretto(x.visitaMedica) + 'T12:00').toLocaleDateString('it-IT'))} (ogni 2 anni e mezzo)</small>` : '<small style="color:var(--tenue)">la scadenza (2 anni e mezzo) si calcola da sola</small>'}</label>
     </div>
     <div class="sez-tit" style="margin-top:18px">🪪 Patente</div>
     <div class="extra-grid">
