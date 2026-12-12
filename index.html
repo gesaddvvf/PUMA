@@ -401,6 +401,9 @@
   .chi-badge { background: #2e7d32; color: #fff; font-family: var(--ft); font-weight: 800; font-size: 10.5px; border-radius: 3px; padding: 1px 5px; vertical-align: middle; }
   .chi-nuovo { animation: chiNuovo 1.2s ease-in-out 3; border-radius: 4px; }
   @keyframes chiNuovo { 50% { background: rgba(102,187,106,.35); } }
+  #banda-fitt { position: sticky; top: var(--hdr, 0px); z-index: 31; background: repeating-linear-gradient(135deg, #6a1b9a 0 14px, #7b1fa2 14px 28px); color: #fff;
+    font-family: var(--ft); font-weight: 700; font-size: 13px; text-align: center; padding: 6px 8px; border-radius: 4px; margin: 0 0 8px; }
+  #banda-fitt a { color: #ffe082; font-weight: 800; margin-left: 6px; white-space: nowrap; }
   .briciole { font-size: 13px; color: var(--tenue); margin: 2px 0 10px; } .briciole a { color: var(--tenue); }
   /* contesto di Test (Partecipa, registrazione, compilazione, riepilogo di un piano di Test): sempre ben visibile */
   #banda-test { position: sticky; top: var(--hdr, 0px); z-index: 30; background: repeating-linear-gradient(135deg, #f0a020 0 14px, #e08e00 14px 28px); color: #1b1b1b;
@@ -615,6 +618,7 @@
 </aside>
 
 <main>
+  <div id="banda-fitt" hidden></div>
   <div id="banda-test" hidden>🧪 PIANO DI TEST · non è un addestramento vero</div>
   <!-- ===== CONFIGURAZIONE ===== -->
   <section class="vista" id="v-config">
@@ -793,6 +797,7 @@
     <div class="sez-tit">Strumenti</div>
     <div class="riga-btn strumenti">
       <button class="btn grigio piccolo blocca-pwd" id="b-collega" hidden onclick="sbloccato() && mostraConfig()">⚙️ Collegamento</button>
+      <button class="btn grigio piccolo" id="b-fitt" hidden onclick="scegliSedeFittizia()">🎭 Sede fittizia</button>
       <button class="btn grigio piccolo" onclick="apriGrazie()">🙏 Ringraziamenti</button>
     </div>
     <p style="color:var(--t777777);font-size:11.5px;margin-top:14px" id="info-ver"></p>
@@ -3354,6 +3359,7 @@ async function apiGet(par, attesaMs) {
 }
 async function apiPost(dati) {
   if (UTENTE && UTENTE.token && !dati.token) dati.token = UTENTE.token;
+  if (UTENTE && UTENTE.comandoReale && !('sedeFittizia' in dati)) dati.sedeFittizia = UTENTE.comando;   // sempre segnata sul server
   if (K_PERSONA && !('k' in dati)) dati.k = K_PERSONA;
   if (DEMO) return DemoAPI.post(dati);
   const r = await fetch(API, { method: 'POST', body: JSON.stringify(dati), redirect: 'follow' }); // text/plain: niente preflight CORS
@@ -3510,8 +3516,51 @@ function mostraTardive() {
   });
 }
 setInterval(() => { if (!document.hidden && UTENTE && UTENTE.token && !document.querySelector('#box-avviso')) controllaTardive(); }, 180000);
+// ===== SEDE FITTIZIA (solo Super amministratori): si lavora "come se" si fosse in un altro Comando, sempre segnalato =====
+function bandaFittizia() {
+  if (UTENTE && UTENTE.comandoReale && UTENTE.token && UTENTE.livello < L_SUPER) { tornaSedeReale(true); return; }
+  const b = $('banda-fitt'); if (!b) return;
+  const f = !!(UTENTE && UTENTE.comandoReale);
+  b.hidden = !f;
+  if (f) b.innerHTML = `🎭 SEDE FITTIZIA: <b>${esc(UTENTE.comando)}</b> · reale: ${esc(UTENTE.comandoReale)}<a href="#" onclick="tornaSedeReale();return false">Torna alla sede reale</a>`;
+  if ($('b-fitt')) $('b-fitt').hidden = !(UTENTE && UTENTE.token && UTENTE.livello >= L_SUPER);
+}
+function scegliSedeFittizia() {
+  if (!(UTENTE && UTENTE.token && UTENTE.livello >= L_SUPER)) return toast('🔒 Solo per i Super amministratori');
+  let el = PERSONE || []; if (!el.length) try { el = JSON.parse(localStorage.getItem('puma_persone') || '{}').comandi || []; } catch (e) {}
+  const reale = UTENTE.comandoReale || UTENTE.comando;
+  const com = [...new Set(el.map(x => x.comando).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'));
+  document.querySelectorAll('#box-avviso').forEach(e => e.remove());
+  const d = document.createElement('div'); d.id = 'box-avviso';
+  d.innerHTML = `<div class="ba-in"><h3>🎭 Sede fittizia</h3>
+    <p>Per prove e collaudi: P.U.M.A. ti fa lavorare <b>come se</b> fossi in servizio in un altro Comando (Partecipa, registrazioni, Area Comando…). È sempre segnalato con una banda viola, e sul server ogni invio resta marcato <b>SEDE FITTIZIA</b> con la tua sede reale (${esc(reale)}).</p>
+    <input id="sf-cerca" placeholder="🔎 Cerca il Comando…" style="margin:8px 0" autocomplete="off">
+    <select id="sf-com" size="8" style="width:100%">${com.filter(c => c !== reale).map(c => `<option${c === UTENTE.comando ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <div class="riga-btn" style="margin-top:10px"><button class="btn pieno" style="flex:1" id="sf-ok">🎭 Usa questa sede</button>${UTENTE.comandoReale ? '<button class="btn grigio" id="sf-reale">↩ Sede reale</button>' : ''}</div>
+    <button type="button" class="btn grigio" style="width:100%;margin-top:6px" onclick="this.closest('#box-avviso').remove()">Annulla</button></div>`;
+  document.body.appendChild(d);
+  $('sf-cerca').oninput = () => { const q = $('sf-cerca').value.toLowerCase(); [...$('sf-com').options].forEach(o => o.hidden = !o.text.toLowerCase().includes(q)); };
+  $('sf-ok').onclick = () => { const c = $('sf-com').value; if (!c) return toast('Scegli un Comando'); d.remove(); impostaSedeFittizia(c); };
+  if ($('sf-reale')) $('sf-reale').onclick = () => { d.remove(); tornaSedeReale(); };
+}
+function impostaSedeFittizia(c) {
+  if (!UTENTE.comandoReale) UTENTE.comandoReale = UTENTE.comando;
+  if (c === UTENTE.comandoReale) return tornaSedeReale();
+  UTENTE.comando = c; lsSet(LS.utente, UTENTE);
+  apiPost({ a: 'sedeFittizia', comando: c }).catch(() => {});
+  alertBox('🎭 Sede fittizia attiva', `Ora lavori come se fossi in servizio al <b>${esc(c)}</b>.<br>Sede reale: ${esc(UTENTE.comandoReale)}.<br><br>Ogni registrazione e invio resta segnato come <b>SEDE FITTIZIA</b>. Per tornare: banda viola in alto → <i>Torna alla sede reale</i>.`);
+  vaiHome();
+}
+function tornaSedeReale(zitto) {
+  if (!UTENTE || !UTENTE.comandoReale) return;
+  const c = UTENTE.comando; UTENTE.comando = UTENTE.comandoReale; delete UTENTE.comandoReale; lsSet(LS.utente, UTENTE);
+  apiPost({ a: 'sedeFittizia', comando: '', sedeFittizia: '' }).catch(() => {});
+  if (!zitto) toast('↩ Di nuovo nella tua sede reale: ' + UTENTE.comando + ' (eri in ' + c + ' fittizio)', 5000);
+  vaiHome();
+}
 async function vaiHome() {
   if (UTENTE) setTimeout(preparaModuli, 1200);
+  try { bandaFittizia(); } catch (e) {}
   if (!UTENTE) return mostraLogin();
   if (UTENTE.tolto && UTENTE.token) return chiediMioComando();   // tolto dal suo Comando: prima indica quello nuovo
   // link di partecipazione (QR o messaggio): dopo l'accesso si apre Partecipa sul piano

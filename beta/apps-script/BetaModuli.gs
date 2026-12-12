@@ -1,4 +1,4 @@
-/** [beta 2026-12-11 z4 · release 2026.12.1]
+/** [beta 2026-12-12 a · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -90,6 +90,7 @@ function doPost(e) {
       case 'invia':        if (d.m !== 'profilazione') betaRichiedi_(d.token, 0); return betaInvia_(d);
       case 'cambiaFunzione': betaRichiedi_(d.token, 0); return betaCambiaFunzione_(d);
       case 'togliPartecipante': return betaTogliPartecipante_(d);
+      case 'sedeFittizia': { const a = betaRichiedi_(d.token, BETA_SUPER); betaRegistro_(a, d.comando ? 'SEDE FITTIZIA ' + d.comando : 'SEDE REALE', '', '', d.comando ? 'reale: ' + a.comando : ''); return { ok: true }; }
       case 'avvisiIC': return betaAvvisiIC_(d);
       case 'decidiTardivo': return betaDecidiTardivo_(d);
       case 'salvaProfilo': return betaSalvaProfilo_(d);
@@ -1093,6 +1094,9 @@ function betaInvia_(d) {
   }
   const titoli = {}; items.forEach(i => titoli[i.id] = i.titolo);
   const chi = betaSessione_(d.token) || { nome: '', comando: '' };
+  // SEDE FITTIZIA (solo Super amministratori): si registra "come se" fosse in un altro Comando; resta sempre segnato
+  const fitt = d.sedeFittizia && chi.livello >= BETA_SUPER ? String(d.sedeFittizia) : '';
+  const chiNome = chi.nome + (fitt ? ' [SEDE FITTIZIA: ' + fitt + ' · reale: ' + chi.comando + ']' : '');
   // registrazione a un piano di Test: l'evento è di Test anche lui (ID "TEST-EV-…"), così si distingue da quelle vere
   const idEvento = d.m === 'registrazione' ? (betaRegTest_(d) ? 'TEST-' : '') + betaNuovoIdEvento_() : '';
   const extraReg = idEvento ? { 'ID evento': idEvento } : null;
@@ -1140,9 +1144,9 @@ function betaInvia_(d) {
     if (idEvento) {
       const info = betaInfoRegistrazione_(scritto.valori, ts, d);
       betaFoglioEventi_().appendRow([idEvento, info.tipo, 'DA CONFERMARE', info.nomi.join('\n'), info.appartenenza, info.organizzatore, info.squadra, info.giorno, info.tipologia, info.settore,
-        ts, chi.nome, '', '', '', JSON.stringify(risposte), d.piano && d.piano.codice || '', d.piano && d.piano.uid || '']);
-      betaRegistro_(chi, 'INSERITO', idEvento, 'registrazione', info);
-    } else betaRegistro_(chi, 'INSERITO', id || '', d.m, d.m === 'piano' ? (d.meta || {}) : '');
+        ts, chiNome, '', '', '', JSON.stringify(risposte), d.piano && d.piano.codice || '', d.piano && d.piano.uid || '']);
+      betaRegistro_(chi, fitt ? 'INSERITO (SEDE FITTIZIA ' + fitt + ')' : 'INSERITO', idEvento, 'registrazione', info);
+    } else betaRegistro_(chi, fitt ? 'INSERITO (SEDE FITTIZIA ' + fitt + ')' : 'INSERITO', id || '', d.m, d.m === 'piano' ? (d.meta || {}) : '');
     Logger.log('Inviato modulo ' + d.m + (d.bozzaId ? ' (bozza ' + d.bozzaId + ')' : '') + ' alle ' + ts);
     var esito = { inviata: ts.toISOString(), id, idEvento, foglio: cfg.foglio, riga: scritto.riga, avviso, test: d.m === 'piano' && BETA_SOLO_TEST };
   } finally { lock.releaseLock(); }
