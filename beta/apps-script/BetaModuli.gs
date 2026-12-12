@@ -57,6 +57,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   BETA_K_REQ = String(p.k || '');
   try { betaRiparaCosaCollettivo_(); } catch (err) { Logger.log('Riparazione 2a: ' + err); }
+  try { betaRiparaDataMappaOggi_(); } catch (err) { Logger.log('Riparazione data mappa: ' + err); }
   return betaRisposta_(() => {
     switch (p.a) {
       case 'schema': return betaSchema_(p.m, p.nocache === '1');
@@ -83,6 +84,7 @@ function doGet(e) {
 
 function doPost(e) {
   try { betaRiparaCosaCollettivo_(); } catch (err) { Logger.log('Riparazione 2a: ' + err); }
+  try { betaRiparaDataMappaOggi_(); } catch (err) { Logger.log('Riparazione data mappa: ' + err); }
   return betaRisposta_(() => {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     BETA_K_REQ = String(d.k || '');
@@ -744,6 +746,33 @@ function betaRiparaCosaCollettivo_() {
     });
     Logger.log('Riparate ' + tot + ' righe senza "Che cosa vuoi fare?"');
     pr.setProperty('RIPARA_COSA_2A_v1', new Date().toISOString() + ' · ' + tot);
+  } finally { lock.releaseLock(); }
+}
+// MAPPA_OGGI_TUTTI: la colonna "Data" (che entra nel CODADD con Comando e Squadra) era la data di INVIO del piano.
+// Con i piani inviati in anticipo (Pianifica → Invia il giorno prima) il CODADD non coincideva con quello delle
+// registrazioni (data dell'addestramento) e i presenti risultavano 0 (Real_Time_Map, mappa, FireOps).
+// Si usa la data di INIZIO dell'addestramento. Una volta sola; la formula vecchia resta nelle proprieta' dello script.
+function betaRiparaDataMappaOggi_() {
+  const pr = PropertiesService.getScriptProperties();
+  if (pr.getProperty('RIPARA_MAPPA_DATA_v1')) return;
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return;
+  try {
+    if (pr.getProperty('RIPARA_MAPPA_DATA_v1')) return;
+    const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('MAPPA_OGGI_TUTTI'); if (!sh) return;
+    const c = sh.getRange('A1'), f = c.getFormula();
+    const vecchio = 'vstack("Data";arrayformula(DATEVALUE(filter(Piano_Di_Sicurezza!A2:A;';
+    const nuovo = 'vstack("Data";arrayformula(INT(DATEVALUE(filter(Piano_Di_Sicurezza!AR2:AR;';
+    let esito = 'formula non riconosciuta: lasciata com\'era';
+    if (f.indexOf(vecchio) >= 0) {
+      const i = f.indexOf(vecchio), j = f.indexOf('=TODAY()+U1)))', i);
+      if (j > i) {
+        pr.setProperty('MAPPA_OGGI_TUTTI_A1_PRIMA', f.slice(0, 8500));
+        c.setFormula(f.slice(0, i) + nuovo + f.slice(i + vecchio.length, j) + '=TODAY()+U1))))' + f.slice(j + '=TODAY()+U1)))'.length));
+        esito = 'data del piano = giorno di inizio (AR)';
+      }
+    } else if (f.indexOf(nuovo) >= 0) esito = 'gia\' corretta';
+    Logger.log('MAPPA_OGGI_TUTTI: ' + esito);
+    pr.setProperty('RIPARA_MAPPA_DATA_v1', new Date().toISOString() + ' · ' + esito);
   } finally { lock.releaseLock(); }
 }
 // Registrazione_Attivita_Semplificata: una riga per persona (prima la scriveva lo script del Modulo Registrazione)
