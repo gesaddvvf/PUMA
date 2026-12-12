@@ -3232,7 +3232,6 @@ function bloccoExtra(d) {
       <label><span class="et">Visita medica patente nautica${stato(scadPatente(x.nauticaVisita, x.nauticaScad))}</span><input type="date" id="ex-nau-vis" value="${esc(x.nauticaVisita || '')}"><small>rilascio o rinnovo${x.nauticaVisita ? ' · scade il ' + esc(new Date(scadPatente(x.nauticaVisita, x.nauticaScad) + 'T12:00').toLocaleDateString('it-IT')) + (x.nauticaScad ? ' (indicata)' : ' (5 anni)') : ''}</small></label>
       <label><span class="et">Scadenza più breve</span><input type="date" id="ex-nau-sc" value="${esc(x.nauticaScad || '')}"><small>solo se indicata sul certificato medico</small></label>
     </div>
-    <p class="nota" style="margin:6px 0 0">Patenti VF terrestri e nautiche: valgono <b>5 anni</b> dalla data del rilascio o del rinnovo (certificato medico), salvo durata inferiore indicata sul certificato. Testi coordinati in <i>Didattica → Patenti VF</i>.</p>
     ${ins ? `<div class="sez-tit" style="margin-top:18px">🌍 Certificato INSARAG (USAR M · TAST · K9)</div>
       <label class="spunta-grande"><input type="checkbox" id="ex-ins"${x.insarag ? ' checked' : ''}> Ho il <b>certificato INSARAG</b></label>
       <div id="ex-ins-box"${x.insarag ? '' : ' hidden'}>
