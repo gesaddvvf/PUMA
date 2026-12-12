@@ -1321,13 +1321,29 @@ function riepilogoAnno(att, y) {
   };
 }
 
+// Corsi a cui conta un'attività PER QUESTA PERSONA: se l'addestramento è di un corso che la persona non ha
+// (es. SAF AVANZATO senza averlo) le ore vanno nel corso più alto che ha nella stessa categoria (es. SAF BASICO)
+function corsiEff(p, a) {
+  if (a._effP === p) return a._eff;
+  const poss = [...p.corsiPossesso].filter(c => !DI_TUTTI.includes(c));
+  let out = a.corsi;
+  if (poss.length && a.tipo !== 'intervento' && a.corsi.size) {
+    out = new Set(); a.ridiretto = new Map();
+    a.corsi.forEach(c => {
+      if (p.corsiPossesso.has(c) || DI_TUTTI.includes(c)) { out.add(c); return; }
+      const giu = poss.filter(x => categoriaDi(x) === categoriaDi(c) && x.ordine < c.ordine).sort((x, z) => z.ordine - x.ordine)[0];
+      if (giu) { out.add(giu); a.ridiretto.set(c, giu); } else out.add(c);
+    });
+  }
+  a._eff = out; a._effP = p; return out;
+}
 function riepilogoCorsi(p, y) {
   const att = p.att;
   const coinvolti = new Set(p.corsiPossesso);
   const inFinestra = (a, c) => a.anno <= y && a.anno >= y - c.anniPrima;
-  att.forEach(a => a.corsi.forEach(c => { if (inFinestra(a, c)) coinvolti.add(c); }));
+  att.forEach(a => corsiEff(p, a).forEach(c => { if (inFinestra(a, c)) coinvolti.add(c); }));
   return [...coinvolti].map(c => {
-    const nel = att.filter(a => a.corsi.has(c) && inFinestra(a, c));
+    const nel = att.filter(a => corsiEff(p, a).has(c) && inFinestra(a, c));
     const add = nel.filter(nonIntervento);
     const coll = add.filter(a => a.tipo === 'collettivo');
     const ore = add.reduce((s, a) => s + (a.ore || 0), 0);
@@ -1348,7 +1364,10 @@ function riepilogoCorsi(p, y) {
     // o nel Piano di Sicurezza. Nei corsi con una voce (C) (es. SAF Basico, «Addestramento provinciale di gruppo»)
     // il collettivo è esso stesso la manovra prevista: è sempre documentato, senza scriverlo nel modulo
     // gli inserimenti duplicati (registrati più volte, contati una) non si segnalano come senza documentazione
-    const vari = c.previste.length ? add.filter(a => a.tipo === 'collettivo' && !(a.duplicati > 1) && ![...a.manovre].some(m => m.corsi.includes(c))).sort((a, b) => a.data - b.data) : [];
+    // addestramenti di un corso non in possesso contati qui: valgono come collettivi del corso (voci (C)), sono documentati
+    add.filter(a => a.tipo === 'collettivo' && a.ridiretto && [...a.ridiretto.values()].includes(c)).forEach(a => c.previste.forEach(m => {
+      if (m.lettera !== 'C') return; const f = fatte.get(m) || { n: 0, ultima: null }; f.n++; if (!f.ultima || a.data > f.ultima) f.ultima = a.data; fatte.set(m, f); }));
+    const vari = c.previste.length ? add.filter(a => a.tipo === 'collettivo' && !(a.duplicati > 1) && !(a.ridiretto && [...a.ridiretto.values()].includes(c)) && ![...a.manovre].some(m => m.corsi.includes(c))).sort((a, b) => a.data - b.data) : [];
     const collMin = c.oreMin != null && c.collPct ? c.oreMin * c.collPct : null;
     let stato = 'nd';
     if (c.oreMin != null) stato = ore >= c.oreMin - 1e-6 && (collMin == null || oreColl >= collMin - 1e-6) ? 'ok' : 'ko';
@@ -1356,7 +1375,8 @@ function riepilogoCorsi(p, y) {
       c, ore, oreColl, oreAnno, collMin, stato,
       giorni: new Set(add.map(a => a.giorno)).size,
       nAtt: add.length, nInt: nel.length - add.length, fatte, vari,
-      dal: y - c.anniPrima, possesso: p.corsiPossesso.has(c)
+      dal: y - c.anniPrima, possesso: p.corsiPossesso.has(c),
+      ridiretti: add.filter(a => a.ridiretto && [...a.ridiretto.values()].includes(c)).map(a => [...a.ridiretto.entries()].find(e => e[1] === c)[0])
     };
   }).sort((a, b) => a.c.ordine - b.c.ordine);
 }
@@ -1567,7 +1587,7 @@ function disegna() {
         // stato della tipologia, calcolato come nel Report Collettivo
         const vt = valutaTipologia(att, r, c, y, r.possesso);
         req += `<tr class="corso-row${aperto ? ' open' : ''}" data-id="${id}" style="--cc:${cc}">
-          <td class="corso-nome">${logoHtml(c.nome)}${esc(c.nome)}<span class="t">${[c.sigla ? 'Sigla ' + esc(c.sigla) : '', c.anniPrima ? 'conta anche ' + (c.anniPrima === 1 ? "l'anno precedente" : c.anniPrima + ' anni precedenti') : ''].filter(Boolean).join(' · ')}</span></td>
+          <td class="corso-nome">${logoHtml(c.nome)}${esc(c.nome)}<span class="t">${[c.sigla ? 'Sigla ' + esc(c.sigla) : '', c.anniPrima ? 'conta anche ' + (c.anniPrima === 1 ? "l'anno precedente" : c.anniPrima + ' anni precedenti') : '', r.ridiretti && r.ridiretti.length ? `comprende ${r.ridiretti.length} ${r.ridiretti.length === 1 ? 'addestramento' : 'addestramenti'} di ${esc([...new Set(r.ridiretti.map(x => x.sigla || x.nome))].join(', '))} (corso non in possesso)` : ''].filter(Boolean).join(' · ')}</span></td>
           <td class="c">${c.anniPrima ? `${r.dal}–${y}` : y}</td>
           <td class="n">${fmtH(r.ore)}${c.oreMin != null ? ` <span class="sub-n">· minimo ${fmtH(c.oreMin)}</span>` : ''}</td>
           <td class="n">${fmtH(r.oreColl)}${r.collMin != null ? ` <span class="sub-n">· ${Math.round(c.collPct * 100)}% = ${fmtH(r.collMin)}</span>` : ''}${r.vari.length ? `<span class="sub-n" style="display:block;color:#ffb74d">⚠ ${r.vari.length} senza documentazione correlata: ${r.vari.map(a => a.data.toLocaleDateString('it-IT')).join(', ')}</span>` : ''}</td>

@@ -1044,13 +1044,29 @@ function riepilogoAnno(att, y) {
   };
 }
 
+// Corsi a cui conta un'attività PER QUESTA PERSONA: se l'addestramento è di un corso che la persona non ha
+// (es. SAF AVANZATO senza averlo) le ore vanno nel corso più alto che ha nella stessa categoria (es. SAF BASICO)
+function corsiEff(p, a) {
+  if (a._effP === p) return a._eff;
+  const poss = [...p.corsiPossesso].filter(c => !DI_TUTTI.includes(c));
+  let out = a.corsi;
+  if (poss.length && a.tipo !== 'intervento' && a.corsi.size) {
+    out = new Set(); a.ridiretto = new Map();
+    a.corsi.forEach(c => {
+      if (p.corsiPossesso.has(c) || DI_TUTTI.includes(c)) { out.add(c); return; }
+      const giu = poss.filter(x => categoriaDi(x) === categoriaDi(c) && x.ordine < c.ordine).sort((x, z) => z.ordine - x.ordine)[0];
+      if (giu) { out.add(giu); a.ridiretto.set(c, giu); } else out.add(c);
+    });
+  }
+  a._eff = out; a._effP = p; return out;
+}
 function riepilogoCorsi(p, y) {
   const att = p.att;
   const coinvolti = new Set(p.corsiPossesso);
   const inFinestra = (a, c) => a.anno <= y && a.anno >= y - c.anniPrima;
-  att.forEach(a => a.corsi.forEach(c => { if (inFinestra(a, c)) coinvolti.add(c); }));
+  att.forEach(a => corsiEff(p, a).forEach(c => { if (inFinestra(a, c)) coinvolti.add(c); }));
   return [...coinvolti].map(c => {
-    const nel = att.filter(a => a.corsi.has(c) && inFinestra(a, c));
+    const nel = att.filter(a => corsiEff(p, a).has(c) && inFinestra(a, c));
     const add = nel.filter(nonIntervento);
     const coll = add.filter(a => a.tipo === 'collettivo');
     const ore = add.reduce((s, a) => s + (a.ore || 0), 0);
@@ -1071,7 +1087,10 @@ function riepilogoCorsi(p, y) {
     // o nel Piano di Sicurezza. Nei corsi con una voce (C) (es. SAF Basico, «Addestramento provinciale di gruppo»)
     // il collettivo è esso stesso la manovra prevista: è sempre documentato, senza scriverlo nel modulo
     // gli inserimenti duplicati (registrati più volte, contati una) non si segnalano come senza documentazione
-    const vari = c.previste.length ? add.filter(a => a.tipo === 'collettivo' && !(a.duplicati > 1) && ![...a.manovre].some(m => m.corsi.includes(c))).sort((a, b) => a.data - b.data) : [];
+    // addestramenti di un corso non in possesso contati qui: valgono come collettivi del corso (voci (C)), sono documentati
+    add.filter(a => a.tipo === 'collettivo' && a.ridiretto && [...a.ridiretto.values()].includes(c)).forEach(a => c.previste.forEach(m => {
+      if (m.lettera !== 'C') return; const f = fatte.get(m) || { n: 0, ultima: null }; f.n++; if (!f.ultima || a.data > f.ultima) f.ultima = a.data; fatte.set(m, f); }));
+    const vari = c.previste.length ? add.filter(a => a.tipo === 'collettivo' && !(a.duplicati > 1) && !(a.ridiretto && [...a.ridiretto.values()].includes(c)) && ![...a.manovre].some(m => m.corsi.includes(c))).sort((a, b) => a.data - b.data) : [];
     const collMin = c.oreMin != null && c.collPct ? c.oreMin * c.collPct : null;
     let stato = 'nd';
     if (c.oreMin != null) stato = ore >= c.oreMin - 1e-6 && (collMin == null || oreColl >= collMin - 1e-6) ? 'ok' : 'ko';
@@ -1079,7 +1098,8 @@ function riepilogoCorsi(p, y) {
       c, ore, oreColl, oreAnno, collMin, stato,
       giorni: new Set(add.map(a => a.giorno)).size,
       nAtt: add.length, nInt: nel.length - add.length, fatte, vari,
-      dal: y - c.anniPrima, possesso: p.corsiPossesso.has(c)
+      dal: y - c.anniPrima, possesso: p.corsiPossesso.has(c),
+      ridiretti: add.filter(a => a.ridiretto && [...a.ridiretto.values()].includes(c)).map(a => [...a.ridiretto.entries()].find(e => e[1] === c)[0])
     };
   }).sort((a, b) => a.c.ordine - b.c.ordine);
 }
@@ -1302,7 +1322,7 @@ function schedaPersona(p, c, y) {
   const v = valutaTipologia(p.att, r, c, y, con);
   const s = Object.assign(v, { p, c, r, con, altri, attivo: !!(r && r.nAtt > 0), nAtt: r ? r.nAtt : 0, dal: y - c.anniPrima });
   // Dettaglio: attività della tipologia nel periodo, interventi del settore, manovre previste mancanti
-  s.attivita = p.att.filter(a => a.tipo !== 'intervento' && a.corsi.has(c) && a.anno <= y && a.anno >= y - c.anniPrima).sort((a, b) => a.data - b.data);
+  s.attivita = p.att.filter(a => a.tipo !== 'intervento' && corsiEff(p, a).has(c) && a.anno <= y && a.anno >= y - c.anniPrima).sort((a, b) => a.data - b.data);
   s.interventi = v.intv.slice().sort((a, b) => a.data - b.data);
   s.mancanti = c.previste.filter(m => !manovraCompleta(m, r));
   s.fatteList = r ? [...r.fatte.keys()] : [];
