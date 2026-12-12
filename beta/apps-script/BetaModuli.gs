@@ -56,6 +56,7 @@ const BETA_COL_BOZZE    = ['ID', 'Creata', 'Aggiornata', 'Stato', 'Modulo', 'Com
 function doGet(e) {
   const p = (e && e.parameter) || {};
   BETA_K_REQ = String(p.k || '');
+  try { betaRiparaCosaCollettivo_(); } catch (err) { Logger.log('Riparazione 2a: ' + err); }
   return betaRisposta_(() => {
     switch (p.a) {
       case 'schema': return betaSchema_(p.m, p.nocache === '1');
@@ -81,6 +82,7 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  try { betaRiparaCosaCollettivo_(); } catch (err) { Logger.log('Riparazione 2a: ' + err); }
   return betaRisposta_(() => {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     BETA_K_REQ = String(d.k || '');
@@ -718,6 +720,32 @@ function betaScriviRisposta_(m, risposte, extra, rigaEsistente) {
     return { riga: n, ts, valori };
   } finally { lock.releaseLock(); }
 }
+// voce del vecchio Modulo per la presenza a un addestramento collettivo: le formule (PERSONALE_OGGI, mappa, report) cercano questa
+const BETA_COSA_COLLETTIVO = '2a - CONFERMA presenza addestramento collettivo odierno';
+// righe scritte senza "Che cosa vuoi fare?" (registrazioni da Partecipa dall'11/12): si completano una volta sola,
+// in Registrazione_Attivita e in Registrazione_Attivita_Semplificata, se hanno organizzatore e Team (= collettivo)
+function betaRiparaCosaCollettivo_() {
+  const pr = PropertiesService.getScriptProperties();
+  if (pr.getProperty('RIPARA_COSA_2A_v1')) return;
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return;
+  try {
+    if (pr.getProperty('RIPARA_COSA_2A_v1')) return;
+    const ss = SpreadsheetApp.openById(BETA_DB_ID); let tot = 0;
+    [BETA_MODULI.registrazione.foglio, 'Registrazione_Attivita_Semplificata'].forEach(nome => {
+      const sh = ss.getSheetByName(nome); if (!sh || sh.getLastRow() < 2) return;
+      const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).replace(/\s+/g, ' ').trim().toLowerCase());
+      const cC = h.indexOf('che cosa vuoi fare?'), cO = h.indexOf('comando/direzione organizzatore'), cT = h.indexOf('team');
+      if (cC < 0 || cO < 0 || cT < 0) return;
+      const da = Math.max(2, sh.getLastRow() - 1500), n = sh.getLastRow() - da + 1;   // basta la coda recente
+      const v = sh.getRange(da, 1, n, Math.max(cC, cO, cT) + 1).getValues();
+      const col = v.map(r => [!String(r[cC]).trim() && String(r[cO]).trim() && String(r[cT]).trim() ? BETA_COSA_COLLETTIVO : r[cC]]);
+      const cambi = v.filter(r => !String(r[cC]).trim() && String(r[cO]).trim() && String(r[cT]).trim()).length;
+      if (cambi) { sh.getRange(da, cC + 1, n, 1).setValues(col); tot += cambi; }
+    });
+    Logger.log('Riparate ' + tot + ' righe senza "Che cosa vuoi fare?"');
+    pr.setProperty('RIPARA_COSA_2A_v1', new Date().toISOString() + ' · ' + tot);
+  } finally { lock.releaseLock(); }
+}
 // Registrazione_Attivita_Semplificata: una riga per persona (prima la scriveva lo script del Modulo Registrazione)
 function betaScriviSemplificata_(ts, valori, idEvento) {
   const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Registrazione_Attivita_Semplificata'); if (!sh) return 0;
@@ -734,6 +762,10 @@ function betaScriviSemplificata_(ts, valori, idEvento) {
     if (col === 'Personale partecipante') return /^[=+\-@]/.test(p) ? "'" + p : p;
     if (col === 'Data') return giorno;
     if (col === 'ID evento') return idEvento || '';
+    if (norma(col) === 'che cosa vuoi fare?') {   // collettivo senza la domanda (Partecipa, modifica evento): voce 2a
+      const t0 = tit.filter(x => norma(x) === norma(col)), v0 = t0.map(x => String([].concat(valori[x])[0] || '').trim()).join('');
+      if (!v0 && tit.some(x => norma(x) === 'team' && String([].concat(valori[x])[0] || '').trim())) return BETA_COSA_COLLETTIVO;
+    }
     if (col.length > 100 && col.indexOf(', ') > 0) return '';            // colonna di servizio (elenco intestazioni)
     const t = tit.filter(x => norma(x) === norma(col)); if (!t.length) return '';
     const vs = [].concat(...t.map(x => [].concat(valori[x])));
@@ -1107,6 +1139,15 @@ function betaInvia_(d) {
     const mailTest = trova(/destinatario.*test/i);
     if (mailTest && !String(risposte[mailTest.id] || '').includes('@'))
       throw new Error('Beta in collaudo: serve l\'indirizzo e-mail di test ("' + mailTest.titolo + '")');
+  }
+  // registrazione a un piano (Partecipa): la domanda "Che cosa vuoi fare?" non si mostra, ma il foglio la vuole.
+  // Senza "2a - CONFERMA presenza…" PERSONALE_OGGI non conta la persona: Real_Time_Map e FireOps davano 0 presenti
+  if (d.m === 'registrazione' && d.piano) {
+    const itC = trova(/^\s*che cosa vuoi fare\?*\s*$/i);
+    if (itC && !String(risposte[itC.id] || '').trim()) {
+      const sc = (itC.scelte || []).map(c => c.v).find(v => /^\s*2a\b/i.test(v));
+      risposte[itC.id] = sc || BETA_COSA_COLLETTIVO;
+    }
   }
   const titoli = {}; items.forEach(i => titoli[i.id] = i.titolo);
   const chi = betaSessione_(d.token) || { nome: '', comando: '' };
