@@ -2203,10 +2203,17 @@ async function disegnaDestinatari() {
   try { DEST = await apiPost({ a: 'destinatari', ente: DEST_ENTE }); } catch (e) { $('dest-ed').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   editorDestinatari();
 }
+const TESTO_ALTRI_ENTI = `Oggetto: informativa addestramento.
+
+Si informa che in data {data}, dalle ore {inizio} alle ore {fine}, il {comando} svolgerà un addestramento di {tipologia} (squadra {squadra}).
+{descrizione}
+
+Distinti saluti.
+{comando} – Vigili del Fuoco`;
 function editorDestinatari() {
   const c = DEST.config, dir = DEST.direzione;
   const righeUff = (k, ph) => (c[k] || []).map((u, i) => `<div class="dest-riga" style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:6px;margin-bottom:6px">
-      <input data-dk="${k}" data-di="${i}" data-df="nome" value="${esc(u.nome)}" placeholder="${ph}"><input data-dk="${k}" data-di="${i}" data-df="email" type="email" inputmode="email" value="${esc(u.email)}" placeholder="indirizzo@vigilfuoco.it">
+      <input data-dk="${k}" data-di="${i}" data-df="nome" value="${esc(u.nome)}" placeholder="${ph}"><input data-dk="${k}" data-di="${i}" data-df="email" type="email" inputmode="email" value="${esc(u.email)}" placeholder="${k === 'altriEnti' ? 'indirizzo e-mail (es. ente@pec.it)' : 'indirizzo e-mail'}">
       <span class="pm"><button class="meno" data-dtogli="${k}|${i}" title="Togli">−</button></span></div>`).join('') || '<div class="vuoto-el" style="padding:4px 0 8px">Nessuno.</div>';
   const nomi = (r, k) => (r[k] || []).length ? r[k].map(esc).join(', ') : '<i>non nominato</i>';
   const ruoli = (DEST.ruoli || []).map(r => `<div style="font-size:12.5px;margin:3px 0">${simboloSettore(r.settore, 14)} <b>${esc(r.settore.split(' (')[0])}</b>: ${dir ? 'ROR ' + nomi(r, 'ror') : 'ROP ' + nomi(r, 'rop')} · Funz. ${nomi(r, 'funzionario')}</div>`).join('');
@@ -2216,9 +2223,10 @@ function editorDestinatari() {
       <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;color:var(--tenue)">Chi sono oggi (dalla Gestione ruoli)</summary>${ruoli || '<p class="nota">Nessun ruolo nominato.</p>'}</details></div>
     <div class="scheda"><b>🏢 Uffici${dir ? ' della Direzione' : ' del Comando'}</b><p class="nota" style="margin:4px 0 8px">${dir ? 'Es. Sala Operativa della Direzione (SO DIR), Ufficio Addestramento regionale.' : 'Es. Sala Operativa, Ufficio Addestramento / TEP, Funzionario di guardia.'}</p>
       ${righeUff('uffici', 'Ufficio')}<button class="btn blu piccolo" data-dpiu="uffici">➕ Aggiungi ufficio</button></div>
-    ${dir ? '' : `<div class="scheda"><b>📨 Altri enti (solo informativa, senza PDF)</b><p class="nota" style="margin:4px 0 8px">Es. Carabinieri forestali, Ente parco, Prefettura: ricevono una mail breve con data e tipologia.</p>
+    ${dir ? '' : `<div class="scheda"><b>📨 Altri enti (solo informativa, senza PDF)</b><p class="nota" style="margin:4px 0 8px">Es. Carabinieri forestali, Ente parco, Prefettura: ricevono il messaggio qui sotto (senza PDF).</p>
       ${righeUff('altriEnti', 'Ente')}<button class="btn blu piccolo" data-dpiu="altriEnti">➕ Aggiungi ente</button>
-      <label style="display:block;margin-top:10px">Testo dell'informativa (facoltativo)</label><textarea id="dc-testo" rows="3" placeholder="Se vuoto: «Si informa che in data … il Comando … svolgerà un addestramento (…).»">${esc(c.testoAltriEnti || '')}</textarea></div>`}
+      <label style="display:block;margin-top:10px">Messaggio dell'informativa <small class="nota">(predefinito, si può modificare; le parole tra parentesi graffe si compilano da sole)</small></label><textarea id="dc-testo" rows="6">${esc(c.testoAltriEnti || TESTO_ALTRI_ENTI)}</textarea>
+      <div style="font-size:12px;color:var(--tenue);margin-top:4px">{data} · {comando} · {tipologia} · {squadra} · {inizio} · {fine} · {descrizione} <button type="button" class="btn grigio piccolo" style="margin-left:6px" onclick="$('dc-testo').value=TESTO_ALTRI_ENTI">↺ Messaggio predefinito</button></div></div>`}
     <button class="btn oro pieno" id="dc-salva" style="width:100%">💾 Salva i destinatari di ${esc(DEST.ente)}</button>`;
   const leggi = () => { $('dest-ed').querySelectorAll('[data-dk]').forEach(x => { c[x.dataset.dk][+x.dataset.di][x.dataset.df] = x.value.trim(); });
     if (dir) c.ror = $('dc-r1').checked; else c.rop = $('dc-r1').checked; c.funzionario = $('dc-r2').checked; if ($('dc-testo')) c.testoAltriEnti = $('dc-testo').value; };

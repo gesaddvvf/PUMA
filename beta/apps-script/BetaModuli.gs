@@ -1,4 +1,4 @@
-/** [beta 2026-12-12 d · release 2026.12.1]
+/** [beta 2026-12-12 e · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -888,10 +888,18 @@ function betaInviaPdfPiano_(d, ts, id) {
   if (dest.cc.length) op.cc = dest.cc.join(',');
   MailApp.sendEmail(op);
   if (dest.altri.length) MailApp.sendEmail({ to: dest.altri.join(','), subject: 'Informativa addestramento – ' + [m.comando, giorno.split('-').reverse().join('/')].join(' – '), name: nomeMitt,
-    body: dest.testoAltri || ('Si informa che in data ' + giorno.split('-').reverse().join('/') + ' il ' + m.comando + ' svolgerà un addestramento (' + (m.tipologia || '') + ').') });
+    body: betaTestoAltriEnti_(dest.testoAltri, m, giorno) });
   return { pdf: true, file: f.getUrl(), destinatari: dest.elenco };
 }
 
+// informativa agli altri enti: messaggio predefinito (o quello del Comando) con i segnaposto compilati
+function betaTestoAltriEnti_(testo, m, giorno) {
+  const ora = t => { const x = String(t || '').match(/T?(\d{2}):(\d{2})/); return x ? x[1] + ':' + x[2] : ''; };
+  const t = String(testo || '').trim() || 'Oggetto: informativa addestramento.\n\nSi informa che in data {data}, dalle ore {inizio} alle ore {fine}, il {comando} svolgerà un addestramento di {tipologia} (squadra {squadra}).\n{descrizione}\n\nDistinti saluti.\n{comando} – Vigili del Fuoco';
+  const v = { data: String(giorno || '').split('-').reverse().join('/'), comando: m.comando || '', tipologia: m.tipologia || '', squadra: m.squadra || '',
+              inizio: ora(m.inizio), fine: ora(m.fine), descrizione: m.descrizione || '' };
+  return t.replace(/\{(data|comando|tipologia|squadra|inizio|fine|descrizione)\}/g, (x, k) => v[k]).replace(/\n{3,}/g, '\n\n').replace(/, dalle ore\s+alle ore\s*,/, ',');
+}
 // PDF del piano di un addestramento (per la mappa Real Time): prima quello della beta, poi cercato nell'archivio Drive
 function betaPdfPiano_(p) {
   const com = String(p.comando || '').trim(), sq = String(p.squadra || '').trim().toUpperCase(), g = String(p.giorno || '').slice(0, 10);
