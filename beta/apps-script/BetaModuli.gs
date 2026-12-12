@@ -1,4 +1,4 @@
-/** [beta 2026-12-12 a · release 2026.12.1]
+/** [beta 2026-12-12 b · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -610,6 +610,16 @@ function betaRegTest_(d) {
   if (p.test || /^TEST_/i.test(String(p.codice || ''))) return true;
   try { const x = betaRigheBozze_().righe.find(x => x.r[0] === p.codice || (p.uid && betaOggettoBozza_(x.r).uid === p.uid)); return !!x && betaPianoTest_(x.r); } catch (e) { return false; }
 }
+function betaGiorniPiano_(p) {   // giorni in cui si svolge un piano (programma giorno per giorno, altrimenti il giorno d'inizio)
+  const g = [String(p.inizio || '').slice(0, 10)];
+  try {
+    const x = betaRigheBozze_().righe.find(x => x.r[0] === p.codice || (p.uid && betaOggettoBozza_(x.r).uid === p.uid) || (p.codice && String(p.codice).indexOf(x.r[0]) === 0));
+    if (x) { const ris = JSON.parse(x.r[11] || '{}'), o = typeof ris.x_orario === 'string' ? JSON.parse(ris.x_orario) : ris.x_orario;
+      if (o && o.giorni && o.giorni.length) o.giorni.forEach(d => { if (d && d.data && !d.festivo) g.push(String(d.data).slice(0, 10)); });
+      if (x.r[8]) g.push(x.r[8] instanceof Date ? Utilities.formatDate(x.r[8], Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(x.r[8]).slice(0, 10)); }
+  } catch (e) {}
+  return g.filter(Boolean);
+}
 function betaPianoTest_(r) {
   if (BETA_SOLO_TEST) return true;
   let ris = {}; try { ris = JSON.parse(r[11] || '{}'); } catch (e) {}
@@ -1097,6 +1107,12 @@ function betaInvia_(d) {
   // SEDE FITTIZIA (solo Super amministratori): si registra "come se" fosse in un altro Comando; resta sempre segnato
   const fitt = d.sedeFittizia && chi.livello >= BETA_SUPER ? String(d.sedeFittizia) : '';
   const chiNome = chi.nome + (fitt ? ' [SEDE FITTIZIA: ' + fitt + ' · reale: ' + chi.comando + ']' : '');
+  // a un addestramento ci si registra SOLO nel giorno (o nei giorni) in cui si svolge; prima si può solo consultare.
+  // Fa eccezione chi aggiunge un partecipante dal piano (Responsabile, in pianificazione o compilazione)
+  if (d.m === 'registrazione' && d.piano && !d.perAltri) {
+    const oggi = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    if (betaGiorniPiano_(d.piano).indexOf(oggi) < 0) throw new Error('📅 Ci si registra solo il giorno dell\'addestramento: prima puoi consultare il piano, il documento e la mappa');
+  }
   // registrazione a un piano di Test: l'evento è di Test anche lui (ID "TEST-EV-…"), così si distingue da quelle vere
   const idEvento = d.m === 'registrazione' ? (betaRegTest_(d) ? 'TEST-' : '') + betaNuovoIdEvento_() : '';
   const extraReg = idEvento ? { 'ID evento': idEvento } : null;

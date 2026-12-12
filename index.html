@@ -3729,8 +3729,8 @@ function disegnaPiani() {
       <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.risposte && testoGiorno(p.risposte, gSel) ? '📍 ' + esc(testoGiorno(p.risposte, gSel)) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>
       ${p.iscritto ? `<div class="avviso verde" style="margin:6px 0">✅ <b>Sei già registrato</b> a questo addestramento: puoi solo consultarlo.</div>
         <button class="btn pieno grigio" style="width:100%" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`
-      : !giorniOrario(p).includes(oggiISO()) ? `<div class="avviso" style="margin:6px 0">📅 Ci si registra il giorno dell'addestramento.</div>
-        <button class="btn grigio piccolo" style="width:100%" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`
+      : !giorniOrario(p).includes(oggiISO()) ? `<div class="avviso" style="margin:6px 0">📅 Ci si registra <b>solo il giorno dell'addestramento</b> (${esc(giorniOrario(p).map(g => new Date(g + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' })).join(', '))}). Intanto puoi consultare il piano: mappa con i punti e documento dell'addestramento, se c'è.</div>
+        <button class="btn pieno grigio" style="width:100%" onclick="vediPiano('${esc(p.codice)}')">👁 Consulta: mappa, documento e chi</button>`
       : `<button class="btn pieno blu" style="width:100%" onclick="registraSuPiano('${esc(p.codice)}')">✋ Mi registro a questo addestramento</button>
         <button class="btn grigio piccolo" style="width:100%;margin-top:6px" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`}</div>`;
   };
