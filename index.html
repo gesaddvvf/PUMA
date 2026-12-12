@@ -1634,7 +1634,7 @@ async function disegnaDidattica() {
   const sezioni = (chi, tit) => { if (!doc || !doc[chi]) return; doc[chi].sezioni.filter(([n]) => st.re.test(n)).forEach(([n, voci]) => blocchi.push(`<h3 class="doc-sez">${esc(tit)} · ${esc(n.replace(/^[A-Z]+ - /, ''))}</h3>
       <div class="doc-lista">${voci.map(v => `<a href="#" class="doc-voce${v[2] ? ' sotto' : ''}" data-drive="${esc(v[1])}" data-tit="${esc(v[0])}">📄 ${esc(v[0])}</a>`).join('')}</div>`)); };
   if (DID_SET === 'GEN') sezioni('doc-puma', 'Manuali P.U.M.A.');
-  sezioni('doc-manuali', 'Manuali'); sezioni('doc-circolari', 'Circolari');
+  sezioni('doc-manuali', 'Manuali'); sezioni('doc-circolari', 'Circolari e norme');
   box.innerHTML = blocchi.join('') || `<div class="avviso">Ancora nessun documento per ${esc(st.nome)}.</div>`;
   if (!doc) box.insertAdjacentHTML('beforeend', '<p class="nota">Manuali e circolari non raggiungibili ora.</p>');
   collega();
