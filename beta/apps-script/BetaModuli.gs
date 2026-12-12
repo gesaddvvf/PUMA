@@ -1,4 +1,4 @@
-/** [beta 2026-12-12 e · release 2026.12.1]
+/** [beta 2026-12-12 f · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -2382,7 +2382,7 @@ function betaOrganigramma_(d) {
 // All'invio: A = Sala Operativa del Comando organizzatore, Responsabile Addestramento (IC) e Responsabile Manovre; CC = tutti gli altri.
 const BETA_FOGLIO_DEST = 'BETA_Destinatari';
 const BETA_EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
-function betaDestDefault_(dir) { return dir ? { uffici: [], ror: true, funzionario: true } : { uffici: [], rop: true, funzionario: true, altriEnti: [], testoAltriEnti: '' }; }
+function betaDestDefault_(dir) { return dir ? { uffici: [], ror: true, funzionario: true, soDir: true, soDirEmail: '' } : { uffici: [], rop: true, funzionario: true, altriEnti: [], testoAltriEnti: '' }; }
 function betaDestLeggi_(ente) {
   const dir = /^direzione/i.test(ente), sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName(BETA_FOGLIO_DEST);
   if (sh && sh.getLastRow() > 1) {
@@ -2414,6 +2414,16 @@ function betaSettoreDi_(tipologia) {
   const t = String(tipologia || '').replace(/\s+/g, ' ').trim().toLowerCase(), o = betaTipologiePerSettore_();
   return Object.keys(o).find(k => o[k].some(x => String(x).replace(/\s+/g, ' ').trim().toLowerCase() === t)) || '';
 }
+// e-mail della Sala Operativa della Direzione (colonna "email SO DIR" della tabella dei Comandi della Direzione)
+function betaSoDirTabella_(dir) {
+  try {
+    const ss = SpreadsheetApp.openById(BETA_DB_ID), tab = ss.getRangeByName('COMANDI_TABELLA').getDisplayValues(), h = ss.getRangeByName('COMANDI_INTESTAZIONI').getDisplayValues()[0].map(x => String(x).trim());
+    const sg = ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().map(r => String(r[0]).trim()), k = h.indexOf('email SO DIR'); if (k < 0) return '';
+    let kd = h.indexOf('Direzione VVF'); if (kd < 0) kd = tab[0].map(x => String(x).trim()).indexOf('Direzione VVF');
+    for (let i = 0; i < sg.length; i++) if (sg[i] && (sg[i] === dir || (kd >= 0 && String(tab[i][kd]).trim() === dir)) && String(tab[i][k] || '').trim()) return String(tab[i][k]).trim();
+  } catch (e) {}
+  return '';
+}
 function betaDestinatari_(d) {
   const a = betaRichiedi_(d.token, 2), ente = String(d.ente || '').trim(), dir = /^direzione/i.test(ente);
   if (!ente) throw new Error('Indica il Comando o la Direzione');
@@ -2422,7 +2432,7 @@ function betaDestinatari_(d) {
   const ruoli = settori.map(st => dir
     ? { settore: st, ror: betaNomiRuolo_(v, ente, 'Responsabile Operativo Regionale', st), funzionario: betaNomiRuolo_(v, ente, 'Funzionario di Settore', st) }
     : { settore: st, rop: betaNomiRuolo_(v, ente, 'Responsabile Operativo Provinciale', st), funzionario: betaNomiRuolo_(v, ente, 'Funzionario di Settore', st) });
-  return { ente, direzione: dir, config: betaDestLeggi_(ente), ruoli: ruoli.filter(r => (r.ror || r.rop || []).length || r.funzionario.length) };
+  return { ente, direzione: dir, config: betaDestLeggi_(ente), soDirTabella: dir ? betaSoDirTabella_(ente) : '', ruoli: ruoli.filter(r => (r.ror || r.rop || []).length || r.funzionario.length) };
 }
 function betaSalvaDestinatari_(d) {
   const a = betaRichiedi_(d.token, 2), ente = String(d.ente || '').trim(), dir = /^direzione/i.test(ente);
@@ -2431,7 +2441,9 @@ function betaSalvaDestinatari_(d) {
     .filter(u => u.nome || u.email);
   const uffici = pul(c.uffici), altri = pul(c.altriEnti);
   const bad = uffici.concat(altri).find(u => !BETA_EMAIL_RE.test(u.email)); if (bad) throw new Error('E-mail non valida per "' + (bad.nome || bad.email) + '"');
-  const cfg = dir ? { uffici, ror: c.ror !== false, funzionario: c.funzionario !== false }
+  const sde = String(c.soDirEmail || '').trim().toLowerCase().slice(0, 200);
+  if (dir && sde && sde.split(/[\s,;]+/).some(e => e && !BETA_EMAIL_RE.test(e))) throw new Error('E-mail non valida per la Sala Operativa della Direzione');
+  const cfg = dir ? { uffici, ror: c.ror !== false, funzionario: c.funzionario !== false, soDir: c.soDir !== false, soDirEmail: sde }
                   : { uffici, rop: c.rop !== false, funzionario: c.funzionario !== false, altriEnti: altri, testoAltriEnti: String(c.testoAltriEnti || '').slice(0, 2000) };
   const sh = betaFoglio_(BETA_FOGLIO_DEST, ['Ente', 'Configurazione', 'Aggiornato', 'Da']);
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -2462,7 +2474,8 @@ function betaDestinatariPiano_(comando, tipologia, personale) {
     if (cD && cD.ror) betaNomiRuolo_(v, dir, 'Responsabile Operativo Regionale', settore).forEach(n => metti(cc, 'ROR ' + settore.split(' (')[0] + ': ' + n, betaEmailDaNome_(n)));
     if (cD && cD.funzionario) betaNomiRuolo_(v, dir, 'Funzionario di Settore', settore).forEach(n => metti(cc, 'Funzionario di Settore Regionale: ' + n, betaEmailDaNome_(n)));
   }
-  if (typeof soDir === 'string') soDir.split(/[\s,;]+/).forEach(e => metti(cc, 'SO DIR (tabella Comandi)', e));
+  // Sala Operativa della Direzione: in CC se il Referente di Direzione la lascia spuntata (di base sì), con l'e-mail della tabella o quella indicata
+  if (!cD || cD.soDir !== false) String((cD && cD.soDirEmail) || (typeof soDir === 'string' ? soDir : '') || '').split(/[\s,;]+/).forEach(e => metti(cc, 'Sala Operativa della Direzione (SO DIR)', e));
   (cC.uffici || []).forEach(u => metti(cc, u.nome || 'Ufficio', u.email));
   (cD ? cD.uffici || [] : []).forEach(u => metti(cc, (u.nome || 'Ufficio') + ' (Direzione)', u.email));
   if (!a.length && cc.length) { a.push(cc.shift()); elenco.forEach(x => { if (x.email === a[0]) x.a = true; }); }

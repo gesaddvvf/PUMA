@@ -2221,7 +2221,11 @@ function editorDestinatari() {
       <label class="spunta" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="dc-r1"${(dir ? c.ror : c.rop) !== false ? ' checked' : ''}> ${dir ? 'ROR (Responsabile Operativo Regionale)' : 'ROP (Responsabile Operativo Provinciale)'} del settore</label>
       <label class="spunta" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="dc-r2"${c.funzionario !== false ? ' checked' : ''}> Funzionario di Settore${dir ? ' regionale' : ''} del settore</label>
       <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;color:var(--tenue)">Chi sono oggi (dalla Gestione ruoli)</summary>${ruoli || '<p class="nota">Nessun ruolo nominato.</p>'}</details></div>
-    <div class="scheda"><b>🏢 Uffici${dir ? ' della Direzione' : ' del Comando'}</b><p class="nota" style="margin:4px 0 8px">${dir ? 'Es. Sala Operativa della Direzione (SO DIR), Ufficio Addestramento regionale.' : 'Es. Sala Operativa, Ufficio Addestramento / TEP, Funzionario di guardia.'}</p>
+    <div class="scheda"><b>🏢 Uffici${dir ? ' della Direzione' : ' del Comando'}</b><p class="nota" style="margin:4px 0 8px">${dir ? 'Es. Ufficio Addestramento regionale.' : 'Es. Sala Operativa, Ufficio Addestramento / TEP, Funzionario di guardia.'}</p>
+      ${dir ? `<div class="dest-riga" style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:6px;margin-bottom:8px;align-items:center">
+        <input value="Sala Operativa della Direzione (SO DIR)" disabled><input id="dc-sodir" type="email" inputmode="email" value="${esc(c.soDirEmail || DEST.soDirTabella || '')}" placeholder="e-mail della SO DIR">
+        <label class="spunta" style="display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:13px"><input type="checkbox" id="dc-sodir-si"${c.soDir !== false ? ' checked' : ''}> in CC</label></div>
+        <div style="font-size:12px;color:var(--tenue);margin:-4px 0 10px">Di base l'e-mail della tabella dei Comandi${DEST.soDirTabella ? ' (' + esc(DEST.soDirTabella) + ')' : ''}; togli la spunta per non mandarla.</div>` : ''}
       ${righeUff('uffici', 'Ufficio')}<button class="btn blu piccolo" data-dpiu="uffici">➕ Aggiungi ufficio</button></div>
     ${dir ? '' : `<div class="scheda"><b>📨 Altri enti (solo informativa, senza PDF)</b><p class="nota" style="margin:4px 0 8px">Es. Carabinieri forestali, Ente parco, Prefettura: ricevono il messaggio qui sotto (senza PDF).</p>
       ${righeUff('altriEnti', 'Ente')}<button class="btn blu piccolo" data-dpiu="altriEnti">➕ Aggiungi ente</button>
@@ -2229,7 +2233,7 @@ function editorDestinatari() {
       <div style="font-size:12px;color:var(--tenue);margin-top:4px">{data} · {comando} · {tipologia} · {squadra} · {inizio} · {fine} · {descrizione} <button type="button" class="btn grigio piccolo" style="margin-left:6px" onclick="$('dc-testo').value=TESTO_ALTRI_ENTI">↺ Messaggio predefinito</button></div></div>`}
     <button class="btn oro pieno" id="dc-salva" style="width:100%">💾 Salva i destinatari di ${esc(DEST.ente)}</button>`;
   const leggi = () => { $('dest-ed').querySelectorAll('[data-dk]').forEach(x => { c[x.dataset.dk][+x.dataset.di][x.dataset.df] = x.value.trim(); });
-    if (dir) c.ror = $('dc-r1').checked; else c.rop = $('dc-r1').checked; c.funzionario = $('dc-r2').checked; if ($('dc-testo')) c.testoAltriEnti = $('dc-testo').value; };
+    if (dir) { c.ror = $('dc-r1').checked; c.soDir = $('dc-sodir-si').checked; c.soDirEmail = $('dc-sodir').value.trim() === (DEST.soDirTabella || '') ? '' : $('dc-sodir').value.trim(); } else c.rop = $('dc-r1').checked; c.funzionario = $('dc-r2').checked; if ($('dc-testo')) c.testoAltriEnti = $('dc-testo').value; };
   $('dest-ed').querySelectorAll('[data-dpiu]').forEach(b => b.onclick = () => { leggi(); (c[b.dataset.dpiu] = c[b.dataset.dpiu] || []).push({ nome: '', email: '' }); editorDestinatari(); });
   $('dest-ed').querySelectorAll('[data-dtogli]').forEach(b => b.onclick = () => { leggi(); const [k, i] = b.dataset.dtogli.split('|'); c[k].splice(+i, 1); editorDestinatari(); });
   $('dc-salva').onclick = async () => { leggi();
