@@ -468,6 +468,9 @@
   .safe-el .tag { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 3px; padding: 1px 6px; margin-right: 4px; color: #fff; }
   .grazie p { font-size: 14.5px; line-height: 1.65; color: var(--tdddddd); } .grazie h3 { font-family: var(--ft); color: var(--gold); font-size: 16px; margin: 18px 0 6px; }
   body.sola-lettura .riservato { display: none !important; }
+  #bio-velo { position: fixed; inset: 0; z-index: 9999; background: var(--bg, #121212); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #bio-velo .bio-in { width: 100%; max-width: 340px; text-align: center; display: flex; flex-direction: column; gap: 12px; }
+  #bio-velo img { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto; } #bio-velo h3 { margin: 4px 0 0; font-size: 22px; } #bio-velo p { margin: 0 0 10px; opacity: .8; }
   /* utenti non VVF (altri enti, quiescenza): solo il minimo indispensabile */
   body.esterno .nav-btn[data-n="att"], body.esterno .nav-btn[data-n="rt"], body.esterno .nav-btn[data-n="doc"], body.esterno .nav-btn[data-n="rep"], body.esterno .nav-btn[data-n="com"],
   body.esterno #turno-box, body.esterno .hero-intro, body.esterno #sez-strum, body.esterno .riga-btn.strumenti, body.esterno #home-pref .stella, body.esterno #home-pref-vuoto, body.esterno [data-solovvf] { display: none !important; }
@@ -773,6 +776,7 @@
       <button class="mt" data-solovvf onclick="miePianificazioni()"><span class="ic">📅</span><b>Le mie pianificazioni</b><small>Piani che hai preparato</small></button>
       <button class="mt" onclick="aggiornaDati()"><span class="ic">✏️</span><b>I miei dati</b><small>I tuoi dati dall'elenco del personale</small></button>
       <button class="mt" onclick="apriPassword(UTENTE.token ? 'codice' : (UTENTE.haPassword ? 'accedi' : 'codice'))"><span class="ic">🔑</span><b>Password</b><small id="pers-pwd-p">Crea o cambia la password</small></button>
+      <button class="mt" id="mt-bio" hidden onclick="bioTocca()"><span class="ic">🔐</span><b>Impronta / volto</b><small id="mt-bio-p">Entra con impronta o volto, senza password</small></button>
       <button class="mt" id="mt-att-pres" hidden onclick="apriAttestatiPresenza()"><span class="ic">📜</span><b>Attestati di presenza</b><small>Richiedi l'attestato degli addestramenti a cui hai partecipato</small></button>
       <button class="mt" onclick="apriEventi()"><span class="ic">📒</span><b>Le mie registrazioni</b><small>Stato, modifica o cancella finché non confermate</small></button>
       <button class="mt" data-solovvf onclick="apriAssociazione()"><span class="ic">🔗</span><b>Associazione a P.U.M.A. DIPVVF</b><small id="pers-asso-p">Collega il tuo indirizzo @vigilfuoco.it</small></button>
@@ -1043,13 +1047,68 @@ window.addEventListener('DOMContentLoaded', function avvio() {
 
   UTENTE = lsGet(LS.utente, null);
   K_PERSONA = UTENTE && UTENTE.k || '';
-  { const t = Number(localStorage.getItem(LS_ATT) || 0); if (UTENTE && t && Date.now() - t > INATTIVITA_MIN * 60000) { lsDel(LS.utente); UTENTE = null; setTimeout(() => toast('⏱️ Disconnesso dopo ' + INATTIVITA_MIN + ' minuti di inattività', 7000), 300); } }
+  { const t = Number(localStorage.getItem(LS_ATT) || 0); if (UTENTE && t && !installataQualunque() && Date.now() - t > INATTIVITA_MIN * 60000) { lsDel(LS.utente); UTENTE = null; setTimeout(() => toast('⏱️ Disconnesso dopo ' + INATTIVITA_MIN + ' minuti di inattività', 7000), 300); } }
   ultimaScrittura = 0; segnaAttivita();
   const inv = new URLSearchParams(location.search).get('invito') || q.get('invito');
   if (inv) { history.replaceState(null, '', location.pathname); return apriInvito(inv); }
   if (!UTENTE) return mostraLogin();
   if (!UTENTE.token) return entraConPassword();   // si entra solo con la password
-  vaiHome(); aggiornaSessione();
+  vaiHome(); aggiornaSessione(); bioBlocca();
+});
+/* ---------- Sblocco con impronta / volto (WebAuthn, solo su questo dispositivo) ----------
+   L'accesso resta salvato (30 giorni, rinnovati a ogni uso); all'apertura dell'app e dopo 5 minuti in background
+   si chiede l'impronta o il volto del telefono. Nessun dato biometrico esce dal dispositivo. */
+const LS_BIO = 'puma_beta_bio', BIO_PAUSA_MIN = 5;
+const b64a = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const a64b = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+function bioDati() { try { const b = JSON.parse(localStorage.getItem(LS_BIO) || 'null'); return b && UTENTE && b.nome === UTENTE.nome ? b : null; } catch (e) { return null; } }
+async function bioDisponibile() { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; } }
+async function bioAttiva() {
+  if (!(UTENTE && UTENTE.token)) return toast('🔒 Prima entra con la password');
+  if (!await bioDisponibile()) return alertBox('🔐 Sblocco biometrico', 'Questo dispositivo (o questo browser) non offre lo sblocco con impronta o volto. Serve un telefono o PC con impronta, Face ID o Windows Hello attivi.');
+  try {
+    const c = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'P.U.M.A.' },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: UTENTE.nome, displayName: UTENTE.nome },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000, attestation: 'none' } });
+    localStorage.setItem(LS_BIO, JSON.stringify({ id: b64a(c.rawId), nome: UTENTE.nome }));
+    toast('🔐 Sblocco con impronta / volto attivato su questo dispositivo', 5000); disegnaBioTile();
+  } catch (e) { toast('Sblocco biometrico non attivato' + (e && e.name === 'NotAllowedError' ? ' (annullato)' : ''), 4000); }
+}
+async function bioProponi() {   // una volta sola, sull'app installata
+  if (bioDati() || !installataQualunque() || localStorage.getItem('puma_bio_chiesto') || !await bioDisponibile()) return;
+  try { localStorage.setItem('puma_bio_chiesto', '1'); } catch (e) {}
+  setTimeout(() => { alertBox('🔐 Entra con impronta o volto?', 'Sull\'app installata l\'accesso resta salvato. Puoi proteggerlo con l\'impronta o il volto del telefono: all\'apertura basta un tocco, senza password.<br><br><button type="button" class="btn pieno" style="width:100%" onclick="this.closest(\'#box-avviso\').remove();bioAttiva()">🔐 Attiva ora</button><br><small>Puoi farlo anche dopo da Area personale → Impronta / volto.</small>'); }, 1200);
+}
+function bioDisattiva() { try { localStorage.removeItem(LS_BIO); } catch (e) {} toast('Sblocco biometrico disattivato su questo dispositivo'); disegnaBioTile(); }
+function disegnaBioTile() {
+  const t = $('mt-bio'); if (!t) return;
+  bioDisponibile().then(ok => { t.hidden = !ok || !(UTENTE && UTENTE.token);
+    $('mt-bio-p').textContent = bioDati() ? 'Attivo su questo dispositivo · tocca per disattivare' : 'Entra con impronta o volto, senza password'; });
+}
+function bioTocca() { if (bioDati()) { if (confirm('Disattivare lo sblocco con impronta / volto su questo dispositivo?')) bioDisattiva(); } else bioAttiva(); }
+let BIO_APERTO = false;
+async function bioBlocca() {
+  const b = bioDati(); if (!b || !UTENTE || !UTENTE.token || BIO_APERTO) return;
+  BIO_APERTO = true;
+  let d = $('bio-velo'); if (!d) { d = document.createElement('div'); d.id = 'bio-velo'; document.body.appendChild(d); }
+  d.innerHTML = `<div class="bio-in"><img src="https://gesaddvvf.github.io/PUMA/images/puma.jpg" alt=""><h3>P.U.M.A.</h3><p>${esc(UTENTE.nome)}</p>
+    <button class="btn pieno" id="bio-ok">🔐 Sblocca con impronta / volto</button>
+    <button class="btn grigio" id="bio-pwd">🔑 Usa la password</button></div>`;
+  const sblocca = async () => {
+    try { await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: a64b(b.id) }], userVerification: 'required', timeout: 60000 } });
+      d.remove(); BIO_APERTO = false; try { sessionStorage.setItem('puma_bio_ok', String(Date.now())); } catch (e) {}
+    } catch (e) { toast('Sblocco non riuscito: riprova o usa la password', 4000); }
+  };
+  $('bio-ok').onclick = sblocca;
+  $('bio-pwd').onclick = () => { d.remove(); BIO_APERTO = false; UTENTE.token = null; lsSet(LS.utente, UTENTE); entraConPassword(); };
+  sblocca();
+}
+let BIO_NASCOSTO = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) BIO_NASCOSTO = Date.now();
+  else if (BIO_NASCOSTO && Date.now() - BIO_NASCOSTO > BIO_PAUSA_MIN * 60000) bioBlocca();
 });
 
 // Senza password (utente ordinario): solo Home Page, Real Time e Didattica, in sola consultazione
@@ -1384,7 +1443,7 @@ async function aggiornaSessione() {
 function sessioneOk(j) {
   Object.assign(UTENTE, { token: j.token, livello: j.livello, haPassword: true, richiesta: j.richiesta });
   delete UTENTE.invito;
-  lsSet(LS.utente, UTENTE); toast('🔓 ' + LIVELLI[j.livello] + ' — ciao ' + UTENTE.nome.split(' ').slice(1).join(' ') + '!'); vaiHome();
+  lsSet(LS.utente, UTENTE); toast('🔓 ' + LIVELLI[j.livello] + ' — ciao ' + UTENTE.nome.split(' ').slice(1).join(' ') + '!'); vaiHome(); bioProponi();
 }
 async function accediPwd() {
   try { attesa('Verifico…'); const j = await apiPost({ a: 'accedi', nome: UTENTE.nome, comando: UTENTE.comando, password: $('pw-1').value }); attesa(); sessioneOk(j); }
@@ -1412,7 +1471,7 @@ async function accediVVF() {
     $('mv-pw').value = '';
     UTENTE = { nome: j.nome, comando: j.comando, qual: j.qual || '', livello: j.livello, haPassword: j.haPassword, richiesta: j.richiesta, email: j.email, token: j.token };
     if (j.profilo) { UTENTE.turno = j.profilo.turno; UTENTE.salto = j.profilo.salto; }
-    lsSet(LS.utente, UTENTE); toast('🔓 ' + LIVELLI[j.livello] + ' — ciao ' + j.nome.split(' ').slice(1).join(' ') + '!'); vaiHome();
+    lsSet(LS.utente, UTENTE); toast('🔓 ' + LIVELLI[j.livello] + ' — ciao ' + j.nome.split(' ').slice(1).join(' ') + '!'); vaiHome(); bioProponi();
   } catch (e) { attesa(); toast(e.message, 6000); }
 }
 async function mandaCodice() {
@@ -3175,6 +3234,7 @@ function salvaCF(d, chiave) {
 }
 function apriPersonale() {
   W = null; mostra('v-pers'); $('sotto').textContent = 'Area personale';
+  disegnaBioTile();
   const ini = UTENTE.nome.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
   const ts = UTENTE.turno ? (/^[A-D]$/.test(UTENTE.turno) ? `Turno ${UTENTE.turno}${UTENTE.salto ? ' · salto ' + UTENTE.salto : ''}` : nomeTurno(UTENTE.turno)) : '';
   const liv = `<span class="pill ${livEff() >= 2 ? 'p-oro' : livEff() ? 'p-ara' : ''}">${UTENTE.token ? '🔓' : '🔒'} ${esc(nomeLivello(livEff()))}</span>`;
@@ -3329,7 +3389,7 @@ function modificaTurno(boxId, dopo) {
     catch (e) { attesa(); toast('Non salvato: ' + e.message, 5000); }
   };
 }
-function esci() { if (confirm('Uscire da P.U.M.A. su questo telefono?')) { lsDel(LS.utente); UTENTE = null; try { sessionStorage.removeItem('puma_beta_vista'); } catch (e) {} lsDel(LS.wip); mostraLogin(); } }
+function esci() { if (confirm('Uscire da P.U.M.A. su questo telefono?')) { lsDel(LS.utente); try { localStorage.removeItem(LS_BIO); } catch (e) {} UTENTE = null; try { sessionStorage.removeItem('puma_beta_vista'); } catch (e) {} lsDel(LS.wip); mostraLogin(); } }
 function miePianificazioni() { apriElenco(true); }
 let MIEI_DATI = null;
 async function aggiornaDati() {
