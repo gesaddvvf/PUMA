@@ -3276,6 +3276,31 @@ function scadPatente(d, breve) { if (!d) return breve || ''; const x = new Date(
 // visita medica del libretto: si indica la data della visita, scade dopo 2 anni e mezzo (30 mesi)
 function scadLibretto(d) { if (!d) return ''; const x = new Date(d + 'T12:00:00'); if (isNaN(x)) return ''; x.setMonth(x.getMonth() + 30); return x.toISOString().slice(0, 10); }
 const ggA = d => d ? Math.floor((new Date(d + 'T12:00:00') - new Date()) / 86400000) : null;
+/* ---------- Conferma dei dati ogni bimestre (dal 1° di febbraio, aprile, giugno, agosto, ottobre, dicembre): turno, salto, Comando, qualifica ---------- */
+function periodoConferma(d = new Date()) {   // es. "2026-12"; a gennaio vale ancora il dicembre precedente
+  let a = d.getFullYear(), m = d.getMonth() + 1; if (m % 2) { m -= 1; if (!m) { m = 12; a -= 1; } }
+  return a + '-' + String(m).padStart(2, '0');
+}
+const chiaveConferma = () => 'puma_beta_conf_' + (UTENTE ? UTENTE.nome : '');
+function confermaDatiBimestrale(n = 0) {
+  if (!UTENTE || !UTENTE.token || nonVVF() || altroEnte() || UTENTE.comandoReale) return;
+  if (document.querySelector('#box-avviso, #bio-velo')) { if (n < 40) setTimeout(() => confermaDatiBimestrale(n + 1), 3000); return; }   // dopo gli altri avvisi
+  if (!$('v-home').classList.contains('on')) return;
+  const per = periodoConferma(); if (localStorage.getItem(chiaveConferma()) === per) return;
+  const tur = UTENTE.turno ? (/^[A-D]$/.test(UTENTE.turno) ? 'Turno ' + UTENTE.turno + (UTENTE.salto ? ' · salto ' + UTENTE.salto : ' · salto da indicare') : nomeTurno(UTENTE.turno)) : 'da indicare';
+  const manca = !UTENTE.turno || (/^[A-D]$/.test(UTENTE.turno) && !UTENTE.salto) || !UTENTE.qual;
+  const riga = (k, v) => `<tr><td style="opacity:.75;padding:3px 10px 3px 0">${k}</td><td><b>${esc(v || 'da indicare')}</b></td></tr>`;
+  alertBox('📋 Conferma i tuoi dati', `Ogni due mesi P.U.M.A. ti chiede di controllare i tuoi dati: servono per turni, presenze e report.
+    <table style="margin:10px 0;text-align:left">${riga('Turno e salto', tur)}${riga('Comando', UTENTE.comando)}${riga('Qualifica', UTENTE.qual)}</table>
+    <button type="button" class="btn pieno" style="width:100%;margin-bottom:8px" onclick="confermaDatiOk()">✅ Sì, sono giusti</button>
+    <button type="button" class="btn grigio" style="width:100%" onclick="confermaDatiOk(true);aggiornaDati()">✏️ Correggi</button>`);
+  const ok = [...document.querySelectorAll('#box-avviso .ba-in > .btn')].pop(); if (ok) ok.hidden = true;   // si sceglie uno dei due pulsanti
+  if (manca) { const si = document.querySelector('#box-avviso [onclick="confermaDatiOk()"]'); if (si) si.hidden = true; }
+}
+function confermaDatiOk(correggi) {
+  try { localStorage.setItem(chiaveConferma(), periodoConferma()); } catch (e) {}
+  const b = $('box-avviso'); if (b) b.remove(); if (!correggi) toast('✅ Dati confermati, grazie');
+}
 function avvisiExtra() {
   const x = UTENTE && UTENTE.token && UTENTE.extra; if (!x) return [];
   const out = [], sc = (d, nome) => { const g = ggA(d); if (g === null) return; if (g < 0) out.push(nome + ' scaduta'); else if (g <= 30) out.push(nome + ' in scadenza tra ' + g + ' giorni'); };
@@ -3735,6 +3760,7 @@ async function vaiHome() {
   if (!nonVVF() && !UTENTE.turno) av.push('<div class="avviso giallo">🕐 Indica il tuo <b>turno e salto</b>: <a href="#" onclick="aggiornaDati();return false">impostali ora</a>.</div>');
   $('home-avvisi').innerHTML = av.join('') + '<div id="home-tardive"></div>';
   controllaTardive();
+  setTimeout(confermaDatiBimestrale, 1500);
   $('info-ver').textContent = 'P.U.M.A. · release ' + PUMA_RELEASE + (DEMO ? ' · modalità esempio' : '');
   try {
     const j = await apiGet({ a: 'bozze' });
