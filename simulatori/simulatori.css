@@ -59,3 +59,12 @@ section.pg .barra button[id$="-zm"], section.pg .barra button[id$="-zp"] { font-
 @media (max-width: 979px) {
   .pg-teleferica #tf-sv svg, .pg-scala #sc-sv svg { max-height: 60vh; width: auto; max-width: 100%; display: block; margin: 0 auto; }
 }
+/* Schermo intero delle viste 3D e della pianta */
+h2.tit:has(.sim-full) { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sim-full { font: inherit; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--bordo, #555); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
+.blocco.pieno { position: fixed !important; inset: 0; z-index: 9999; margin: 0 !important; border-radius: 0 !important; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #1a1a1a; overflow: hidden; break-inside: auto; }
+.blocco.pieno > .nota { display: none; }
+.blocco.pieno > .vista { flex: 1 1 auto; min-height: 0; display: flex; }
+section .blocco.pieno .vista canvas { width: 100% !important; height: 100% !important; max-height: none !important; max-width: none !important; }
+body.sim-pieno { overflow: hidden; }
+section.pg.diviso .sim-sx:has(.pieno) { position: static; overflow: visible; max-height: none; }

@@ -6,7 +6,7 @@
 <title>P.U.M.A. – Simulatore virtuale</title>
 <!-- Simulatore virtuale di P.U.M.A.: i simulatori (paranco, palo pescante, scala, teleferica, taglio tronchi) sono in simulatori/,
      adattati da FireOps VVF; questa pagina li monta, su telefono in una colonna e su PC in due. -->
-<link rel="stylesheet" href="simulatori/simulatori.css?v=20261215f">
+<link rel="stylesheet" href="simulatori/simulatori.css?v=20261215g">
 <script>
   window.FireOps = {   // stessa interfaccia minima dei moduli di FireOps
     registra(def) {
@@ -15,6 +15,7 @@
         const sec = document.createElement('section');
         sec.className = 'pg pg-' + def.id; sec.innerHTML = def.html || '';
         dividiPC(sec, def.id);
+        schermoIntero(sec);
         const m = document.getElementById('msg'); if (m) m.remove();
         document.body.appendChild(sec);
         Promise.resolve(def.init ? def.init(sec) : null).catch(e => errore(e));
@@ -22,6 +23,24 @@
     },
     onShow() {}, onHide() {}, onLogo() {}, attivo: () => null
   };
+  // Viste 3D e pianta: tasto "Schermo intero" sul titolo del riquadro (vero schermo intero dove il browser lo permette, altrimenti riquadro a tutta pagina)
+  function schermoIntero(sec) {
+    sec.querySelectorAll('.vista').forEach(v => {
+      const b = v.closest('.blocco'), h = b && b.querySelector('h2.tit'); if (!h || h.querySelector('.sim-full')) return;
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'sim-full'; t.textContent = '⛶ Schermo intero';
+      const ridisegna = () => { setTimeout(() => window.dispatchEvent(new Event('resize')), 60); setTimeout(() => window.dispatchEvent(new Event('resize')), 350); };
+      const esci = () => { b.classList.remove('pieno'); document.body.classList.remove('sim-pieno'); t.textContent = '⛶ Schermo intero'; ridisegna(); };
+      t.onclick = () => {
+        if (b.classList.contains('pieno')) { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); esci(); return; }
+        b.classList.add('pieno'); document.body.classList.add('sim-pieno'); t.textContent = '✕ Chiudi';
+        if (b.requestFullscreen) b.requestFullscreen().catch(() => {});
+        ridisegna();
+      };
+      document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && b.classList.contains('pieno')) esci(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && b.classList.contains('pieno')) t.click(); });
+      h.appendChild(t);
+    });
+  }
   // PC: disegni a sinistra (sempre in vista), dati e risultati a destra; il telefono resta in una colonna
   const DISEGNI = { scala: ['#sc-cv', '#sc-sv'], palo: ['#pl-pi', '#pl-cv'], teleferica: ['#tf-sv'] };
   function dividiPC(sec, id) {
