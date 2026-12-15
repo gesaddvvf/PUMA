@@ -1044,6 +1044,9 @@ const nonVVF = () => !!(UTENTE && (UTENTE.nonvvf || vistaEsterno()));
 function esciVistaEsterno() { try { sessionStorage.removeItem('puma_beta_esterno'); } catch (e) {} location.reload(); }
 let PERSONE = null;
 
+// errori imprevisti: si vedono a video (così si capisce cosa non va invece di "non succede nulla")
+window.addEventListener('error', e => { try { toast('⚠️ Errore: ' + (e.message || e) + (e.lineno ? ' (riga ' + e.lineno + ')' : ''), 8000); } catch (x) {} });
+window.addEventListener('unhandledrejection', e => { try { const m = e.reason && e.reason.message || String(e.reason || ''); if (m && !/fetch|network|abort/i.test(m)) toast('⚠️ Errore: ' + m, 8000); } catch (x) {} });
 /* ---------------- avvio ---------------- */
 window.addEventListener('DOMContentLoaded', function avvio() {
   const q = new URLSearchParams(location.search);
