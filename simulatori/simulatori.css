@@ -27,14 +27,22 @@ body { background: var(--bg); color: var(--text); font-family: var(--sans); -web
 @media (min-width: 980px) {   /* il disegno a tutta larghezza resta di un'altezza comoda */
   section.pg > :first-child svg { max-height: 460px; width: auto; max-width: 100%; display: block; margin: 0 auto; }
 }
-/* PC: il disegno del paranco non si allarga a tutto lo schermo (resta alto al massimo circa 3/4 della finestra) */
+/* PARANCO – telefono: il disegno non supera ~60% dello schermo, così sotto si vedono subito i pulsanti */
+.pg-paranchi canvas.pi { display: block; width: 100%; max-width: min(100%, calc(60vh / 1.42)); margin: 0 auto; }
+/* PARANCO – PC: tutto in una schermata. Sinistra: disegno + strumenti affiancati; destra: dati, risultato, forze */
 @media (min-width: 980px) {
-  section.pg-paranchi > :first-child { column-span: none; }
-  .pg-paranchi canvas.pi { display: block; width: 100%; max-width: min(100%, calc(74vh / 1.42)); margin: 0 auto; }
-  .pg-taglio canvas, .pg-taglio svg { max-height: 74vh; }
+  section.pg-paranchi { column-count: initial !important; display: grid !important; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; max-width: 1500px !important; align-items: start; }
+  section.pg-paranchi > .blocco { margin: 0 !important; grid-column: 2; }
+  section.pg-paranchi > .blocco:first-child { grid-column: 1; grid-row: 1 / span 6; display: grid; grid-template-columns: min(calc((100vh - 150px) / 1.42), 34vw) minmax(0, 1fr); column-gap: 16px; align-items: start; position: sticky; top: 8px; }
+  section.pg-paranchi > .blocco:first-child > * { grid-column: 2; }
+  section.pg-paranchi > .blocco:first-child > .tit { grid-column: 1 / -1; }
+  section.pg-paranchi > .blocco:first-child > .cvwrap { grid-column: 1; grid-row: 2 / span 12; }
+  .pg-paranchi canvas.pi { width: 100%; max-width: none; }
+  .pg-paranchi #pa-add { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
 /* pulsanti delle viste 3D (scala, palo): tutti della stessa misura e alla stessa distanza, su telefono e PC */
 section.pg .barra { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; align-items: stretch; }
 section.pg .barra button { grid-column: auto !important; order: 0 !important; margin: 0 !important; min-height: 44px; padding: 0 4px !important; font-size: 13.5px !important; }
 .pg-scala .barra #sc-pan { grid-column: span 2 !important; }   /* scala: 7 pulsanti = due righe piene da 4 */
 section.pg .barra button[id$="-zm"], section.pg .barra button[id$="-zp"] { font-size: 20px !important; }
+  .pg-taglio canvas, .pg-taglio svg { max-height: 74vh; }

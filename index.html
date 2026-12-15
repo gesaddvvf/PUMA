@@ -470,6 +470,7 @@
   .safe-el .tag { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 3px; padding: 1px 6px; margin-right: 4px; color: #fff; }
   .grazie p { font-size: 14.5px; line-height: 1.65; color: var(--tdddddd); } .grazie h3 { font-family: var(--ft); color: var(--gold); font-size: 16px; margin: 18px 0 6px; }
   body.sola-lettura .riservato { display: none !important; }
+  .logo-sim { width: 34px; height: 34px; border-radius: 8px; display: block; }
   .did-tab { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
   .did-tab button { flex: 1 1 auto; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--bordo, #444); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
   .did-tab button.on { background: var(--oro, #f5c400); color: #111; border-color: transparent; }
@@ -1747,14 +1748,15 @@ const DID_EXTRA = {
   SAF: [['🧗', 'SAFe – Supporto Operatore SAF', "Manuali, schede, circolari, bugiardini e strumenti · app di Francesco Franz", 'apriSafe()']]
 };
 // Simulatore virtuale: manovre da provare, per settore
+const logoSim = n => () => `<img class="logo-sim" src="images/loghi/sim-${n}.svg" alt="" width="34" height="34">`;
 const SIM_TAGLIO = [() => simboloSettore('Taglio tronchi', 34) || '🪵', 'Taglio tronchi per arborismo', 'Tronchi e rami: fibre compresse e tese, scarico, profondità e ordine dei tagli', "apriPagina('calcoli-saf.html?m=taglio','Taglio tronchi per arborismo','doc')"];
 const DID_SIM = {
   USAR: [SIM_TAGLIO],
   ARB: [SIM_TAGLIO],
-  SAF: [['⚙️', 'Paranco', 'Vantaggio meccanico con gli attriti, forze sugli ancoraggi e schema', "apriPagina('calcoli-saf.html?m=paranchi','Paranco','doc')"],
-        ['🪜', 'Scala appoggiata 3D', 'Scala al muro in 3D: piede minimo contro il ribaltamento', "apriPagina('calcoli-saf.html?m=scala','Scala appoggiata 3D','doc')"],
-        ['🏗️', 'Palo pescante 3D', 'Pianta, quote e angoli degli ancoraggi, vista 3D, compressione e tiri', "apriPagina('calcoli-saf.html?m=palo','Palo pescante 3D','doc')"],
-        ['🚠', 'Teleferica', 'Portanti, freccia, allungamenti, traenti e pescante', "apriPagina('calcoli-saf.html?m=teleferica','Teleferica','doc')"],
+  SAF: [[logoSim('paranco'), 'Paranco', 'Vantaggio meccanico con gli attriti, forze sugli ancoraggi e schema', "apriPagina('calcoli-saf.html?m=paranchi','Paranco','doc')"],
+        [logoSim('scala'), 'Scala appoggiata 3D', 'Scala al muro in 3D: piede minimo contro il ribaltamento', "apriPagina('calcoli-saf.html?m=scala','Scala appoggiata 3D','doc')"],
+        [logoSim('palo'), 'Palo pescante 3D', 'Pianta, quote e angoli degli ancoraggi, vista 3D, compressione e tiri', "apriPagina('calcoli-saf.html?m=palo','Palo pescante 3D','doc')"],
+        [logoSim('teleferica'), 'Teleferica', 'Portanti, freccia, allungamenti, traenti e pescante', "apriPagina('calcoli-saf.html?m=teleferica','Teleferica','doc')"],
         SIM_TAGLIO],
 };
 // manuali di P.U.M.A.: sempre in vista in Didattica, sopra i settori

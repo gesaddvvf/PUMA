@@ -6,7 +6,7 @@
 <title>P.U.M.A. – Simulatore virtuale</title>
 <!-- Simulatore virtuale di P.U.M.A.: i simulatori (paranco, palo pescante, scala, teleferica, taglio tronchi) sono in simulatori/,
      adattati da FireOps VVF; questa pagina li monta, su telefono in una colonna e su PC in due. -->
-<link rel="stylesheet" href="simulatori/simulatori.css?v=20261215d">
+<link rel="stylesheet" href="simulatori/simulatori.css?v=20261215e">
 <script>
   window.FireOps = {   // stessa interfaccia minima dei moduli di FireOps
     registra(def) {
@@ -32,12 +32,13 @@
     const SIM = { paranchi: 'Paranco', palo: 'Palo pescante 3D', scala: 'Scala appoggiata 3D', teleferica: 'Teleferica', taglio: 'Taglio tronchi per arborismo' };
     const m = new URLSearchParams(location.search).get('m');
     if (!SIM[m]) return errore('simulatore sconosciuto');
-    if (m === 'taglio') {   // logo del settore e regolazione sull'immagine
+    {   // logo del simulatore in testa alla pagina
+      const LOGO = { paranchi: 'sim-paranco', palo: 'sim-palo', scala: 'sim-scala', teleferica: 'sim-teleferica', taglio: 'taglio-tronchi' };
       const l = document.createElement('div'); l.id = 'sim-testa';
-      l.innerHTML = '<img alt="" src="images/loghi/taglio-tronchi.svg"><span>' + SIM[m] + '</span>';
+      l.innerHTML = '<img alt="" src="images/loghi/' + LOGO[m] + '.svg"><span>' + SIM[m] + '</span>';
       document.body.insertBefore(l, document.body.firstChild);
-      const im = document.createElement('script'); im.src = 'taglio-immagine.js'; document.head.appendChild(im);
     }
+    if (m === 'taglio') { const im = document.createElement('script'); im.src = 'taglio-immagine.js'; document.head.appendChild(im); }   // regolazione sull'immagine
     const sc = document.createElement('script');
     sc.src = 'simulatori/' + m + '.js?v=20261215c';
     sc.onerror = () => errore('file del simulatore non trovato');
