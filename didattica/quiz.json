@@ -310,6 +310,106 @@
 "A contenere il materiale sanitario"
 ],
 "Contiene martello, tasselli, placchette, chiavi e quanto serve per gli ancoraggi artificiali."
+],
+[
+"Che cosa significa la sigla O.R.A. nel Manuale SAF Basico?",
+[
+"Osserva, rifletti, agisci",
+"Organizza, recupera, assicura",
+"Ordina, riferisci, allontana",
+"Osserva, raggiungi, aggancia"
+],
+"È lo schema di comportamento da seguire prima di operare."
+],
+[
+"Secondo il Manuale SAF Basico, quale controllo va fatto sempre prima di operare?",
+[
+"Il controllo incrociato",
+"Solo il controllo del meteo",
+"Solo il controllo del mezzo",
+"Nessun controllo, se si è esperti"
+],
+"Il manuale chiede di effettuare sempre il controllo incrociato."
+],
+[
+"Oltre quale altezza rispetto a un piano stabile si parla di lavoro in quota?",
+[
+"2 metri",
+"1 metro",
+"5 metri",
+"10 metri"
+],
+"È la definizione del D.Lgs. 81/2008 riportata nel manuale."
+],
+[
+"Ogni quanto tempo l'operatore SAF Basico deve svolgere il mantenimento?",
+[
+"Ogni anno",
+"Ogni due anni",
+"Ogni cinque anni",
+"Solo dopo un incidente"
+],
+"Il manuale prevede il mantenimento annuale delle competenze tecniche."
+],
+[
+"Nel Manuale SAF Basico, che cos'è un pericolo?",
+[
+"Un evento che genera un potenziale danno",
+"Il danno già avvenuto",
+"Un dispositivo di protezione",
+"Il costo dell'intervento"
+],
+"Il rischio, invece, mette insieme frequenza e magnitudo."
+],
+[
+"Che cos'è l'effetto pendolo?",
+[
+"Lo spostamento orizzontale dell'operatore durante la caduta",
+"L'allungamento della corda bagnata",
+"La rotazione della carrucola",
+"Lo scioglimento di un nodo"
+],
+"Va sempre considerato per evitare impatti contro gli ostacoli."
+],
+[
+"Che cos'è una gassa?",
+[
+"Un anello di corda fatto con un nodo che non strozza",
+"Un connettore in acciaio",
+"Un discensore",
+"Un tipo di barella"
+],
+"È la definizione del glossario del Manuale SAF Basico."
+],
+[
+"Quale simbolo identifica una corda dinamica classificata come «corda singola»?",
+[
+"1",
+"2",
+"A",
+"S"
+],
+"La corda dinamica del livello Basico è classificata corda singola, simbolo 1."
+],
+[
+"Prima di parlare alla radio, che cosa bisogna verificare?",
+[
+"Che il canale sia libero",
+"Che la radio sia nuova",
+"Che tutti abbiano finito la manovra",
+"Che il volume sia al minimo"
+],
+"Così non ci si sovrappone a un'altra comunicazione."
+],
+[
+"Come deve essere usata l'imbracatura anticaduta nel livello SAF Basico?",
+[
+"Sempre come imbracatura intera",
+"Solo con la parte bassa",
+"Solo con il pettorale",
+"Con o senza cosciali, a scelta"
+],
+"Il manuale ne rende obbligatorio l'impiego nella versione intera."
 ]
 ],
 "medio": [
@@ -612,6 +712,106 @@
 "Quando il carico supera il limite"
 ],
 "Se la risultante cade vicino al bordo o all'esterno servono idonee controventature."
+],
+[
+"Come si esprime il rischio nel Manuale SAF Basico?",
+[
+"Frequenza per magnitudo",
+"Altezza per peso",
+"Forza per distanza",
+"Tempo per velocità"
+],
+"La formula è R = F × M."
+],
+[
+"Come si calcola il fattore di caduta?",
+[
+"Altezza della caduta libera divisa per la lunghezza del dispositivo",
+"Lunghezza del dispositivo divisa per l'altezza della caduta",
+"Peso dell'operatore per l'altezza della caduta",
+"Altezza della caduta più la lunghezza della corda"
+],
+"È un rapporto: conta quanto si cade rispetto alla lunghezza del dispositivo di collegamento."
+],
+[
+"Nella manovra di recupero del Manuale SAF Basico, come va sollevato il carico?",
+[
+"Solo manualmente",
+"Con il verricello dell'autopompa",
+"Con un'autogrù",
+"Trainando la corda con un mezzo"
+],
+"È vietato l'impiego di strumenti meccanici per il sollevamento del carico."
+],
+[
+"Prima delle manovre standard SAF Basico, che cosa va sempre allestito?",
+[
+"Una lifeline (corrimano)",
+"Una teleferica",
+"Un tripode",
+"Un palo pescante"
+],
+"La premessa alle manovre standard prevede sempre l'allestimento della lifeline."
+],
+[
+"Gli ancoraggi del sistema di sicurezza anticaduta possono essere usati anche per altro?",
+[
+"No, sono dedicati solo alla sicurezza",
+"Sì, anche per la fune di lavoro",
+"Sì, se il carico è leggero",
+"Sì, ma solo in addestramento"
+],
+"Devono essere dedicati solo ed esclusivamente al sistema anticaduta."
+],
+[
+"Per una discesa in corda doppia, quanto deve essere lunga la corda?",
+[
+"Il doppio del tratto da discendere",
+"Quanto il tratto da discendere",
+"La metà del tratto da discendere",
+"Sempre 20 metri"
+],
+"La corda lavora su due rami, quindi serve una lunghezza doppia."
+],
+[
+"Nella scheda 35 del Manuale SAF Basico (cambio attrezzi), che cosa va evitato tassativamente?",
+[
+"Restare connessi a un solo bloccante",
+"Usare la corda di sicura",
+"Controllare i connettori",
+"Fermarsi durante la manovra"
+],
+"Occorre avere sempre più di un punto di collegamento."
+],
+[
+"Il cordino alpinistico è adatto ad assorbire l'energia di una caduta?",
+[
+"No",
+"Sì, sempre",
+"Sì, se è nuovo",
+"Sì, se è lungo più di 5 metri"
+],
+"La scheda lo indica come non idoneo ad assorbire energia in caso di caduta."
+],
+[
+"Che cosa deve fare un operatore SAF Basico decaduto dall'abilitazione per mancato mantenimento?",
+[
+"Un corso di reintegro con verifica finale",
+"Solo una visita medica",
+"Un'autocertificazione",
+"Nulla, dopo un anno rientra da solo"
+],
+"Lo prevede il capitolo VI del Manuale SAF Basico."
+],
+[
+"In un ancoraggio fisso, quale condizione è obbligatoria?",
+[
+"La direzione di tiro deve restare sempre la stessa",
+"La direzione di tiro deve cambiare spesso",
+"L'angolo deve superare i 120°",
+"Il carico deve essere in movimento"
+],
+"Se la direzione cambia, il carico non è più ripartito come previsto."
 ]
 ],
 "difficile": [
@@ -924,6 +1124,116 @@
 "Qualsiasi tipo"
 ],
 "Questi materiali hanno un'elasticità quasi nulla, quindi si usano solo per ancoraggi statici."
+],
+[
+"Secondo il Manuale SAF Basico, quale ampiezza non deve mai superare l'angolo tra i rami esterni di un ancoraggio?",
+[
+"90°",
+"45°",
+"120°",
+"150°"
+],
+"Angoli più chiusi caricano meno i singoli punti di ancoraggio."
+],
+[
+"Quale forza d'arresto non deve superare l'operatore secondo il limite normativo riportato nel Manuale SAF Basico?",
+[
+"6 kN",
+"12 kN",
+"15 kN",
+"22 kN"
+],
+"Il corpo può sopportare fino a 12 kN solo per brevissimi istanti: il limite è 6 kN."
+],
+[
+"Quale fattore di caduta non va superato nelle manovre, secondo il Manuale SAF Basico?",
+[
+"0,3",
+"1",
+"1,5",
+"2"
+],
+"L'obiettivo operativo è non superare un fattore di caduta di 0,3."
+],
+[
+"Nel calcolo del tirante d'aria, quale distanza si considera per convenzione tra imbracatura e piedi?",
+[
+"1,50 m",
+"0,50 m",
+"1 m",
+"2,50 m"
+],
+"A questa si aggiunge, tra le altre, il margine di sicurezza sotto i piedi."
+],
+[
+"Nel calcolo del tirante d'aria, quale margine si lascia per convenzione tra i piedi e il punto di impatto?",
+[
+"1 m",
+"0,20 m",
+"3 m",
+"5 m"
+],
+"È il margine di sicurezza convenzionale indicato dal manuale."
+],
+[
+"Qual è la distanza massima tra la fune di lavoro e quella di sicura (scheda 22 del Manuale SAF Basico)?",
+[
+"1 metro",
+"20 centimetri",
+"2 metri",
+"5 metri"
+],
+"La distanza tra le due funi non deve superare un metro."
+],
+[
+"Nella discesa in corda doppia, a che distanza circa dalla fine delle corde si fanno i nodi terminali?",
+[
+"2 metri",
+"10 centimetri",
+"5 metri",
+"10 metri"
+],
+"I nodi vanno confezionati separatamente sulle due corde, a circa 2 m dal termine."
+],
+[
+"Entro quanto tempo può diventare mortale la sospensione inerte di una persona priva di coscienza, secondo il Manuale SAF Basico?",
+[
+"Tra 15 e 30 minuti",
+"Tra 2 e 3 ore",
+"Dopo 6 ore",
+"Dopo 24 ore"
+],
+"È la patologia da imbraco: il recupero deve essere molto rapido."
+],
+[
+"Qual è il carico di rottura nominale minimo della corda semistatica nel Manuale SAF Basico?",
+[
+"22 kN",
+"6 kN",
+"12 kN",
+"35 kN"
+],
+"La scheda 03 indica un valore non inferiore a 22 kN."
+],
+[
+"Qual è il carico massimo applicabile al bloccante ventrale (scheda 18 del Manuale SAF Basico)?",
+[
+"4 kN",
+"15 kN",
+"22 kN",
+"25 kN"
+],
+"Il bloccante ventrale serve alla progressione e non va caricato oltre 4 kN."
+],
+[
+"Qual è la capacità di carico minima della barella prevista dalla scheda 24 del Manuale SAF Basico?",
+[
+"270 kg",
+"100 kg",
+"150 kg",
+"500 kg"
+],
+"La scheda indica una capacità non inferiore a 270 kg."
 ]
 ]
 },
