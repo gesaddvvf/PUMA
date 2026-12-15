@@ -471,8 +471,11 @@
   .grazie p { font-size: 14.5px; line-height: 1.65; color: var(--tdddddd); } .grazie h3 { font-family: var(--ft); color: var(--gold); font-size: 16px; margin: 18px 0 6px; }
   body.sola-lettura .riservato { display: none !important; }
   .logo-sim { width: 34px; height: 34px; border-radius: 8px; display: block; }
-  .did-tab { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
-  .did-tab button { flex: 1 1 auto; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--bordo, #444); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+  .did-tab { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 14px; }
+  #doc-corpo .mini { padding: 0; margin-bottom: 8px; }
+  #v-doc #doc-settori, #v-doc #doc-corpo { padding: 0 12px; } #v-doc #doc-settori { margin-top: 10px; } #v-doc #doc-corpo { padding-bottom: 12px; }
+  @media (max-width: 600px) { .did-tab button { font-size: 13px; padding: 8px 6px; line-height: 1.25; } }
+  .did-tab button { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--bordo, #444); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
   .did-tab button.on { background: var(--oro, #f5c400); color: #111; border-color: transparent; }
   .qz-testa { display: flex; justify-content: space-between; font-size: 13px; opacity: .85; margin-bottom: 6px; }
   .qz-bar { height: 6px; border-radius: 3px; background: rgba(128,128,128,.25); overflow: hidden; margin-bottom: 14px; } .qz-bar i { display: block; height: 100%; background: var(--oro, #f5c400); }
