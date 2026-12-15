@@ -1,4 +1,4 @@
-/** [beta 2026-12-15 s · release 2026.12.1]
+/** [beta 2026-12-15 t · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1938,7 +1938,7 @@ function betaSessione_(token) {   // { nome, comando, livello } oppure null
   if (!o || o.e < Date.now()) return null;
   if (/[?\uFFFD]/.test(o.n + o.c)) { const g = betaRiparaNomi_(o.n, o.c); o.n = g.n; o.c = g.c; }   // token firmati prima della correzione UTF-8
   if (!BETA_K_REQ && o.k) BETA_K_REQ = o.k;   // la chiave della persona viaggia nel token
-  return { nome: o.n, comando: o.c, k: o.k || '', livello: betaLivello_(o.n, o.c, o.k || ''), quiescenza: betaQuiescente_(o.n, o.c), tolto: betaTolto_(o.n, o.c) };
+  return { nome: o.n, comando: o.c, k: o.k || '', livello: betaLivello_(o.n, o.c, o.k || ''), quiescenza: betaQuiescente_(o.n, o.c), quiescenzaDal: betaQuiescProgrammata_(o.n, o.c), tolto: betaTolto_(o.n, o.c) };
 }
 function betaRiparaNomi_(n, c) {   // "Comando Forl?-Cesena" -> "Comando Forlì-Cesena" (cerca tra gli utenti registrati)
   const re = x => new RegExp('^' + String(x).replace(/[.*+^${}()|[\]\\]/g, '\\$&').replace(/[?\uFFFD]/g, '.{1,2}') + '$');
@@ -2013,7 +2013,7 @@ function betaPuoGestire_(admin, nome, comando, livello) {   // può decidere su 
 function betaStatoUtente_(nome, comando) {
   const u = betaTrovaUtente_(nome, comando, false);
   const livello = betaLivello_(nome, comando);
-  return { livello, nomeLivello: BETA_LIVELLI[livello], haPassword: !!(u.r && u.r[9]), quiescenza: betaQuiescente_(nome, comando), quiescenzaRichiesta: betaQuiescenzaRichiesta_(nome, comando), tolto: betaTolto_(nome, comando),
+  return { livello, nomeLivello: BETA_LIVELLI[livello], haPassword: !!(u.r && u.r[9]), quiescenza: betaQuiescente_(nome, comando), quiescenzaRichiesta: betaQuiescenzaRichiesta_(nome, comando), quiescenzaDal: betaQuiescProgrammata_(nome, comando), tolto: betaTolto_(nome, comando),
            richiesta: u.r && u.r[3] !== '' ? { livello: Number(u.r[3]), motivo: u.r[4], data: u.r[5] } : null,
            email: betaMaschera_(betaEmail_(nome, comando) || '') };
 }
@@ -2900,7 +2900,22 @@ function betaQuiescRighe_() {   // ultima riga per persona (nome|comando), con c
   return (BETA_QUIESC_MEM = m);
 }
 function betaQuiescStato_(nome, comando) { return betaQuiescRighe_()[String(nome).trim() + '|' + String(comando).trim()] || null; }
-function betaQuiescente_(nome, comando) { const q = betaQuiescStato_(nome, comando); return !!(q && q.stato === 'ATTIVA'); }
+// in quiescenza (come un utente non VVF) dal giorno DOPO la data indicata: fino a quel giorno resta personale VVF
+function betaQuiescDalISO_(dal) {
+  const t = String(dal || '').trim(); let m;
+  if ((m = t.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[1] + '-' + m[2] + '-' + m[3];
+  if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  return '';
+}
+function betaQuiescente_(nome, comando) {
+  const q = betaQuiescStato_(nome, comando); if (!(q && q.stato === 'ATTIVA')) return false;
+  const dal = betaQuiescDalISO_(q.dal); if (!dal) return true;
+  return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd') > dal;
+}
+function betaQuiescProgrammata_(nome, comando) {   // confermata ma non ancora iniziata: { dal }
+  const q = betaQuiescStato_(nome, comando); if (!(q && q.stato === 'ATTIVA') || betaQuiescente_(nome, comando)) return null;
+  return { dal: q.dal };
+}
 function betaQuiescenzaRichiesta_(nome, comando) { const q = betaQuiescStato_(nome, comando); return q && q.stato === 'RICHIESTA' ? { dal: q.dal, il: q.il } : null; }
 function betaPuoQuiescenza_(a, comando) {
   if (betaPuoRuoli_(a, comando)) return true;   // Referente di Comando / Direzione, amministratori

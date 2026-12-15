@@ -373,7 +373,31 @@ FireOps.registra({
       });
       return out;
     }
+    // connettori fissi come moschettoni: chi e' fissato a un punto sta subito sotto (o sopra) di lui, a lunghezza di moschettone;
+    // con piu' connettori sullo stesso punto si mette una piastra multi attacco, un foro per ogni moschettone
+    const MOSC = 5, PASSO = 13;
+    let PIASTRE = [];
+    function posizionaFissi() {
+      PIASTRE = [];
+      const gruppi = {};
+      items.forEach(it => { if (!it.f || (drag && drag.it === it)) return;
+        const t = it.f === "car" ? items.find(i => i.t === "car") : byId(it.f); if (!t) return;
+        const giu = it.y >= t.y ? 1 : -1, k = t.id + (giu > 0 ? "g" : "s");
+        (gruppi[k] = gruppi[k] || { t, giu, el: [] }).el.push(it); });
+      Object.values(gruppi).forEach(g => {
+        const t = g.t, d0 = t.t === "car" ? 5 : 3.2, n = g.el.length;
+        g.el.sort((a, b) => a.x - b.x || String(a.id).localeCompare(String(b.id)));
+        if (n === 1) { const it = g.el[0]; it.x = t.x; it.y = t.y + g.giu * (d0 + MOSC + rg(it)); it.att = { x: t.x, y: t.y + g.giu * d0 }; }
+        else {
+          const py = t.y + g.giu * (d0 + 4), l = (n - 1) * PASSO;
+          PIASTRE.push({ x: t.x, y: py, l, giu: g.giu, n, da: { x: t.x, y: t.y + g.giu * d0 } });
+          g.el.forEach((it, k) => { const hx = t.x - l / 2 + k * PASSO; it.x = hx; it.y = py + g.giu * (1.4 + MOSC + rg(it)); it.att = { x: hx, y: py + g.giu * 1.4 }; });
+        }
+        g.el.forEach(it => { it.x = Math.max(3, Math.min(VW - 3, it.x)); it.y = Math.max(3, Math.min(VH - 3, it.y)); });
+      });
+    }
     function disegna(ris) {
+      posizionaFissi();
       const cv = $("#pa-cv"), w = cv.clientWidth || 320, h = Math.round(w * VH / VW), pr = window.devicePixelRatio || 1;
       if (cv.width !== Math.round(w * pr) || cv.height !== Math.round(h * pr)) { cv.width = Math.round(w * pr); cv.height = Math.round(h * pr); cv.style.height = h + "px"; }
       const ctx = cv.getContext("2d"); ctx.setTransform(pr, 0, 0, pr, 0, 0); ctx.clearRect(0, 0, w, h);
@@ -385,15 +409,25 @@ FireOps.registra({
       ctx.strokeStyle = ln; ctx.lineWidth = 0.5;
       for (let x = 10; x < VW; x += 10) { ctx.beginPath(); ctx.moveTo(X(x), 0); ctx.lineTo(X(x), h); ctx.stroke(); }
       for (let y = 10; y < VH; y += 10) { ctx.beginPath(); ctx.moveTo(0, Y(y)); ctx.lineTo(w, Y(y)); ctx.stroke(); }
-      // fulcri
-      ctx.setLineDash([4, 3]); ctx.strokeStyle = dim; ctx.lineWidth = 1.2;
-      items.forEach(it => {
-        if (!it.f) return;
-        const t = it.f === "car" ? items.find(i => i.t === "car") : byId(it.f);
-        if (!t) return;
-        ctx.beginPath(); ctx.moveTo(X(it.x), Y(it.y)); ctx.lineTo(X(t.x), Y(t.y)); ctx.stroke();
+      // connettori: moschettoni fissi (e piastra multi attacco quando sullo stesso punto ce n'e' piu' d'uno)
+      const moschettone = (x1, y1, x2, y2) => {
+        const L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return;
+        ctx.save(); ctx.translate(x1, y1); ctx.rotate(Math.atan2(y2 - y1, x2 - x1));
+        const wv = Math.max(5, 1.5 * u), rr = wv / 2;
+        ctx.strokeStyle = "#ffb74d"; ctx.lineWidth = Math.max(1.8, 0.45 * u); ctx.beginPath();
+        ctx.moveTo(rr, -rr); ctx.lineTo(L - rr, -rr); ctx.arc(L - rr, 0, rr, -Math.PI / 2, Math.PI / 2); ctx.lineTo(rr, rr); ctx.arc(rr, 0, rr, Math.PI / 2, 3 * Math.PI / 2); ctx.stroke();
+        ctx.strokeStyle = "#8d6e00"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L * 0.3, rr * 0.35); ctx.lineTo(L * 0.7, rr * 0.35); ctx.stroke();   // leva
+        ctx.restore();
+      };
+      PIASTRE.forEach(P => {
+        moschettone(X(P.da.x), Y(P.da.y), X(P.x), Y(P.y - P.giu * 1.4));
+        const x0 = X(P.x - P.l / 2 - 3.5), wP = X(P.l + 7), y0 = Y(P.y - 1.4), hP = Y(2.8);
+        ctx.fillStyle = "#9e9e9e"; ctx.strokeStyle = "#e0e0e0"; ctx.lineWidth = 1.2; ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x0, y0, wP, hP, hP / 2); else ctx.rect(x0, y0, wP, hP); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = bg; for (let k = 0; k < P.n; k++) { ctx.beginPath(); ctx.arc(X(P.x - P.l / 2 + k * PASSO), Y(P.y), Math.max(2, 0.5 * u), 0, 7); ctx.fill(); }
       });
-      ctx.setLineDash([]);
+      items.forEach(it => { if (!it.f || !it.att || (drag && drag.it === it)) return; moschettone(X(it.att.x), Y(it.att.y), X(it.x), Y(it.y - Math.sign(it.y - it.att.y) * rg(it))); });
+      items.forEach(it => { if (it.f && drag && drag.it === it) { const t = it.f === "car" ? items.find(i => i.t === "car") : byId(it.f); if (t) { ctx.setLineDash([4, 3]); ctx.strokeStyle = dim; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(it.x), Y(it.y)); ctx.lineTo(X(t.x), Y(t.y)); ctx.stroke(); ctx.setLineDash([]); } } });
       const via = {};   // da che parte gira la corda sui discensori (sotto = true)
       corde.forEach(c => geom(c).forEach(g => { if (g && g.arco) via[g.p.id] = g.mid; }));
       // carrucole e bloccanti
@@ -731,7 +765,7 @@ FireOps.registra({
       });
       return best;
     };
-    let drag = null;
+    var drag = null;   // var: la usa anche posizionaFissi, che puo' girare prima di questa riga
     cv.addEventListener("pointerdown", e => {
       const [x, y] = pos(e), it = trova(x, y);
       if (menu || menuC !== null) { chiudiMenu(); }
@@ -803,6 +837,11 @@ FireOps.registra({
         tutto(); return;
       }
       const d = drag; drag = null;
+      if (d && d.mosso && d.it.f) {   // un attrezzo fissato, trascinato lontano dal suo punto, si stacca; vicino torna al suo moschettone
+        const t = d.it.f === "car" ? items.find(i => i.t === "car") : byId(d.it.f);
+        if (t && Math.hypot(t.x - d.it.x, t.y - d.it.y) > 18) { d.it.f = ""; $("#pa-hint").textContent = nome(d.it) + " staccata: trascinala vicino a un ancoraggio, al carico o a una carrucola per fissarla."; }
+        tutto(); return;
+      }
       if (d && d.mosso && (isP(d.it) || d.it.t === "blo" || d.it.t === "dis" || d.it.t === "arg") && !d.it.f) {
         let best = null, bd = 8;
         items.forEach(o => { if (o === d.it || !(o.t === "anc" || o.t === "car")) return; const k = Math.hypot(o.x - d.it.x, o.y - d.it.y); if (k < bd) { bd = k; best = o; } });

@@ -1186,7 +1186,7 @@ function mostra(id) {
   if (altroEnte()) document.querySelectorAll('[data-solovvf]').forEach(e => e.hidden = true);   // utenti esterni (altri enti): solo Partecipa e attestati
   if ($('mt-att-pres')) $('mt-att-pres').hidden = !altroEnte();
   if ($('mt-quiesc')) { const vvf = UTENTE && !vistaEsterno() && /^(comando|direzione)/i.test(String(UTENTE.comando || '').trim()); $('mt-quiesc').hidden = !vvf;
-    if (vvf) $('mt-quiesc-p').textContent = UTENTE.quiescenza ? 'Sei in quiescenza' : UTENTE.quiescenzaRichiesta ? 'Richiesta inviata: in attesa di conferma' : 'Comunica la cessazione dal servizio'; }
+    if (vvf) $('mt-quiesc-p').textContent = UTENTE.quiescenza ? 'Sei in quiescenza' : UTENTE.quiescenzaDal ? 'Confermata: dal giorno dopo il ' + dataIt(UTENTE.quiescenzaDal.dal) + ' entri come non VVF' : UTENTE.quiescenzaRichiesta ? 'Richiesta inviata: in attesa di conferma' : 'Comunica la cessazione dal servizio'; }
   $('piede').classList.toggle('on', id === 'v-wiz');
   document.body.classList.toggle('pagina-piena', id === 'v-pag');
   if (id !== 'v-pag' && document.body.classList.contains('pag-piena')) espandiPagina(false);
@@ -1460,6 +1460,7 @@ async function aggiornaSessione() {
     if (!j.sessione) { UTENTE.token = null; lsSet(LS.utente, UTENTE); toast('Sessione scaduta: rientra con la password'); return entraConPassword(); }
     if (j.sessione.token) { UTENTE.token = j.sessione.token; lsSet(LS.utente, UTENTE); }
     if (!!j.sessione.tolto !== !!UTENTE.tolto) { UTENTE.tolto = j.sessione.tolto || null; lsSet(LS.utente, UTENTE); if (UTENTE.tolto) return chiediMioComando(); }
+    UTENTE.quiescenzaDal = j.sessione.quiescenzaDal || null;
     if (!!j.sessione.quiescenza !== !!UTENTE.quiescenza) { UTENTE.quiescenza = !!j.sessione.quiescenza; lsSet(LS.utente, UTENTE); const v = document.querySelector('.vista.on'); if (v) mostra(v.id); }
     if (j.sessione.livello !== UTENTE.livello) { UTENTE.livello = j.sessione.livello; lsSet(LS.utente, UTENTE); RUOLI_TOKEN = ''; const v = document.querySelector('.vista.on'); if (v) mostra(v.id); }
   } catch (e) {}
@@ -2259,11 +2260,11 @@ async function miaQuiescenza() {
   }
   const qb = document.createElement('div'); qb.id = 'quiesc-box'; qb.className = 'scheda'; qb.style.marginTop = '12px'; qb.innerHTML = '<b>🪑 Quiescenza</b>';
   schermataPersonale('Quiescenza').appendChild(qb);
-  chiediData(qb, 'Sono in quiescenza dal giorno', 'La richiesta va al Referente di Comando, al ROP o al Funzionario di Settore, che la confermano. Dopo potrai solo partecipare agli addestramenti e chiedere gli attestati; il tuo storico resta.', dal => quiescenzaMia(dal));
+  chiediData(qb, 'Sono in quiescenza dal giorno', 'Dal giorno dopo questa data entrerai in P.U.M.A. in automatico come utente non VVF. La richiesta va al Referente di Comando, al ROP o al Funzionario di Settore, che la confermano. Dopo potrai solo partecipare agli addestramenti e chiedere gli attestati; il tuo storico resta.', dal => quiescenzaMia(dal));
 }
 async function quiescenzaMia(dal) {
   try { attesa('Invio…'); const j = await apiPost({ a: 'quiescenzaImposta', nome: UTENTE.nome, comando: UTENTE.comando, dal: dal.trim() }); attesa();
-    if (j.stato === 'ATTIVA') UTENTE.quiescenza = true; else UTENTE.quiescenzaRichiesta = { dal: dal.trim() };
+    if (j.stato === 'ATTIVA') { if (dal.trim() < oggiISO()) UTENTE.quiescenza = true; else UTENTE.quiescenzaDal = { dal: dal.trim() }; } else UTENTE.quiescenzaRichiesta = { dal: dal.trim() };
     lsSet(LS.utente, UTENTE); toast(j.stato === 'ATTIVA' ? '🪑 Quiescenza registrata' : '📨 Richiesta inviata: la conferma il Referente di Comando, il ROP o il Funzionario di Settore', 6000); apriPersonale(); }
   catch (e) { attesa(); toast(e.message, 6000); }
 }
@@ -2414,7 +2415,7 @@ function chiediData(dove, titolo, nota, ok) {   // riquadro con il calendario al
   d.innerHTML = `<label style="font-size:13px">${esc(titolo)}<input type="date" value="${oggiISO()}"></label>${nota ? `<div class="aiuto" style="margin:4px 0">${esc(nota)}</div>` : ''}
     <div class="riga-btn"><button class="btn verde piccolo">Conferma</button><button class="btn grigio piccolo">Annulla</button></div>`;
   dove.appendChild(d); const [si, no] = d.querySelectorAll('button');
-  no.onclick = () => (d.parentNode.id === 'quiesc-box' ? d.parentNode : d).remove(); si.onclick = () => { const x = d.querySelector('input').value; if (!x) return toast('Scegli la data'); ok(x); };
+  no.onclick = () => { if (d.parentNode.id === 'quiesc-box') return apriPersonale(); d.remove(); };   // dalla schermata Quiescenza si torna all'Area personale si.onclick = () => { const x = d.querySelector('input').value; if (!x) return toast('Scegli la data'); ok(x); };
 }
 function editorPersona(p, qualOpz, salva) {   // p = null per aggiungere
   const box = $('perscom-corpo'), d = document.createElement('div'); d.className = 'scheda'; d.style.borderColor = 'var(--info)';
