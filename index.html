@@ -1699,6 +1699,7 @@ const DID_SETTORI = [
   { k: 'APR', nome: 'APR – Aeromobili', logo: 'APR', re: /^AER/i },
   { k: 'GDS', nome: 'Gestione del Soccorso', logo: 'Gestione del Soccorso', re: /^SOVVF/i },
   { k: 'CFBT', nome: 'CFBT', logo: 'CFBT', re: /^CFBT/i },
+  { k: 'ARB', nome: 'Arborismo', logo: '', re: /^ARB/i },
   { k: 'PAT', nome: 'Patenti VF', logo: '', re: /^Patenti/i },
   { k: 'GEN', nome: 'Generale', logo: '', re: /^(Incidenti|Colonne Mobili|Sicurezza sui luoghi|P\.U\.M\.A\.)/i }
 ];
@@ -1708,11 +1709,15 @@ const DID_EXTRA = {
   SAF: [['🧗', 'SAFe – Supporto Operatore SAF', "Manuali, schede, circolari, bugiardini e strumenti · app di Francesco Franz", 'apriSafe()']]
 };
 // Simulatore virtuale: manovre da provare, per settore
+const SIM_TAGLIO = ['🪵', 'Taglio tronchi', 'Tronchi e rami: fibre compresse e tese, scarico, profondità e ordine dei tagli', "apriPagina('calcoli-saf.html?m=taglio','Taglio tronchi','doc')"];
 const DID_SIM = {
+  USAR: [SIM_TAGLIO],
+  ARB: [SIM_TAGLIO],
   SAF: [['⚙️', 'Paranco', 'Vantaggio meccanico con gli attriti, forze sugli ancoraggi e schema', "apriPagina('calcoli-saf.html?m=paranchi','Paranco','doc')"],
         ['🪜', 'Scala appoggiata 3D', 'Scala al muro in 3D: piede minimo contro il ribaltamento', "apriPagina('calcoli-saf.html?m=scala','Scala appoggiata 3D','doc')"],
         ['🏗️', 'Palo pescante 3D', 'Pianta, quote e angoli degli ancoraggi, vista 3D, compressione e tiri', "apriPagina('calcoli-saf.html?m=palo','Palo pescante 3D','doc')"],
-        ['🚠', 'Teleferica', 'Portanti, freccia, allungamenti, traenti e pescante', "apriPagina('calcoli-saf.html?m=teleferica','Teleferica','doc')"]],
+        ['🚠', 'Teleferica', 'Portanti, freccia, allungamenti, traenti e pescante', "apriPagina('calcoli-saf.html?m=teleferica','Teleferica','doc')"],
+        SIM_TAGLIO],
 };
 // manuali di P.U.M.A.: sempre in vista in Didattica, sopra i settori
 const DID_PUMA = [['📘', 'Manuale di P.U.M.A.', 'Da leggere qui, sempre aggiornato', "apriPagina('manuale.html','Manuale di P.U.M.A.','doc')"],

@@ -36,7 +36,7 @@
 <p id="msg">Carico lo strumento…</p>
 <script>
   (function () {
-    const ok = ['paranchi', 'palo', 'scala', 'teleferica'];
+    const ok = ['paranchi', 'palo', 'scala', 'teleferica', 'taglio'];
     const m = new URLSearchParams(location.search).get('m');
     if (!ok.includes(m)) return errore('strumento sconosciuto');
     const sc = document.createElement('script');
