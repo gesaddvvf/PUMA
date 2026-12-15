@@ -3638,6 +3638,12 @@ const EXTRA_CONDIZIONATI = [
       aiuto: 'Senza spunta il piano compare in Partecipa solo al personale del Comando organizzatore. Con la spunta lo vedono anche gli altri Comandi e Direzioni.',
       scelte: [{ v: 'Sì, aperto anche al personale degli altri Comandi e Direzioni' }] }
   ] },
+  // Piano: reintegro operativo del corso del piano (per chi è non idoneo in quel corso)
+  { modulo: 'piano', dopo: /descrizione manovre/i, items: [
+    { id: 'x_reintegro', tipo: 'CHECKBOX', titolo: 'Reintegro operativo', obbl: false, extra: true,
+      aiuto: 'Spunta se fra le manovre previste c\'è il reintegro operativo per il corso di questo piano: vale per chi in quel corso è non idoneo.',
+      scelte: [{ v: 'Sì: è previsto il reintegro operativo per questo corso' }] }
+  ] },
   { modulo: 'piano', dopo: /^\s*[AB]\d{2}\s*-\s*sicurezza/i, items: [
     { id: 'x_impervi', tipo: 'CHECKBOX', titolo: 'Luoghi impervi', obbl: false, extra: true,
       scelte: [{ v: 'Sì: l\'intervento è in luoghi impervi in cui le comunicazioni radio potrebbero essere assenti' }],
