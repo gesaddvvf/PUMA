@@ -488,6 +488,7 @@
   .notifica { position: relative; }
   .notifica::after { content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #e53935; border: 2px solid var(--bg); box-shadow: 0 0 0 2px rgba(229,57,53,.35); animation: pulsa 1.6s infinite; }
   @keyframes pulsa { 50% { box-shadow: 0 0 0 6px rgba(229,57,53,0); } }
+  #tendina .t-btn.notifica::after { top: 2px; right: 2px; width: 9px; height: 9px; border-width: 1px; } [data-click].notifica::after, .m-grp > summary.notifica::after { top: 10px; right: 30px; width: 9px; height: 9px; border-width: 1px; }
   #nav .nav-btn.notifica::after { top: 3px; right: 3px; width: 9px; height: 9px; border-width: 1px; } .mt.notifica::after, .grande-att.notifica::after { top: 8px; right: 8px; }
   img.emo { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; }
   .arch-ente { background: var(--t262626); border: 1px solid var(--t3a3a3a); border-radius: 6px; margin-bottom: 8px; overflow: hidden; }
@@ -2451,7 +2452,7 @@ async function apriDaConfermare() {
   $('dc-ok').onclick = async () => {
     const ids = [...box.querySelectorAll('[data-dc]:checked')].map(c => c.dataset.dc); if (!ids.length) return toast('Seleziona almeno una registrazione');
     if (!confirm('Confermare ' + ids.length + ' registrazioni? Se poi vengono modificate tornano da confermare.')) return;
-    try { attesa('Confermo…'); const r = await apiPost({ a: 'confermaEventi', ids }); attesa(); toast('✅ Confermate ' + r.confermati); apriDaConfermare(); }
+    try { attesa('Confermo…'); const r = await apiPost({ a: 'confermaEventi', ids }); attesa(); toast('✅ Confermate ' + r.confermati); apriDaConfermare(); avvisiComando(true); }
     catch (e) { attesa(); toast(e.message, 6000); }
   };
 }
@@ -3137,17 +3138,17 @@ function disegnaComando() {
   const amb = l >= L_GEN ? 'tutti i Comandi e le Direzioni' : l === L_DIR ? 'i Comandi della tua Direzione' : esc(UTENTE.comando);
   $('com-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🔓 <b>${esc(LIVELLI[l])}</b> · ambito: ${amb}</p>
     <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🏢 Area Comando</div><div class="mini">
-      <button class="mt" onclick="apriAccessi()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🔐</span><b>Livelli e ruoli</b><small>Livelli di accesso, Gestione ruoli (anche Referenti di turno)</small></button>
       <button class="mt" onclick="apriPersonaleComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">👥</span><b>Personale del Comando</b><small>Aggiungi, togli, sistema; quiescenza</small></button>
+      <button class="mt" onclick="apriAccessi()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🔐</span><b>Livelli e ruoli</b><small>Livelli di accesso, Gestione ruoli (anche Referenti di turno)</small></button>
       <button class="mt" onclick="apriOrganizzazione()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🏛️</span><b>Organizzazione</b><small>Organigramma, Destinatari del Piano</small></button>
       <button class="mt" onclick="apriDaConfermare()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">✅</span><b>Da confermare</b><small>Addestramenti individuali e interventi</small></button>
-      <button class="mt" onclick="apriRegistrazioniComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Registrazioni</b><small>Cerca e cancella registrazioni, anche confermate</small></button>
+      <button class="mt" onclick="apriRegistrazioniComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Registrazioni</b><small>Tutte (collettive, individuali, interventi): cerca e cancella, anche confermate</small></button>
       <button class="mt" onclick="apriAttestati()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📜</span><b>Attestati da scaricare</b><small>Altri enti, da far firmare al Comandante</small></button>
       <button class="mt" onclick="apriArchivio()"" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Archivio</b><small>${l >= L_GEN ? 'Tutte le Direzioni e i Comandi' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
       <button class="mt" onclick="apriReportComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📊</span><b>Report Collettivo</b><small>${l >= L_GEN ? 'Tutti i Comandi e le Direzioni' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
     </div></div>`;
 }
-function apriComando() { W = null; disegnaComando(); mostra('v-com'); $('sotto').textContent = 'Area Comando'; }
+function apriComando() { W = null; disegnaComando(); mostra('v-com'); $('sotto').textContent = 'Area Comando'; mostraAvvisiComando(); avvisiComando(); }
 function disegnaLegendaLivelli() {
   const l = livEff();
   // stessa numerazione del pulsante del livello in alto (0 = Utente ordinario … 6 = Super amministratore); esterni, quiescenza e Referente di turno non sono livelli
@@ -3361,7 +3362,8 @@ function costruisciTendina(fuori) {
   } t.hidden = fuori || !UTENTE || !matchMedia('(min-width: 761px)').matches; if (t.hidden) { t.innerHTML = ''; return; }
   const ora = sezioneAttuale(), G = gruppiMenu().filter(x => x.html);
   t.innerHTML = `<button type="button" class="t-btn solo area-neu${ora === 'home' ? ' attivo' : ''}" data-i="home">🏠 Home Page</button>` +
-    G.map((x, i) => `<button type="button" class="t-btn area-${x.area}${x.n === ora ? ' attivo' : ''}" data-i="${i}">${x.tit}</button>`).join('');
+    G.map((x, i) => `<button type="button" class="t-btn area-${x.area}${x.n === ora ? ' attivo' : ''}" data-i="${i}" data-tn="${x.n}">${x.tit}</button>`).join('');
+  setTimeout(mostraAvvisiComando, 0);
   t.querySelectorAll('.t-btn').forEach(b => b.onclick = ev => {
     ev.stopPropagation();
     if (b.dataset.i === 'home') { chiudiTendina(); vaiHome(); return; }
@@ -3634,6 +3636,26 @@ function collegaExtra() {
     catch (e) { attesa(); toast('Non salvato: ' + e.message, 5000); }
   };
 }
+// 🔴 Area Comando: pallino rosso se ci sono registrazioni da confermare o attestati da scaricare
+let COM_AVVISI = { daConfermare: 0, attestati: 0 }, COM_AVVISI_T = 0;
+async function avvisiComando(forza) {
+  if (!UTENTE || !UTENTE.token || livEff() < 1 || altroEnte() || DEMO) return;
+  if (!forza && Date.now() - COM_AVVISI_T < 5 * 60000) return mostraAvvisiComando();
+  COM_AVVISI_T = Date.now();
+  try { COM_AVVISI = await apiPost({ a: 'avvisiComando', forza: !!forza }); } catch (e) { return; }
+  mostraAvvisiComando();
+}
+function mostraAvvisiComando() {
+  const dc = COM_AVVISI.daConfermare || 0, at = COM_AVVISI.attestati || 0;
+  document.querySelectorAll('.mt[onclick="apriDaConfermare()"], [data-click="apriDaConfermare()"]').forEach(e => e.classList.toggle('notifica', !!dc));
+  document.querySelectorAll('.mt[onclick="apriAttestati()"], [data-click="apriAttestati()"]').forEach(e => e.classList.toggle('notifica', !!at));
+  document.querySelectorAll('#nav-com, #nav [data-n=com], #tendina .t-btn[data-tn=com]').forEach(e => { e.classList.toggle('notifica', !!(dc || at)); e.title = dc || at ? [dc ? dc + ' da confermare' : '', at ? at + ' attestati da scaricare' : ''].filter(Boolean).join(' · ') : ''; });
+  document.querySelectorAll('.m-grp.area-com > summary').forEach(e => e.classList.toggle('notifica', !!(dc || at)));
+  const t1 = document.querySelector('.mt[onclick="apriDaConfermare()"] small'), t2 = document.querySelector('.mt[onclick="apriAttestati()"] small');
+  if (t1) t1.textContent = dc ? '🔴 ' + dc + ' da confermare' : 'Addestramenti individuali e interventi';
+  if (t2) t2.textContent = at ? '🔴 ' + at + ' da scaricare' : 'Altri enti, da far firmare al Comandante';
+}
+setInterval(() => avvisiComando(true), 5 * 60000);
 function aggiornaNotifiche() {
   const m = turnoMancante() || avvisiExtra().length > 0 || !!(UTENTE && UTENTE.token && (UTENTE.mancanti || []).length);
   document.querySelectorAll('#nav [data-n=pers], #utente, .mt[onclick="aggiornaDati()"], .grande-att[onclick="apriPersonale()"]').forEach(e => e.classList.toggle('notifica', m));
@@ -4004,6 +4026,7 @@ async function vaiHome() {
   if (UTENTE.token && (UTENTE.mancanti || []).length) av.push(`<div class="avviso rosso">📋 Completa i tuoi dati: <b>${UTENTE.mancanti.map(esc).join(', ')}</b>. <a href="#" onclick="aggiornaDati();return false">Completa ora</a>.</div>`);
   if (!nonVVF() && !UTENTE.turno) av.push('<div class="avviso giallo">🕐 Indica il tuo <b>turno e salto</b>: <a href="#" onclick="aggiornaDati();return false">impostali ora</a>.</div>');
   $('home-avvisi').innerHTML = av.join('') + '<div id="home-tardive"></div>';
+  setTimeout(() => avvisiComando(), 2500);
   controllaTardive();
   setTimeout(confermaDatiBimestrale, 1500);
   $('info-ver').textContent = 'P.U.M.A. · release ' + PUMA_RELEASE + (DEMO ? ' · modalità esempio' : '');

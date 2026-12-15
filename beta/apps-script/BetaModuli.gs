@@ -1,4 +1,4 @@
-/** [beta 2026-12-15 r · release 2026.12.1]
+/** [beta 2026-12-15 s · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -129,6 +129,7 @@ function doPost(e) {
       case 'modificaEvento': return betaModificaEvento_(d);
       case 'cancellaEvento': return betaCancellaEvento_(d);
       case 'eventiComando': return betaEventiComando_(d);
+      case 'avvisiComando': return betaAvvisiComando_(d);
       case 'daConfermare': return betaDaConfermare_(d);
       case 'confermaEventi': return betaConfermaEventi_(d);
       case 'confermaPresenti': return betaConfermaPresenti_(d);
@@ -1070,6 +1071,15 @@ function betaCancellaEvento_(d) {
   } finally { lock.releaseLock(); }
 }
 // eventi individuali / interventi da confermare per ROP e Funzionario di Settore
+// pallino rosso su Area Comando: registrazioni da confermare / convalidare e attestati da scaricare (in cache 5 minuti)
+function betaAvvisiComando_(d) {
+  const a = betaRichiedi_(d.token, 1), c = CacheService.getScriptCache(), k = 'avc_' + Utilities.base64EncodeWebSafe(a.nome + '|' + a.comando).slice(0, 200);
+  const x = !d.forza && c.get(k); if (x) return JSON.parse(x);
+  let dc = 0, at = 0;
+  try { dc = (betaDaConfermare_(d).eventi || []).length; } catch (e) {}
+  try { at = (betaAttestatiPiani_(d).piani || []).reduce((t, p) => t + (p.daScaricare || 0), 0); } catch (e) {}
+  const o = { daConfermare: dc, attestati: at }; c.put(k, JSON.stringify(o), 300); return o;
+}
 function betaPuoCancellareTutto_(a, ev) {   // Super amministratore, Referente di Comando / Direzione / nazionale (non ROR)
   if (a.livello >= BETA_SUPER) return true;
   if (a.livello < 2 || a.livello === 3) return false;
