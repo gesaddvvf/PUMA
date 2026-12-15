@@ -1,4 +1,4 @@
-/** [beta 2026-12-15 o · release 2026.12.1]
+/** [beta 2026-12-15 p · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -152,6 +152,7 @@ function doPost(e) {
       case 'mioComando': return betaMioComando_(d);
       case 'nonIdoneo': return betaNonIdoneo_(d);
       case 'refTurno': return betaRefTurnoImposta_(d);
+      case 'refTurnoSettore': return betaRefTurnoSettore_(d);
       case 'mioTurno': return betaMioTurno_(d);
       case 'quiescenzaImposta': return betaQuiescenzaImposta_(d);
       case 'quiescenzaDecidi': return betaQuiescenzaDecidi_(d);
@@ -1181,6 +1182,16 @@ function betaRefTurnoImposta_(d) {   // nomina / toglie (Referente di Comando in
   if (!betaPuoRuoli_(a, comando)) throw new Error('🔒 Il Referente di turno lo nomina il Referente di Comando');
   betaFoglioRefTurno_().appendRow([String(d.nome).trim(), comando, String(d.settori || '').slice(0, 200), d.attivo ? 'ATTIVO' : 'TOLTO', new Date(), a.nome]);
   betaRegistro_(a, d.attivo ? 'REFERENTE DI TURNO' : 'REFERENTE DI TURNO TOLTO', '', 'personale', d.nome + ' · ' + comando);
+  return { ok: true, refTurno: betaRefTurniComando_(comando) };
+}
+function betaRefTurnoSettore_(d) {   // dalla Gestione ruoli: aggiunge o toglie un settore al Referente di turno
+  const a = betaRichiedi_(d.token, 2), comando = String(d.comando || a.comando).trim(), nome = String(d.nome || '').trim(), st = String(d.settore || '').trim();
+  if (!betaPuoRuoli_(a, comando)) throw new Error('🔒 Il Referente di turno lo nomina il Referente di Comando');
+  if (!nome || !st) throw new Error('Indica persona e settore');
+  const cur = String(betaRefTurniComando_(comando)[nome] || '').split(',').map(x => x.trim()).filter(x => x && x !== 'tutti');
+  const nuovi = d.azione === 'rimuovi' ? cur.filter(x => x !== st) : [...new Set(cur.concat([st]))];
+  betaFoglioRefTurno_().appendRow([nome, comando, nuovi.join(', '), nuovi.length ? 'ATTIVO' : 'TOLTO', new Date(), a.nome]);
+  betaRegistro_(a, d.azione === 'rimuovi' ? 'REFERENTE DI TURNO TOLTO' : 'REFERENTE DI TURNO', '', 'personale', nome + ' · ' + comando + ' · ' + st);
   return { ok: true, refTurno: betaRefTurniComando_(comando) };
 }
 function betaRefTurniComando_(comando) {
@@ -2405,7 +2416,8 @@ function betaRuoli_(d) {
     nomi: String(r[col] || '').split('\n').map(x => x.trim()).filter(Boolean),
     max: r[0] === 'Staff' ? BETA_STAFF_MAX : 1,
     modificabile: r[0] === 'Responsabile Operativo Regionale' ? dir : true }));
-  return { comando: ente, direzione: dir, ruoli };
+  let refTurno = {}; if (!dir) try { refTurno = betaRefTurniComando_(ente); } catch (e) {}
+  return { comando: ente, direzione: dir, ruoli, refTurno };
 }
 // persona "Cognome Nome - CF" del Comando, o di un Comando della Direzione
 function betaPersonaRuolo_(nome, ente) {

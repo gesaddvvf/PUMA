@@ -760,13 +760,13 @@
   <!-- ===== ORGANIGRAMMA (Area Comando) ===== -->
   <section class="vista" id="v-accessi"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Livelli e ruoli</b></div>
     <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🔐 Livelli e ruoli</div><div class="mini">
-      <button class="mt" onclick="apriAdmin()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🛡️</span><b>Livelli di accesso</b><small>Richieste, assegnazioni, inviti, password, Referenti di turno</small></button>
-      <button class="mt" onclick="apriRuoli()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff</small></button>
+      <button class="mt" onclick="apriAdmin()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🛡️</span><b>Livelli di accesso</b><small>Richieste, assegnazioni, inviti, password</small></button>
+      <button class="mt" onclick="apriRuoli()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff, Referenti di turno</small></button>
     </div></div></section>
   <section class="vista" id="v-orgz"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Organizzazione</b></div>
     <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🏛️ Organizzazione</div><div class="mini">
       <button class="mt" onclick="apriOrganigramma()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🏛️</span><b>Organigramma</b><small>Referenti e ruoli, vista Direzione o Comando</small></button>
-      <button class="mt" onclick="apriRuoli('orgz')" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff</small></button>
+      <button class="mt" onclick="apriRuoli('orgz')" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff, Referenti di turno</small></button>
       <button class="mt" onclick="apriDestinatari()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📧</span><b>Destinatari del Piano</b><small>A chi arriva il PDF del Piano delle Operazioni</small></button>
     </div></div></section>
   <section class="vista" id="v-org"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <a href="#" onclick="apriOrganizzazione();return false">Organizzazione</a> › <b>Organigramma</b></div>
@@ -1616,7 +1616,7 @@ async function assegnaNuovo() {
             : livEff() === L_DIR ? PERSONE.filter(c => miaDir && (c.direzione === miaDir || c.comando === miaDir)) : tutti;
   $('adm-nuovo').innerHTML = `<div class="conf-nomi" style="margin-top:10px">
     <input type="search" id="an-cerca" placeholder="Scrivi cognome e nome…">
-    <div class="riga-btn" style="margin-top:8px"><select id="an-liv" style="flex:1">${livEff() >= 2 && livEff() !== 3 ? '<option value="rt">0 + 🕐 Referente di turno (settore per settore)</option>' : ''}${LIVELLI.slice(1, max + 1).map((l, k) => `<option value="${k + 1}">${k + 1} · ${l}</option>`).join('') || '<option value="0">Utente ordinario</option>'}</select>
+    <div class="riga-btn" style="margin-top:8px"><select id="an-liv" style="flex:1">${LIVELLI.slice(1, max + 1).map((l, k) => `<option value="${k + 1}">${k + 1} · ${l}</option>`).join('') || '<option value="0">Utente ordinario</option>'}</select>
     <button class="btn verde pieno" id="an-ok">Assegna</button></div></div>`;
   let scelto = null;
   const ord = [mio.find(c => c.comando === UTENTE.comando)].concat(mio.filter(c => c.comando !== UTENTE.comando)).filter(Boolean);
@@ -1625,7 +1625,6 @@ async function assegnaNuovo() {
     return el.length ? el : [{ t: '❌ «' + q + '» non trovato nel tuo ambito', no: true }]; }, v => { scelto = v; });
   $('an-cerca').addEventListener('input', () => { scelto = null; });
   $('an-ok').onclick = () => { if (!scelto) return toast('Scrivi e scegli il nominativo dall\'elenco');
-    if ($('an-liv').value === 'rt') return nominaRefTurno(scelto.nome, scelto.comando);
     decidi(scelto, Number($('an-liv').value), false); };
 }
 
@@ -2544,11 +2543,13 @@ async function caricaRuoli() {
     <div id="ruoli-lista"><p class="nota">Carico i ruoli…</p></div>`;
   if ($('ruoli-com')) $('ruoli-com').onchange = e => { RUOLI_COM = e.target.value; caricaRuoli(); };
   // Comando: Funzionario, ROP, Staff · Direzione: Funzionario, ROR, Staff
-  try { const j = await apiPost({ a: 'ruoli', comando: RUOLI_COM }); RUOLI_DIR = !!j.direzione;
+  try { const j = await apiPost({ a: 'ruoli', comando: RUOLI_COM }); RUOLI_DIR = !!j.direzione; RUOLI_RT = j.refTurno || {};
     RUOLI = j.ruoli.filter(r => r.ruolo !== (RUOLI_DIR ? 'Responsabile Operativo Provinciale' : 'Responsabile Operativo Regionale')); }
   catch (e) { $('ruoli-lista').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   disegnaRuoli();
 }
+let RUOLI_RT = {};   // Referenti di turno del Comando: nome → "SAF, TPSS"
+const rtDelSettore = st => Object.keys(RUOLI_RT).filter(n => String(RUOLI_RT[n]).split(',').map(x => x.trim()).includes(st)).sort();
 function disegnaRuoli(aperti) {
   const settori = [...new Set(RUOLI.map(r => r.settore))];
   $('ruoli-lista').innerHTML = settori.map(st => {
@@ -2559,10 +2560,28 @@ function disegnaRuoli(aperti) {
           ${r.nomi.length ? r.nomi.map(n => `<div class="ruolo-nome">${esc(n.split(' - ')[0])}${pu ? `<button class="x-nome" title="Rimuovi" data-via="${i}" data-nome="${esc(n.split(' - ')[0])}">✕</button>` : ''}</div>`).join('') : '<span class="vuoto">non nominato</span>'}</div>
           ${pu ? (r.nomi.length < r.max ? `<button class="btn grigio piccolo" data-ruolo="${i}">➕ ${r.max > 1 ? 'Aggiungi' : 'Nomina'}</button>` : r.max === 1 ? `<button class="btn grigio piccolo" data-ruolo="${i}">✏️ Cambia</button>` : '<small>completo</small>')
                : '<small>dalla Direzione</small>'}<div class="modifica" id="rm-${i}" hidden></div></div>`; }).join('')}
+      ${RUOLI_DIR ? '' : (() => { const rt = rtDelSettore(st), k = esc(st); return `<div class="ruolo-riga"><div><small>Referenti di turno${rt.length ? ` (${rt.length})` : ''}</small>
+          ${rt.length ? rt.map(n => `<div class="ruolo-nome">${esc(n)}<button class="x-nome" title="Rimuovi" data-rtvia="${k}" data-nome="${esc(n)}">✕</button></div>`).join('') : '<span class="vuoto">nessuno</span>'}</div>
+          <div><button class="btn grigio piccolo" data-rtadd="${k}">➕ Aggiungi</button><div class="modifica" id="rt-${k.replace(/[^a-z0-9]/gi, '_')}" hidden></div></div></div>`; })()}
     </details>`;
   }).join('') || '<div class="avviso giallo">Nessun ruolo previsto.</div>';
   $('ruoli-lista').querySelectorAll('[data-ruolo]').forEach(b => b.onclick = () => modificaRuolo(+b.dataset.ruolo));
   $('ruoli-lista').querySelectorAll('[data-via]').forEach(b => b.onclick = () => rimuoviRuolo(+b.dataset.via, b.dataset.nome));
+  // Referenti di turno: vedono il personale del loro turno nel Comando con un corso di questo settore
+  const rtSalva = async (azione, settore, nome) => {
+    try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurnoSettore', azione, comando: RUOLI_COM, settore, nome }); RUOLI_RT = j.refTurno || {}; attesa();
+      toast(azione === 'rimuovi' ? 'Rimosso' : '🕐 ' + nome + ': Referente di turno per ' + settore, 4000); disegnaRuoli(ruoliAperti()); }
+    catch (e) { attesa(); toast('Errore: ' + e.message, 6000); } };
+  $('ruoli-lista').querySelectorAll('[data-rtvia]').forEach(b => b.onclick = () => { if (confirm(`Togliere ${b.dataset.nome} da Referente di turno per ${b.dataset.rtvia}?`)) rtSalva('rimuovi', b.dataset.rtvia, b.dataset.nome); });
+  $('ruoli-lista').querySelectorAll('[data-rtadd]').forEach(b => b.onclick = () => {
+    const st = b.dataset.rtadd, box = $('rt-' + st.replace(/[^a-z0-9]/gi, '_')), gia = rtDelSettore(st), pers = personeEnte(RUOLI_COM).filter(p => !gia.includes(p[0]));
+    box.hidden = false;
+    box.innerHTML = `<select style="flex:1;min-width:0"><option value="">— scegli il nominativo —</option>${pers.map(p => `<option value="${esc(p[0])}">${esc(p[0])}${p[1] ? ' · ' + esc(p[1]) : ''}</option>`).join('')}</select>
+      <button class="btn oro pieno piccolo">Nomina</button><button class="btn grigio piccolo">✕</button>`;
+    const [sel, ok, no] = [box.querySelector('select'), ...box.querySelectorAll('button')];
+    no.onclick = () => { box.hidden = true; };
+    ok.onclick = () => { if (!sel.value) return toast('Scegli il nominativo'); rtSalva('aggiungi', st, sel.value); };
+  });
 }
 const ruoliAperti = () => [...document.querySelectorAll('#ruoli-lista details[open]')].map(d => d.dataset.st);
 function personeEnte(ente) {
@@ -3106,7 +3125,7 @@ function disegnaComando() {
   const amb = l >= L_GEN ? 'tutti i Comandi e le Direzioni' : l === L_DIR ? 'i Comandi della tua Direzione' : esc(UTENTE.comando);
   $('com-corpo').innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🔓 <b>${esc(LIVELLI[l])}</b> · ambito: ${amb}</p>
     <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🏢 Area Comando</div><div class="mini">
-      <button class="mt" onclick="apriAccessi()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🔐</span><b>Livelli e ruoli</b><small>Livelli di accesso, Gestione ruoli, Referenti di turno</small></button>
+      <button class="mt" onclick="apriAccessi()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🔐</span><b>Livelli e ruoli</b><small>Livelli di accesso, Gestione ruoli (anche Referenti di turno)</small></button>
       <button class="mt" onclick="apriPersonaleComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">👥</span><b>Personale del Comando</b><small>Aggiungi, togli, sistema; quiescenza</small></button>
       <button class="mt" onclick="apriOrganizzazione()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🏛️</span><b>Organizzazione</b><small>Organigramma, Destinatari del Piano</small></button>
       <button class="mt" onclick="apriDaConfermare()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">✅</span><b>Da confermare</b><small>Addestramenti individuali e interventi</small></button>
@@ -3124,7 +3143,7 @@ function disegnaLegendaLivelli() {
     ['—', 'Utente esterno (altri enti)', 'Partecipa agli addestramenti e richiede i propri attestati di presenza; niente report, livello non modificabile', '—'],
     ['—', 'Personale in quiescenza', 'Come l\'utente esterno: tiene storico e libretto, partecipa e richiede gli attestati. Lo imposta il Referente di Comando, il ROP, il Funzionario di Settore o un amministratore (o lo chiede la persona)', '—'],
     [0, LIVELLI[0], 'Partecipa, pianifica e conclude gli addestramenti, registra le attività, il proprio libretto', '—'],
-    ['ruolo', '🕐 Referente di turno', 'Livello 0 più il ruolo: vede il personale del suo turno con un corso dei suoi settori, i libretti e i non idonei. Lo nomina il Referente di Comando da Personale del Comando', 'Il proprio turno nel proprio Comando'],
+    ['ruolo', '🕐 Referente di turno', 'Livello 0 più il ruolo: vede il personale del suo turno con un corso dei suoi settori, i libretti e i non idonei. È un ruolo: lo nomina il Referente di Comando da Gestione ruoli, settore per settore (o da Personale del Comando)', 'Il proprio turno nel proprio Comando'],
     [1, LIVELLI[1], 'Dalla Gestione ruoli. Report individuali di tutto il personale del Comando, report collettivi (ROP: solo il suo settore), siti e documenti d\'impianto del settore, Archivio, Da confermare, non idonei', 'Il proprio Comando'],
     [2, LIVELLI[2], 'Area Comando: livelli, personale, ruoli, archivio, registrazioni, report collettivo, documenti d\'impianto; assegna fino al livello 1', 'Il proprio Comando'],
     [3, LIVELLI[3], 'Dalla Gestione ruoli della Direzione. Report della Direzione (ROR: solo il suo settore), convalida delle date dell\'anno precedente', 'La Direzione del proprio Comando'],
