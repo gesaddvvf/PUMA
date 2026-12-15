@@ -111,6 +111,16 @@
     .azioni button:hover { background: var(--arancio); color: #fff; }
     .azioni button:disabled { opacity: .4; cursor: default; background: #2a2a2a; color: #ffb74d; }
 
+    /* telefono: tabella del personale con le sole colonne essenziali (#, nominativo, ore, stato); le altre si aprono con il pulsante */
+    .solo-tel, .solo-tel-btn { display: none; }
+    @media (max-width: 700px) {
+      .solo-tel { display: block; font-size: 11.5px; color: #aaa; margin-top: 2px; font-weight: 400; }
+      .solo-tel-btn { display: block; width: 100%; margin: 6px 0; padding: 9px; border-radius: 8px; border: 1px solid #555; background: #262626; color: #ffd700; font: inherit; font-weight: 600; }
+      table.pers:not(.tutte) tr:is(.persona, :first-child) > :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(6), :nth-child(7), :nth-child(9), :nth-child(10), :nth-child(11)) { display: none; }
+      table.pers:not(.tutte) tr.tot { display: none; }
+      table.pers.tutte .solo-tel { display: none; }
+    }
+    @media print { .solo-tel, .solo-tel-btn { display: none !important; } }
     @media (max-width: 700px) {
       #page-header { flex-direction: column; }
       #nav-buttons { width: 100%; }
@@ -1766,7 +1776,7 @@ function rigaPersona(s, i, y) {
   const det = haDettaglio(s), chiusa = !dettaglioAperto(s);
   return `<tr class="persona st-${s.stato}${det ? ' apribile' + (chiusa ? ' chiusa' : '') : ''}" data-key="${esc(p.key)}" style="--sc:${col}">
     <td class="c">${i}</td>
-    <td class="nome"><a href="${linkIndividuale(p, y)}" target="_blank" rel="noopener" title="Apri il report individuale">${esc(p.nome)}</a>${p.key.startsWith('cf:') ? `<span class="cf">${esc(p.key.slice(3))}</span>` : ''}</td>
+    <td class="nome"><a href="${linkIndividuale(p, y)}" target="_blank" rel="noopener" title="Apri il report individuale">${esc(p.nome)}</a>${p.key.startsWith('cf:') ? `<span class="cf">${esc(p.key.slice(3))}</span>` : ''}<span class="solo-tel">${[p.qualifica, 'coll. ' + fmtOre(s.coll), 'ind. ' + fmtOre(s.ind), 'int. ' + fmtOre(s.int), s.prev ? 'man. ' + s.fatte + '/' + s.prev : ''].filter(Boolean).map(esc).join(' · ')}</span></td>
     <td class="c">${esc(p.qualifica || '')}</td>
     <td>${s.altri.length ? esc(s.altri.map(SIGLA_BREVE).join(', ')) : '<span class="sub-n">—</span>'}</td>
     <td class="n">${fmtOre(s.coll)}${s.vari.length ? `<span class="sub-n vari">⚠ ${s.vari.length} senza doc.</span>` : ''}</td>
@@ -1906,7 +1916,7 @@ const GRUPPI = [
   ['altri', 'Altro personale senza corso', 'nessuna attività di questa tipologia']
 ];
 function tabellaPersonale(E, y, c) {
-  let h = `<div class="table-scroll"><table class="pers">${testaTabella()}<tbody>`, i = 0;
+  let h = `<button type="button" class="solo-tel-btn" onclick="const t=this.nextElementSibling.querySelector('table');t.classList.toggle('tutte');this.textContent=t.classList.contains('tutte')?'↔ Mostra solo le colonne essenziali':'↔ Mostra tutte le colonne'">↔ Mostra tutte le colonne</button><div class="table-scroll"><table class="pers">${testaTabella()}<tbody>`, i = 0;
   GRUPPI.forEach(([k, titolo, nota]) => {
     const l = E[k];
     if (!l.length) return;

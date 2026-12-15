@@ -804,6 +804,7 @@
     </div></div>
     <div id="liv-box"></div>
   </section>
+  <section class="vista" id="v-persx"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b id="persx-tit"></b></div><div id="persx-corpo"></div></section>
   <section class="vista" id="v-attpres"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Attestati di presenza</b></div><div id="attpres-corpo"></div></section>
   <section class="vista" id="v-eventi"><div class="briciole"><a href="#" onclick="apriPersonale();return false">Area personale</a> › <b>Le mie registrazioni</b></div><div id="eventi-corpo"></div></section>
   <section class="vista" id="v-attestati"><div class="briciole"><a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Attestati da scaricare</b></div><div id="att-corpo"></div></section>
@@ -1198,7 +1199,7 @@ function mostra(id) {
   if ($('b-collega')) $('b-collega').hidden = !!UTENTE && !!API && !DEMO && !soloLettura() && livEff() < L_SUPER;
   $('nav').hidden = !UTENTE || id === 'v-login' || id === 'v-config';
   const sez = { 'v-home': 'home', 'v-rt': 'rt', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-elenco': 'att', 'v-scegli': 'att', 'v-vedi': 'att', 'v-wiz': 'att', 'v-fine': 'att',
-                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-cal': 'att', 'v-asso': 'pers', 'v-ruoli': 'com', 'v-org': 'com', 'v-orgz': 'com', 'v-accessi': 'com', 'v-dest': 'com', 'v-daconf': 'com', 'v-attestati': 'com', 'v-eventi': 'pers', 'v-attpres': 'pers', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
+                'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-admin': 'com', 'v-imp': 'att', 'v-siti': 'att', 'v-cal': 'att', 'v-asso': 'pers', 'v-persx': 'pers', 'v-ruoli': 'com', 'v-org': 'com', 'v-orgz': 'com', 'v-accessi': 'com', 'v-dest': 'com', 'v-daconf': 'com', 'v-attestati': 'com', 'v-eventi': 'pers', 'v-attpres': 'pers', 'v-arch': 'com', 'v-safe': 'doc', 'v-grazie': 'home', 'v-pag': PAG_SEZ, 'v-pers': 'pers', 'v-dati': 'pers', 'v-pwd': 'pers' }[id];
   SEZ_ORA = sez || 'home'; document.querySelectorAll('#nav .nav-btn').forEach(b => b.classList.toggle('attivo', b.dataset.n === sez));
   $('sezione').className = 'area-' + ({ home: 'neu', att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', pers: 'neu' }[sez] || 'neu');
   const sb = livEff() >= 1; $('nav-com').textContent = (sb ? '🔓' : '🔒') + ' Area Comando'; $('nav-com').classList.toggle('sbloccato', sb);
@@ -1517,9 +1518,11 @@ async function apriInvito(t) {
   } catch (e) { attesa(); toast('Invito non valido: ' + e.message, 8000); mostraLogin(); }
 }
 /* ---------------- LIVELLI: richiesta e gestione ---------------- */
+// schermata a parte dell'Area personale (Livello di accesso, Quiescenza)
+function schermataPersonale(tit) { W = null; mostra('v-persx'); $('sotto').textContent = tit; $('persx-tit').textContent = tit; window.scrollTo(0, 0); const c = $('persx-corpo'); c.innerHTML = ''; return c; }
 function richiestaLivello() {
   if (altroEnte()) return toast("Gli utenti esterni (altri enti) non possono cambiare livello");
-  const box = $('liv-box'), att = UTENTE.livello || 0;
+  const box = schermataPersonale('Livello di accesso'), att = UTENTE.livello || 0;
   box.innerHTML = `<div class="conf-nomi" style="border-color:var(--gold)">
     <b style="font-family:var(--ft);color:var(--gold)">⬆️ Livello di accesso</b>
     <p style="font-size:13.5px;margin:6px 0">Ora: <b>${esc(LIVELLI[att])}</b>${att > 0 && !UTENTE.token ? ' (attivo solo con la password)' : ''}.${UTENTE.richiesta ? ' Richiesta in attesa: <b>' + esc(LIVELLI[UTENTE.richiesta.livello]) + '</b>.' : ''}</p>
@@ -1529,12 +1532,11 @@ function richiestaLivello() {
     <button class="btn oro pieno" style="width:100%;margin-top:10px" onclick="inviaRichiesta()">Invia la richiesta</button>
     <div style="font-size:12px;color:var(--tenue);margin-top:6px">Decide il Referente del tuo Comando (livello 2), il Referente della Direzione, il Referente nazionale o un Super amministratore. ROP, ROR e Funzionari di Settore prendono il livello in automatico dalla Gestione ruoli. All'approvazione ricevi una mail con il link per impostare la password.</div></div>`;
   if (att >= 3) box.innerHTML = `<div class="avviso blu">⬆️ Il tuo livello: <b>${esc(LIVELLI[att])}</b>. È già il più alto che si può chiedere da qui: i livelli superiori li assegna un Super amministratore da <i>Area Comando → Livelli di accesso</i>.</div>`;
-  box.scrollIntoView({ behavior: 'smooth' });
 }
 async function inviaRichiesta() {
   if (!$('rl-mot').value.trim()) return toast('Scrivi il motivo della richiesta');
   try { attesa('Invio…'); await apiPost({ a: 'richiediLivello', nome: UTENTE.nome, comando: UTENTE.comando, livello: Number($('rl-liv').value), motivo: $('rl-mot').value }); attesa();
-    UTENTE.richiesta = { livello: Number($('rl-liv').value) }; lsSet(LS.utente, UTENTE); $('liv-box').innerHTML = '<div class="avviso verde">✅ Richiesta inviata. All\'approvazione ricevi una mail con il link per impostare la password.</div>'; }
+    UTENTE.richiesta = { livello: Number($('rl-liv').value) }; lsSet(LS.utente, UTENTE); $('persx-corpo').innerHTML = '<div class="avviso verde">✅ Richiesta inviata. All\'approvazione ricevi una mail con il link per impostare la password.</div>'; }
   catch (e) { attesa(); toast(e.message, 5000); }
 }
 let UTENTI = [], ASSISTENZA = [], ADM_Q = '';
@@ -2255,10 +2257,9 @@ async function miaQuiescenza() {
     try { await apiPost({ a: 'quiescenzaImposta', nome: UTENTE.nome, comando: UTENTE.comando, rientro: true }); UTENTE.quiescenzaRichiesta = null; lsSet(LS.utente, UTENTE); toast('Richiesta ritirata'); apriPersonale(); } catch (e) { toast(e.message, 6000); }
     return;
   }
-  let qb = $('quiesc-box'); if (qb) { qb.remove(); return; }
-  qb = document.createElement('div'); qb.id = 'quiesc-box'; qb.className = 'scheda'; qb.innerHTML = '<b>🪑 Quiescenza</b>'; $('liv-box').before(qb);
+  const qb = document.createElement('div'); qb.id = 'quiesc-box'; qb.className = 'scheda'; qb.style.marginTop = '12px'; qb.innerHTML = '<b>🪑 Quiescenza</b>';
+  schermataPersonale('Quiescenza').appendChild(qb);
   chiediData(qb, 'Sono in quiescenza dal giorno', 'La richiesta va al Referente di Comando, al ROP o al Funzionario di Settore, che la confermano. Dopo potrai solo partecipare agli addestramenti e chiedere gli attestati; il tuo storico resta.', dal => quiescenzaMia(dal));
-  setTimeout(() => qb.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
 }
 async function quiescenzaMia(dal) {
   try { attesa('Invio…'); const j = await apiPost({ a: 'quiescenzaImposta', nome: UTENTE.nome, comando: UTENTE.comando, dal: dal.trim() }); attesa();
@@ -3293,7 +3294,7 @@ function gruppiMenu() {
     const sz = { att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', neu: 'pers' }[area] || 'home';
     // pulsanti dell'Area personale che lavorano dentro la pagina (livello, quiescenza, impronta): dal menu prima si apre l'Area personale
     let oc = el.getAttribute('onclick') || '';
-    if (el.closest('#v-pers') && /^(richiestaLivello|miaQuiescenza|bioTocca)\(/.test(oc)) oc = 'apriPersonale();' + oc;
+    if (el.closest('#v-pers') && /^bioTocca\(/.test(oc)) oc = 'apriPersonale();' + oc;
     const azione = el.tagName === 'A' ? `href="${esc(el.getAttribute('href'))}" data-sez="${sz}"` : `href="#" data-click="${esc(oc)}"`;
     const k = el.id || el.getAttribute('onclick') || el.getAttribute('href'), ic = el.querySelector('.ic'), st = sm && sm.textContent.trim();
     VOCI[k] = { k, testo, sm: st, area, azione, ic: ic ? ic.innerHTML : '' };
