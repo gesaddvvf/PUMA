@@ -12,6 +12,7 @@
   body { display: block; }
   #msg { max-width: 640px; margin: 24px auto; padding: 0 16px; color: var(--text-dim); font-size: 14px; }
   #msg.err { color: #ff8a80; }
+  #logo-arb { display: flex; align-items: center; gap: 10px; padding: 10px 16px 4px; font-weight: 700; } #logo-arb img { width: 48px; height: 48px; display: block; } #logo-arb small { display: block; font-weight: 400; color: var(--text-dim); }
 </style>
 <script>
   // API minima che i moduli SAF di FireOps usano: si registrano e poi si montano qui
@@ -39,6 +40,11 @@
     const ok = ['paranchi', 'palo', 'scala', 'teleferica', 'taglio'];
     const m = new URLSearchParams(location.search).get('m');
     if (!ok.includes(m)) return errore('strumento sconosciuto');
+    if (m === 'taglio') {   // logo del settore; la base della pagina è FireOps, quindi l'indirizzo va preso da location
+      const l = document.createElement('div'); l.id = 'logo-arb';
+      l.innerHTML = '<img alt="Arborismo" src="' + new URL('images/loghi/arborismo.svg', location.href).href + '"><span>Taglio tronchi<small>Arborismo</small></span>';
+      document.body.insertBefore(l, document.body.firstChild);
+    }
     const sc = document.createElement('script');
     sc.src = 'js/moduli/' + m + '.js?v=' + Date.now();
     sc.onerror = () => errore('il sito di FireOps non risponde');
