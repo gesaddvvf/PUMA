@@ -42,7 +42,7 @@
     if (!ok.includes(m)) return errore('strumento sconosciuto');
     if (m === 'taglio') {   // logo del settore; la base della pagina è FireOps, quindi l'indirizzo va preso da location
       const l = document.createElement('div'); l.id = 'logo-arb';
-      l.innerHTML = '<img alt="Arborismo" src="' + new URL('images/loghi/arborismo.svg', location.href).href + '"><span>Taglio tronchi<small>Arborismo</small></span>';
+      l.innerHTML = '<img alt="Arborismo" src="' + new URL('images/loghi/taglio-tronchi.svg', location.href).href + '"><span>Taglio tronchi<small>Arborismo</small></span>';
       document.body.insertBefore(l, document.body.firstChild);
     }
     const sc = document.createElement('script');

@@ -1740,7 +1740,7 @@ const DID_EXTRA = {
   SAF: [['🧗', 'SAFe – Supporto Operatore SAF', "Manuali, schede, circolari, bugiardini e strumenti · app di Francesco Franz", 'apriSafe()']]
 };
 // Simulatore virtuale: manovre da provare, per settore
-const SIM_TAGLIO = [() => simboloSettore('ARB', 34) || '🪵', 'Taglio tronchi', 'Tronchi e rami: fibre compresse e tese, scarico, profondità e ordine dei tagli', "apriPagina('calcoli-saf.html?m=taglio','Taglio tronchi','doc')"];
+const SIM_TAGLIO = [() => simboloSettore('Taglio tronchi', 34) || '🪵', 'Taglio tronchi', 'Tronchi e rami: fibre compresse e tese, scarico, profondità e ordine dei tagli', "apriPagina('calcoli-saf.html?m=taglio','Taglio tronchi','doc')"];
 const DID_SIM = {
   USAR: [SIM_TAGLIO],
   ARB: [SIM_TAGLIO],
@@ -2550,7 +2550,7 @@ function editorDestinatari() {
 }
 /* ================= SIMBOLI DEI SETTORI (loghi P.U.M.A. in images/loghi/loghi.json) ================= */
 const LOGO_SETTORE = [[/^SAF/i, 'saf-speleo-alpino-fluviale-basico'], [/^SSA|acquatic/i, 'sa'], [/^USAR/i, 'usar-l'], [/^TPSS/i, 'tpss'], [/^OSO|gestione del soccorso/i, 'oso'], [/^TAS/i, 'tas1'],
-  [/^ARB/i, 'arborismo'], [/^CFBT/i, 'cfbt'], [/^NBCR/i, 'nbcr-1'], [/^APR/i, 'apr'], [/cinofil|K9/i, 'cinofilo-k9'], [/patenti terrestri|patente terrestre/i, 'patente-terrestre-i-cat'],
+  [/^ARB/i, 'arborismo'], [/^Taglio tronchi/i, 'taglio-tronchi'], [/^CFBT/i, 'cfbt'], [/^NBCR/i, 'nbcr-1'], [/^APR/i, 'apr'], [/cinofil|K9/i, 'cinofilo-k9'], [/patenti terrestri|patente terrestre/i, 'patente-terrestre-i-cat'],
   [/movimento terra|MMT/i, 'mmt'], [/nautic/i, 'patente-nautica-i-cat'], [/formazione/i, 'corso-di-formazione']];
 let LOGHI_SET = null;
 const loghiSettori = fetch('images/loghi/loghi.json').then(r => r.json()).then(d => { LOGHI_SET = d; }).catch(() => { LOGHI_SET = {}; });
