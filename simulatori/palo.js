@@ -582,9 +582,10 @@ FireOps.registra({
     root.addEventListener("input", calcola);
     root.addEventListener("change", calcola);
     window.addEventListener("resize", () => { disegna(); if (pianta) pianta.disegna(); });
+    try { if (window.ResizeObserver) { let ul = 0; new ResizeObserver(e => { const w = e[0].contentRect.width; if (w && w !== ul) { ul = w; disegna(); } }).observe(root); } } catch (e) {}
     calcola();
     setTimeout(disegna, 100);
     if (window.SafPianta) avviaPianta();
-    else { const sc = document.createElement("script"); sc.src = "simulatori/saf-pianta.js?v=20261215"; sc.onload = avviaPianta; document.head.appendChild(sc); }
+    else { const sc = document.createElement("script"); sc.src = "simulatori/saf-pianta.js?v=20261215c"; sc.onload = avviaPianta; document.head.appendChild(sc); }
   }
 });

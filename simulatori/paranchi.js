@@ -978,6 +978,7 @@ FireOps.registra({
     $("#pa-eta").addEventListener("input", () => { $("#pa-tipo").value = "x"; });
     root.addEventListener("input", e => { if (e.target.closest("#pa-sel")) return; calcola(); });
     window.addEventListener("resize", () => calcola());
+    try { if (window.ResizeObserver) { let ul = 0; new ResizeObserver(() => { const w = $("#pa-cv").clientWidth; if (w && w !== ul) { ul = w; calcola(); } }).observe($("#pa-cv")); } } catch (e) {}   // nitido anche se la tela cambia misura
     $("#pa-hint").innerHTML = HINT;
     avvio();
     tutto();

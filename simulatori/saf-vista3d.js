@@ -17,7 +17,8 @@
         return [x1, y1 * cp - z * sp, z * cp + y1 * sp];
       };
       function disegna() {
-        const w = cv.clientWidth || 320, h = cv.clientHeight || 300, dpr = window.devicePixelRatio || 1;
+        if (!cv.clientWidth) return;   // tela non ancora visibile: si disegna quando compare
+        const w = cv.clientWidth, h = cv.clientHeight || 300, dpr = window.devicePixelRatio || 1;
         if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
         const pts = opz.punti();
@@ -77,6 +78,8 @@
         const m = {ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1]}[e.key];
         if (m) { e.preventDefault(); yaw += m[0]; pitch = Math.min(1.5, Math.max(-0.1, pitch + m[1])); disegna(); }
       });
+      // nitidezza: se la tela cambia misura (pagina aperta nascosta, rotazione del telefono, colonne del PC) si ridisegna alla risoluzione giusta
+      try { if (window.ResizeObserver) new ResizeObserver(() => { if (cv.clientWidth) disegna(); }).observe(cv); else window.addEventListener("resize", () => disegna()); } catch (e) {}
       return {
         disegna,
         vista(y, p) { yaw = y; pitch = p; zoom = 1; px0 = 0; py0 = 0; disegna(); },

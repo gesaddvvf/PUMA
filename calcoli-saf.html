@@ -6,7 +6,7 @@
 <title>P.U.M.A. – Simulatore virtuale</title>
 <!-- Simulatore virtuale di P.U.M.A.: i simulatori (paranco, palo pescante, scala, teleferica, taglio tronchi) sono in simulatori/,
      adattati da FireOps VVF; questa pagina li monta, su telefono in una colonna e su PC in due. -->
-<link rel="stylesheet" href="simulatori/simulatori.css?v=20261215b">
+<link rel="stylesheet" href="simulatori/simulatori.css?v=20261215d">
 <script>
   window.FireOps = {   // stessa interfaccia minima dei moduli di FireOps
     registra(def) {
@@ -39,7 +39,7 @@
       const im = document.createElement('script'); im.src = 'taglio-immagine.js'; document.head.appendChild(im);
     }
     const sc = document.createElement('script');
-    sc.src = 'simulatori/' + m + '.js?v=20261215';
+    sc.src = 'simulatori/' + m + '.js?v=20261215c';
     sc.onerror = () => errore('file del simulatore non trovato');
     document.body.appendChild(sc);
   })();

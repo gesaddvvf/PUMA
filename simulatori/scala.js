@@ -276,7 +276,7 @@ FireOps.registra({
       }
     }); v3.disegna(); };
     if (window.SafVista3D) avvia3d();
-    else { const sc = document.createElement("script"); sc.src = "simulatori/saf-vista3d.js?v=20261215"; sc.onload = avvia3d; document.head.appendChild(sc); }
+    else { const sc = document.createElement("script"); sc.src = "simulatori/saf-vista3d.js?v=20261215c"; sc.onload = avvia3d; document.head.appendChild(sc); }
     function trascina(id, px, py, c) {
       // trova il valore che porta la maniglia piu' vicina al dito (ricerca sui valori ammessi)
       const L = q3.L, ph = a => a * Math.PI / 180, ro = Math.min(L * 0.35, 3), hhd = dd => Math.sqrt(Math.max(0.01, L * L - dd * dd));

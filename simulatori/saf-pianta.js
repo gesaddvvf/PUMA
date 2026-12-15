@@ -96,6 +96,7 @@
       const fine = () => { if (presa == null) return; presa = null; fermo = false; disegna(); };
       cv.addEventListener("pointerup", fine); cv.addEventListener("pointercancel", fine);
 
+      try { if (window.ResizeObserver) new ResizeObserver(() => { if (cv.clientWidth) disegna(); }).observe(cv); } catch (e) {}   // nitida anche se cambia misura
       return {
         set(p, l) { punti = p; linee = l || []; disegna(); },
         disegna

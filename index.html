@@ -234,6 +234,7 @@
   body.pagina-piena .briciole { padding: 0 14px; }
   #pag-frame { display: block; width: 100%; border: 0; background: var(--bg); }
   #pag-box { position: relative; }
+  .briciole a.indietro { display: inline-block; padding: 2px 10px; margin-right: 6px; border: 1px solid var(--bordo, #555); border-radius: 999px; text-decoration: none; font-weight: 700; }
   #pag-riga { display: flex; align-items: center; gap: 8px; padding-right: 12px; } #pag-riga .briciole { flex: 1; min-width: 0; margin: 0; }
   #pag-espandi { flex-shrink: 0; background: rgba(30,30,30,.92); color: var(--tf0f0f0); border: 1px solid var(--t9e9e9e); border-radius: 4px;
                  padding: 8px 12px; font-family: var(--ft); font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
@@ -1667,7 +1668,10 @@ const NOME_SEZ = { home: ['Home', 'vaiHome()'], att: ['Attività', 'apriAttivita
 function apriPagina(url, titolo, sez) {
   PAG_SEZ = sez || 'home'; W = null;
   const ns = NOME_SEZ[PAG_SEZ] || NOME_SEZ.home;
-  $('pag-briciole').innerHTML = `<a href="#" onclick="vaiHome();return false">Home</a>${PAG_SEZ !== 'home' ? ` › <a href="#" onclick="${ns[1]};return false">${esc(ns[0])}</a>` : ''} › <b>${esc(titolo)}</b>`;
+  const nst = PAG_SEZ === 'doc' && DID_SET ? (DID_SETTORI.find(x => x.k === DID_SET) || {}).nome : '';
+  $('pag-briciole').innerHTML = nst
+    ? `<a href="#" class="indietro" onclick="apriDidattica();return false">‹ Indietro</a> <a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="DID_SET='';DID_TAB='doc';apriDidattica();return false">Didattica</a> › <a href="#" onclick="DID_TAB='doc';apriDidattica();return false">${esc(nst)}</a> › <a href="#" onclick="apriDidattica();return false">${DID_TAB_NOME[DID_TAB] || ''}</a> › <b>${esc(titolo)}</b>`
+    : `<a href="#" class="indietro" onclick="${PAG_SEZ !== 'home' ? ns[1] : 'vaiHome()'};return false">‹ Indietro</a> <a href="#" onclick="vaiHome();return false">Home</a>${PAG_SEZ !== 'home' ? ` › <a href="#" onclick="${ns[1]};return false">${esc(ns[0])}</a>` : ''} › <b>${esc(titolo)}</b>`;
   mostra('v-pag'); $('sotto').textContent = titolo;
   const f = $('pag-frame');
   const alto = () => { f.style.height = Math.max(320, window.innerHeight - $('page-header').offsetHeight - $('pag-riga').offsetHeight - 22) + 'px'; };
@@ -1793,6 +1797,7 @@ function avviaQuiz(k, l) {
   disegnaQuiz();
 }
 function disegnaQuiz() {
+  briciolaDidattica();
   const box = $('did-tab-corpo'); if (!box || !QZ) return;
   const liv = QUIZ_LIV.find(x => x[0] === QZ.l)[1];
   if (QZ.i >= QZ.dom.length) {
@@ -1824,8 +1829,18 @@ async function caricaDocDidattica() {
 }
 function apriDidattica(k) { if (k !== undefined) DID_SET = k; mostra('v-doc');
   const nst = DID_SET ? (DID_SETTORI.find(x => x.k === DID_SET) || {}).nome : '';
-  document.querySelector('#v-doc .briciole').innerHTML = `<a href="#" onclick="vaiHome();return false">Home</a> › ${nst ? `<a href="#" onclick="DID_SET='';apriDidattica();return false">Didattica</a> › <b>${esc(nst)}</b>` : '<b>Didattica</b>'}`; $('sotto').textContent = 'Didattica' + (DID_SET ? ' · ' + (DID_SETTORI.find(x => x.k === DID_SET) || {}).nome : ''); disegnaDidattica(); }
+  briciolaDidattica(); disegnaDidattica(); }
+// percorso della Didattica sempre visibile, con ‹ Indietro: Home › Didattica › Settore › Area (Manuali e circolari / Simulatore virtuale / Quiz)
+const DID_TAB_NOME = { doc: 'Manuali e circolari', sim: 'Simulatore virtuale', quiz: 'Quiz' };
+function briciolaDidattica() {
+  const nst = DID_SET ? (DID_SETTORI.find(x => x.k === DID_SET) || {}).nome : '';
+  const ind = nst ? (QZ ? "QZ=null;disegnaDidattica()" : "DID_SET='';DID_TAB='doc';apriDidattica()") : 'vaiHome()';
+  document.querySelector('#v-doc .briciole').innerHTML = `<a href="#" class="indietro" onclick="${ind};return false">‹ Indietro</a> <a href="#" onclick="vaiHome();return false">Home</a> › `
+    + (nst ? `<a href="#" onclick="DID_SET='';DID_TAB='doc';QZ=null;apriDidattica();return false">Didattica</a> › ${QZ ? `<a href="#" onclick="QZ=null;disegnaDidattica();return false">${esc(nst)}</a> › <a href="#" onclick="QZ=null;disegnaDidattica();return false">${DID_TAB_NOME[DID_TAB]}</a> › <b>Livello ${esc((QUIZ_LIV.find(x => x[0] === QZ.l) || ['', ''])[1])}</b>` : `<a href="#" onclick="DID_TAB='doc';disegnaDidattica();return false">${esc(nst)}</a> › <b>${DID_TAB_NOME[DID_TAB] || ''}</b>`}` : '<b>Didattica</b>');
+  $('sotto').textContent = 'Didattica' + (nst ? ' · ' + nst : '');
+}
 async function disegnaDidattica() {
+  briciolaDidattica();
   if (!LOGHI_SET) { try { await loghiSettori; } catch (e) {} }
   const box = $('doc-corpo'), tasti = l => `<div class="mini">${l.map(e => `<button class="mt" data-dclick="${esc(e[3])}"><span class="ic">${typeof e[0] === 'function' ? e[0]() : e[0]}</span><b>${esc(e[1])}</b><small>${esc(e[2])}</small></button>`).join('')}</div>`;
   const collega = () => box.querySelectorAll('[data-dclick]').forEach(b => b.onclick = () => { try { (new Function(b.dataset.dclick))(); } catch (e) { toast(e.message); } });
