@@ -3731,9 +3731,9 @@ const EXTRA_CONDIZIONATI = [
   ] },
   // Piano: reintegro operativo del corso del piano (per chi è non idoneo in quel corso)
   { modulo: 'piano', dopo: /descrizione manovre/i, items: [
-    { id: 'x_reintegro', tipo: 'CHECKBOX', titolo: 'Reintegro operativo', obbl: false, extra: true,
-      aiuto: 'Spunta se fra le manovre previste c\'è il reintegro operativo per il corso di questo piano: vale per chi in quel corso è non idoneo.',
-      scelte: [{ v: 'Sì: è previsto il reintegro operativo per questo corso' }] }
+    { id: 'x_reintegro', tipo: 'CHECKBOX', titolo: '♻️ Reintegro operativo (personale non idoneo in questo corso)', obbl: false, extra: true,
+      aiuto: 'Spunta solo se questo addestramento vale anche come REINTEGRO OPERATIVO del corso del piano. Chi in questo corso è segnato ⛔ non idoneo (lo imposta il ROP in Personale del Comando) e partecipa, torna idoneo quando il Responsabile Addestramento conferma i presenti. Per tutti gli altri è un addestramento normale. Nel campo descrizione indica le manovre di reintegro previste.',
+      scelte: [{ v: 'Sì: vale come reintegro operativo per chi è non idoneo in questo corso' }] }
   ] },
   { modulo: 'piano', dopo: /^\s*[AB]\d{2}\s*-\s*sicurezza/i, items: [
     { id: 'x_impervi', tipo: 'CHECKBOX', titolo: 'Luoghi impervi', obbl: false, extra: true,
