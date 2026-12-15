@@ -1,4 +1,4 @@
-/** [beta 2026-12-15 q · release 2026.12.1]
+/** [beta 2026-12-15 r · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1190,7 +1190,7 @@ function betaRefTurno_(nome, comando) {   // { settori } se è Referente di turn
 function betaRefTurnoImposta_(d) {   // nomina / toglie (Referente di Comando in su)
   const a = betaRichiedi_(d.token, 2), comando = String(d.comando || a.comando).trim();
   if (!betaPuoRuoli_(a, comando)) throw new Error('🔒 Il Referente di turno lo nomina il Referente di Comando');
-  betaFoglioRefTurno_().appendRow([String(d.nome).trim(), comando, String(d.settori || '').slice(0, 200), d.attivo ? 'ATTIVO' : 'TOLTO', new Date(), a.nome, /^[A-H]$/.test(String(d.turno || '')) ? String(d.turno) : '']);
+  betaFoglioRefTurno_().appendRow([String(d.nome).trim(), comando, String(d.settori || '').slice(0, 200), d.attivo ? 'ATTIVO' : 'TOLTO', new Date(), a.nome, /^[A-D]$/.test(String(d.turno || '')) ? String(d.turno) : '']);
   betaRegistro_(a, d.attivo ? 'REFERENTE DI TURNO' : 'REFERENTE DI TURNO TOLTO', '', 'personale', d.nome + ' · ' + comando);
   return { ok: true, refTurno: betaRefTurniComando_(comando), refTurnoTurni: betaTurniRefComando_(comando) };
 }
@@ -1200,7 +1200,7 @@ function betaRefTurnoSettore_(d) {   // dalla Gestione ruoli: aggiunge o toglie 
   if (!nome || !st) throw new Error('Indica persona e settore');
   const cur = String(betaRefTurniComando_(comando)[nome] || '').split(',').map(x => x.trim()).filter(x => x && x !== 'tutti');
   const nuovi = d.azione === 'rimuovi' ? cur.filter(x => x !== st) : [...new Set(cur.concat([st]))];
-  const turno = /^[A-H]$/.test(String(d.turno || '')) ? String(d.turno) : (betaTurniRefComando_(comando)[nome] || '');
+  const turno = /^[A-D]$/.test(String(d.turno || '')) ? String(d.turno) : (betaTurniRefComando_(comando)[nome] || '');
   if (d.azione !== 'rimuovi' && !turno) throw new Error('Indica il turno di riferimento (A, B, C, D)');
   betaFoglioRefTurno_().appendRow([nome, comando, nuovi.join(', '), nuovi.length ? 'ATTIVO' : 'TOLTO', new Date(), a.nome, turno]);
   betaRegistro_(a, d.azione === 'rimuovi' ? 'REFERENTE DI TURNO TOLTO' : 'REFERENTE DI TURNO', '', 'personale', nome + ' · ' + comando + ' · ' + st);
@@ -1603,7 +1603,7 @@ function betaLeggiProfilo_(nome, comando) {
 }
 function betaSalvaProfilo_(d) {
   if (!d.nome || !d.comando) throw new Error('Nome e Comando obbligatori');
-  if (d.turno && !/^([A-H]|Giornaliero.*)$/i.test(d.turno)) throw new Error('Turno non valido');   // E-H: 24/72, senza salto
+  if (d.turno && !/^([A-IMN]|Giornaliero.*)$/i.test(d.turno)) throw new Error('Turno non valido');   // A-D con salto · M, N diurni · E F H I 24/72 · G giornaliero
   if (d.salto && !/^[1-8]$/.test(String(d.salto))) throw new Error('Salto non valido');
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
