@@ -790,6 +790,7 @@
       <button class="mt" id="mt-att-pres" hidden onclick="apriAttestatiPresenza()"><span class="ic">📜</span><b>Attestati di presenza</b><small>Richiedi l'attestato degli addestramenti a cui hai partecipato</small></button>
       <button class="mt" onclick="apriEventi()"><span class="ic">📒</span><b>Le mie registrazioni</b><small>Stato, modifica o cancella finché non confermate</small></button>
       <button class="mt" data-solovvf onclick="apriAssociazione()"><span class="ic">🔗</span><b>Associazione a P.U.M.A. DIPVVF</b><small id="pers-asso-p">Collega il tuo indirizzo @vigilfuoco.it</small></button>
+      <button class="mt" id="mt-mioturno" data-solovvf hidden onclick="apriMioTurno()"><span class="ic">🕐</span><b>Il mio turno</b><small>Referente di turno: personale del tuo turno</small></button>
       <button class="mt" id="mt-quiesc" onclick="miaQuiescenza()"><span class="ic">🪑</span><b>Quiescenza</b><small id="mt-quiesc-p">Comunica la cessazione dal servizio</small></button>
       <button class="mt" data-solovvf onclick="richiestaLivello()"><span class="ic">⬆️</span><b>Livello di accesso</b><small id="pers-liv-p">Richiedi un accesso superiore</small></button>
       <button class="mt" onclick="esci()"><span class="ic">🚪</span><b>Esci</b><small>Cambia utente su questo telefono</small></button>
@@ -2071,23 +2072,25 @@ async function pdfQrGiorni(p) {
   } catch (e) { attesa(); toast('PDF non creato: ' + e.message, 6000); }
 }
 /* ================= LE MIE REGISTRAZIONI (ID evento, modifica e cancellazione fino alla conferma) ================= */
-const STATO_EV = { 'DA CONFERMARE': ['⏳', 'In attesa di conferma', 'b-domani'], 'CONFERMATO': ['✅', 'Confermato', 'b-oggi'], 'CANCELLATO': ['🗑️', 'Cancellato', ''] };
+const STATO_EV = { 'DA CONFERMARE': ['⏳', 'In attesa di conferma', 'b-domani'], 'DA CONVALIDARE': ['📅', 'Da convalidare (anno precedente)', 'b-domani'], 'CONFERMATO': ['✅', 'Confermato', 'b-oggi'], 'CANCELLATO': ['🗑️', 'Cancellato', ''] };
 const TIPO_EV = { collettivo: '👥 Collettivo', individuale: '👤 Individuale', intervento: '🚒 Intervento' };
 async function apriEventi() {
   W = null; mostra('v-eventi'); $('sotto').textContent = 'Le mie registrazioni';
   const box = $('eventi-corpo'); box.innerHTML = '<p class="nota">Carico…</p>';
   let j; try { j = await apiPost({ a: 'mieiEventi' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   const ev = j.eventi || [];
-  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Finché una registrazione non viene confermata (dal Responsabile Addestramento per i collettivi, da ROP o Funzionario di Settore per individuali e interventi) puoi <b>modificarla</b> o <b>cancellarla</b>. Ogni inserimento, modifica, cancellazione e conferma resta nel registro.</p>
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Puoi <b>modificare</b> orari, tipologia e dati di una registrazione anche dopo la conferma: in quel caso torna <b>in attesa di conferma</b> e va riconvalidata (dal Responsabile Addestramento per i collettivi, da ROP o Funzionario di Settore per individuali e interventi). La <b>cancellazione</b> invece è possibile solo finché non è confermata. Ogni inserimento, modifica, cancellazione e conferma resta nel registro.</p>
     ${ev.length ? ev.map(x => { const st = STATO_EV[x.stato] || ['', x.stato, ''];
       return `<div class="scheda"><div class="t"><span class="badge ${st[2]}">${st[0]} ${esc(st[1])}</span></div>
         <h4>${esc(TIPO_EV[x.tipo] || x.tipo)}${x.tipologia ? ' · ' + esc(x.tipologia) : ''}</h4>
         <div class="m">📅 ${esc(x.giorno ? x.giorno.split('-').reverse().join('/') : '')}${x.organizzatore ? ' · ' + esc(x.organizzatore) : ''}${x.squadra ? ' · ' + esc(x.squadra) : ''}<br>
           ${x.nominativi.length ? '👤 ' + x.nominativi.map(n => esc(n.split(' - ')[0])).join(', ') + '<br>' : ''}
           <small style="color:var(--tenue)">Inserita ${esc(new Date(x.inserito).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }))}${x.modificato ? ' · modificata ' + esc(new Date(x.modificato).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })) : ''}${x.confermatoDa ? ' · confermata da ' + esc(x.confermatoDa) : ''} · <span class="id-tenue">ID ${esc(x.id)}</span></small></div>
-        ${x.modificabile ? `<div class="riga-btn" style="margin-top:8px"><button class="btn blu piccolo" data-evmod="${esc(x.id)}">✏️ Modifica</button><button class="btn grigio piccolo" data-evdel="${esc(x.id)}">🗑️ Cancella</button></div>` : ''}</div>`; }).join('')
+        ${x.modificabile ? `<div class="riga-btn" style="margin-top:8px"><button class="btn blu piccolo" data-evmod="${esc(x.id)}" data-evconf="${x.stato === 'CONFERMATO' ? 1 : ''}">✏️ Modifica</button>${x.cancellabile ? `<button class="btn grigio piccolo" data-evdel="${esc(x.id)}">🗑️ Cancella</button>` : ''}</div>` : ''}</div>`; }).join('')
       : '<div class="vuoto-el">Nessuna registrazione inviata.</div>'}`;
-  box.querySelectorAll('[data-evmod]').forEach(b => b.onclick = () => modificaEvento(b.dataset.evmod));
+  box.querySelectorAll('[data-evmod]').forEach(b => b.onclick = () => {
+    if (b.dataset.evconf && !confirm('Questa registrazione è già confermata. Se la modifichi torna «In attesa di conferma» e va riconvalidata. Continuare?')) return;
+    modificaEvento(b.dataset.evmod); });
   box.querySelectorAll('[data-evdel]').forEach(b => b.onclick = async () => {
     if (!confirm('Cancellare questa registrazione? Resta traccia nel registro.')) return;
     try { attesa('Cancello…'); await apiPost({ a: 'cancellaEvento', id: b.dataset.evdel }); attesa(); toast('🗑️ Registrazione cancellata'); apriEventi(); }
@@ -2234,6 +2237,34 @@ const TURNI_OPZ = TURNI_TUTTI;
 function testoTurno(t) { return !t || !t[0] ? '' : /^[A-H]$/.test(t[0]) ? `Turno ${t[0]}${/^[A-D]$/.test(t[0]) && t[1] ? ' · ' + t[1] : ''}` : 'Giornaliero'; }
 function selTurno(t, id) { return `<select data-tt="${id}"><option value="">Turno</option>${TURNI_OPZ.map(x => `<option value="${esc(x)}"${t && t[0] === x ? ' selected' : ''}>${esc(/^[A-H]$/.test(x) ? nomeTurno(x) : 'Giornaliero')}</option>`).join('')}</select>
   <select data-ts="${id}"${t && /^[ABCD]$/.test(t[0]) ? '' : ' disabled'}><option value="">Salto</option>${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${t && String(t[1]) === String(n) ? ' selected' : ''}>Salto ${n}</option>`).join('')}</select>`; }
+// ⛔ Non idoneo che resta (corso per corso, da ROP in su): si toglie solo con il reintegro operativo o a mano
+async function nonIdoneoScegli(nome) {
+  await caricaMieiRuoli();
+  const corsi = [...new Set(Object.values(TIPOLOGIE_SET).flat())].filter(t => !/^(intervento|altro|corso di|esercitazione|piano di sicurezza)/i.test(t)).sort();
+  const d = document.createElement('div'); d.id = 'box-avviso';
+  d.innerHTML = `<div class="ba-in"><h3>⛔ Non idoneo · ${esc(nome)}</h3><p style="font-size:13px">Resta non idoneo in quel corso anche se fa tutte le ore, finché non fa il <b>reintegro operativo</b> (piano con la spunta «Reintegro operativo») o finché non lo togli a mano.</p>
+    <label class="passo">Corso</label><select id="ni-corso" style="width:100%"><option value="">— scegli il corso —</option>${corsi.map(c => `<option>${esc(c)}</option>`).join('')}</select>
+    <label class="passo" style="margin-top:8px">Motivo</label><input type="text" id="ni-mot" style="width:100%" placeholder="es. non idoneo al 31/12/${new Date().getFullYear() - 1}">
+    <div class="riga-btn" style="margin-top:12px"><button class="btn rosso pieno" id="ni-ok">⛔ Imposta non idoneo</button><button class="btn grigio" id="ni-no">Annulla</button></div></div>`;
+  document.body.appendChild(d);
+  $('ni-no').onclick = () => d.remove();
+  $('ni-ok').onclick = async () => { const corso = $('ni-corso').value; if (!corso) return toast('Scegli il corso');
+    try { attesa('Salvo…'); const j = await apiPost({ a: 'nonIdoneo', azione: 'imposta', comando: PC.comando, nome, corso, motivo: $('ni-mot').value.trim() }); PC.nonIdonei = j.nonIdonei || PC.nonIdonei; attesa(); d.remove(); toast('⛔ ' + nome + ': non idoneo in ' + corso); disegnaPersonaleComando(); }
+    catch (e) { attesa(); toast(e.message, 6000); } };
+}
+// 🕐 Referente di turno: il personale del proprio turno nel proprio Comando (solo consultazione)
+async function apriMioTurno() {
+  W = null; mostra('v-perscom'); $('sotto').textContent = 'Il mio turno';
+  const box = $('perscom-corpo'); box.innerHTML = '<p class="nota">Carico il personale del tuo turno…</p>';
+  let j; try { j = await apiPost({ a: 'mioTurno' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  const ni = n => (j.nonIdonei || []).filter(x => x.nome === n);
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🕐 <b>Turno ${esc(j.turno)}</b> · ${esc(j.comando)} · ${j.persone.length} persone. Sei Referente di turno: vedi il personale del tuo turno e i suoi libretti.</p>
+    <input type="search" id="mt-cerca" placeholder="Cerca nel turno…" style="width:100%;margin-bottom:8px">
+    <div id="mt-lista">${j.persone.map(p => `<div class="scheda" style="padding:8px 10px" data-mtn="${esc((p.nome + ' ' + p.qual).toLowerCase())}"><div class="t" style="align-items:center"><b style="flex:1">${esc(p.nome)}</b>${p.salto ? `<span class="badge">salto ${esc(p.salto)}</span>` : ''}</div>
+      <div class="m" style="font-size:12.5px">${esc(p.qual || '')}</div>${ni(p.nome).map(n => `<span class="badge" style="background:#c62828;color:#fff;margin-top:4px">⛔ Non idoneo · ${esc(n.corso)}</span>`).join(' ')}
+      <div class="riga-btn" style="margin-top:6px"><a class="btn grigio piccolo" href="reportindividuale.html?solo=1&nome=${encodeURIComponent(p.nome)}" target="_blank">📘 Libretto</a></div></div>`).join('') || '<div class="vuoto-el">Nessuno nel tuo turno.</div>'}</div>`;
+  $('mt-cerca').oninput = e => { const q = e.target.value.toLowerCase(); box.querySelectorAll('[data-mtn]').forEach(x => x.hidden = !!q && !x.dataset.mtn.includes(q)); };
+}
 async function apriPersonaleComando(comando) {
   W = null; mostra('v-perscom'); $('sotto').textContent = 'Personale del Comando';
   const box = $('perscom-corpo'); box.innerHTML = '<p class="nota">Carico il personale…</p>';
@@ -2256,9 +2287,13 @@ function disegnaPersonaleComando() {
       return `<div class="scheda" style="padding:8px 10px"><div class="t" style="align-items:center"><b style="flex:1">${esc(p[2] || p[0])}</b>${qi ? `<span class="badge b-domani">🪑 quiescenza${att[p[0]] ? ' dal ' + esc(dataIt(att[p[0]].dal)) : ''}</span>` : ''}</div>
         <div class="m" style="font-size:12.5px">${esc(p[1] || 'Qualifica non indicata')}${p[2] ? ' · ' + esc(p[0]) : ''}</div>
         <div class="riga-btn pc-turno" style="margin-top:6px;align-items:center">${selTurno(T[p[0]], esc(p[0]))}</div>
+        ${(PC.refTurno || {})[p[0]] ? '<div style="margin-top:4px"><span class="badge b-oggi">🕐 Referente di turno</span></div>' : ''}
+        ${(PC.nonIdonei || []).filter(n => n.nome === p[0]).map(n => `<div class="riga-btn" style="margin-top:4px;align-items:center"><span class="badge" style="background:#c62828;color:#fff">⛔ Non idoneo · ${esc(n.corso)}</span><small style="flex:1;opacity:.8">dal ${esc(String(n.dal).slice(0, 10))}${n.motivo ? ' · ' + esc(n.motivo) : ''}</small><button class="btn grigio piccolo" data-nitogli="${esc(p[0])}" data-nicorso="${esc(n.corso)}">Togli</button></div>`).join('')}
         <div class="riga-btn" style="margin-top:6px"><button class="btn grigio piccolo" data-pfix="${esc(p[0])}">✏️ Sistema</button>
           ${qi ? `<button class="btn grigio piccolo" data-qrie="${esc(p[0])}">↩️ Rientro in servizio</button>` : `<button class="btn grigio piccolo" data-qset="${esc(p[0])}">🪑 Quiescenza</button>`}
-          <button class="btn grigio piccolo" data-pvia="${esc(p[0])}">🗑️ Togli</button></div></div>`; }).join('') || '<div class="vuoto-el">Nessuno trovato.</div>'}
+          <button class="btn grigio piccolo" data-pvia="${esc(p[0])}">🗑️ Togli</button>
+          <button class="btn grigio piccolo" data-niset="${esc(p[0])}">⛔ Non idoneo</button>
+          ${PC.puoRefTurno ? `<button class="btn grigio piccolo" data-rturno="${esc(p[0])}">${(PC.refTurno || {})[p[0]] ? '🕐 Togli referente di turno' : '🕐 Referente di turno'}</button>` : ''}</div></div>`; }).join('') || '<div class="vuoto-el">Nessuno trovato.</div>'}
     ${PC.tolti.length ? `<details style="margin-top:10px"><summary style="cursor:pointer">Tolti dall'elenco (${PC.tolti.length})</summary>${PC.tolti.map(t => `<div class="riga-btn" style="margin-top:6px;align-items:center"><span style="flex:1;font-size:13px">${esc(t.nome)} · ${esc(t.motivo || '')} <small style="color:var(--tenue)">(${esc(t.da || '')})</small></span><button class="btn grigio piccolo" data-prip="${esc(t.nome)}">Ripristina</button></div>`).join('')}</details>` : ''}`;
   box.querySelectorAll('[data-ft]').forEach(b => b.onclick = () => { PC_T = b.dataset.ft; disegnaPersonaleComando(); });
   box.querySelectorAll('[data-tt],[data-ts]').forEach(e => e.onchange = async () => {   // turno e salto: si salva subito
@@ -2269,6 +2304,16 @@ function disegnaPersonaleComando() {
       if (UTENTE && nome === UTENTE.nome && PC.comando === UTENTE.comando) { UTENTE.turno = tt.value; UTENTE.salto = ts.value; lsSet(LS.utente, UTENTE); } }
     catch (err) { toast(err.message, 6000); }
   });
+  box.querySelectorAll('[data-niset]').forEach(b => b.onclick = () => nonIdoneoScegli(b.dataset.niset));
+  box.querySelectorAll('[data-nitogli]').forEach(b => b.onclick = async () => {
+    const motivo = prompt('Togliere il non idoneo in «' + b.dataset.nicorso + '» a ' + b.dataset.nitogli + '?\nScrivi il motivo (es. reintegro operativo del …):'); if (motivo === null) return;
+    try { attesa('Salvo…'); const j = await apiPost({ a: 'nonIdoneo', azione: 'togli', comando: PC.comando, nome: b.dataset.nitogli, corso: b.dataset.nicorso, motivo }); PC.nonIdonei = j.nonIdonei; attesa(); toast('✅ Non idoneo tolto'); disegnaPersonaleComando(); }
+    catch (e) { attesa(); toast(e.message, 6000); } });
+  box.querySelectorAll('[data-rturno]').forEach(b => b.onclick = async () => {
+    const nome = b.dataset.rturno, attivo = !(PC.refTurno || {})[nome];
+    if (!confirm(attivo ? nome + ' diventa Referente di turno: vedrà il personale del suo turno nel Comando. Confermi?' : 'Togliere a ' + nome + ' il ruolo di Referente di turno?')) return;
+    try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurno', comando: PC.comando, nome, attivo }); PC.refTurno = j.refTurno; attesa(); toast(attivo ? '🕐 Referente di turno nominato' : 'Referente di turno tolto'); disegnaPersonaleComando(); }
+    catch (e) { attesa(); toast(e.message, 6000); } });
   $('pc-cerca').oninput = e => { PC_Q = e.target.value; const pos = e.target.selectionStart; disegnaPersonaleComando(); $('pc-cerca').focus(); $('pc-cerca').setSelectionRange(pos, pos); };
   const invia = async (dati, ok) => { try { attesa('Salvo…'); await apiPost(Object.assign({ comando: PC.comando }, dati)); attesa(); toast(ok); PERSONE = null; apriPersonaleComando(PC.comando); } catch (e) { attesa(); toast(e.message, 6000); } };
   const qualOpz = sel => `<option value="">— qualifica —</option>` + PC.qualifiche.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
@@ -2316,9 +2361,9 @@ async function apriDaConfermare() {
   const box = $('daconf-corpo'); box.innerHTML = '<p class="nota">Carico…</p>';
   let j; try { j = await apiPost({ a: 'daConfermare' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   const ev = j.eventi || [];
-  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Addestramenti individuali e interventi del personale del tuo Comando nei tuoi settori (gli interventi: tutti). Una volta confermati non si possono più modificare.</p>
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Addestramenti individuali e interventi del personale del tuo Comando nei tuoi settori (gli interventi: tutti), e le attività con una <b>data dell'anno precedente</b> da convalidare (ROP o ROR). Finché non sono confermate non contano per l'idoneità; se poi vengono modificate tornano qui.</p>
     ${ev.length ? `<label class="spunta" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="dc-tutti"> Seleziona tutti (${ev.length})</label>` + ev.map(x => `<div class="scheda"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer">
-        <input type="checkbox" data-dc="${esc(x.id)}" style="width:22px;height:22px;margin-top:2px"><span style="flex:1">${esc(TIPO_EV[x.tipo] || x.tipo)}<br>
+        <input type="checkbox" data-dc="${esc(x.id)}" style="width:22px;height:22px;margin-top:2px"><span style="flex:1">${esc(TIPO_EV[x.tipo] || x.tipo)}${x.stato === 'DA CONVALIDARE' ? ' <span class="badge b-domani">📅 data dell\'anno precedente: da convalidare</span>' : ''}<br>
         <b>${x.nominativi.map(n => esc(n.split(' - ')[0])).join(', ')}</b>${x.settore ? ' · ' + simboloSettore(x.settore, 14) : ''}<br>
         <small>📅 ${esc(x.giorno.split('-').reverse().join('/'))}${x.tipologia ? ' · ' + esc(x.tipologia) : ''} · inserito da ${esc(x.inseritoDa || '')} <span class="id-tenue">ID ${esc(x.id)}</span></small></span></label></div>`).join('')
       + `<button class="btn verde pieno" id="dc-ok" style="width:100%;margin-top:10px">✅ Conferma selezionati</button>`
@@ -2327,7 +2372,7 @@ async function apriDaConfermare() {
   $('dc-tutti').onchange = e => box.querySelectorAll('[data-dc]').forEach(c => c.checked = e.target.checked);
   $('dc-ok').onclick = async () => {
     const ids = [...box.querySelectorAll('[data-dc]:checked')].map(c => c.dataset.dc); if (!ids.length) return toast('Seleziona almeno una registrazione');
-    if (!confirm('Confermare ' + ids.length + ' registrazioni? Dopo non si potranno più modificare.')) return;
+    if (!confirm('Confermare ' + ids.length + ' registrazioni? Se poi vengono modificate tornano da confermare.')) return;
     try { attesa('Confermo…'); const r = await apiPost({ a: 'confermaEventi', ids }); attesa(); toast('✅ Confermate ' + r.confermati); apriDaConfermare(); }
     catch (e) { attesa(); toast(e.message, 6000); }
   };
@@ -2511,7 +2556,8 @@ async function caricaMieiRuoli() {
   const t = UTENTE && UTENTE.token;
   if (t && RUOLI_TOKEN !== t) {
     RUOLI_TOKEN = t;
-    try { const j = await apiPost({ a: 'mieiRuoli' }); MIEI_RUOLI = j.ruoli || []; SETTORI = j.settori || []; TIPOLOGIE_SET = j.tipologie || {}; } catch (e) { RUOLI_TOKEN = ''; }
+    try { const j = await apiPost({ a: 'mieiRuoli' }); MIEI_RUOLI = j.ruoli || []; SETTORI = j.settori || []; TIPOLOGIE_SET = j.tipologie || {};
+      UTENTE.refTurno = j.refTurno || null; lsSet(LS.utente, UTENTE); if ($('mt-mioturno')) $('mt-mioturno').hidden = !UTENTE.refTurno; } catch (e) { RUOLI_TOKEN = ''; }
   } else if (!t) { MIEI_RUOLI = []; RUOLI_TOKEN = ''; }
   if ($('mt-imp')) $('mt-imp').hidden = !puoImpianti();
   if ($('mt-siti')) $('mt-siti').hidden = !puoImpianti();   // l'elenco dei siti da ROP in su; gli altri vedono il sito del piano (Partecipa → Dove, chi e documenti)
@@ -3309,6 +3355,7 @@ function salvaCF(d, chiave) {
 function apriPersonale() {
   W = null; mostra('v-pers'); $('sotto').textContent = 'Area personale';
   disegnaBioTile();
+  if ($('mt-mioturno')) { $('mt-mioturno').hidden = !UTENTE.refTurno; caricaMieiRuoli(); }
   const ini = UTENTE.nome.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
   const ts = UTENTE.turno ? (/^[A-D]$/.test(UTENTE.turno) ? `Turno ${UTENTE.turno}${UTENTE.salto ? ' · salto ' + UTENTE.salto : ''}` : nomeTurno(UTENTE.turno)) : '';
   const liv = `<span class="pill ${livEff() >= 2 ? 'p-oro' : livEff() ? 'p-ara' : ''}">${UTENTE.token ? '🔓' : '🔒'} ${esc(nomeLivello(livEff()))}</span>`;
@@ -3418,7 +3465,11 @@ function bloccoExtra(d) {
   const x = Object.assign({ vaccini: {} }, UTENTE.extra || {}), ins = haInsarag(d.corsi), oggi = new Date().toISOString().slice(0, 10);
   const stato = v => { const g = ggA(v); return g === null ? '' : g < 0 ? ' <span class="pill" style="background:var(--t5c1f1f);color:#ff8a80">scaduta</span>' : g <= 30 ? ` <span class="pill p-ara">tra ${g} gg</span>` : ''; };
   // NB: nei dati salvati "visitaMedica" è la visita del libretto (ogni 2 anni e mezzo), "libretto" è la visita della patente VF terrestre
-  return `<div class="sez-tit" style="margin-top:18px">📗 Libretto</div>
+  const ac = x.anniCorso || {}, annoOra = new Date().getFullYear(), corsiP = (d.corsi || []).filter(Boolean);
+  return `${corsiP.length ? `<div class="sez-tit" style="margin-top:18px">🎓 Anno del corso</div>
+    <p class="nota" style="margin:4px 0 6px">Per ogni corso, l'anno in cui l'hai fatto. Nell'anno del corso non servono le ore di addestramento di quel corso e nel report non risulti non idoneo.</p>
+    <div class="extra-grid">${corsiP.map((c, i) => `<label><span class="et">${esc(c)}${Number(ac[c]) === annoOra ? ' <span class="pill p-ara">corso quest\'anno</span>' : ''}</span><input type="number" inputmode="numeric" min="1980" max="${annoOra}" placeholder="es. ${annoOra}" data-acorso="${i}" data-cnome="${esc(c)}" value="${esc(ac[c] || '')}"></label>`).join('')}</div>` : ''}
+    <div class="sez-tit" style="margin-top:18px">📗 Libretto</div>
     <div class="extra-grid">
       <label><span class="et">Ultima visita medica${stato(scadLibretto(x.visitaMedica))}</span><input type="date" id="ex-vis" value="${esc(x.visitaMedica || '')}"><small>${x.visitaMedica ? 'scade il ' + esc(new Date(scadLibretto(x.visitaMedica) + 'T12:00').toLocaleDateString('it-IT')) + ' (ogni 2 anni e mezzo)' : 'la scadenza (2 anni e mezzo) si calcola da sola'}</small></label>
     </div>
@@ -3450,7 +3501,7 @@ function bloccoExtra(d) {
       <div class="extra-grid">${VACCINI_CANE.map((v, i) => `<label${c.vaccini[v] ? '' : ' class="manca"'}>${esc(v)}${stato(c.vaccini[v])}<input type="date" data-vcane="${i}" value="${esc(c.vaccini[v] || '')}"></label>`).join('')}</div>
       <div id="ex-cane-int"${x.insarag ? '' : ' hidden'}><p class="nota" style="margin:10px 0 4px">🌍 Missioni internazionali: test anticorpale della rabbia (almeno 21 giorni dopo la vaccinazione, da allegare al passaporto del cane). Prima della partenza serve anche il trattamento contro l'echinococco (tra 5 giorni e 24 ore prima).</p>
         <div class="extra-grid"><label${c.titolazione ? '' : ' class="manca"'}>Data del test anticorpale<input type="date" id="ex-cane-tit" value="${esc(c.titolazione || '')}"></label></div></div>`; })() : ''}
-    <button class="btn oro pieno" id="ex-salva" style="margin-top:12px">💾 Salva libretto e patenti</button>`;
+    <button class="btn oro pieno" id="ex-salva" style="margin-top:12px">💾 Salva anno dei corsi, libretto e patenti</button>`;
 }
 function collegaExtra() {
   if (!$('ex-salva')) return;
@@ -3461,7 +3512,8 @@ function collegaExtra() {
     if (document.querySelector('[data-pneumo]')) vaccini['Antipneumococcica (tipo)'] = document.querySelector('[data-pneumo]').value;
     const extra = { patente: $('ex-pat').value, visitaMedica: $('ex-vis').value, libretto: $('ex-lib').value, patenteScad: $('ex-pat-sc') ? $('ex-pat-sc').value : '',
       nautica: !!($('ex-nau') && $('ex-nau').checked), nauticaVisita: $('ex-nau-vis') ? $('ex-nau-vis').value : '', nauticaScad: $('ex-nau-sc') ? $('ex-nau-sc').value : '',
-      insarag: !!($('ex-ins') && $('ex-ins').checked), insaragScadenza: $('ex-ins-sc') ? $('ex-ins-sc').value : '', vaccini };
+      insarag: !!($('ex-ins') && $('ex-ins').checked), insaragScadenza: $('ex-ins-sc') ? $('ex-ins-sc').value : '', vaccini, anniCorso: {} };
+    document.querySelectorAll('[data-acorso]').forEach(el => { const n = Number(el.value); if (n) { if (n < 1980 || n > new Date().getFullYear()) return; extra.anniCorso[el.dataset.cnome] = n; } });
     if ($('ex-cane')) { const vc = {}; document.querySelectorAll('[data-vcane]').forEach(el => { vc[VACCINI_CANE[+el.dataset.vcane]] = el.value; }); extra.cane = { nome: $('ex-cane').value.trim(), vaccini: vc, titolazione: $('ex-cane-tit') ? $('ex-cane-tit').value : '' }; }
     else if (UTENTE.extra && UTENTE.extra.cane) extra.cane = UTENTE.extra.cane;
     if (extra.insarag && (!extra.insaragScadenza || VACCINI_INSARAG.some(v => !vaccini[v])) && !confirm('Mancano dati del certificato INSARAG: resterà l\'avviso in Area personale. Salvo comunque?')) return;
@@ -5181,8 +5233,8 @@ async function invia() {
     let pdf = null;
     if (W.m === 'piano') { attesa('Preparo il PDF del Piano…'); try { pdf = await creaPDF(W, true); } catch (e) { toast('PDF non preparato: ' + e.message, 6000); } attesa('Invio in corso… (può servire qualche secondo)'); }
     if (W.eventoId) {   // modifica di una registrazione già inviata (finché non è confermata)
-      await apiPost({ a: 'modificaEvento', id: W.eventoId, risposte }); const id = W.eventoId;
-      navDopoInvio(); attesa(); lsDel(LS.wip); W = null; toast('✅ Registrazione ' + id + ' modificata'); return apriEventi();
+      const jm = await apiPost({ a: 'modificaEvento', id: W.eventoId, risposte }); const id = W.eventoId;
+      navDopoInvio(); attesa(); lsDel(LS.wip); W = null; toast('✅ Registrazione ' + id + ' modificata' + (jm && jm.riconvalida ? ': torna in attesa di conferma' : ''), 5000); return apriEventi();
     }
     const j = await apiPost({ a: 'invia', m: W.m, risposte, bozzaId: W.bozzaId, meta: metaBozza(), pdf,
       piano: W.m === 'registrazione' && W.piano ? { codice: W.piano.codice, uid: W.piano.uid || '', tipologia: W.piano.tipologia || '', comando: W.piano.comando, squadra: W.piano.squadra, inizio: W.piano.inizio } : null });

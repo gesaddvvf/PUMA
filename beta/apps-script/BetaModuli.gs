@@ -1,4 +1,4 @@
-/** [beta 2026-12-15 i · release 2026.12.1]
+/** [beta 2026-12-15 m · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -140,7 +140,7 @@ function doPost(e) {
       case 'nominaRuolo': return betaNominaRuolo_(d);
       case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
       case 'salvaExtra': { const a = betaRichiedi_(d.token, 0); return betaSalvaExtra_(a.nome, a.comando, d.extra); }
-      case 'mieiRuoli': { const a = betaRichiedi_(d.token, 0); return { ruoli: betaRuoliUtente_(a), settori: betaSettori_(), tipologie: betaTipologiePerSettore_() }; }
+      case 'mieiRuoli': { const a = betaRichiedi_(d.token, 0); let rt = null; try { rt = betaRefTurno_(a.nome, a.comando); } catch (e) {} return { ruoli: betaRuoliUtente_(a), settori: betaSettori_(), tipologie: betaTipologiePerSettore_(), refTurno: rt }; }
       case 'assistenza': return betaAssistenza_(d);
       case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
       case 'invita': { const a = betaRichiedi_(d.token, 2); if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito'); return betaInvita_(d.nome, d.comando, a.nome); }
@@ -149,6 +149,9 @@ function doPost(e) {
       case 'personaleModifica': return betaPersonaleModifica_(d);
       case 'personaleTurno': return betaPersonaleTurno_(d);
       case 'mioComando': return betaMioComando_(d);
+      case 'nonIdoneo': return betaNonIdoneo_(d);
+      case 'refTurno': return betaRefTurnoImposta_(d);
+      case 'mioTurno': return betaMioTurno_(d);
       case 'quiescenzaImposta': return betaQuiescenzaImposta_(d);
       case 'quiescenzaDecidi': return betaQuiescenzaDecidi_(d);
       case 'sessione': { const x = betaSessione_(d.token);   // sessione rinnovata a ogni apertura: chi usa l'app resta dentro
@@ -1010,14 +1013,14 @@ function betaMieiEventi_(d) {
   const ev = betaEventi_().righe.filter(x => x.r[2] !== 'CANCELLATO' && betaEventoMio_(a, x)).slice(-300).reverse();
   return { eventi: ev.map(x => ({ id: x.r[0], tipo: x.r[1], stato: x.r[2], nominativi: String(x.r[3]).split('\n').filter(Boolean), organizzatore: x.r[5], squadra: x.r[6],
     giorno: x.r[7] instanceof Date ? Utilities.formatDate(x.r[7], tz, 'yyyy-MM-dd') : String(x.r[7]).slice(0, 10), tipologia: x.r[8], inserito: x.r[10] instanceof Date ? x.r[10].toISOString() : '',
-    modificato: x.r[12] instanceof Date ? x.r[12].toISOString() : '', confermatoDa: x.r[14], modificabile: x.r[2] === 'DA CONFERMARE' })) };
+    modificato: x.r[12] instanceof Date ? x.r[12].toISOString() : '', confermatoDa: x.r[14], modificabile: /^(DA CONFERMARE|DA CONVALIDARE|CONFERMATO)$/.test(x.r[2]), cancellabile: /^DA CON/.test(x.r[2]) })) };
 }
 function betaEvento_(d) {
   const a = betaRichiedi_(d.token, 0), ev = betaEventi_().righe.find(x => x.r[0] === d.id);
   if (!ev) throw new Error('Evento non trovato');
   if (!betaEventoMio_(a, ev) && !betaPuoConfermare_(a, ev)) throw new Error('🔒 Non è un tuo evento');
   let r = {}; try { r = JSON.parse(ev.r[15] || '{}'); } catch (e) {}
-  return { id: ev.r[0], stato: ev.r[2], tipo: ev.r[1], risposte: r, modificabile: ev.r[2] === 'DA CONFERMARE' };
+  return { id: ev.r[0], stato: ev.r[2], tipo: ev.r[1], risposte: r, modificabile: /^(DA CONFERMARE|DA CONVALIDARE|CONFERMATO)$/.test(ev.r[2]) };
 }
 function betaModificaEvento_(d) {
   const a = betaRichiedi_(d.token, 0), lock = LockService.getScriptLock(); lock.waitLock(30000);
@@ -1025,7 +1028,9 @@ function betaModificaEvento_(d) {
     const { sh, righe } = betaEventi_(), ev = righe.find(x => x.r[0] === d.id);
     if (!ev) throw new Error('Evento non trovato');
     if (!betaEventoMio_(a, ev)) throw new Error('🔒 Puoi modificare solo le tue registrazioni');
-    if (ev.r[2] !== 'DA CONFERMARE') throw new Error('Evento ' + ev.r[2].toLowerCase() + ': non si può più modificare');
+    // si può modificare anche dopo la conferma: torna DA CONFERMARE e va riconvalidata
+    if (!/^(DA CONFERMARE|DA CONVALIDARE|CONFERMATO)$/.test(ev.r[2])) throw new Error('Evento ' + ev.r[2].toLowerCase() + ': non si può più modificare');
+    const eraConfermato = ev.r[2] === 'CONFERMATO';
     const fRA = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName(BETA_MODULI.registrazione.foglio), rr = betaRighePerId_(fRA, d.id);
     lock.releaseLock();
     const scritto = betaScriviRisposta_('registrazione', d.risposte || {}, { 'ID evento': d.id }, rr[0] || null);
@@ -1038,8 +1043,10 @@ function betaModificaEvento_(d) {
     if (ev.r[1] !== 'collettivo') sh.getRange(ev.riga, 8, 1, 3).setValues([[info.giorno, info.tipologia, info.settore]]);
     sh.getRange(ev.riga, 13).setValue(new Date()); sh.getRange(ev.riga, 16).setValue(JSON.stringify(d.risposte || {}));
     const diff = {}; Object.keys(Object.assign({}, prima, d.risposte)).forEach(k => { if (JSON.stringify(prima[k]) !== JSON.stringify((d.risposte || {})[k])) diff[k] = { prima: prima[k], dopo: (d.risposte || {})[k] }; });
-    betaRegistro_(a, 'MODIFICATO', d.id, 'registrazione', diff);
-    return { ok: true, id: d.id };
+    const nuovoStato = betaAnnoPrecedente_(info.giorno) ? 'DA CONVALIDARE' : 'DA CONFERMARE';
+    if (eraConfermato || nuovoStato !== ev.r[2]) { sh.getRange(ev.riga, 3).setValue(nuovoStato); sh.getRange(ev.riga, 14, 1, 2).setValues([['', '']]); }
+    betaRegistro_(a, eraConfermato ? 'MODIFICATO (DA RICONVALIDARE)' : 'MODIFICATO', d.id, 'registrazione', diff);
+    return { ok: true, id: d.id, riconvalida: eraConfermato };
   } finally { try { lock.releaseLock(); } catch (e) {} }
 }
 function betaCancellaEvento_(d) {
@@ -1048,7 +1055,7 @@ function betaCancellaEvento_(d) {
     const { sh, righe } = betaEventi_(), ev = righe.find(x => x.r[0] === d.id);
     if (!ev) throw new Error('Evento non trovato');
     if (!betaEventoMio_(a, ev)) throw new Error('🔒 Puoi cancellare solo le tue registrazioni');
-    if (ev.r[2] !== 'DA CONFERMARE') throw new Error('Evento ' + ev.r[2].toLowerCase() + ': non si può più cancellare');
+    if (!/^DA CON/.test(ev.r[2])) throw new Error('Evento ' + ev.r[2].toLowerCase() + ': non si può più cancellare');
     const ss = SpreadsheetApp.openById(BETA_DB_ID);
     [BETA_MODULI.registrazione.foglio, 'Registrazione_Attivita_Semplificata', 'BETA_Iscrizioni'].forEach(f => { const x = ss.getSheetByName(f); if (x) betaCancellaRighePerId_(x, d.id); });
     sh.getRange(ev.riga, 3).setValue('CANCELLATO'); sh.getRange(ev.riga, 13).setValue(new Date());
@@ -1059,8 +1066,8 @@ function betaCancellaEvento_(d) {
 // eventi individuali / interventi da confermare per ROP e Funzionario di Settore
 function betaDaConfermare_(d) {
   const a = betaRichiedi_(d.token, 1), tz = Session.getScriptTimeZone();
-  const ev = betaEventi_().righe.filter(x => x.r[2] === 'DA CONFERMARE' && x.r[1] !== 'collettivo' && betaPuoConfermare_(a, x));
-  return { eventi: ev.map(x => ({ id: x.r[0], tipo: x.r[1], nominativi: String(x.r[3]).split('\n').filter(Boolean), appartenenza: x.r[4], tipologia: x.r[8], settore: x.r[9],
+  const ev = betaEventi_().righe.filter(x => ((x.r[2] === 'DA CONFERMARE' && x.r[1] !== 'collettivo') || x.r[2] === 'DA CONVALIDARE') && betaPuoConfermare_(a, x));
+  return { eventi: ev.map(x => ({ id: x.r[0], tipo: x.r[1], stato: x.r[2], nominativi: String(x.r[3]).split('\n').filter(Boolean), appartenenza: x.r[4], tipologia: x.r[8], settore: x.r[9],
     giorno: x.r[7] instanceof Date ? Utilities.formatDate(x.r[7], tz, 'yyyy-MM-dd') : String(x.r[7]).slice(0, 10), inserito: x.r[10] instanceof Date ? x.r[10].toISOString() : '', inseritoDa: x.r[11] })) };
 }
 function betaConfermaEventi_(d) {
@@ -1068,9 +1075,10 @@ function betaConfermaEventi_(d) {
   try {
     const { sh, righe } = betaEventi_(); let n = 0; const ora = new Date();
     ids.forEach(id => { const ev = righe.find(x => x.r[0] === id);
-      if (!ev || ev.r[2] !== 'DA CONFERMARE' || !betaPuoConfermare_(a, ev)) return;
+      if (!ev || !/^DA CON/.test(ev.r[2]) || !betaPuoConfermare_(a, ev)) return;
+      const conv = ev.r[2] === 'DA CONVALIDARE';
       sh.getRange(ev.riga, 3).setValue('CONFERMATO'); sh.getRange(ev.riga, 14, 1, 2).setValues([[ora, a.nome]]); n++;
-      betaRegistro_(a, 'CONFERMATO', id, 'registrazione', 'conferma individuale'); });
+      betaRegistro_(a, conv ? 'CONVALIDATO' : 'CONFERMATO', id, 'registrazione', conv ? 'convalida (data dell\'anno precedente)' : 'conferma individuale'); });
     return { confermati: n };
   } finally { lock.releaseLock(); }
 }
@@ -1087,7 +1095,87 @@ function betaConfermaPresentiPiano_(chi, p) {
     sh.getRange(ev.riga, 3).setValue('CONFERMATO'); sh.getRange(ev.riga, 14, 1, 2).setValues([[ora, chi.nome]]); n++; ids.push(ev.r[0]);
   });
   if (n) betaRegistro_(chi, 'CONFERMATO', ids.join(' '), 'registrazione', 'conferma collettiva dei presenti: ' + [p.comando, g, p.squadra, p.tipologia].join(' · '));
+  if (n) try { betaReintegroDaPiano_(chi, p, righe.filter(ev => ids.indexOf(ev.r[0]) >= 0)); } catch (e) { Logger.log('Reintegro: ' + e); }
   return { confermati: n, ids };
+}
+// ================= IDONEITÀ: date dell'anno precedente, non idoneo che resta, reintegro operativo =================
+function betaAnnoPrecedente_(giorno) {   // una data dell'anno precedente (o prima) va convalidata da ROP / ROR
+  const a = Number(String(giorno instanceof Date ? Utilities.formatDate(giorno, Session.getScriptTimeZone(), 'yyyy') : giorno || '').slice(0, 4));
+  return a > 1900 && a < new Date().getFullYear();
+}
+const BETA_NONIDO_COL = ['Nome', 'Comando', 'Corso', 'Dal', 'Impostato da', 'Stato', 'Tolto il', 'Tolto da', 'Motivo', 'Note'];
+function betaFoglioNonIdonei_() { return betaFoglio_('BETA_Non_Idonei', BETA_NONIDO_COL); }
+function betaNonIdonei_(comando) {   // non idonei attivi (Stato = ATTIVO) di un Comando
+  const sh = betaFoglioNonIdonei_(); if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, BETA_NONIDO_COL.length).getDisplayValues().map((r, i) => ({ riga: i + 2, nome: r[0], comando: r[1], corso: r[2], dal: r[3], da: r[4], stato: r[5], motivo: r[8] }))
+    .filter(x => x.stato === 'ATTIVO' && (!comando || String(x.comando).trim() === String(comando).trim()));
+}
+function betaPuoNonIdoneo_(a, comando) {   // da ROP in su, sul proprio Comando (o la struttura di Comando / Direzione)
+  if (a.livello >= BETA_SUPER || betaPuoRuoli_(a, comando)) return true;
+  return a.livello >= 1 && String(a.comando).trim() === String(comando).trim() || betaPuoQuiescenza_(a, comando);
+}
+function betaNonIdoneo_(d) {
+  const a = betaRichiedi_(d.token, 0), comando = String(d.comando || a.comando).trim();
+  if (!betaPuoNonIdoneo_(a, comando)) throw new Error('🔒 Il non idoneo lo imposta o lo toglie solo da ROP in su del Comando');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = betaFoglioNonIdonei_(), nome = String(d.nome || '').trim(), corso = String(d.corso || '').trim();
+    if (d.azione === 'elenco') return { nonIdonei: betaNonIdonei_(comando) };
+    if (!nome || !corso) throw new Error('Indica persona e corso');
+    const att = betaNonIdonei_(comando).filter(x => x.nome === nome && x.corso === corso);
+    if (d.azione === 'imposta') {
+      if (att.length) return { ok: true, gia: true };
+      sh.appendRow([nome, comando, corso, new Date(), a.nome, 'ATTIVO', '', '', String(d.motivo || '').slice(0, 300), '']);
+      betaRegistro_(a, 'NON IDONEO', '', 'idoneita', nome + ' · ' + corso + (d.motivo ? ' · ' + d.motivo : ''));
+    } else {
+      att.forEach(x => sh.getRange(x.riga, 6, 1, 3).setValues([['TOLTO', new Date(), a.nome]]));
+      if (d.motivo) att.forEach(x => sh.getRange(x.riga, 10).setValue(String(d.motivo).slice(0, 300)));
+      betaRegistro_(a, 'NON IDONEO TOLTO', '', 'idoneita', nome + ' · ' + corso + (d.motivo ? ' · ' + d.motivo : ''));
+    }
+    return { ok: true, nonIdonei: betaNonIdonei_(comando) };
+  } finally { lock.releaseLock(); }
+}
+// piano con la spunta "Reintegro operativo": i presenti confermati che erano non idonei in quel corso tornano idonei
+function betaReintegroDaPiano_(chi, p, eventi) {
+  const x = betaRigheBozze_().righe.find(x => x.r[0] === p.codice || (p.uid && x.r[16] === p.uid)); if (!x) return 0;
+  let ris = {}; try { ris = JSON.parse(x.r[11] || '{}'); } catch (e) {}
+  if (!Object.keys(ris).some(k => /^x_reintegro/.test(k) && ris[k] && String(ris[k]).length)) return 0;
+  const corso = String(x.r[7] || p.tipologia || '').trim().toLowerCase(), sh = betaFoglioNonIdonei_(); let n = 0;
+  const nomi = {}; eventi.forEach(ev => String(ev.r[3]).split('\n').forEach(z => { if (z.trim()) nomi[betaNomeDi_(z)] = 1; }));
+  betaNonIdonei_('').forEach(ni => { if (nomi[betaNomeDi_(ni.nome)] && String(ni.corso).trim().toLowerCase() === corso) {
+    sh.getRange(ni.riga, 6, 1, 5).setValues([['TOLTO', new Date(), chi.nome, sh.getRange(ni.riga, 9).getValue(), 'Reintegro operativo ' + (p.codice || '')]]); n++;
+    betaRegistro_(chi, 'REINTEGRO OPERATIVO', p.codice || '', 'idoneita', ni.nome + ' · ' + ni.corso); } });
+  return n;
+}
+// ================= REFERENTE DI TURNO: vede il personale del proprio turno nel proprio Comando =================
+const BETA_REFTURNO_COL = ['Nome', 'Comando', 'Settori', 'Stato', 'Nominato il', 'Nominato da'];
+function betaFoglioRefTurno_() { return betaFoglio_('BETA_Referenti_Turno', BETA_REFTURNO_COL); }
+function betaRefTurno_(nome, comando) {   // { settori } se è Referente di turno attivo, altrimenti null
+  const sh = betaFoglioRefTurno_(); if (sh.getLastRow() < 2) return null;
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, BETA_REFTURNO_COL.length).getDisplayValues();
+  for (let i = v.length - 1; i >= 0; i--) if (String(v[i][0]).trim() === String(nome).trim() && String(v[i][1]).trim() === String(comando).trim()) return v[i][3] === 'ATTIVO' ? { settori: v[i][2] } : null;
+  return null;
+}
+function betaRefTurnoImposta_(d) {   // nomina / toglie (Referente di Comando in su)
+  const a = betaRichiedi_(d.token, 2), comando = String(d.comando || a.comando).trim();
+  if (!betaPuoRuoli_(a, comando)) throw new Error('🔒 Il Referente di turno lo nomina il Referente di Comando');
+  betaFoglioRefTurno_().appendRow([String(d.nome).trim(), comando, String(d.settori || '').slice(0, 200), d.attivo ? 'ATTIVO' : 'TOLTO', new Date(), a.nome]);
+  betaRegistro_(a, d.attivo ? 'REFERENTE DI TURNO' : 'REFERENTE DI TURNO TOLTO', '', 'personale', d.nome + ' · ' + comando);
+  return { ok: true, refTurno: betaRefTurniComando_(comando) };
+}
+function betaRefTurniComando_(comando) {
+  const sh = betaFoglioRefTurno_(), o = {}; if (sh.getLastRow() < 2) return o;
+  sh.getRange(2, 1, sh.getLastRow() - 1, BETA_REFTURNO_COL.length).getDisplayValues().forEach(r => { if (String(r[1]).trim() === comando) o[String(r[0]).trim()] = r[3] === 'ATTIVO' ? (r[2] || 'tutti') : null; });
+  Object.keys(o).forEach(k => { if (!o[k]) delete o[k]; }); return o;
+}
+function betaMioTurno_(d) {   // il personale del turno del Referente di turno (solo consultazione)
+  const a = betaRichiedi_(d.token, 0), rt = betaRefTurno_(a.nome, a.comando);
+  if (!rt) throw new Error('🔒 Solo per i Referenti di turno');
+  const turni = {}; try { betaFoglioProfili_().getDataRange().getDisplayValues().slice(1).forEach(r => { if (String(r[1]).trim() === String(a.comando).trim()) turni[String(r[0]).trim()] = [r[2], r[3]]; }); } catch (e) {}
+  const mio = turni[a.nome] && turni[a.nome][0]; if (!mio) throw new Error('Prima imposta il tuo turno in Area personale → I miei dati');
+  const g = (betaPersone_().comandi || []).find(x => x.comando === a.comando);
+  const persone = (g ? g.persone : []).filter(p => turni[p[0]] && turni[p[0]][0] === mio && p[4] !== 'Q').map(p => ({ nome: p[0], qual: p[1], cf: p[2] ? String(p[2]).split(' - ').pop() : '', salto: turni[p[0]][1] || '' }));
+  return { comando: a.comando, turno: mio, settori: rt.settori, persone, nonIdonei: betaNonIdonei_(a.comando).filter(x => persone.some(p => p.nome === x.nome)) };
 }
 function betaConfermaPresenti_(d) {
   const a = betaRichiedi_(d.token, 0), p = d.piano || {};
@@ -1265,7 +1353,7 @@ function betaInvia_(d) {
     }
     if (idEvento) {
       const info = betaInfoRegistrazione_(scritto.valori, ts, d);
-      betaFoglioEventi_().appendRow([idEvento, info.tipo, 'DA CONFERMARE', info.nomi.join('\n'), info.appartenenza, info.organizzatore, info.squadra, info.giorno, info.tipologia, info.settore,
+      betaFoglioEventi_().appendRow([idEvento, info.tipo, betaAnnoPrecedente_(info.giorno) ? 'DA CONVALIDARE' : 'DA CONFERMARE', info.nomi.join('\n'), info.appartenenza, info.organizzatore, info.squadra, info.giorno, info.tipologia, info.settore,
         ts, chiNome, '', '', '', JSON.stringify(risposte), d.piano && d.piano.codice || '', d.piano && d.piano.uid || '']);
       betaRegistro_(chi, fitt ? 'INSERITO (SEDE FITTIZIA ' + fitt + ')' : 'INSERITO', idEvento, 'registrazione', info);
     } else betaRegistro_(chi, fitt ? 'INSERITO (SEDE FITTIZIA ' + fitt + ')' : 'INSERITO', id || '', d.m, d.m === 'piano' ? (d.meta || {}) : '');
@@ -1433,7 +1521,9 @@ function betaSalvaExtra_(nome, comando, x) {
   const vac = {}; Object.entries((x && x.vaccini) || {}).slice(0, 20).forEach(([k, v]) => { vac[String(k).slice(0, 60)] = /\(tipo\)$/.test(k) ? (/^(13|23)$/.test(String(v)) ? String(v) : '') : data(v); });
   const e = { patente: String((x && x.patente) || '').slice(0, 30), visitaMedica: data(x && x.visitaMedica), libretto: data(x && x.libretto),
               patenteScad: data(x && x.patenteScad), nautica: !!(x && x.nautica), nauticaVisita: data(x && x.nauticaVisita), nauticaScad: data(x && x.nauticaScad),
-              insarag: !!(x && x.insarag), insaragScadenza: data(x && x.insaragScadenza), vaccini: vac };
+              insarag: !!(x && x.insarag), insaragScadenza: data(x && x.insaragScadenza), vaccini: vac, anniCorso: {} };
+  const annoOggi = new Date().getFullYear();   // anno del corso, corso per corso (esonera dalle ore di quell'anno)
+  Object.entries((x && x.anniCorso) || {}).slice(0, 40).forEach(([k, v]) => { const n = Number(v); if (n >= 1980 && n <= annoOggi) e.anniCorso[String(k).slice(0, 80)] = n; });
   if (x && x.cane) { const vc = {}; Object.entries(x.cane.vaccini || {}).slice(0, 20).forEach(([k, v]) => { vc[String(k).slice(0, 60)] = data(v); });
                      e.cane = { nome: String(x.cane.nome || '').slice(0, 40), vaccini: vc, titolazione: data(x.cane.titolazione) }; }
   const sh = betaFoglio_(BETA_FOGLIO_EXTRA, ['Nome', 'Comando', 'Aggiornato', 'Dati']), v = sh.getDataRange().getValues();
@@ -2839,7 +2929,8 @@ function betaPersonaleComando_(d) {
       tolti = Object.values(ult).filter(r => r[1] === 'TOLTO').map(r => ({ nome: r[2], cf: r[3] ? '*'.repeat(12) + String(r[3]).slice(-4) : '', qual: r[5], motivo: r[8], il: r[0], da: r[9] })); } } catch (e) {}
   const turni = {};   // turno e salto di ognuno (BETA_Profili)
   try { betaFoglioProfili_().getDataRange().getDisplayValues().slice(1).forEach(r => { if (String(r[1]).trim() === comando) turni[String(r[0]).trim()] = [r[2], r[3]]; }); } catch (e) {}
-  return { comando, persone: g ? g.persone : [], richieste: q.richieste, attive: q.attive, qualifiche: qual, tolti, turni };
+  let nonIdonei = [], refTurno = {}; try { nonIdonei = betaNonIdonei_(comando); refTurno = betaRefTurniComando_(comando); } catch (e) {}
+  return { comando, persone: g ? g.persone : [], richieste: q.richieste, attive: q.attive, qualifiche: qual, tolti, turni, nonIdonei, refTurno, puoRefTurno: betaPuoRuoli_(a, comando) };
 }
 function betaPersonaleModifica_(d) {   // { azione: AGGIUNTO|TOLTO|SISTEMATO|RIPRISTINATO, nome, cf, comando, qual, nuovoNome, nuovoComando, motivo }
   const a = betaRichiedi_(d.token, 0), comando = String(d.comando || '').trim(), az = String(d.azione || '');

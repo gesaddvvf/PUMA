@@ -620,6 +620,28 @@ let MANOVRE_N = [];        // righe (N): attività generiche, non manovre previs
 let colReg = {}, colPiano = {}, colElenco = {}, diag = {};
 
 const ISCR = new Map();   // nome|comando|squadra|giorno → tipologia
+// ---- Idoneità decise in P.U.M.A.: attività con data dell'anno precedente da convalidare, anno del corso, non idoneo che resta
+const DA_CONVALIDARE = new Set(); let ANNI_CORSO = new Map(), NON_IDONEI = [];
+function scaricaFoglioNome(foglio, range) {   // per nome del foglio (i fogli nuovi di P.U.M.A. non hanno un GID fisso)
+  return new Promise(resolve => {
+    Papa.parse(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(foglio)}&range=${range}&_=${Date.now()}`, {
+      download: true, header: false, skipEmptyLines: true, complete: r => resolve(r.data), error: () => resolve(null) });
+  });
+}
+function caricaIdoneita(ev, ni, ex) {
+  DA_CONVALIDARE.clear(); (ev || []).slice(1).forEach(r => { if (r[0] && String(r[2]).trim() === 'DA CONVALIDARE') DA_CONVALIDARE.add(String(r[0]).trim()); });
+  NON_IDONEI = (ni || []).slice(1).filter(r => r[0] && String(r[5]).trim() === 'ATTIVO').map(r => ({ k: normKey(String(r[0]).split(' - ')[0]), corso: r[2], dal: r[3], motivo: r[8] }));
+  ANNI_CORSO = new Map(); (ex || []).slice(1).forEach(r => { if (!r[0]) return;
+    try { const a = JSON.parse(r[3] || '{}').anniCorso || {}; if (Object.keys(a).length) ANNI_CORSO.set(normKey(String(r[0]).split(' - ')[0]), a); } catch (e) {} });
+}
+function aggiustaIdoneita(v, nome, c, y) {
+  if (!v || !c) return v; const k = normKey(nome);
+  const ni = NON_IDONEI.find(x => x.k === k && trovaCorsi(x.corso).has(c));
+  if (ni) { v.stato = 'ko'; v.nonIdoneo = true; v.motivi = ['non idoneo dal ' + String(ni.dal).slice(0, 10) + ': serve il reintegro operativo'].concat(ni.motivo ? [ni.motivo] : []); return v; }
+  const ac = ANNI_CORSO.get(k);
+  if (ac && v.stato !== 'na' && Object.entries(ac).some(([cn, a]) => Number(a) === y && trovaCorsi(cn).has(c))) { v.stato = 'ok'; v.corsoAnno = true; v.motivi = ['corso fatto nel ' + y + ': esonerato dalle ore']; }
+  return v;
+}
 const ISCR_TEST = new Set();   // nome|comando|squadra|giorno di chi si è registrato a un piano di Test (codice TEST_… o ID TEST-EV-…)
 function caricaIscrizioni(rows) {
   ISCR.clear(); ISCR_TEST.clear();
@@ -899,6 +921,7 @@ function elaboraReg(reg, pianoIdx) {
     righe++;
     if (nome.length < 3 || NOME_NON_REALE.test(nome)) { scartate++; return; }
     if (colReg.idev >= 0 && /^TEST-/i.test(val(r[colReg.idev]))) { scartate++; return; }   // registrazioni di Test: fuori dai report
+    if (colReg.idev >= 0 && DA_CONVALIDARE.has(val(r[colReg.idev]).trim())) { scartate++; return; }   // data dell'anno precedente non ancora convalidata
 
     // Tipo: si incrociano più colonne.
     //  D "Che cosa vuoi fare?": "2a - CONFERMA presenza addestramento collettivo odierno",
@@ -1319,7 +1342,7 @@ function schedaPersona(p, c, y) {
   const cat = c.categoria;
   const con = p.corsiPossesso.has(c);
   const altri = [...p.corsiPossesso].filter(x => x !== c && x.categoria === cat && !(DI_TUTTI.includes(x) && !x.oreMin)).sort((a, b) => a.ordine - b.ordine);
-  const v = valutaTipologia(p.att, r, c, y, con);
+  const v = aggiustaIdoneita(valutaTipologia(p.att, r, c, y, con), p.nome, c, y);
   const s = Object.assign(v, { p, c, r, con, altri, attivo: !!(r && r.nAtt > 0), nAtt: r ? r.nAtt : 0, dal: y - c.anniPrima });
   // Dettaglio: attività della tipologia nel periodo, interventi del settore, manovre previste mancanti
   s.attivita = p.att.filter(a => a.tipo !== 'intervento' && corsiEff(p, a).has(c) && a.anno <= y && a.anno >= y - c.anniPrima).sort((a, b) => a.data - b.data);
@@ -1509,8 +1532,9 @@ async function caricaDati() {
   const nomeCorso = corsoScelto() ? corsoScelto().tipologia : state.tipologiaUrl;
   if (!caricato) report.innerHTML = '<div class="msg">Caricamento dati…</div>';
   try {
-    const [, reg, piano, manovre, formazione, elenco, respRows] = await Promise.all([
-      scaricaCsv(GID_ISCR, false).catch(() => []).then(r => { caricaIscrizioni(r); return null; }), scaricaCsv(GID_REG, false), scaricaCsv(GID_PIANO, true), scaricaCsv(GID_MANOVRE, false),
+    const [, , reg, piano, manovre, formazione, elenco, respRows] = await Promise.all([
+      scaricaCsv(GID_ISCR, false).catch(() => []).then(r => { caricaIscrizioni(r); return null; }),
+      Promise.all([scaricaFoglioNome('BETA_Eventi', 'A:C'), scaricaFoglioNome('BETA_Non_Idonei', 'A:J'), scaricaFoglioNome('BETA_DatiExtra', 'A:D')]).then(x => { caricaIdoneita(...x); return null; }), scaricaCsv(GID_REG, false), scaricaCsv(GID_PIANO, true), scaricaCsv(GID_MANOVRE, false),
       scaricaCsv(GID_FORMAZIONE, false), scaricaCsv(GID_ELENCO, false), scaricaGviz(RESP_FOGLIO, RESP_RANGE), loghiPronti
     ]);
     diag = {};
