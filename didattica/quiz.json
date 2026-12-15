@@ -1,0 +1,618 @@
+{
+"SAF": {
+"facile": [
+[
+"Che cosa significa la sigla SAF?",
+[
+"Speleo Alpino Fluviale",
+"Soccorso Aereo Fluviale",
+"Squadra Antincendio Forestale",
+"Sistema Ancoraggi Fissi"
+],
+"Speleo Alpino Fluviale: il settore che opera in ambienti impervi, in quota e in acqua."
+],
+[
+"Una carrucola fissa, senza altre carrucole, a che cosa serve?",
+[
+"Cambia solo la direzione della forza",
+"Dimezza la forza necessaria",
+"Raddoppia la forza",
+"Elimina l'attrito della corda"
+],
+"La carrucola fissa fa da rinvio: il vantaggio meccanico resta 1:1."
+],
+[
+"Con un paranco 2:1 ideale, senza attriti, quanta forza serve per sollevare 100 kg?",
+[
+"Circa 50 kg",
+"Circa 100 kg",
+"Circa 25 kg",
+"Circa 200 kg"
+],
+"Il 2:1 divide per due la forza teorica."
+],
+[
+"In un paranco 3:1, per sollevare il carico di 1 metro quanta corda si recupera?",
+[
+"3 metri",
+"1 metro",
+"1,5 metri",
+"6 metri"
+],
+"Si recupera tanta corda quanto il vantaggio meccanico per ogni metro di sollevamento."
+],
+[
+"Il vantaggio meccanico reale di un paranco, rispetto a quello teorico, è:",
+[
+"Minore, per gli attriti",
+"Uguale",
+"Maggiore",
+"Il doppio"
+],
+"Carrucole e corda disperdono parte della forza."
+],
+[
+"Scala appoggiata al muro: la regola pratica per la distanza del piede è circa…",
+[
+"1/4 dell'altezza di appoggio",
+"1/2 dell'altezza",
+"1/10 dell'altezza",
+"Uguale all'altezza"
+],
+"La regola 1:4 corrisponde a un'inclinazione di circa 75°."
+],
+[
+"Su un ancoraggio ripartito su due punti, se l'angolo tra i rami aumenta, la forza su ciascun ramo:",
+[
+"Aumenta",
+"Diminuisce",
+"Resta uguale",
+"Si annulla"
+],
+"Più i rami si aprono, più ciascuno è caricato."
+],
+[
+"Due rami paralleli (angolo 0°) che sostengono un carico portano ciascuno circa:",
+[
+"Il 50% del carico",
+"Il 100% del carico",
+"Il 25% del carico",
+"Il 200% del carico"
+],
+"Con rami paralleli il carico si divide a metà."
+],
+[
+"Il palo pescante, nel suo asse, lavora principalmente a:",
+[
+"Compressione",
+"Torsione",
+"Taglio",
+"Nessuna forza"
+],
+"Il palo è spinto lungo l'asse dalla risultante di carico e stralli."
+],
+[
+"Durante le manovre SAF il casco si indossa:",
+[
+"Sempre",
+"Solo in parete",
+"Solo di notte",
+"Solo se piove"
+],
+"È un DPI sempre previsto nelle manovre."
+]
+],
+"medio": [
+[
+"Ancoraggio ripartito con rami a 60°: ciascun ramo porta circa…",
+[
+"Il 58% del carico",
+"Il 50% del carico",
+"Il 100% del carico",
+"Il 30% del carico"
+],
+"1 / (2·cos 30°) ≈ 0,58."
+],
+[
+"Ancoraggio ripartito con rami a 90°: ciascun ramo porta circa…",
+[
+"Il 71% del carico",
+"Il 50% del carico",
+"Il 100% del carico",
+"Il 141% del carico"
+],
+"1 / (2·cos 45°) ≈ 0,71."
+],
+[
+"Paranco 5:1: per sollevare il carico di 2 metri si recuperano…",
+[
+"10 metri di corda",
+"5 metri",
+"2 metri",
+"7 metri"
+],
+"2 m × 5 = 10 m."
+],
+[
+"Un paranco 2:1 tirato da un altro paranco 3:1 (paranco composto) dà un vantaggio teorico di:",
+[
+"6:1",
+"5:1",
+"3:1",
+"1:1"
+],
+"Nei paranchi composti i vantaggi si moltiplicano."
+],
+[
+"Scala con appoggio a 8 m di altezza: con la regola 1:4 il piede va a circa…",
+[
+"2 m dal muro",
+"4 m dal muro",
+"1 m dal muro",
+"8 m dal muro"
+],
+"8 m ÷ 4 = 2 m."
+],
+[
+"La regola 1:4 della scala corrisponde a un'inclinazione di circa:",
+[
+"75°",
+"45°",
+"60°",
+"90°"
+],
+"arctan(4) ≈ 76°: in pratica circa 75°."
+],
+[
+"Teleferica: tendendo di più la portante (freccia minore), a parità di carico la tensione:",
+[
+"Aumenta",
+"Diminuisce",
+"Resta uguale",
+"Si annulla"
+],
+"Meno freccia significa più tensione e più forza sugli ancoraggi."
+],
+[
+"In una teleferica il carico produce la tensione massima nella portante quando è:",
+[
+"A metà campata",
+"Vicino a un ancoraggio",
+"Fermo a terra",
+"Indifferente"
+],
+"Con il carico al centro la freccia è massima e servono le forze maggiori."
+],
+[
+"Un paranco composto si ottiene:",
+[
+"Tirando un paranco con un altro paranco",
+"Usando due corde parallele",
+"Aggiungendo solo carrucole fisse",
+"Allungando la corda"
+],
+"Il secondo paranco moltiplica il vantaggio del primo."
+],
+[
+"Sul palo pescante lo strallo posteriore lavora a:",
+[
+"Trazione",
+"Compressione",
+"Flessione",
+"Torsione"
+],
+"Gli stralli sono corde: possono solo tirare."
+]
+],
+"difficile": [
+[
+"Ancoraggio ripartito con rami a 120°: ciascun ramo porta circa…",
+[
+"Il 100% del carico",
+"Il 50% del carico",
+"Il 70% del carico",
+"Il 200% del carico"
+],
+"1 / (2·cos 60°) = 1: ogni ramo porta tutto il carico."
+],
+[
+"Ancoraggio ripartito con rami a 150°: ciascun ramo porta circa…",
+[
+"Quasi il doppio del carico",
+"Metà del carico",
+"Il carico",
+"Un quarto del carico"
+],
+"1 / (2·cos 75°) ≈ 1,93."
+],
+[
+"Paranco 3:1 tirato da un altro 3:1: vantaggio teorico?",
+[
+"9:1",
+"6:1",
+"3:1",
+"27:1"
+],
+"3 × 3 = 9."
+],
+[
+"Rinvio su carrucola con i due rami paralleli (corda che torna indietro, 180°): forza sull'ancoraggio rispetto al carico?",
+[
+"Circa il doppio",
+"Uguale",
+"La metà",
+"Nulla"
+],
+"I due rami tirano nello stesso verso: 2 × carico."
+],
+[
+"Rinvio su carrucola con i rami a 90° tra loro: forza sull'ancoraggio?",
+[
+"Circa 1,41 volte il carico",
+"Il doppio",
+"Uguale al carico",
+"La metà"
+],
+"2·cos 45° ≈ 1,41."
+],
+[
+"Rinvio su carrucola con i rami a 120° tra loro: forza sull'ancoraggio?",
+[
+"Uguale al carico",
+"Il doppio",
+"La metà",
+"1,41 volte"
+],
+"2·cos 60° = 1."
+],
+[
+"Scala: appoggio a 10 m e piede a 2,5 m dal muro. Lunghezza minima della scala fino all'appoggio?",
+[
+"Circa 10,3 m",
+"Circa 12,5 m",
+"Circa 9,7 m",
+"Circa 7,5 m"
+],
+"√(10² + 2,5²) ≈ 10,3 m."
+],
+[
+"Teleferica di 40 m con freccia di 2 m e carico di 200 daN al centro: tensione orizzontale circa…",
+[
+"1000 daN",
+"200 daN",
+"400 daN",
+"4000 daN"
+],
+"H ≈ P·L / (4·f) = 200·40 / 8 = 1000 daN."
+],
+[
+"Nella stessa teleferica, dimezzando la freccia (1 m), la tensione orizzontale:",
+[
+"Raddoppia",
+"Si dimezza",
+"Resta uguale",
+"Quadruplica"
+],
+"La tensione è inversamente proporzionale alla freccia."
+],
+[
+"Paranco 4:1 ideale per sollevare 120 kg: forza teorica di tiro?",
+[
+"30 kg",
+"40 kg",
+"60 kg",
+"120 kg"
+],
+"120 ÷ 4 = 30 kg."
+]
+]
+},
+"GEN": {
+"facile": [
+[
+"In P.U.M.A., a che cosa serve «Partecipa»?",
+[
+"A registrarsi all'addestramento",
+"A pianificare un addestramento",
+"A cambiare la password",
+"A vedere i report"
+],
+"Con Partecipa ci si registra al piano o con il codice."
+],
+[
+"Quando ci si può registrare con Partecipa?",
+[
+"Solo il giorno dell'addestramento",
+"Fino a una settimana prima",
+"In qualsiasi momento",
+"Solo il giorno dopo"
+],
+"La registrazione è aperta il giorno dell'addestramento."
+],
+[
+"Dal browser, dopo quanti minuti di inattività si viene disconnessi?",
+[
+"40",
+"5",
+"10",
+"120"
+],
+"Con l'app installata invece l'accesso resta."
+],
+[
+"Dove si trovano gli attestati di presenza?",
+[
+"Nell'Area personale",
+"In Area Comando",
+"In Real Time",
+"In Didattica"
+],
+"Area personale → Attestati."
+],
+[
+"Un piano di prova (test) si riconosce perché:",
+[
+"Ha il bordo e la banda arancioni",
+"È verde",
+"Non ha nome",
+"Ha un lucchetto"
+],
+"Le fasi di test sono evidenziate in arancione."
+],
+[
+"Quante funzioni ICS si devono indicare al minimo per ogni partecipante?",
+[
+"Almeno una",
+"Nessuna",
+"Tutte",
+"Esattamente tre"
+],
+"Almeno una funzione è obbligatoria."
+],
+[
+"Ogni quanto P.U.M.A. chiede di confermare turno, salto, Comando e qualifica?",
+[
+"Ogni due mesi",
+"Ogni giorno",
+"Ogni anno",
+"Mai"
+],
+"Dal 1° di febbraio, aprile, giugno, agosto, ottobre e dicembre."
+],
+[
+"Dove si attiva lo sblocco con impronta o volto?",
+[
+"Area personale → Impronta / volto",
+"Area Comando",
+"Didattica",
+"Reportistica"
+],
+"Si attiva sull'app, su quel dispositivo."
+],
+[
+"I piani di prova (test) entrano nei report?",
+[
+"No, mai",
+"Sì, sempre",
+"Solo nel report collettivo",
+"Solo per i super amministratori"
+],
+"I test sono esclusi da tutti i report."
+],
+[
+"Il manuale di P.U.M.A. si trova:",
+[
+"In Didattica, in alto",
+"Solo su carta",
+"In Area Comando",
+"Non esiste"
+],
+"Online e in PDF, sempre aggiornato."
+]
+],
+"medio": [
+[
+"Quali ruoli sono obbligatori nel piano per poterlo confermare e inviare?",
+[
+"Responsabile Addestramento e Responsabile Tecnico Manovre",
+"Solo l'autista",
+"Solo il Responsabile Sicurezza",
+"Nessuno"
+],
+"Senza i due ruoli, o con doppioni, il piano si blocca."
+],
+[
+"Se ci sono due Responsabili Addestramento nel piano, che cosa succede?",
+[
+"Si sceglie chi tiene il ruolo",
+"Restano entrambi",
+"Il piano si cancella",
+"Vince il più anziano"
+],
+"Gli altri tengono le funzioni restanti o passano a Operazioni."
+],
+[
+"Chi si registra dopo l'invio del piano:",
+[
+"Va confermato dal Responsabile Addestramento",
+"Entra in automatico",
+"Viene scartato",
+"Deve rifare il login"
+],
+"Compare l'avviso «⏰ Da confermare»."
+],
+[
+"Con l'app installata, quanto dura l'accesso salvato?",
+[
+"30 giorni, rinnovati a ogni apertura",
+"40 minuti",
+"1 giorno",
+"Per sempre, senza rinnovo"
+],
+"Dal browser invece vale la disconnessione per inattività."
+],
+[
+"Chi può usare la «sede fittizia»?",
+[
+"Solo i super amministratori",
+"Tutti",
+"Solo il personale non VVF",
+"Nessuno"
+],
+"Ogni invio resta segnato come SEDE FITTIZIA."
+],
+[
+"Che cosa vede un utente non VVF?",
+[
+"Partecipa, attestati e Area personale",
+"Tutto come un VVF",
+"Solo Real Time",
+"Solo l'Area Comando"
+],
+"Solo il minimo indispensabile."
+],
+[
+"Dove si trova il Calendario addestramenti?",
+[
+"Attività → Attività collettive",
+"Area personale",
+"Didattica",
+"Strumenti"
+],
+"Mostra la programmazione del Comando e della Direzione."
+],
+[
+"Ore fatte in un corso che non si possiede (es. SAF avanzato da SAF basico) vanno:",
+[
+"Al corso più alto posseduto dello stesso settore",
+"Perse",
+"A un settore a caso",
+"Al corso non posseduto"
+],
+"Il report lo indica con una nota."
+],
+[
+"Togliere un partecipante dal piano richiede:",
+[
+"Un motivo",
+"La firma del Comandante",
+"Una mail",
+"Nulla"
+],
+"L'evento resta registrato come tolto."
+],
+[
+"Organigramma, Gestione ruoli e Destinatari del piano si trovano in:",
+[
+"Area Comando → Organizzazione",
+"Area personale",
+"Didattica",
+"Partecipa"
+],
+"Raggruppati nel sottomenu Organizzazione."
+]
+],
+"difficile": [
+[
+"Ogni quanto si rinnova la visita medica del libretto?",
+[
+"Ogni 30 mesi (2 anni e mezzo)",
+"Ogni anno",
+"Ogni 5 anni",
+"Ogni 10 anni"
+],
+"La scadenza è calcolata dalla data dell'ultima visita."
+],
+[
+"Validità ordinaria della patente VF terrestre dalla visita?",
+[
+"5 anni, o meno se lo dice il certificato",
+"1 anno",
+"10 anni",
+"Illimitata"
+],
+"Vale la scadenza più breve."
+],
+[
+"Funzione ICS proposta di default per i partecipanti aggiunti dal Responsabile:",
+[
+"Operazioni",
+"Logistica",
+"Pianificazione",
+"Finanza"
+],
+"Si può cambiare prima di registrare."
+],
+[
+"In quali mesi parte la richiesta di conferma dei dati?",
+[
+"Febbraio, aprile, giugno, agosto, ottobre, dicembre",
+"Gennaio e luglio",
+"Solo a settembre",
+"Tutti i mesi"
+],
+"Dal giorno 1 dei mesi pari."
+],
+[
+"Un piano di prova già inviato:",
+[
+"Si può modificare e reinviare",
+"Non si tocca più",
+"Si cancella da solo",
+"Diventa reale"
+],
+"Dalla Compila o dal piano."
+],
+[
+"Con lo sblocco biometrico attivo, l'app lo richiede di nuovo dopo:",
+[
+"5 minuti in background",
+"Ogni minuto",
+"Una settimana",
+"Mai"
+],
+"E a ogni apertura dell'app."
+],
+[
+"Le registrazioni ai piani di prova hanno un identificativo che inizia con:",
+[
+"TEST-EV",
+"PROVA",
+"EV-REALE",
+"DEMO"
+],
+"Così non finiscono nei report."
+],
+[
+"Nei Destinatari, il messaggio per gli altri enti:",
+[
+"È predefinito e si può modificare",
+"È vuoto",
+"Non si può cambiare",
+"È solo in inglese"
+],
+"Le parole tra graffe si compilano da sole."
+],
+[
+"La Sala Operativa della Direzione (SO DIR) nei Destinatari:",
+[
+"Ha una spunta per l'invio in copia (CC)",
+"Riceve sempre in A",
+"Non c'è",
+"Si aggiunge a mano ogni volta"
+],
+"L'indirizzo arriva dalla tabella e si può modificare."
+],
+[
+"Gli utenti non VVF trovano in Home:",
+[
+"Tre riquadri fissi",
+"I preferiti con le stelle",
+"Area Comando",
+"Il turno corrente"
+],
+"Partecipa, Attestati di presenza, Area personale."
+]
+]
+}
+}

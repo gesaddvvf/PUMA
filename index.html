@@ -468,6 +468,16 @@
   .safe-el .tag { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 3px; padding: 1px 6px; margin-right: 4px; color: #fff; }
   .grazie p { font-size: 14.5px; line-height: 1.65; color: var(--tdddddd); } .grazie h3 { font-family: var(--ft); color: var(--gold); font-size: 16px; margin: 18px 0 6px; }
   body.sola-lettura .riservato { display: none !important; }
+  .did-tab { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .did-tab button { flex: 1 1 auto; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--bordo, #444); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+  .did-tab button.on { background: var(--oro, #f5c400); color: #111; border-color: transparent; }
+  .qz-testa { display: flex; justify-content: space-between; font-size: 13px; opacity: .85; margin-bottom: 6px; }
+  .qz-bar { height: 6px; border-radius: 3px; background: rgba(128,128,128,.25); overflow: hidden; margin-bottom: 14px; } .qz-bar i { display: block; height: 100%; background: var(--oro, #f5c400); }
+  .qz-dom { font-size: 18px; line-height: 1.35; margin: 0 0 12px; text-align: left; }
+  .qz-op { display: flex; flex-direction: column; gap: 8px; }
+  .qz-op button { text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--bordo, #444); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .qz-op button.ok { background: #2e7d32; color: #fff; border-color: #2e7d32; } .qz-op button.no { background: #c62828; color: #fff; border-color: #c62828; }
+  .qz-fine { text-align: center; padding: 10px 0; } .qz-voto { font-size: 48px; font-weight: 800; }
   #bio-velo { position: fixed; inset: 0; z-index: 9999; background: var(--bg, #121212); display: flex; align-items: center; justify-content: center; padding: 24px; }
   #bio-velo .bio-in { width: 100%; max-width: 340px; text-align: center; display: flex; flex-direction: column; gap: 12px; }
   #bio-velo img { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto; } #bio-velo h3 { margin: 4px 0 0; font-size: 22px; } #bio-velo p { margin: 0 0 10px; opacity: .8; }
@@ -1695,17 +1705,54 @@ const DID_SETTORI = [
 const DID_EXTRA = {
   PAT: [['🚒', 'Patenti VF terrestri', 'Testo coordinato: rilascio, categorie, visite mediche, validità 5 anni e rinnovi (PDF)', "window.open('didattica/Patenti-VF-terrestri-testo-coordinato.pdf','_blank')"],
         ['⛵', 'Patenti VF nautiche', 'Testo coordinato: patente nautica VF CARD, estensioni, visite mediche, validità 5 anni (PDF)', "window.open('didattica/Patenti-VF-nautiche-testo-coordinato.pdf','_blank')"]],
-  SAF: [['🧗', 'SAFe – Supporto Operatore SAF', "Manuali, schede, circolari, bugiardini e strumenti · app di Francesco Franz", 'apriSafe()'],
-        ['⚙️', 'Paranco', 'Vantaggio meccanico con gli attriti, forze sugli ancoraggi e schema', "apriPagina('calcoli-saf.html?m=paranchi','Paranco','doc')"],
-        ['🪜', 'Scala', 'Scala appoggiata al muro: piede minimo contro il ribaltamento', "apriPagina('calcoli-saf.html?m=scala','Scala','doc')"],
-        ['🏗️', 'Palo pescante', 'Pianta, quote e angoli degli ancoraggi, vista 3D, compressione e tiri', "apriPagina('calcoli-saf.html?m=palo','Palo pescante','doc')"],
+  SAF: [['🧗', 'SAFe – Supporto Operatore SAF', "Manuali, schede, circolari, bugiardini e strumenti · app di Francesco Franz", 'apriSafe()']]
+};
+// Simulatore virtuale: manovre da provare, per settore
+const DID_SIM = {
+  SAF: [['⚙️', 'Paranco', 'Vantaggio meccanico con gli attriti, forze sugli ancoraggi e schema', "apriPagina('calcoli-saf.html?m=paranchi','Paranco','doc')"],
+        ['🪜', 'Scala appoggiata 3D', 'Scala al muro in 3D: piede minimo contro il ribaltamento', "apriPagina('calcoli-saf.html?m=scala','Scala appoggiata 3D','doc')"],
+        ['🏗️', 'Palo pescante 3D', 'Pianta, quote e angoli degli ancoraggi, vista 3D, compressione e tiri', "apriPagina('calcoli-saf.html?m=palo','Palo pescante 3D','doc')"],
         ['🚠', 'Teleferica', 'Portanti, freccia, allungamenti, traenti e pescante', "apriPagina('calcoli-saf.html?m=teleferica','Teleferica','doc')"]],
 };
 // manuali di P.U.M.A.: sempre in vista in Didattica, sopra i settori
 const DID_PUMA = [['📘', 'Manuale di P.U.M.A.', 'Da leggere qui, sempre aggiornato', "apriPagina('manuale.html','Manuale di P.U.M.A.','doc')"],
   ['📥', 'Manuale in PDF', 'Da scaricare o stampare', "window.open('manuale/Manuale-PUMA.pdf','_blank')"],
   ['📄', 'Guida rapida non VVF', 'Una pagina per il personale esterno', "window.open('manuale/Guida-rapida-personale-non-VVF.pdf','_blank')"]];
-let DID_DOC = null, DID_SET = '';
+let DID_DOC = null, DID_SET = '', DID_TAB = 'doc';
+/* ---------- Quiz di Didattica: per settore, tre livelli, 10 domande a caso (dati in didattica/quiz.json) ---------- */
+let QUIZ_DATI = null, QZ = null;
+const QUIZ_LIV = [['facile', '🟢 Facile'], ['medio', '🟡 Medio'], ['difficile', '🔴 Difficile']];
+async function caricaQuiz() { if (!QUIZ_DATI) QUIZ_DATI = await (await fetch('didattica/quiz.json', { cache: 'no-cache' })).json(); return QUIZ_DATI; }
+const mescola = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const recordQuiz = (k, l) => { try { return JSON.parse(localStorage.getItem('puma_quiz_rec') || '{}')[k + '-' + l]; } catch (e) { return null; } };
+function avviaQuiz(k, l) {
+  const d = (QUIZ_DATI[k] || {})[l] || [];
+  QZ = { k, l, i: 0, ok: 0, dom: mescola(d).slice(0, 10).map(([t, op, sp]) => ({ t, sp, giusta: op[0], op: mescola(op) })) };
+  disegnaQuiz();
+}
+function disegnaQuiz() {
+  const box = $('did-tab-corpo'); if (!box || !QZ) return;
+  const liv = QUIZ_LIV.find(x => x[0] === QZ.l)[1];
+  if (QZ.i >= QZ.dom.length) {
+    const n = QZ.dom.length, v = QZ.ok;
+    try { const r = JSON.parse(localStorage.getItem('puma_quiz_rec') || '{}'), c = QZ.k + '-' + QZ.l; if (!r[c] || v > r[c]) r[c] = v; localStorage.setItem('puma_quiz_rec', JSON.stringify(r)); } catch (e) {}
+    box.innerHTML = `<div class="qz-fine"><div class="qz-voto">${v}/${n}</div><p>${v === n ? '🏆 Perfetto!' : v >= n * 0.7 ? '👍 Bene, ripassa solo qualche punto.' : '📚 Ripassa i manuali e riprova.'}</p>
+      <div class="riga-btn"><button class="btn pieno" onclick="avviaQuiz(QZ.k, QZ.l)">🔁 Rifai (${esc(liv)})</button><button class="btn grigio" onclick="QZ=null;DID_TAB='quiz';disegnaDidattica()">Cambia livello</button></div></div>`;
+    return;
+  }
+  const q = QZ.dom[QZ.i];
+  box.innerHTML = `<div class="qz-testa"><span>${esc(liv)}</span><span>Domanda ${QZ.i + 1} di ${QZ.dom.length}</span><span>✅ ${QZ.ok}</span></div>
+    <div class="qz-bar"><i style="width:${QZ.i / QZ.dom.length * 100}%"></i></div>
+    <h3 class="qz-dom">${esc(q.t)}</h3><div class="qz-op">${q.op.map((o, i) => `<button type="button" data-o="${i}">${esc(o)}</button>`).join('')}</div><div id="qz-sp"></div>`;
+  box.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+    if (q.fatta) return; q.fatta = true;
+    const giusta = q.op[b.dataset.o] === q.giusta; if (giusta) QZ.ok++;
+    box.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (q.op[x.dataset.o] === q.giusta) x.classList.add('ok'); });
+    if (!giusta) b.classList.add('no');
+    $('qz-sp').innerHTML = `<div class="avviso ${giusta ? 'verde' : 'giallo'}" style="margin-top:10px">${giusta ? '✅ Giusto!' : '❌ Risposta giusta: <b>' + esc(q.giusta) + '</b>'}<br><small>${esc(q.sp)}</small></div>
+      <button class="btn pieno" style="width:100%;margin-top:8px" onclick="QZ.i++;disegnaQuiz();window.scrollTo(0,0)">${QZ.i + 1 < QZ.dom.length ? 'Avanti ›' : 'Vedi il risultato'}</button>`;
+  });
+}
 async function caricaDocDidattica() {
   if (DID_DOC) return DID_DOC;
   const t = await (await fetch('sito/index.html', { cache: 'no-cache' })).text();
@@ -1724,22 +1771,44 @@ async function disegnaDidattica() {
     $('doc-settori').innerHTML = '';
     box.innerHTML = `<h3 class="doc-sez">Manuali di P.U.M.A.</h3>${tasti(DID_PUMA)}
       <h3 class="doc-sez">Settori</h3><div class="did-settori">${DID_SETTORI.map(x => `<button class="did-set" data-dset="${x.k}"><span class="ic">${x.logo ? simboloSettore(x.logo, 38) : '📚'}</span><b>${esc(x.nome)}</b></button>`).join('')}</div>`;
-    box.querySelectorAll('[data-dset]').forEach(b => b.onclick = () => { DID_SET = b.dataset.dset; apriDidattica(); window.scrollTo(0, 0); });
+    box.querySelectorAll('[data-dset]').forEach(b => b.onclick = () => { DID_SET = b.dataset.dset; DID_TAB = 'doc'; QZ = null; apriDidattica(); window.scrollTo(0, 0); });
     collega(); return;
   }
   $('doc-settori').innerHTML = `<button class="chip" id="did-indietro">‹ Tutti i settori</button>`;
   $('did-indietro').onclick = () => { DID_SET = ''; apriDidattica(); };
-  const st = DID_SETTORI.find(x => x.k === DID_SET), extra = DID_EXTRA[DID_SET] || [];
-  box.innerHTML = '<p class="nota">Carico i documenti…</p>';
+  const st = DID_SETTORI.find(x => x.k === DID_SET), extra = DID_EXTRA[DID_SET] || [], sim = DID_SIM[DID_SET] || [];
+  // tre aree per settore: Manuali e circolari · Simulatore virtuale · Quiz
+  const schede = [['doc', '📚 Manuali e circolari'], ...(sim.length ? [['sim', '🧮 Simulatore virtuale']] : []), ['quiz', '❓ Quiz']];
+  if (!schede.some(x => x[0] === DID_TAB)) DID_TAB = 'doc';
+  const testa = `<h3 class="doc-sez" style="display:flex;gap:8px;align-items:center;margin-top:4px">${st.logo ? simboloSettore(st.logo, 26) : '📚'} ${esc(st.nome)}</h3>
+    <div class="did-tab">${schede.map(([k, t]) => `<button type="button" data-dtab="${k}" class="${k === DID_TAB ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const legaTab = () => box.querySelectorAll('[data-dtab]').forEach(b => b.onclick = () => { DID_TAB = b.dataset.dtab; QZ = null; disegnaDidattica(); });
+  if (DID_TAB === 'sim') { box.innerHTML = testa + `<p class="intro" style="font-size:13px">Prova le manovre: cambia misure e angoli e guarda forze, vantaggi e viste 3D.</p>` + tasti(sim); legaTab(); collega(); return; }
+  if (DID_TAB === 'quiz') {
+    box.innerHTML = testa + '<div id="did-tab-corpo"><p class="nota">Carico i quiz…</p></div>'; legaTab();
+    if (QZ && QZ.k === DID_SET) return disegnaQuiz();
+    let qd = null; try { qd = await caricaQuiz(); } catch (e) {}
+    if (DID_SET !== st.k || DID_TAB !== 'quiz') return;
+    const banca = qd && qd[DID_SET];
+    $('did-tab-corpo').innerHTML = `<p class="intro" style="font-size:13px">10 domande a caso sui manuali: scegli il livello. Dopo ogni risposta vedi quella giusta e il perché.</p>`
+      + (banca ? `<div class="mini">${QUIZ_LIV.map(([l, t]) => { const rc = recordQuiz(DID_SET, l); return `<button class="mt" data-qliv="${l}"><span class="ic">${t.split(' ')[0]}</span><b>${t.split(' ')[1]}</b><small>${(banca[l] || []).length ? 'Il tuo record: ' + (rc != null ? rc + '/10' : '—') : 'In preparazione'}</small></button>`; }).join('')}</div>`
+        : `<div class="avviso">I quiz di ${esc(st.nome)} sono in preparazione.</div>`)
+      + (DID_SET === 'SAF' ? `<div class="mini" style="margin-top:10px"><button class="mt" data-dclick="apriSafe()"><span class="ic">🧗</span><b>Quiz di SAFe</b><small>Le domande di autoverifica dell'app SAFe</small></button></div>` : '');
+    $('did-tab-corpo').querySelectorAll('[data-qliv]').forEach(b => b.onclick = () => { if ((banca[b.dataset.qliv] || []).length) avviaQuiz(DID_SET, b.dataset.qliv); });
+    collega(); return;
+  }
+  box.innerHTML = testa + '<p class="nota">Carico i documenti…</p>'; legaTab();
   let doc = null; try { doc = await caricaDocDidattica(); } catch (e) {}
   if (DID_SET !== st.k) return;
-  const blocchi = [`<h3 class="doc-sez" style="display:flex;gap:8px;align-items:center;margin-top:4px">${st.logo ? simboloSettore(st.logo, 26) : '📚'} ${esc(st.nome)}</h3>`];
+  if (DID_TAB !== 'doc') return;
+  const blocchi = [testa];
   if (extra.length) blocchi.push(tasti(extra));
   const sezioni = (chi, tit) => { if (!doc || !doc[chi]) return; doc[chi].sezioni.filter(([n]) => st.re.test(n)).forEach(([n, voci]) => blocchi.push(`<h3 class="doc-sez">${esc(tit)} · ${esc(n.replace(/^[A-Z]+ - /, ''))}</h3>
       <div class="doc-lista">${voci.map(v => `<a href="#" class="doc-voce${v[2] ? ' sotto' : ''}" data-drive="${esc(v[1])}" data-tit="${esc(v[0])}">📄 ${esc(v[0])}</a>`).join('')}</div>`)); };
   if (DID_SET === 'GEN') sezioni('doc-puma', 'Manuali P.U.M.A.');
   sezioni('doc-manuali', 'Manuali'); sezioni('doc-circolari', 'Circolari e norme');
-  box.innerHTML = blocchi.join('') || `<div class="avviso">Ancora nessun documento per ${esc(st.nome)}.</div>`;
+  box.innerHTML = blocchi.length > 1 ? blocchi.join('') : testa + `<div class="avviso">Ancora nessun documento per ${esc(st.nome)}.</div>`;
+  legaTab();
   if (!doc) box.insertAdjacentHTML('beforeend', '<p class="nota">Manuali e circolari non raggiungibili ora.</p>');
   collega();
   box.querySelectorAll('[data-drive]').forEach(a => a.onclick = ev => { ev.preventDefault(); apriPagina('https://drive.google.com/file/d/' + encodeURIComponent(a.dataset.drive) + '/preview', a.dataset.tit, 'doc'); });
