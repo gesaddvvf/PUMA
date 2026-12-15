@@ -1,4 +1,4 @@
-/** [beta 2026-12-15 p · release 2026.12.1]
+/** [beta 2026-12-15 q · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1169,20 +1169,30 @@ function betaReintegroDaPiano_(chi, p, eventi) {
   return n;
 }
 // ================= REFERENTE DI TURNO: vede il personale del proprio turno nel proprio Comando =================
-const BETA_REFTURNO_COL = ['Nome', 'Comando', 'Settori', 'Stato', 'Nominato il', 'Nominato da'];
-function betaFoglioRefTurno_() { return betaFoglio_('BETA_Referenti_Turno', BETA_REFTURNO_COL); }
+const BETA_REFTURNO_COL = ['Nome', 'Comando', 'Settori', 'Stato', 'Nominato il', 'Nominato da', 'Turno'];
+function betaFoglioRefTurno_() {
+  const sh = betaFoglio_('BETA_Referenti_Turno', BETA_REFTURNO_COL);
+  if (sh.getMaxColumns() < BETA_REFTURNO_COL.length) sh.insertColumnsAfter(sh.getMaxColumns(), BETA_REFTURNO_COL.length - sh.getMaxColumns());
+  if (sh.getRange(1, 7).getValue() !== 'Turno') sh.getRange(1, 7).setValue('Turno').setFontWeight('bold');
+  return sh;
+}
+function betaRigheRefTurno_(sh) { return sh.getLastRow() < 2 ? [] : sh.getRange(2, 1, sh.getLastRow() - 1, BETA_REFTURNO_COL.length).getDisplayValues(); }
+function betaTurniRefComando_(comando) {   // nome → turno di riferimento (A, B, C, D)
+  const o = {}; betaRigheRefTurno_(betaFoglioRefTurno_()).forEach(r => { if (String(r[1]).trim() === comando) o[String(r[0]).trim()] = r[3] === 'ATTIVO' ? r[6] || '' : null; });
+  Object.keys(o).forEach(k => { if (o[k] === null) delete o[k]; }); return o;
+}
 function betaRefTurno_(nome, comando) {   // { settori } se è Referente di turno attivo, altrimenti null
   const sh = betaFoglioRefTurno_(); if (sh.getLastRow() < 2) return null;
-  const v = sh.getRange(2, 1, sh.getLastRow() - 1, BETA_REFTURNO_COL.length).getDisplayValues();
-  for (let i = v.length - 1; i >= 0; i--) if (String(v[i][0]).trim() === String(nome).trim() && String(v[i][1]).trim() === String(comando).trim()) return v[i][3] === 'ATTIVO' ? { settori: v[i][2] } : null;
+  const v = betaRigheRefTurno_(sh);
+  for (let i = v.length - 1; i >= 0; i--) if (String(v[i][0]).trim() === String(nome).trim() && String(v[i][1]).trim() === String(comando).trim()) return v[i][3] === 'ATTIVO' ? { settori: v[i][2], turno: v[i][6] || '' } : null;
   return null;
 }
 function betaRefTurnoImposta_(d) {   // nomina / toglie (Referente di Comando in su)
   const a = betaRichiedi_(d.token, 2), comando = String(d.comando || a.comando).trim();
   if (!betaPuoRuoli_(a, comando)) throw new Error('🔒 Il Referente di turno lo nomina il Referente di Comando');
-  betaFoglioRefTurno_().appendRow([String(d.nome).trim(), comando, String(d.settori || '').slice(0, 200), d.attivo ? 'ATTIVO' : 'TOLTO', new Date(), a.nome]);
+  betaFoglioRefTurno_().appendRow([String(d.nome).trim(), comando, String(d.settori || '').slice(0, 200), d.attivo ? 'ATTIVO' : 'TOLTO', new Date(), a.nome, /^[A-H]$/.test(String(d.turno || '')) ? String(d.turno) : '']);
   betaRegistro_(a, d.attivo ? 'REFERENTE DI TURNO' : 'REFERENTE DI TURNO TOLTO', '', 'personale', d.nome + ' · ' + comando);
-  return { ok: true, refTurno: betaRefTurniComando_(comando) };
+  return { ok: true, refTurno: betaRefTurniComando_(comando), refTurnoTurni: betaTurniRefComando_(comando) };
 }
 function betaRefTurnoSettore_(d) {   // dalla Gestione ruoli: aggiunge o toglie un settore al Referente di turno
   const a = betaRichiedi_(d.token, 2), comando = String(d.comando || a.comando).trim(), nome = String(d.nome || '').trim(), st = String(d.settore || '').trim();
@@ -1190,20 +1200,22 @@ function betaRefTurnoSettore_(d) {   // dalla Gestione ruoli: aggiunge o toglie 
   if (!nome || !st) throw new Error('Indica persona e settore');
   const cur = String(betaRefTurniComando_(comando)[nome] || '').split(',').map(x => x.trim()).filter(x => x && x !== 'tutti');
   const nuovi = d.azione === 'rimuovi' ? cur.filter(x => x !== st) : [...new Set(cur.concat([st]))];
-  betaFoglioRefTurno_().appendRow([nome, comando, nuovi.join(', '), nuovi.length ? 'ATTIVO' : 'TOLTO', new Date(), a.nome]);
+  const turno = /^[A-H]$/.test(String(d.turno || '')) ? String(d.turno) : (betaTurniRefComando_(comando)[nome] || '');
+  if (d.azione !== 'rimuovi' && !turno) throw new Error('Indica il turno di riferimento (A, B, C, D)');
+  betaFoglioRefTurno_().appendRow([nome, comando, nuovi.join(', '), nuovi.length ? 'ATTIVO' : 'TOLTO', new Date(), a.nome, turno]);
   betaRegistro_(a, d.azione === 'rimuovi' ? 'REFERENTE DI TURNO TOLTO' : 'REFERENTE DI TURNO', '', 'personale', nome + ' · ' + comando + ' · ' + st);
-  return { ok: true, refTurno: betaRefTurniComando_(comando) };
+  return { ok: true, refTurno: betaRefTurniComando_(comando), refTurnoTurni: betaTurniRefComando_(comando) };
 }
 function betaRefTurniComando_(comando) {
   const sh = betaFoglioRefTurno_(), o = {}; if (sh.getLastRow() < 2) return o;
-  sh.getRange(2, 1, sh.getLastRow() - 1, BETA_REFTURNO_COL.length).getDisplayValues().forEach(r => { if (String(r[1]).trim() === comando) o[String(r[0]).trim()] = r[3] === 'ATTIVO' ? (r[2] || 'tutti') : null; });
+  betaRigheRefTurno_(sh).forEach(r => { if (String(r[1]).trim() === comando) o[String(r[0]).trim()] = r[3] === 'ATTIVO' ? (r[2] || 'tutti') : null; });
   Object.keys(o).forEach(k => { if (!o[k]) delete o[k]; }); return o;
 }
 function betaMioTurno_(d) {   // il personale del turno del Referente di turno (solo consultazione)
   const a = betaRichiedi_(d.token, 0), rt = betaRefTurno_(a.nome, a.comando);
   if (!rt) throw new Error('🔒 Solo per i Referenti di turno');
   const turni = {}; try { betaFoglioProfili_().getDataRange().getDisplayValues().slice(1).forEach(r => { if (String(r[1]).trim() === String(a.comando).trim()) turni[String(r[0]).trim()] = [r[2], r[3]]; }); } catch (e) {}
-  const mio = turni[a.nome] && turni[a.nome][0]; if (!mio) throw new Error('Prima imposta il tuo turno in Area personale → I miei dati');
+  const mio = rt.turno || (turni[a.nome] && turni[a.nome][0]); if (!mio) throw new Error('Manca il turno di riferimento: chiedilo al Referente di Comando (Gestione ruoli)');
   const g = (betaPersone_().comandi || []).find(x => x.comando === a.comando);
   // settore per settore: solo chi ha almeno un corso dei settori del Referente
   const settori = String(rt.settori || '').split(',').map(x => x.trim()).filter(x => x && x !== 'tutti');
@@ -2416,8 +2428,8 @@ function betaRuoli_(d) {
     nomi: String(r[col] || '').split('\n').map(x => x.trim()).filter(Boolean),
     max: r[0] === 'Staff' ? BETA_STAFF_MAX : 1,
     modificabile: r[0] === 'Responsabile Operativo Regionale' ? dir : true }));
-  let refTurno = {}; if (!dir) try { refTurno = betaRefTurniComando_(ente); } catch (e) {}
-  return { comando: ente, direzione: dir, ruoli, refTurno };
+  let refTurno = {}, refTurnoTurni = {}; if (!dir) try { refTurno = betaRefTurniComando_(ente); refTurnoTurni = betaTurniRefComando_(ente); } catch (e) {}
+  return { comando: ente, direzione: dir, ruoli, refTurno, refTurnoTurni };
 }
 // persona "Cognome Nome - CF" del Comando, o di un Comando della Direzione
 function betaPersonaRuolo_(nome, ente) {
@@ -2971,8 +2983,8 @@ function betaPersonaleComando_(d) {
       tolti = Object.values(ult).filter(r => r[1] === 'TOLTO').map(r => ({ nome: r[2], cf: r[3] ? '*'.repeat(12) + String(r[3]).slice(-4) : '', qual: r[5], motivo: r[8], il: r[0], da: r[9] })); } } catch (e) {}
   const turni = {};   // turno e salto di ognuno (BETA_Profili)
   try { betaFoglioProfili_().getDataRange().getDisplayValues().slice(1).forEach(r => { if (String(r[1]).trim() === comando) turni[String(r[0]).trim()] = [r[2], r[3]]; }); } catch (e) {}
-  let nonIdonei = [], refTurno = {}; try { nonIdonei = betaNonIdonei_(comando); refTurno = betaRefTurniComando_(comando); } catch (e) {}
-  return { comando, persone: g ? g.persone : [], richieste: q.richieste, attive: q.attive, qualifiche: qual, tolti, turni, nonIdonei, refTurno, puoRefTurno: betaPuoRuoli_(a, comando) };
+  let nonIdonei = [], refTurno = {}, refTurnoTurni = {}; try { nonIdonei = betaNonIdonei_(comando); refTurno = betaRefTurniComando_(comando); refTurnoTurni = betaTurniRefComando_(comando); } catch (e) {}
+  return { comando, persone: g ? g.persone : [], richieste: q.richieste, attive: q.attive, qualifiche: qual, tolti, turni, nonIdonei, refTurno, refTurnoTurni, puoRefTurno: betaPuoRuoli_(a, comando) };
 }
 function betaPersonaleModifica_(d) {   // { azione: AGGIUNTO|TOLTO|SISTEMATO|RIPRISTINATO, nome, cf, comando, qual, nuovoNome, nuovoComando, motivo }
   const a = betaRichiedi_(d.token, 0), comando = String(d.comando || '').trim(), az = String(d.azione || '');

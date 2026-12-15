@@ -2267,15 +2267,18 @@ function testoTurno(t) { return !t || !t[0] ? '' : /^[A-H]$/.test(t[0]) ? `Turno
 function selTurno(t, id) { return `<select data-tt="${id}"><option value="">Turno</option>${TURNI_OPZ.map(x => `<option value="${esc(x)}"${t && t[0] === x ? ' selected' : ''}>${esc(/^[A-H]$/.test(x) ? nomeTurno(x) : 'Giornaliero')}</option>`).join('')}</select>
   <select data-ts="${id}"${t && /^[ABCD]$/.test(t[0]) ? '' : ' disabled'}><option value="">Salto</option>${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${t && String(t[1]) === String(n) ? ' selected' : ''}>Salto ${n}</option>`).join('')}</select>`; }
 // 🕐 Referente di turno: si nomina settore per settore (da Personale del Comando o da Livelli di accesso)
-async function nominaRefTurno(nome, comando, fatto) {
+async function nominaRefTurno(nome, comando, fatto, turnoPersona) {
   await caricaMieiRuoli();
   const d = document.createElement('div'); d.id = 'box-avviso';
   d.innerHTML = `<div class="ba-in"><h3>🕐 Referente di turno · ${esc(nome)}</h3><p style="font-size:13px">Vedrà il personale del <b>suo turno</b>, nel Comando, che ha un corso dei settori scelti.</p>
+    <label class="passo">Turno di riferimento</label><select id="rt-tur" style="width:100%;margin-bottom:8px"><option value="">— scegli —</option>${'ABCD'.split('').map(t => `<option${t === turnoPersona ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <label class="passo">Settori</label>
     <div style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto">${(SETTORI.length ? SETTORI : Object.keys(TIPOLOGIE_SET)).map(x => `<label class="spunta" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-rset="${esc(x)}"> ${esc(x)}</label>`).join('')}</div>
     <div class="riga-btn" style="margin-top:12px"><button class="btn oro pieno" id="rt-ok">🕐 Nomina</button><button class="btn grigio" id="rt-no">Annulla</button></div></div>`;
   document.body.appendChild(d); $('rt-no').onclick = () => d.remove();
-  $('rt-ok').onclick = async () => { const sc = [...d.querySelectorAll('[data-rset]:checked')].map(x => x.dataset.rset); if (!sc.length) return toast('Scegli almeno un settore');
-    try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurno', comando, nome, attivo: true, settori: sc.join(', ') }); attesa(); d.remove(); toast('🕐 ' + nome + ': Referente di turno (' + sc.join(', ') + ')', 5000); if (fatto) fatto(j); }
+  $('rt-ok').onclick = async () => { const sc = [...d.querySelectorAll('[data-rset]:checked')].map(x => x.dataset.rset), turno = $('rt-tur').value;
+    if (!turno) return toast('Scegli il turno di riferimento (A, B, C, D)'); if (!sc.length) return toast('Scegli almeno un settore');
+    try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurno', comando, nome, attivo: true, settori: sc.join(', '), turno }); attesa(); d.remove(); toast('🕐 ' + nome + ': Referente di turno (' + sc.join(', ') + ')', 5000); if (fatto) fatto(j); }
     catch (e) { attesa(); toast(e.message, 6000); } };
 }
 // ⛔ Non idoneo che resta (corso per corso, da ROP in su): si toglie solo con il reintegro operativo o a mano
@@ -2328,7 +2331,7 @@ function disegnaPersonaleComando() {
       return `<div class="scheda" style="padding:8px 10px"><div class="t" style="align-items:center"><b style="flex:1">${esc(p[2] || p[0])}</b>${qi ? `<span class="badge b-domani">🪑 quiescenza${att[p[0]] ? ' dal ' + esc(dataIt(att[p[0]].dal)) : ''}</span>` : ''}</div>
         <div class="m" style="font-size:12.5px">${esc(p[1] || 'Qualifica non indicata')}${p[2] ? ' · ' + esc(p[0]) : ''}</div>
         <div class="riga-btn pc-turno" style="margin-top:6px;align-items:center">${selTurno(T[p[0]], esc(p[0]))}</div>
-        ${(PC.refTurno || {})[p[0]] ? `<div style="margin-top:4px"><span class="badge b-oggi">🕐 Referente di turno · ${esc(PC.refTurno[p[0]])}</span></div>` : ''}
+        ${(PC.refTurno || {})[p[0]] ? `<div style="margin-top:4px"><span class="badge b-oggi">🕐 Referente del turno ${esc((PC.refTurnoTurni || {})[p[0]] || (T[p[0]] || [])[0] || '?')} · ${esc(PC.refTurno[p[0]])}</span></div>` : ''}
         ${(PC.nonIdonei || []).filter(n => n.nome === p[0]).map(n => `<div class="riga-btn" style="margin-top:4px;align-items:center"><span class="badge" style="background:#c62828;color:#fff">⛔ Non idoneo · ${esc(n.corso)}</span><small style="flex:1;opacity:.8">dal ${esc(String(n.dal).slice(0, 10))}${n.motivo ? ' · ' + esc(n.motivo) : ''}</small><button class="btn grigio piccolo" data-nitogli="${esc(p[0])}" data-nicorso="${esc(n.corso)}">Togli</button></div>`).join('')}
         <div class="riga-btn" style="margin-top:6px"><button class="btn grigio piccolo" data-pfix="${esc(p[0])}">✏️ Sistema</button>
           ${qi ? `<button class="btn grigio piccolo" data-qrie="${esc(p[0])}">↩️ Rientro in servizio</button>` : `<button class="btn grigio piccolo" data-qset="${esc(p[0])}">🪑 Quiescenza</button>`}
@@ -2355,7 +2358,7 @@ function disegnaPersonaleComando() {
     if (!attivo) { if (!confirm('Togliere a ' + nome + ' il ruolo di Referente di turno?')) return;
       try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurno', comando: PC.comando, nome, attivo: false }); PC.refTurno = j.refTurno; attesa(); toast('Referente di turno tolto'); disegnaPersonaleComando(); } catch (e) { attesa(); toast(e.message, 6000); }
       return; }
-    nominaRefTurno(nome, PC.comando, j => { PC.refTurno = j.refTurno; disegnaPersonaleComando(); });
+    nominaRefTurno(nome, PC.comando, j => { PC.refTurno = j.refTurno; PC.refTurnoTurni = j.refTurnoTurni || PC.refTurnoTurni; disegnaPersonaleComando(); }, ((PC.turni || {})[nome] || [])[0]);
   });
   $('pc-cerca').oninput = e => { PC_Q = e.target.value; const pos = e.target.selectionStart; disegnaPersonaleComando(); $('pc-cerca').focus(); $('pc-cerca').setSelectionRange(pos, pos); };
   const invia = async (dati, ok) => { try { attesa('Salvo…'); await apiPost(Object.assign({ comando: PC.comando }, dati)); attesa(); toast(ok); PERSONE = null; apriPersonaleComando(PC.comando); } catch (e) { attesa(); toast(e.message, 6000); } };
@@ -2543,12 +2546,12 @@ async function caricaRuoli() {
     <div id="ruoli-lista"><p class="nota">Carico i ruoli…</p></div>`;
   if ($('ruoli-com')) $('ruoli-com').onchange = e => { RUOLI_COM = e.target.value; caricaRuoli(); };
   // Comando: Funzionario, ROP, Staff · Direzione: Funzionario, ROR, Staff
-  try { const j = await apiPost({ a: 'ruoli', comando: RUOLI_COM }); RUOLI_DIR = !!j.direzione; RUOLI_RT = j.refTurno || {};
+  try { const j = await apiPost({ a: 'ruoli', comando: RUOLI_COM }); RUOLI_DIR = !!j.direzione; RUOLI_RT = j.refTurno || {}; RUOLI_RTT = j.refTurnoTurni || {};
     RUOLI = j.ruoli.filter(r => r.ruolo !== (RUOLI_DIR ? 'Responsabile Operativo Provinciale' : 'Responsabile Operativo Regionale')); }
   catch (e) { $('ruoli-lista').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   disegnaRuoli();
 }
-let RUOLI_RT = {};   // Referenti di turno del Comando: nome → "SAF, TPSS"
+let RUOLI_RT = {}, RUOLI_RTT = {};   // Referenti di turno del Comando: nome → "SAF, TPSS"
 const rtDelSettore = st => Object.keys(RUOLI_RT).filter(n => String(RUOLI_RT[n]).split(',').map(x => x.trim()).includes(st)).sort();
 function disegnaRuoli(aperti) {
   const settori = [...new Set(RUOLI.map(r => r.settore))];
@@ -2561,26 +2564,29 @@ function disegnaRuoli(aperti) {
           ${pu ? (r.nomi.length < r.max ? `<button class="btn grigio piccolo" data-ruolo="${i}">➕ ${r.max > 1 ? 'Aggiungi' : 'Nomina'}</button>` : r.max === 1 ? `<button class="btn grigio piccolo" data-ruolo="${i}">✏️ Cambia</button>` : '<small>completo</small>')
                : '<small>dalla Direzione</small>'}<div class="modifica" id="rm-${i}" hidden></div></div>`; }).join('')}
       ${RUOLI_DIR ? '' : (() => { const rt = rtDelSettore(st), k = esc(st); return `<div class="ruolo-riga"><div><small>Referenti di turno${rt.length ? ` (${rt.length})` : ''}</small>
-          ${rt.length ? rt.map(n => `<div class="ruolo-nome">${esc(n)}<button class="x-nome" title="Rimuovi" data-rtvia="${k}" data-nome="${esc(n)}">✕</button></div>`).join('') : '<span class="vuoto">nessuno</span>'}</div>
-          <div><button class="btn grigio piccolo" data-rtadd="${k}">➕ Aggiungi</button><div class="modifica" id="rt-${k.replace(/[^a-z0-9]/gi, '_')}" hidden></div></div></div>`; })()}
+          ${rt.length ? rt.map(n => `<div class="ruolo-nome">${esc(n)}${RUOLI_RTT[n] ? ` <span class="badge">turno ${esc(RUOLI_RTT[n])}</span>` : ''}<button class="x-nome" title="Rimuovi" data-rtvia="${k}" data-nome="${esc(n)}">✕</button></div>`).join('') : '<span class="vuoto">nessuno</span>'}</div>
+          <div><button class="btn grigio piccolo" data-rtadd="${k}">➕ Aggiungi</button></div></div>
+          <div class="modifica" id="rt-${k.replace(/[^a-z0-9]/gi, '_')}" hidden style="flex-wrap:wrap;gap:6px;padding:0 10px 10px"></div>`; })()}
     </details>`;
   }).join('') || '<div class="avviso giallo">Nessun ruolo previsto.</div>';
   $('ruoli-lista').querySelectorAll('[data-ruolo]').forEach(b => b.onclick = () => modificaRuolo(+b.dataset.ruolo));
   $('ruoli-lista').querySelectorAll('[data-via]').forEach(b => b.onclick = () => rimuoviRuolo(+b.dataset.via, b.dataset.nome));
   // Referenti di turno: vedono il personale del loro turno nel Comando con un corso di questo settore
-  const rtSalva = async (azione, settore, nome) => {
-    try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurnoSettore', azione, comando: RUOLI_COM, settore, nome }); RUOLI_RT = j.refTurno || {}; attesa();
-      toast(azione === 'rimuovi' ? 'Rimosso' : '🕐 ' + nome + ': Referente di turno per ' + settore, 4000); disegnaRuoli(ruoliAperti()); }
+  const rtSalva = async (azione, settore, nome, turno) => {
+    try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurnoSettore', azione, comando: RUOLI_COM, settore, nome, turno }); RUOLI_RT = j.refTurno || {}; RUOLI_RTT = j.refTurnoTurni || RUOLI_RTT; attesa();
+      toast(azione === 'rimuovi' ? 'Rimosso' : '🕐 ' + nome + ': Referente del turno ' + turno + ' per ' + settore, 4000); disegnaRuoli(ruoliAperti()); }
     catch (e) { attesa(); toast('Errore: ' + e.message, 6000); } };
   $('ruoli-lista').querySelectorAll('[data-rtvia]').forEach(b => b.onclick = () => { if (confirm(`Togliere ${b.dataset.nome} da Referente di turno per ${b.dataset.rtvia}?`)) rtSalva('rimuovi', b.dataset.rtvia, b.dataset.nome); });
   $('ruoli-lista').querySelectorAll('[data-rtadd]').forEach(b => b.onclick = () => {
     const st = b.dataset.rtadd, box = $('rt-' + st.replace(/[^a-z0-9]/gi, '_')), gia = rtDelSettore(st), pers = personeEnte(RUOLI_COM).filter(p => !gia.includes(p[0]));
     box.hidden = false;
-    box.innerHTML = `<select style="flex:1;min-width:0"><option value="">— scegli il nominativo —</option>${pers.map(p => `<option value="${esc(p[0])}">${esc(p[0])}${p[1] ? ' · ' + esc(p[1]) : ''}</option>`).join('')}</select>
+    box.innerHTML = `<select style="flex:1 1 100%;min-width:0"><option value="">— scegli il nominativo —</option>${pers.map(p => `<option value="${esc(p[0])}">${esc(p[0])}${p[1] ? ' · ' + esc(p[1]) : ''}</option>`).join('')}</select>
+      <select class="rt-turno" style="flex:1"><option value="">turno</option>${'ABCD'.split('').map(t => `<option>${t}</option>`).join('')}</select>
       <button class="btn oro pieno piccolo">Nomina</button><button class="btn grigio piccolo">✕</button>`;
-    const [sel, ok, no] = [box.querySelector('select'), ...box.querySelectorAll('button')];
+    const sel = box.querySelector('select'), tur = box.querySelector('.rt-turno'), [ok, no] = box.querySelectorAll('button');
+    sel.onchange = () => { if (RUOLI_RTT[sel.value]) tur.value = RUOLI_RTT[sel.value]; };
     no.onclick = () => { box.hidden = true; };
-    ok.onclick = () => { if (!sel.value) return toast('Scegli il nominativo'); rtSalva('aggiungi', st, sel.value); };
+    ok.onclick = () => { if (!sel.value) return toast('Scegli il nominativo'); if (!tur.value) return toast('Scegli il turno di riferimento (A, B, C, D)'); rtSalva('aggiungi', st, sel.value, tur.value); };
   });
 }
 const ruoliAperti = () => [...document.querySelectorAll('#ruoli-lista details[open]')].map(d => d.dataset.st);
@@ -3417,7 +3423,7 @@ function apriLivRapido(ev) {
   const vero = UTENTE.livello || 0, l = livEff();
   pop.innerHTML = `<div class="tit">${esc(UTENTE.comando)} · vedi il sito come</div>` +
     LIVELLI.slice(0, vero + 1).map((n, i) => `<button class="${i === l ? 'on' : ''}" data-l="${i}">${i} · ${esc(i === vero ? nomeLivello(i) : n)}${i === vero ? ' (il tuo)' : ''}</button>`).join('') +
-    (UTENTE.refTurno ? `<div class="tit" style="text-transform:none">🕐 Sei anche Referente di turno${UTENTE.refTurno.settori ? ' · ' + esc(UTENTE.refTurno.settori) : ''}</div><button data-mioturno="1">🕐 Il mio turno</button>` : '') +
+    (UTENTE.refTurno ? `<div class="tit" style="text-transform:none">🕐 Sei anche Referente ${UTENTE.refTurno.turno ? 'del turno ' + esc(UTENTE.refTurno.turno) : 'di turno'}${UTENTE.refTurno.settori ? ' · ' + esc(UTENTE.refTurno.settori) : ''}</div><button data-mioturno="1">🕐 Il mio turno</button>` : '') +
     (vero === 0 ? '<div class="tit" style="text-transform:none">Hai il livello base: per un livello superiore chiedilo dall\'Area personale.</div>' : '') +
     (vero >= L_SUPER ? `<div class="tit">Comando</div><button data-fitt="1">🎭 ${UTENTE.comandoReale ? 'Sede fittizia: ' + esc(UTENTE.comando) + ' · cambia' : 'Sede fittizia (lavora come in un altro Comando)'}</button>${UTENTE.comandoReale ? `<button data-reale="1">↩ Torna alla sede reale (${esc(UTENTE.comandoReale)})</button>` : ''}<button data-est="1">👤 Vista utente non VVF</button>` : '');
   const r = $('liv-rapido').getBoundingClientRect();
