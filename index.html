@@ -3196,7 +3196,10 @@ function gruppiMenu() {
     if (!b || el.hidden || el.closest('[hidden]')) return '';
     const testo = [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() || b.textContent.trim();
     const sz = { att: 'att', rt: 'rt', doc: 'doc', rep: 'rep', com: 'com', neu: 'pers' }[area] || 'home';
-    const azione = el.tagName === 'A' ? `href="${esc(el.getAttribute('href'))}" data-sez="${sz}"` : `href="#" data-click="${esc(el.getAttribute('onclick') || '')}"`;
+    // pulsanti dell'Area personale che lavorano dentro la pagina (livello, quiescenza, impronta): dal menu prima si apre l'Area personale
+    let oc = el.getAttribute('onclick') || '';
+    if (el.closest('#v-pers') && /^(richiestaLivello|miaQuiescenza|bioTocca)\(/.test(oc)) oc = 'apriPersonale();' + oc;
+    const azione = el.tagName === 'A' ? `href="${esc(el.getAttribute('href'))}" data-sez="${sz}"` : `href="#" data-click="${esc(oc)}"`;
     const k = el.id || el.getAttribute('onclick') || el.getAttribute('href'), ic = el.querySelector('.ic'), st = sm && sm.textContent.trim();
     VOCI[k] = { k, testo, sm: st, area, azione, ic: ic ? ic.innerHTML : '' };
     return `<a class="voce liv2 area-${area}" ${azione}><span>${esc(testo)}${st ? `<small>${esc(st)}</small>` : ''}</span>${stella(k)}</a>`;
