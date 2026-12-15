@@ -27,3 +27,9 @@ body { background: var(--bg); color: var(--text); font-family: var(--sans); -web
 @media (min-width: 980px) {   /* il disegno a tutta larghezza resta di un'altezza comoda */
   section.pg > :first-child svg { max-height: 460px; width: auto; max-width: 100%; display: block; margin: 0 auto; }
 }
+/* PC: il disegno del paranco non si allarga a tutto lo schermo (resta alto al massimo circa 3/4 della finestra) */
+@media (min-width: 980px) {
+  section.pg-paranchi > :first-child { column-span: none; }
+  .pg-paranchi canvas.pi { display: block; width: 100%; max-width: min(100%, calc(74vh / 1.42)); margin: 0 auto; }
+  .pg-taglio canvas, .pg-taglio svg { max-height: 74vh; }
+}
