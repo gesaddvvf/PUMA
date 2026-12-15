@@ -1593,7 +1593,7 @@ async function assegnaNuovo() {
             : livEff() === L_DIR ? PERSONE.filter(c => miaDir && (c.direzione === miaDir || c.comando === miaDir)) : tutti;
   $('adm-nuovo').innerHTML = `<div class="conf-nomi" style="margin-top:10px">
     <input type="search" id="an-cerca" placeholder="Scrivi cognome e nome…">
-    <div class="riga-btn" style="margin-top:8px"><select id="an-liv" style="flex:1">${LIVELLI.slice(1, max + 1).map((l, k) => `<option value="${k + 1}">${k + 1} · ${l}</option>`).join('') || '<option value="0">Utente ordinario</option>'}</select>
+    <div class="riga-btn" style="margin-top:8px"><select id="an-liv" style="flex:1">${livEff() >= 2 && livEff() !== 3 ? '<option value="rt">0 + 🕐 Referente di turno (settore per settore)</option>' : ''}${LIVELLI.slice(1, max + 1).map((l, k) => `<option value="${k + 1}">${k + 1} · ${l}</option>`).join('') || '<option value="0">Utente ordinario</option>'}</select>
     <button class="btn verde pieno" id="an-ok">Assegna</button></div></div>`;
   let scelto = null;
   const ord = [mio.find(c => c.comando === UTENTE.comando)].concat(mio.filter(c => c.comando !== UTENTE.comando)).filter(Boolean);
@@ -1601,7 +1601,9 @@ async function assegnaNuovo() {
     const el = []; ord.forEach(c => c.persone.forEach(x => { if (el.length < 40 && (x[0] + ' ' + (x[2] || '') + ' ' + (x[5] || '')).toLowerCase().includes(q)) el.push({ t: (x[1] ? x[1] + ' ' : '') + x[0], s: [String(c.comando).replace(/^Comando /, ''), x[5] || ''].filter(Boolean).join(' · '), v: { nome: x[0], comando: c.comando } }); }));
     return el.length ? el : [{ t: '❌ «' + q + '» non trovato nel tuo ambito', no: true }]; }, v => { scelto = v; });
   $('an-cerca').addEventListener('input', () => { scelto = null; });
-  $('an-ok').onclick = () => { if (!scelto) return toast('Scrivi e scegli il nominativo dall\'elenco'); decidi(scelto, Number($('an-liv').value), false); };
+  $('an-ok').onclick = () => { if (!scelto) return toast('Scrivi e scegli il nominativo dall\'elenco');
+    if ($('an-liv').value === 'rt') return nominaRefTurno(scelto.nome, scelto.comando);
+    decidi(scelto, Number($('an-liv').value), false); };
 }
 
 // Profilazione dall'accesso: alla fine dell'invio l'utente entra con i dati appena inseriti
@@ -2241,6 +2243,18 @@ const TURNI_OPZ = TURNI_TUTTI;
 function testoTurno(t) { return !t || !t[0] ? '' : /^[A-H]$/.test(t[0]) ? `Turno ${t[0]}${/^[A-D]$/.test(t[0]) && t[1] ? ' · ' + t[1] : ''}` : 'Giornaliero'; }
 function selTurno(t, id) { return `<select data-tt="${id}"><option value="">Turno</option>${TURNI_OPZ.map(x => `<option value="${esc(x)}"${t && t[0] === x ? ' selected' : ''}>${esc(/^[A-H]$/.test(x) ? nomeTurno(x) : 'Giornaliero')}</option>`).join('')}</select>
   <select data-ts="${id}"${t && /^[ABCD]$/.test(t[0]) ? '' : ' disabled'}><option value="">Salto</option>${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${t && String(t[1]) === String(n) ? ' selected' : ''}>Salto ${n}</option>`).join('')}</select>`; }
+// 🕐 Referente di turno: si nomina settore per settore (da Personale del Comando o da Livelli di accesso)
+async function nominaRefTurno(nome, comando, fatto) {
+  await caricaMieiRuoli();
+  const d = document.createElement('div'); d.id = 'box-avviso';
+  d.innerHTML = `<div class="ba-in"><h3>🕐 Referente di turno · ${esc(nome)}</h3><p style="font-size:13px">Vedrà il personale del <b>suo turno</b>, nel Comando, che ha un corso dei settori scelti.</p>
+    <div style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto">${(SETTORI.length ? SETTORI : Object.keys(TIPOLOGIE_SET)).map(x => `<label class="spunta" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-rset="${esc(x)}"> ${esc(x)}</label>`).join('')}</div>
+    <div class="riga-btn" style="margin-top:12px"><button class="btn oro pieno" id="rt-ok">🕐 Nomina</button><button class="btn grigio" id="rt-no">Annulla</button></div></div>`;
+  document.body.appendChild(d); $('rt-no').onclick = () => d.remove();
+  $('rt-ok').onclick = async () => { const sc = [...d.querySelectorAll('[data-rset]:checked')].map(x => x.dataset.rset); if (!sc.length) return toast('Scegli almeno un settore');
+    try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurno', comando, nome, attivo: true, settori: sc.join(', ') }); attesa(); d.remove(); toast('🕐 ' + nome + ': Referente di turno (' + sc.join(', ') + ')', 5000); if (fatto) fatto(j); }
+    catch (e) { attesa(); toast(e.message, 6000); } };
+}
 // ⛔ Non idoneo che resta (corso per corso, da ROP in su): si toglie solo con il reintegro operativo o a mano
 async function nonIdoneoScegli(nome) {
   await caricaMieiRuoli();
@@ -2315,16 +2329,10 @@ function disegnaPersonaleComando() {
     catch (e) { attesa(); toast(e.message, 6000); } });
   box.querySelectorAll('[data-rturno]').forEach(b => b.onclick = async () => {
     const nome = b.dataset.rturno, attivo = !(PC.refTurno || {})[nome];
-    const salva = async settori => { try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurno', comando: PC.comando, nome, attivo, settori }); PC.refTurno = j.refTurno; attesa(); toast(attivo ? '🕐 Referente di turno nominato' : 'Referente di turno tolto'); disegnaPersonaleComando(); }
-      catch (e) { attesa(); toast(e.message, 6000); } };
-    if (!attivo) { if (confirm('Togliere a ' + nome + ' il ruolo di Referente di turno?')) salva(''); return; }
-    await caricaMieiRuoli();   // settore per settore: vede chi, nel suo turno, ha un corso di quei settori
-    const d = document.createElement('div'); d.id = 'box-avviso';
-    d.innerHTML = `<div class="ba-in"><h3>🕐 Referente di turno · ${esc(nome)}</h3><p style="font-size:13px">Vedrà il personale del <b>suo turno</b>, nel Comando, che ha un corso dei settori scelti.</p>
-      <div style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto">${(SETTORI.length ? SETTORI : Object.keys(TIPOLOGIE_SET)).map(x => `<label class="spunta" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-rset="${esc(x)}"> ${esc(x)}</label>`).join('')}</div>
-      <div class="riga-btn" style="margin-top:12px"><button class="btn oro pieno" id="rt-ok">🕐 Nomina</button><button class="btn grigio" id="rt-no">Annulla</button></div></div>`;
-    document.body.appendChild(d); $('rt-no').onclick = () => d.remove();
-    $('rt-ok').onclick = () => { const sc = [...d.querySelectorAll('[data-rset]:checked')].map(x => x.dataset.rset); if (!sc.length) return toast('Scegli almeno un settore'); d.remove(); salva(sc.join(', ')); };
+    if (!attivo) { if (!confirm('Togliere a ' + nome + ' il ruolo di Referente di turno?')) return;
+      try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurno', comando: PC.comando, nome, attivo: false }); PC.refTurno = j.refTurno; attesa(); toast('Referente di turno tolto'); disegnaPersonaleComando(); } catch (e) { attesa(); toast(e.message, 6000); }
+      return; }
+    nominaRefTurno(nome, PC.comando, j => { PC.refTurno = j.refTurno; disegnaPersonaleComando(); });
   });
   $('pc-cerca').oninput = e => { PC_Q = e.target.value; const pos = e.target.selectionStart; disegnaPersonaleComando(); $('pc-cerca').focus(); $('pc-cerca').setSelectionRange(pos, pos); };
   const invia = async (dati, ok) => { try { attesa('Salvo…'); await apiPost(Object.assign({ comando: PC.comando }, dati)); attesa(); toast(ok); PERSONE = null; apriPersonaleComando(PC.comando); } catch (e) { attesa(); toast(e.message, 6000); } };
@@ -3362,11 +3370,13 @@ function apriLivRapido(ev) {
   const vero = UTENTE.livello || 0, l = livEff();
   pop.innerHTML = `<div class="tit">${esc(UTENTE.comando)} · vedi il sito come</div>` +
     LIVELLI.slice(0, vero + 1).map((n, i) => `<button class="${i === l ? 'on' : ''}" data-l="${i}">${i} · ${esc(i === vero ? nomeLivello(i) : n)}${i === vero ? ' (il tuo)' : ''}</button>`).join('') +
+    (UTENTE.refTurno ? `<div class="tit" style="text-transform:none">🕐 Sei anche Referente di turno${UTENTE.refTurno.settori ? ' · ' + esc(UTENTE.refTurno.settori) : ''}</div><button data-mioturno="1">🕐 Il mio turno</button>` : '') +
     (vero === 0 ? '<div class="tit" style="text-transform:none">Hai il livello base: per un livello superiore chiedilo dall\'Area personale.</div>' : '') +
     (vero >= L_SUPER ? `<div class="tit">Comando</div><button data-fitt="1">🎭 ${UTENTE.comandoReale ? 'Sede fittizia: ' + esc(UTENTE.comando) + ' · cambia' : 'Sede fittizia (lavora come in un altro Comando)'}</button>${UTENTE.comandoReale ? `<button data-reale="1">↩ Torna alla sede reale (${esc(UTENTE.comandoReale)})</button>` : ''}<button data-est="1">👤 Vista utente non VVF</button>` : '');
   const r = $('liv-rapido').getBoundingClientRect();
   pop.hidden = false; pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = Math.max(8, Math.min(r.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + 'px';
   pop.querySelectorAll('[data-fitt]').forEach(x => x.onclick = () => { pop.hidden = true; scegliSedeFittizia(); });
+  pop.querySelectorAll('[data-mioturno]').forEach(x => x.onclick = () => { pop.hidden = true; apriMioTurno(); });
   pop.querySelectorAll('[data-est]').forEach(x => x.onclick = () => { pop.hidden = true; entraVistaEsterno(); });
   pop.querySelectorAll('[data-reale]').forEach(x => x.onclick = () => { pop.hidden = true; tornaSedeReale(); });
   pop.querySelectorAll('[data-l]').forEach(x => x.onclick = () => {
