@@ -1760,9 +1760,32 @@ let QUIZ_DATI = null, QZ = null;
 const QUIZ_LIV = [['facile', '🟢 Facile'], ['medio', '🟡 Medio'], ['difficile', '🔴 Difficile']];
 async function caricaQuiz() { if (!QUIZ_DATI) QUIZ_DATI = await (await fetch('didattica/quiz.json', { cache: 'no-cache' })).json(); return QUIZ_DATI; }
 const mescola = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// Domande in base ai corsi posseduti. In quiz.json il 4° elemento (facoltativo) è la sigla del corso che serve per vedere la domanda;
+// senza sigla la domanda è di carattere generale e la vedono tutti. Qui: [sigla, corso in profilo, altre sigle comprese].
+const QUIZ_CORSI = {
+  SAF: [['BAS', /^SAF\b.*basico/i], ['AVA', /^SAF\b.*avanzato/i, ['BAS']], ['NEGH', /^NEGH/i], ['EVAC', /^EVAC/i]],   // Competenze primarie e SAF 1A: solo le generali
+  SSA: [['ATP', /^ATP\b/i], ['SFA', /^SFA\b/i, ['ATP']], ['SA', /^SA\b/i, ['ATP']], ['SMZT', /^SMZT/i, ['ATP']]],
+  USAR: [['USARL', /^USAR\s*L\b/i], ['USARM', /^USAR\s*M\b/i, ['USARL']]],
+  TAS: [['TAS1', /^TAS\s*1\b/i], ['TAS2', /^TAS\s*2\b/i, ['TAS1']]],
+  NBCR: [['NBCR0', /^NBCR\s*0/i], ['NBCR1', /^NBCR\s*1/i, ['NBCR0']], ['NBCR2', /^NBCR\s*2/i, ['NBCR0', 'NBCR1']], ['NBCR3', /^NBCR\s*3/i, ['NBCR0', 'NBCR1', 'NBCR2']]],
+  APR: [['APR', /^APR\b/i]], GDS: [['OSO', /^OSO\b/i]], CFBT: [['CFBT', /^CFBT/i]], ARB: [['ARB', /^ARB/i]],
+  PAT: [['TER', /^(Patent[ei] terrestr[ei]|MMT)/i], ['NAU', /^Patent[ei] nautic/i]]
+};
+let CORSI_LETTI = '';   // token per cui i corsi sono già stati riletti in questa apertura
+async function corsiPerQuiz() {
+  if (!UTENTE || !UTENTE.token || vistaEsterno()) return null;
+  if (CORSI_LETTI !== UTENTE.token) {
+    const tk = UTENTE.token;
+    try { const j = await apiPost({ a: 'leggiExtra' }); if (Array.isArray(j.corsi) && UTENTE && UTENTE.token === tk) { UTENTE.corsi = j.corsi; CORSI_LETTI = tk; lsSet(LS.utente, UTENTE); } } catch (e) {}
+  }
+  return (UTENTE && UTENTE.corsi) || null;
+}
+let QUIZ_MIEI = null;   // corsi usati per il filtro (null = non noti: solo domande generali)
+function sigleQuiz(k) { const s = new Set(); (QUIZ_CORSI[k] || []).forEach(([sg, re, anche]) => { if ((QUIZ_MIEI || []).some(c => re.test(String(c).trim()))) { s.add(sg); (anche || []).forEach(x => s.add(x)); } }); return s; }
+function domandeQuiz(k, l) { const s = sigleQuiz(k); return ((QUIZ_DATI && QUIZ_DATI[k] || {})[l] || []).filter(q => !q[3] || s.has(q[3])); }
 const recordQuiz = (k, l) => { try { return JSON.parse(localStorage.getItem('puma_quiz_rec') || '{}')[k + '-' + l]; } catch (e) { return null; } };
 function avviaQuiz(k, l) {
-  const d = (QUIZ_DATI[k] || {})[l] || [];
+  const d = domandeQuiz(k, l);
   QZ = { k, l, i: 0, ok: 0, dom: mescola(d).slice(0, 10).map(([t, op, sp]) => ({ t, sp, giusta: op[0], op: mescola(op) })) };
   disegnaQuiz();
 }
@@ -1823,14 +1846,17 @@ async function disegnaDidattica() {
   if (DID_TAB === 'quiz') {
     box.innerHTML = testa + '<div id="did-tab-corpo"><p class="nota">Carico i quiz…</p></div>'; legaTab();
     if (QZ && QZ.k === DID_SET) return disegnaQuiz();
-    let qd = null; try { qd = await caricaQuiz(); } catch (e) {}
+    let qd = null; try { [qd, QUIZ_MIEI] = await Promise.all([caricaQuiz(), corsiPerQuiz()]); } catch (e) {}
     if (DID_SET !== st.k || DID_TAB !== 'quiz') return;
-    const banca = qd && qd[DID_SET];
-    $('did-tab-corpo').innerHTML = `<p class="intro" style="font-size:13px">10 domande a caso sui manuali: scegli il livello. Dopo ogni risposta vedi quella giusta e il perché.</p>`
-      + (banca ? `<div class="mini">${QUIZ_LIV.map(([l, t]) => { const rc = recordQuiz(DID_SET, l); return `<button class="mt" data-qliv="${l}"><span class="ic">${t.split(' ')[0]}</span><b>${t.split(' ')[1]}</b><small>${(banca[l] || []).length ? 'Il tuo record: ' + (rc != null ? rc + '/10' : '—') : 'In preparazione'}</small></button>`; }).join('')}</div>`
+    const banca = qd && qd[DID_SET], nd = l => domandeQuiz(DID_SET, l).length;
+    const miei = (QUIZ_CORSI[DID_SET] || []).filter(c => (QUIZ_MIEI || []).some(x => c[1].test(String(x).trim()))).map(c => QUIZ_MIEI.find(x => c[1].test(String(x).trim())));
+    const filtrato = banca && QUIZ_LIV.some(([l]) => (banca[l] || []).some(q => q[3]));
+    const notaCorsi = !filtrato ? '' : `<p class="nota" style="margin:0 0 8px">🎓 ${miei.length ? 'Domande generali e dei tuoi corsi: <b>' + miei.map(esc).join(', ') + '</b>.' : QUIZ_MIEI ? 'Vedi le domande di carattere generale: quelle dei corsi specifici compaiono a chi li possiede.' : 'Vedi solo le domande di carattere generale: per quelle dei tuoi corsi entra con la password.'}</p>`;
+    $('did-tab-corpo').innerHTML = `<p class="intro" style="font-size:13px">10 domande a caso sui manuali: scegli il livello. Dopo ogni risposta vedi quella giusta e il perché.</p>` + notaCorsi
+      + (banca ? `<div class="mini">${QUIZ_LIV.map(([l, t]) => { const rc = recordQuiz(DID_SET, l); return `<button class="mt" data-qliv="${l}"><span class="ic">${t.split(' ')[0]}</span><b>${t.split(' ')[1]}</b><small>${nd(l) ? 'Il tuo record: ' + (rc != null ? rc + '/10' : '—') : (banca[l] || []).length ? 'Nessuna domanda per i tuoi corsi' : 'In preparazione'}</small></button>`; }).join('')}</div>`
         : `<div class="avviso">I quiz di ${esc(st.nome)} sono in preparazione.</div>`)
       + (DID_SET === 'SAF' ? `<div class="mini" style="margin-top:10px"><button class="mt" data-dclick="apriSafe()"><span class="ic">🧗</span><b>Quiz di SAFe</b><small>Le domande di autoverifica dell'app SAFe</small></button></div>` : '');
-    $('did-tab-corpo').querySelectorAll('[data-qliv]').forEach(b => b.onclick = () => { if ((banca[b.dataset.qliv] || []).length) avviaQuiz(DID_SET, b.dataset.qliv); });
+    $('did-tab-corpo').querySelectorAll('[data-qliv]').forEach(b => b.onclick = () => { if (nd(b.dataset.qliv)) avviaQuiz(DID_SET, b.dataset.qliv); });
     collega(); return;
   }
   box.innerHTML = testa + '<p class="nota">Carico i documenti…</p>'; legaTab();

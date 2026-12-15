@@ -89,7 +89,8 @@
 "Taglio",
 "Nessuna forza"
 ],
-"Il palo è spinto lungo l'asse dalla risultante di carico e stralli."
+"Il palo è spinto lungo l'asse dalla risultante di carico e stralli.",
+"AVA"
 ],
 [
 "Durante le manovre SAF il casco si indossa:",
@@ -109,7 +110,8 @@
 "Gialla",
 "Verde"
 ],
-"Il sacco n° 1 ha corpo nero e cappello rosso."
+"Il sacco n° 1 ha corpo nero e cappello rosso.",
+"BAS"
 ],
 [
 "Di che colore è la patta di chiusura del Sacco SAF Basico n° 2?",
@@ -119,7 +121,8 @@
 "Gialla",
 "Bianca"
 ],
-"Il sacco n° 2 ha corpo nero e cappello blu."
+"Il sacco n° 2 ha corpo nero e cappello blu.",
+"BAS"
 ],
 [
 "In che materiale sono costruiti i sacchi SAF Basico n° 1 e n° 2?",
@@ -129,7 +132,8 @@
 "Cuoio",
 "Juta"
 ],
-"Il capitolato prevede sacchi in PVC, robusti e semplici da usare."
+"Il capitolato prevede sacchi in PVC, robusti e semplici da usare.",
+"BAS"
 ],
 [
 "Quale tipo di corda si trova nei due sacchi corda neri del Sacco SAF Basico n° 1?",
@@ -139,7 +143,8 @@
 "In acciaio",
 "In canapa"
 ],
-"Il sacco n° 1 contiene due corde semistatiche."
+"Il sacco n° 1 contiene due corde semistatiche.",
+"BAS"
 ],
 [
 "In quale sacco del livello SAF Basico si trova la corda dinamica da 60 metri?",
@@ -149,7 +154,8 @@
 "Nel sacco imbraco",
 "Nel sacco d'armo"
 ],
-"La corda dinamica è nella borsa Progressione del sacco n° 2."
+"La corda dinamica è nella borsa Progressione del sacco n° 2.",
+"BAS"
 ],
 [
 "I sacchi SAF Basico n° 1 e n° 2 come vanno impiegati in intervento?",
@@ -159,7 +165,8 @@
 "Solo in addestramento",
 "Solo il n° 1, il n° 2 è di riserva"
 ],
-"Sono un unico strumento di lavoro: l'impiego è obbligatoriamente congiunto."
+"Sono un unico strumento di lavoro: l'impiego è obbligatoriamente congiunto.",
+"BAS"
 ],
 [
 "Perché le due corde semistatiche del sacco n° 1 devono avere colori diversi?",
@@ -169,7 +176,8 @@
 "Per distinguere il Comando",
 "Per indicare la lunghezza"
 ],
-"I colori differenti permettono un riconoscimento rapido e intuitivo."
+"I colori differenti permettono un riconoscimento rapido e intuitivo.",
+"BAS"
 ],
 [
 "A che cosa servono le asole rossa e verde dentro i sacchi corda?",
@@ -179,7 +187,8 @@
 "A indicare la scadenza della corda",
 "A legare il sacco alla barella"
 ],
-"Le due asole colorate evidenziano la fine e l'inizio della corda nel sacco."
+"Le due asole colorate evidenziano la fine e l'inizio della corda nel sacco.",
+"BAS"
 ],
 [
 "In quale contenitore si trova l'imbracatura personale dell'operatore SAF Basico?",
@@ -189,7 +198,8 @@
 "Nella borsa rossa ancoraggi",
 "Nella borsa progressione"
 ],
-"Il sacco imbraco contiene l'imbracatura e la dotazione personale minima."
+"Il sacco imbraco contiene l'imbracatura e la dotazione personale minima.",
+"BAS"
 ],
 [
 "Quali sono i due livelli del settore SAF definiti dalla Circolare EM 10/2015?",
@@ -219,7 +229,8 @@
 "Il magazziniere",
 "Il medico"
 ],
-"Ogni scheda ricorda che l'utilizzatore è il primo addetto al controllo."
+"Ogni scheda ricorda che l'utilizzatore è il primo addetto al controllo.",
+"AVA"
 ],
 [
 "Nel linguaggio SAF, che cos'è il winch?",
@@ -229,7 +240,8 @@
 "Un tipo di barella",
 "Un chiodo da roccia"
 ],
-"Il winch è una macchina manuale di sollevamento, di derivazione nautica."
+"Il winch è una macchina manuale di sollevamento, di derivazione nautica.",
+"AVA"
 ],
 [
 "Da quanti pali è composto un tripode?",
@@ -239,7 +251,8 @@
 "Uno",
 "Cinque"
 ],
-"Il tripode è composto da tre aste collegate alla testa."
+"Il tripode è composto da tre aste collegate alla testa.",
+"AVA"
 ],
 [
 "Con quale altro nome è chiamato il palo monopede?",
@@ -249,7 +262,8 @@
 "Bipode",
 "Falsa forcella"
 ],
-"Il manuale chiama il palo monopede anche «palo pescante»."
+"Il manuale chiama il palo monopede anche «palo pescante».",
+"AVA"
 ],
 [
 "A che cosa serve la longe?",
@@ -269,7 +283,8 @@
 "Bianco",
 "Nero"
 ],
-"Il casco deve essere giallo, con inserti riflettenti ad alta visibilità."
+"Il casco deve essere giallo, con inserti riflettenti ad alta visibilità.",
+"AVA"
 ],
 [
 "Quali sono le due parti di un chiodo da roccia?",
@@ -279,7 +294,8 @@
 "Base e snodo",
 "Anima e calza"
 ],
-"Sulla testa si batte con il martello, la lama entra nella fessura."
+"Sulla testa si batte con il martello, la lama entra nella fessura.",
+"AVA"
 ],
 [
 "Quando va ispezionata l'imbracatura?",
@@ -309,7 +325,8 @@
 "A trasportare la corda dinamica",
 "A contenere il materiale sanitario"
 ],
-"Contiene martello, tasselli, placchette, chiavi e quanto serve per gli ancoraggi artificiali."
+"Contiene martello, tasselli, placchette, chiavi e quanto serve per gli ancoraggi artificiali.",
+"AVA"
 ],
 [
 "Che cosa significa la sigla O.R.A. nel Manuale SAF Basico?",
@@ -349,7 +366,8 @@
 "Ogni cinque anni",
 "Solo dopo un incidente"
 ],
-"Il manuale prevede il mantenimento annuale delle competenze tecniche."
+"Il manuale prevede il mantenimento annuale delle competenze tecniche.",
+"BAS"
 ],
 [
 "Nel Manuale SAF Basico, che cos'è un pericolo?",
@@ -409,7 +427,8 @@
 "Solo con il pettorale",
 "Con o senza cosciali, a scelta"
 ],
-"Il manuale ne rende obbligatorio l'impiego nella versione intera."
+"Il manuale ne rende obbligatorio l'impiego nella versione intera.",
+"BAS"
 ]
 ],
 "medio": [
@@ -481,7 +500,8 @@
 "Resta uguale",
 "Si annulla"
 ],
-"Meno freccia significa più tensione e più forza sugli ancoraggi."
+"Meno freccia significa più tensione e più forza sugli ancoraggi.",
+"AVA"
 ],
 [
 "In una teleferica il carico produce la tensione massima nella portante quando è:",
@@ -491,7 +511,8 @@
 "Fermo a terra",
 "Indifferente"
 ],
-"Con il carico al centro la freccia è massima e servono le forze maggiori."
+"Con il carico al centro la freccia è massima e servono le forze maggiori.",
+"AVA"
 ],
 [
 "Un paranco composto si ottiene:",
@@ -511,7 +532,8 @@
 "Flessione",
 "Torsione"
 ],
-"Gli stralli sono corde: possono solo tirare."
+"Gli stralli sono corde: possono solo tirare.",
+"AVA"
 ],
 [
 "In un'imbracatura completa, i punti di attacco EN 361 (sternale e dorsale) servono a:",
@@ -601,7 +623,8 @@
 "Quelli di qualsiasi tipo",
 "Solo quelli senza marcatura"
 ],
-"Il manuale ammette solo chiodi di tipo S (sosta o sicurezza) con forma universale."
+"Il manuale ammette solo chiodi di tipo S (sosta o sicurezza) con forma universale.",
+"AVA"
 ],
 [
 "I chiodi in acciaio dolce sono adatti a quale tipo di roccia?",
@@ -611,7 +634,8 @@
 "Solo il ghiaccio",
 "Solo il calcestruzzo"
 ],
-"Sono malleabili e si adattano alle fessure sinuose delle rocce tenere."
+"Sono malleabili e si adattano alle fessure sinuose delle rocce tenere.",
+"AVA"
 ],
 [
 "In soccorso, quali tasselli sono da preferire per rapidità di infissione?",
@@ -621,7 +645,8 @@
 "Solo quelli in plastica",
 "Solo quelli in legno"
 ],
-"I tasselli resinati trovano impiego soprattutto negli scenari addestrativi."
+"I tasselli resinati trovano impiego soprattutto negli scenari addestrativi.",
+"AVA"
 ],
 [
 "Durante l'uso di un palo montato su un automezzo, che cosa è buona norma fare?",
@@ -631,7 +656,8 @@
 "Tenere un autista pronto a muoversi",
 "Sgonfiare le gomme"
 ],
-"Si evita così un avviamento accidentale con spostamento del mezzo."
+"Si evita così un avviamento accidentale con spostamento del mezzo.",
+"AVA"
 ],
 [
 "Che cosa serve obbligatoriamente al palo monopede per essere stabile?",
@@ -641,7 +667,8 @@
 "Una barella agganciata alla base",
 "Una corda dinamica sulla testa"
 ],
-"Il palo deve essere sempre usato con idonei sistemi di controventatura."
+"Il palo deve essere sempre usato con idonei sistemi di controventatura.",
+"AVA"
 ],
 [
 "Nel winch, a che cosa serve il self-tailing?",
@@ -651,7 +678,8 @@
 "A fissare la piastra a terra",
 "A misurare il carico"
 ],
-"Il self-tailing è il blocca corda che arresta la corda in uscita dal tamburo."
+"Il self-tailing è il blocca corda che arresta la corda in uscita dal tamburo.",
+"AVA"
 ],
 [
 "Quale tra questi materiali non assorbe acqua?",
@@ -661,7 +689,8 @@
 "Kevlar",
 "Tutti e tre assorbono acqua"
 ],
-"Il Dyneema, a differenza degli altri due, non è una fibra che assorbe acqua."
+"Il Dyneema, a differenza degli altri due, non è una fibra che assorbe acqua.",
+"AVA"
 ],
 [
 "Che cosa comporta la mancata esecuzione dell'attività di mantenimento SAF Basico?",
@@ -671,7 +700,8 @@
 "Il passaggio al livello Avanzato",
 "La ripetizione della sola prova di nodi"
 ],
-"Lo prevede il manuale SAF Basico, richiamato nella Circolare DCF 01/2020."
+"Lo prevede il manuale SAF Basico, richiamato nella Circolare DCF 01/2020.",
+"BAS"
 ],
 [
 "Quali sono i vertici del triangolo della capacità operativa?",
@@ -681,7 +711,8 @@
 "Corda, ancoraggio e imbracatura",
 "Tempo, meteo e distanza"
 ],
-"L'area del triangolo rappresenta la capacità operativa del soccorritore."
+"L'area del triangolo rappresenta la capacità operativa del soccorritore.",
+"AVA"
 ],
 [
 "Nel modello di Reason, che cosa sono gli errori latenti?",
@@ -691,7 +722,8 @@
 "Atti compiuti sapendo di violare una regola",
 "Guasti improvvisi delle attrezzature"
 ],
-"Si manifestano solo quando si combinano con altri fattori."
+"Si manifestano solo quando si combinano con altri fattori.",
+"AVA"
 ],
 [
 "Un presidio sospendibile di tipo «Half» come va considerato?",
@@ -701,7 +733,8 @@
 "Come imbracatura per l'operatore",
 "Come ancoraggio di emergenza"
 ],
-"La vittima va trasferita appena possibile su una barella idonea."
+"La vittima va trasferita appena possibile su una barella idonea.",
+"AVA"
 ],
 [
 "Quando un tripode resta stabile senza controventature aggiuntive?",
@@ -711,7 +744,8 @@
 "Quando i pali hanno lunghezze molto diverse",
 "Quando il carico supera il limite"
 ],
-"Se la risultante cade vicino al bordo o all'esterno servono idonee controventature."
+"Se la risultante cade vicino al bordo o all'esterno servono idonee controventature.",
+"AVA"
 ],
 [
 "Come si esprime il rischio nel Manuale SAF Basico?",
@@ -741,7 +775,8 @@
 "Con un'autogrù",
 "Trainando la corda con un mezzo"
 ],
-"È vietato l'impiego di strumenti meccanici per il sollevamento del carico."
+"È vietato l'impiego di strumenti meccanici per il sollevamento del carico.",
+"BAS"
 ],
 [
 "Prima delle manovre standard SAF Basico, che cosa va sempre allestito?",
@@ -751,7 +786,8 @@
 "Un tripode",
 "Un palo pescante"
 ],
-"La premessa alle manovre standard prevede sempre l'allestimento della lifeline."
+"La premessa alle manovre standard prevede sempre l'allestimento della lifeline.",
+"BAS"
 ],
 [
 "Gli ancoraggi del sistema di sicurezza anticaduta possono essere usati anche per altro?",
@@ -771,7 +807,8 @@
 "La metà del tratto da discendere",
 "Sempre 20 metri"
 ],
-"La corda lavora su due rami, quindi serve una lunghezza doppia."
+"La corda lavora su due rami, quindi serve una lunghezza doppia.",
+"BAS"
 ],
 [
 "Nella scheda 35 del Manuale SAF Basico (cambio attrezzi), che cosa va evitato tassativamente?",
@@ -781,7 +818,8 @@
 "Controllare i connettori",
 "Fermarsi durante la manovra"
 ],
-"Occorre avere sempre più di un punto di collegamento."
+"Occorre avere sempre più di un punto di collegamento.",
+"BAS"
 ],
 [
 "Il cordino alpinistico è adatto ad assorbire l'energia di una caduta?",
@@ -791,7 +829,8 @@
 "Sì, se è nuovo",
 "Sì, se è lungo più di 5 metri"
 ],
-"La scheda lo indica come non idoneo ad assorbire energia in caso di caduta."
+"La scheda lo indica come non idoneo ad assorbire energia in caso di caduta.",
+"BAS"
 ],
 [
 "Che cosa deve fare un operatore SAF Basico decaduto dall'abilitazione per mancato mantenimento?",
@@ -801,7 +840,8 @@
 "Un'autocertificazione",
 "Nulla, dopo un anno rientra da solo"
 ],
-"Lo prevede il capitolo VI del Manuale SAF Basico."
+"Lo prevede il capitolo VI del Manuale SAF Basico.",
+"BAS"
 ],
 [
 "In un ancoraggio fisso, quale condizione è obbligatoria?",
@@ -893,7 +933,8 @@
 "400 daN",
 "4000 daN"
 ],
-"H ≈ P·L / (4·f) = 200·40 / 8 = 1000 daN."
+"H ≈ P·L / (4·f) = 200·40 / 8 = 1000 daN.",
+"AVA"
 ],
 [
 "Nella stessa teleferica, dimezzando la freccia (1 m), la tensione orizzontale:",
@@ -903,7 +944,8 @@
 "Resta uguale",
 "Quadruplica"
 ],
-"La tensione è inversamente proporzionale alla freccia."
+"La tensione è inversamente proporzionale alla freccia.",
+"AVA"
 ],
 [
 "Paranco 4:1 ideale per sollevare 120 kg: forza teorica di tiro?",
@@ -923,7 +965,8 @@
 "50 metri ciascuna",
 "100 metri ciascuna"
 ],
-"Ogni sacco corda contiene una corda semistatica da 60 m."
+"Ogni sacco corda contiene una corda semistatica da 60 m.",
+"BAS"
 ],
 [
 "Qual è il peso massimo del materiale contenuto nel Sacco SAF Basico n° 1?",
@@ -933,7 +976,8 @@
 "25 kg",
 "30 kg"
 ],
-"Il capitolato indica un peso complessivo non superiore a 18 kg."
+"Il capitolato indica un peso complessivo non superiore a 18 kg.",
+"BAS"
 ],
 [
 "Quanto è lungo lo spezzone di corda dinamica nella seconda borsa (Attrezzi - Ancoraggi) del sacco n° 2?",
@@ -943,7 +987,8 @@
 "10 metri",
 "20 metri"
 ],
-"È uno spezzone di corda dinamica da 8 m."
+"È uno spezzone di corda dinamica da 8 m.",
+"BAS"
 ],
 [
 "Quanti connettori paralleli con chiusura a vite sono previsti nella borsa Progressione e corda dinamica del sacco n° 2?",
@@ -953,7 +998,8 @@
 "4",
 "12"
 ],
-"La borsa contiene 8 connettori paralleli e 8 anelli di fettuccia cuciti da 80 cm."
+"La borsa contiene 8 connettori paralleli e 8 anelli di fettuccia cuciti da 80 cm.",
+"BAS"
 ],
 [
 "Nella borsa rossa Ancoraggi - Attrezzi del sacco n° 1, quali spezzoni di corda semistatica sono previsti?",
@@ -963,7 +1009,8 @@
 "4 da 3 metri",
 "2 da 20 metri"
 ],
-"Il caricamento prevede 2 spezzoni di corda semistatica da 6 m."
+"Il caricamento prevede 2 spezzoni di corda semistatica da 6 m.",
+"BAS"
 ],
 [
 "Secondo l'Appendice SAF 1A, il carico di rottura statico dell'imbracatura non deve essere inferiore a:",
@@ -1013,7 +1060,8 @@
 "10:1",
 "100:1"
 ],
-"Il manuale indica un rapporto di circa 40:1, molto più alto di un normale paranco di corda."
+"Il manuale indica un rapporto di circa 40:1, molto più alto di un normale paranco di corda.",
+"AVA"
 ],
 [
 "Per quali masse sono progettati e testati i verricelli di sollevamento in commercio, secondo il Manuale SAF Avanzato?",
@@ -1023,7 +1071,8 @@
 "120 - 150 kg",
 "500 - 600 kg"
 ],
-"Il limite vale sia su palo, sia fissati a terra, sia sospesi."
+"Il limite vale sia su palo, sia fissati a terra, sia sospesi.",
+"AVA"
 ],
 [
 "In caso di caduta, qual è la forza massima di arresto garantita dalla longe per via ferrata (EN 958) con una massa di 120 kg?",
@@ -1033,7 +1082,8 @@
 "15 kN",
 "22 kN"
 ],
-"Il dissipatore di energia limita la forza di arresto a 6 kN."
+"Il dissipatore di energia limita la forza di arresto a 6 kN.",
+"AVA"
 ],
 [
 "Quale materiale resiste meno al calore tra Nylon, Dyneema e Kevlar?",
@@ -1043,7 +1093,8 @@
 "Kevlar, circa 500°",
 "Hanno tutti la stessa resistenza"
 ],
-"Il manuale indica circa 150° per il Dyneema, 230° per il Nylon e 500° per il Kevlar."
+"Il manuale indica circa 150° per il Dyneema, 230° per il Nylon e 500° per il Kevlar.",
+"AVA"
 ],
 [
 "Un chiodo da roccia lungo 7 cm come viene considerato?",
@@ -1053,7 +1104,8 @@
 "Di tipo S",
 "Resinato"
 ],
-"Sotto i 9 cm i chiodi sono da progressione, quindi non utilizzabili dall'operatore SAF."
+"Sotto i 9 cm i chiodi sono da progressione, quindi non utilizzabili dall'operatore SAF.",
+"AVA"
 ],
 [
 "Devi piantare un chiodo in una fessura regolare di roccia granitica. Quale scegli secondo il manuale?",
@@ -1063,7 +1115,8 @@
 "Uno in alluminio",
 "Uno in plastica"
 ],
-"Sulle rocce dure e con andamento regolare si impiegano i chiodi in acciaio duro."
+"Sulle rocce dure e con andamento regolare si impiegano i chiodi in acciaio duro.",
+"AVA"
 ],
 [
 "In un tassello a espansione caricato a estrazione, che cosa garantisce la tenuta?",
@@ -1073,7 +1126,8 @@
 "La resina nel foro",
 "Il colore della piastrina"
 ],
-"Nei tasselli a vite o resinati lavora invece tutta la lunghezza."
+"Nei tasselli a vite o resinati lavora invece tutta la lunghezza.",
+"AVA"
 ],
 [
 "Se le controventature del palo monopede sono solo posteriori, quante ne servono come minimo?",
@@ -1083,7 +1137,8 @@
 "Quattro",
 "Nessuna"
 ],
-"Il manuale prescrive che non siano inferiori a due se usate solo posteriormente."
+"Il manuale prescrive che non siano inferiori a due se usate solo posteriormente.",
+"AVA"
 ],
 [
 "Quante ore annue indicative prevede in totale la Circolare DCF 01/2020 per il mantenimento del Soccorritore SAF Basico?",
@@ -1093,7 +1148,8 @@
 "36 ore",
 "48 ore"
 ],
-"La tabella prevede 6 + 6 + 12 ore."
+"La tabella prevede 6 + 6 + 12 ore.",
+"BAS"
 ],
 [
 "Nei corsi SAF Basico, qual è il rapporto minimo tra formatori e discenti?",
@@ -1103,7 +1159,8 @@
 "1 ogni 12",
 "1 ogni 20"
 ],
-"La Circolare DCF 01/2020 prevede 1/5, più un formatore con funzioni di coordinatore."
+"La Circolare DCF 01/2020 prevede 1/5, più un formatore con funzioni di coordinatore.",
+"BAS"
 ],
 [
 "Da quanti anni almeno bisogna essere Soccorritore SAF Basico per accedere al corso Formatori SAF Basico?",
@@ -1113,7 +1170,8 @@
 "Due",
 "Dieci"
 ],
-"La Circolare DCF 01/2020 chiede almeno cinque anni, in regola con i mantenimenti."
+"La Circolare DCF 01/2020 chiede almeno cinque anni, in regola con i mantenimenti.",
+"BAS"
 ],
 [
 "Con cordini in Dyneema o Kevlar, quale tipo di ancoraggio è obbligatorio costruire?",
@@ -1123,7 +1181,8 @@
 "Semimobile",
 "Qualsiasi tipo"
 ],
-"Questi materiali hanno un'elasticità quasi nulla, quindi si usano solo per ancoraggi statici."
+"Questi materiali hanno un'elasticità quasi nulla, quindi si usano solo per ancoraggi statici.",
+"AVA"
 ],
 [
 "Secondo il Manuale SAF Basico, quale ampiezza non deve mai superare l'angolo tra i rami esterni di un ancoraggio?",
@@ -1133,7 +1192,8 @@
 "120°",
 "150°"
 ],
-"Angoli più chiusi caricano meno i singoli punti di ancoraggio."
+"Angoli più chiusi caricano meno i singoli punti di ancoraggio.",
+"BAS"
 ],
 [
 "Quale forza d'arresto non deve superare l'operatore secondo il limite normativo riportato nel Manuale SAF Basico?",
@@ -1143,7 +1203,8 @@
 "15 kN",
 "22 kN"
 ],
-"Il corpo può sopportare fino a 12 kN solo per brevissimi istanti: il limite è 6 kN."
+"Il corpo può sopportare fino a 12 kN solo per brevissimi istanti: il limite è 6 kN.",
+"BAS"
 ],
 [
 "Quale fattore di caduta non va superato nelle manovre, secondo il Manuale SAF Basico?",
@@ -1153,7 +1214,8 @@
 "1,5",
 "2"
 ],
-"L'obiettivo operativo è non superare un fattore di caduta di 0,3."
+"L'obiettivo operativo è non superare un fattore di caduta di 0,3.",
+"BAS"
 ],
 [
 "Nel calcolo del tirante d'aria, quale distanza si considera per convenzione tra imbracatura e piedi?",
@@ -1183,7 +1245,8 @@
 "2 metri",
 "5 metri"
 ],
-"La distanza tra le due funi non deve superare un metro."
+"La distanza tra le due funi non deve superare un metro.",
+"BAS"
 ],
 [
 "Nella discesa in corda doppia, a che distanza circa dalla fine delle corde si fanno i nodi terminali?",
@@ -1193,7 +1256,8 @@
 "5 metri",
 "10 metri"
 ],
-"I nodi vanno confezionati separatamente sulle due corde, a circa 2 m dal termine."
+"I nodi vanno confezionati separatamente sulle due corde, a circa 2 m dal termine.",
+"BAS"
 ],
 [
 "Entro quanto tempo può diventare mortale la sospensione inerte di una persona priva di coscienza, secondo il Manuale SAF Basico?",
@@ -1203,7 +1267,8 @@
 "Dopo 6 ore",
 "Dopo 24 ore"
 ],
-"È la patologia da imbraco: il recupero deve essere molto rapido."
+"È la patologia da imbraco: il recupero deve essere molto rapido.",
+"BAS"
 ],
 [
 "Qual è il carico di rottura nominale minimo della corda semistatica nel Manuale SAF Basico?",
@@ -1213,7 +1278,8 @@
 "12 kN",
 "35 kN"
 ],
-"La scheda 03 indica un valore non inferiore a 22 kN."
+"La scheda 03 indica un valore non inferiore a 22 kN.",
+"BAS"
 ],
 [
 "Qual è il carico massimo applicabile al bloccante ventrale (scheda 18 del Manuale SAF Basico)?",
@@ -1223,7 +1289,8 @@
 "22 kN",
 "25 kN"
 ],
-"Il bloccante ventrale serve alla progressione e non va caricato oltre 4 kN."
+"Il bloccante ventrale serve alla progressione e non va caricato oltre 4 kN.",
+"BAS"
 ],
 [
 "Qual è la capacità di carico minima della barella prevista dalla scheda 24 del Manuale SAF Basico?",
@@ -1233,7 +1300,8 @@
 "150 kg",
 "500 kg"
 ],
-"La scheda indica una capacità non inferiore a 270 kg."
+"La scheda indica una capacità non inferiore a 270 kg.",
+"BAS"
 ]
 ]
 },

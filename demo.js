@@ -236,7 +236,7 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
           corsi: ['SAF (Speleo Alpino Fluviale) BASICO', 'TPSS (Tecniche di Primo Soccorso Sanitario)', 'NBCR 0 (Nucleare Biologico Chimico Radiologico)', 'USAR M (Urban Search And Rescue)', 'Cinofilo - K9'], categoria: nv ? '' : 'BAS', aggiornato: '02/11/2026 13.44.51',
           extra: tutto ? JSON.parse(localStorage.getItem('puma_beta_demo_extra') || '{}') : null };
       }
-      if (d.a === 'leggiExtra') { serve(d.token, 0); return { ok: true, extra: JSON.parse(localStorage.getItem('puma_beta_demo_extra') || '{}'), corsi: ['USAR M (Urban Search And Rescue)', 'Cinofilo - K9'] }; }
+      if (d.a === 'leggiExtra') { serve(d.token, 0); return { ok: true, extra: JSON.parse(localStorage.getItem('puma_beta_demo_extra') || '{}'), corsi: ['SAF (Speleo Alpino Fluviale) BASICO', 'USAR M (Urban Search And Rescue)', 'Cinofilo - K9'] }; }
       if (d.a === 'salvaExtra') { serve(d.token, 0); localStorage.setItem('puma_beta_demo_extra', JSON.stringify(d.extra)); return { ok: true, extra: d.extra };
       }
       await pausa(300);
