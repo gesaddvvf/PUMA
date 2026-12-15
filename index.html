@@ -1516,7 +1516,7 @@ function richiestaLivello() {
     <div class="passo">Motivo (ruolo, incarico, disposizione…)</div><input type="text" id="rl-mot" placeholder="es. Istruttore SAF, ROP del Comando…">
     <button class="btn oro pieno" style="width:100%;margin-top:10px" onclick="inviaRichiesta()">Invia la richiesta</button>
     <div style="font-size:12px;color:var(--tenue);margin-top:6px">Decide il Referente del tuo Comando (livello 2), il Referente della Direzione, il Referente nazionale o un Super amministratore. ROP, ROR e Funzionari di Settore prendono il livello in automatico dalla Gestione ruoli. All'approvazione ricevi una mail con il link per impostare la password.</div></div>`;
-  if (att >= 3) box.innerHTML = '<div class="avviso blu">Hai già il livello più alto assegnabile.</div>';
+  if (att >= 3) box.innerHTML = `<div class="avviso blu">⬆️ Il tuo livello: <b>${esc(LIVELLI[att])}</b>. È già il più alto che si può chiedere da qui: i livelli superiori li assegna un Super amministratore da <i>Area Comando → Livelli di accesso</i>.</div>`;
   box.scrollIntoView({ behavior: 'smooth' });
 }
 async function inviaRichiesta() {
@@ -2086,7 +2086,7 @@ async function apriEventi() {
         <div class="m">📅 ${esc(x.giorno ? x.giorno.split('-').reverse().join('/') : '')}${x.organizzatore ? ' · ' + esc(x.organizzatore) : ''}${x.squadra ? ' · ' + esc(x.squadra) : ''}<br>
           ${x.nominativi.length ? '👤 ' + x.nominativi.map(n => esc(n.split(' - ')[0])).join(', ') + '<br>' : ''}
           <small style="color:var(--tenue)">Inserita ${esc(new Date(x.inserito).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }))}${x.modificato ? ' · modificata ' + esc(new Date(x.modificato).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })) : ''}${x.confermatoDa ? ' · confermata da ' + esc(x.confermatoDa) : ''} · <span class="id-tenue">ID ${esc(x.id)}</span></small></div>
-        ${x.modificabile ? `<div class="riga-btn" style="margin-top:8px"><button class="btn blu piccolo" data-evmod="${esc(x.id)}" data-evconf="${x.stato === 'CONFERMATO' ? 1 : ''}">✏️ Modifica</button>${x.cancellabile ? `<button class="btn grigio piccolo" data-evdel="${esc(x.id)}">🗑️ Cancella</button>` : ''}</div>` : ''}</div>`; }).join('')
+        ${x.modificabile ? `<div class="riga-btn" style="margin-top:8px"><button class="btn blu piccolo" data-evmod="${esc(x.id)}" data-evconf="${x.stato === 'CONFERMATO' ? 1 : ''}">✏️ Modifica</button>${x.cancellabile || livEff() >= L_SUPER || (livEff() >= 2 && livEff() !== 3) ? `<button class="btn grigio piccolo" data-evdel="${esc(x.id)}">🗑️ Cancella</button>` : ''}</div>` : ''}</div>`; }).join('')
       : '<div class="vuoto-el">Nessuna registrazione inviata.</div>'}`;
   box.querySelectorAll('[data-evmod]').forEach(b => b.onclick = () => {
     if (b.dataset.evconf && !confirm('Questa registrazione è già confermata. Se la modifichi torna «In attesa di conferma» e va riconvalidata. Continuare?')) return;
@@ -2199,8 +2199,9 @@ async function miaQuiescenza() {
     return;
   }
   let qb = $('quiesc-box'); if (qb) { qb.remove(); return; }
-  qb = document.createElement('div'); qb.id = 'quiesc-box'; qb.className = 'scheda'; qb.innerHTML = '<b>🪑 Quiescenza</b>'; $('pers-card').after(qb);
+  qb = document.createElement('div'); qb.id = 'quiesc-box'; qb.className = 'scheda'; qb.innerHTML = '<b>🪑 Quiescenza</b>'; $('liv-box').before(qb);
   chiediData(qb, 'Sono in quiescenza dal giorno', 'La richiesta va al Referente di Comando, al ROP o al Funzionario di Settore, che la confermano. Dopo potrai solo partecipare agli addestramenti e chiedere gli attestati; il tuo storico resta.', dal => quiescenzaMia(dal));
+  setTimeout(() => qb.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
 }
 async function quiescenzaMia(dal) {
   try { attesa('Invio…'); const j = await apiPost({ a: 'quiescenzaImposta', nome: UTENTE.nome, comando: UTENTE.comando, dal: dal.trim() }); attesa();
@@ -2364,7 +2365,33 @@ function editorPersona(p, qualOpz, salva) {   // p = null per aggiungere
     salva(x); };
 }
 /* ================= DA CONFERMARE (ROP e Funzionario di Settore: individuali e interventi) ================= */
+// Registrazioni del Comando: Super amministratori e Referenti (Comando, Direzione, nazionale) le cancellano anche se confermate, con il motivo
+let REGC_Q = '';
+async function apriRegistrazioniComando() {
+  W = null; mostra('v-daconf'); $('sotto').textContent = 'Registrazioni';
+  document.querySelector('#v-daconf .briciole').innerHTML = '<a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Registrazioni</b>';
+  const box = $('daconf-corpo');
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Registrazioni del tuo ambito (personale di appartenenza o addestramenti organizzati). Puoi <b>cancellarle</b> anche se confermate: serve il motivo, e resta tutto nel registro.</p>
+    <div class="riga-btn" style="margin-bottom:8px"><input type="search" id="regc-q" placeholder="Cerca: nome, ID, tipologia, squadra…" value="${esc(REGC_Q)}" style="flex:1"><button class="btn blu" id="regc-cerca">🔎 Cerca</button></div><div id="regc-lista"><p class="nota">Carico…</p></div>`;
+  $('regc-cerca').onclick = () => { REGC_Q = $('regc-q').value.trim(); apriRegistrazioniComando(); };
+  $('regc-q').onkeydown = e => { if (e.key === 'Enter') $('regc-cerca').click(); };
+  let j; try { j = await apiPost({ a: 'eventiComando', q: REGC_Q }); } catch (e) { $('regc-lista').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  const ev = j.eventi || [];
+  $('regc-lista').innerHTML = ev.length ? ev.map(x => { const st = STATO_EV[x.stato] || ['', x.stato, ''];
+    return `<div class="scheda"><div class="t"><span class="badge ${st[2]}">${st[0]} ${esc(st[1])}</span></div>
+      <h4>${esc(TIPO_EV[x.tipo] || x.tipo)}${x.tipologia ? ' · ' + esc(x.tipologia) : ''}</h4>
+      <div class="m">📅 ${esc(x.giorno.split('-').reverse().join('/'))}${x.organizzatore ? ' · ' + esc(x.organizzatore) : ''}${x.squadra ? ' · ' + esc(x.squadra) : ''}<br>
+        👤 ${x.nominativi.map(n => esc(n.split(' - ')[0])).join(', ')}<br><small style="color:var(--tenue)">inserita da ${esc(x.inseritoDa || '')} · <span class="id-tenue">ID ${esc(x.id)}</span></small></div>
+      <div class="riga-btn" style="margin-top:8px"><button class="btn grigio piccolo" data-rcdel="${esc(x.id)}">🗑️ Cancella</button></div></div>`; }).join('')
+    : '<div class="vuoto-el">Nessuna registrazione trovata.</div>';
+  $('regc-lista').querySelectorAll('[data-rcdel]').forEach(b => b.onclick = async () => {
+    const motivo = prompt('Cancellare la registrazione ' + b.dataset.rcdel + '?\nScrivi il motivo (resta nel registro):'); if (motivo === null) return;
+    if (!motivo.trim()) return toast('Serve il motivo');
+    try { attesa('Cancello…'); await apiPost({ a: 'cancellaEvento', id: b.dataset.rcdel, motivo: motivo.trim() }); attesa(); toast('🗑️ Registrazione cancellata'); apriRegistrazioniComando(); }
+    catch (e) { attesa(); toast(e.message, 6000); } });
+}
 async function apriDaConfermare() {
+  document.querySelector('#v-daconf .briciole').innerHTML = '<a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Da confermare</b>';
   W = null; mostra('v-daconf'); $('sotto').textContent = 'Da confermare';
   const box = $('daconf-corpo'); box.innerHTML = '<p class="nota">Carico…</p>';
   let j; try { j = await apiPost({ a: 'daConfermare' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
@@ -3045,6 +3072,7 @@ function disegnaComando() {
       <button class="mt" onclick="apriPersonaleComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">👥</span><b>Personale del Comando</b><small>Aggiungi, togli, sistema; quiescenza</small></button>
       <button class="mt" onclick="apriOrganizzazione()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🏛️</span><b>Organizzazione</b><small>Organigramma, Gestione ruoli, Destinatari del Piano</small></button>
       <button class="mt" onclick="apriDaConfermare()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">✅</span><b>Da confermare</b><small>Addestramenti individuali e interventi</small></button>
+      <button class="mt" onclick="apriRegistrazioniComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Registrazioni</b><small>Cerca e cancella registrazioni, anche confermate</small></button>
       <button class="mt" onclick="apriAttestati()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📜</span><b>Attestati da scaricare</b><small>Altri enti, da far firmare al Comandante</small></button>
       <button class="mt" onclick="apriArchivio()"" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🗂️</span><b>Archivio</b><small>${l >= L_GEN ? 'Tutte le Direzioni e i Comandi' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>
       <button class="mt" onclick="apriReportComando()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">📊</span><b>Report Collettivo</b><small>${l >= L_GEN ? 'Tutti i Comandi e le Direzioni' : l === L_DIR ? 'La tua Direzione e i suoi Comandi' : 'Il tuo Comando'}</small></button>

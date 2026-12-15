@@ -1,4 +1,4 @@
-/** [beta 2026-12-15 n · release 2026.12.1]
+/** [beta 2026-12-15 o · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -128,6 +128,7 @@ function doPost(e) {
       case 'evento': return betaEvento_(d);
       case 'modificaEvento': return betaModificaEvento_(d);
       case 'cancellaEvento': return betaCancellaEvento_(d);
+      case 'eventiComando': return betaEventiComando_(d);
       case 'daConfermare': return betaDaConfermare_(d);
       case 'confermaEventi': return betaConfermaEventi_(d);
       case 'confermaPresenti': return betaConfermaPresenti_(d);
@@ -1054,16 +1055,33 @@ function betaCancellaEvento_(d) {
   try {
     const { sh, righe } = betaEventi_(), ev = righe.find(x => x.r[0] === d.id);
     if (!ev) throw new Error('Evento non trovato');
-    if (!betaEventoMio_(a, ev)) throw new Error('🔒 Puoi cancellare solo le tue registrazioni');
-    if (!/^DA CON/.test(ev.r[2])) throw new Error('Evento ' + ev.r[2].toLowerCase() + ': non si può più cancellare');
+    // Super amministratori e Referenti (di Comando, di Direzione, nazionale) cancellano qualsiasi registrazione del loro ambito, anche confermata, con il motivo
+    const admin = betaPuoCancellareTutto_(a, ev);
+    if (!admin && !betaEventoMio_(a, ev)) throw new Error('🔒 Puoi cancellare solo le tue registrazioni');
+    if (ev.r[2] === 'CANCELLATO') throw new Error('Registrazione già cancellata');
+    if (!admin && !/^DA CON/.test(ev.r[2])) throw new Error('Evento ' + ev.r[2].toLowerCase() + ': non si può più cancellare');
+    if (admin && !betaEventoMio_(a, ev) && !String(d.motivo || '').trim()) throw new Error('Scrivi il motivo della cancellazione');
     const ss = SpreadsheetApp.openById(BETA_DB_ID);
     [BETA_MODULI.registrazione.foglio, 'Registrazione_Attivita_Semplificata', 'BETA_Iscrizioni'].forEach(f => { const x = ss.getSheetByName(f); if (x) betaCancellaRighePerId_(x, d.id); });
     sh.getRange(ev.riga, 3).setValue('CANCELLATO'); sh.getRange(ev.riga, 13).setValue(new Date());
-    betaRegistro_(a, 'CANCELLATO', d.id, 'registrazione', ev.r[15]);
+    betaRegistro_(a, 'CANCELLATO', d.id, 'registrazione', (d.motivo ? 'motivo: ' + String(d.motivo).slice(0, 300) + ' · ' : '') + (ev.r[2] === 'CONFERMATO' ? 'era confermata · ' : '') + ev.r[15]);
     return { ok: true };
   } finally { lock.releaseLock(); }
 }
 // eventi individuali / interventi da confermare per ROP e Funzionario di Settore
+function betaPuoCancellareTutto_(a, ev) {   // Super amministratore, Referente di Comando / Direzione / nazionale (non ROR)
+  if (a.livello >= BETA_SUPER) return true;
+  if (a.livello < 2 || a.livello === 3) return false;
+  return betaPuoRuoli_(a, String(ev.r[4] || '').trim()) || betaPuoRuoli_(a, String(ev.r[5] || '').trim());
+}
+function betaEventiComando_(d) {   // registrazioni del Comando (appartenenza o organizzatore) per chi può cancellarle
+  const a = betaRichiedi_(d.token, 2), tz = Session.getScriptTimeZone(), q = String(d.q || '').toLowerCase().trim();
+  if (a.livello === 3) throw new Error('🔒 Solo Referenti e Super amministratori');
+  const ev = betaEventi_().righe.filter(x => x.r[2] !== 'CANCELLATO' && betaPuoCancellareTutto_(a, x)
+    && (!q || [x.r[0], x.r[3], x.r[5], x.r[8], x.r[6]].join(' ').toLowerCase().indexOf(q) >= 0)).slice(-400).reverse();
+  return { eventi: ev.map(x => ({ id: x.r[0], tipo: x.r[1], stato: x.r[2], nominativi: String(x.r[3]).split('\n').filter(Boolean), appartenenza: x.r[4], organizzatore: x.r[5], squadra: x.r[6],
+    giorno: x.r[7] instanceof Date ? Utilities.formatDate(x.r[7], tz, 'yyyy-MM-dd') : String(x.r[7]).slice(0, 10), tipologia: x.r[8], inseritoDa: x.r[11], codice: x.r[16] })) };
+}
 function betaDaConfermare_(d) {
   const a = betaRichiedi_(d.token, 1), tz = Session.getScriptTimeZone();
   const ev = betaEventi_().righe.filter(x => ((x.r[2] === 'DA CONFERMARE' && x.r[1] !== 'collettivo') || x.r[2] === 'DA CONVALIDARE') && betaPuoConfermare_(a, x));
