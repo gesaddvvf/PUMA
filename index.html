@@ -2258,7 +2258,7 @@ async function apriMioTurno() {
   const box = $('perscom-corpo'); box.innerHTML = '<p class="nota">Carico il personale del tuo turno…</p>';
   let j; try { j = await apiPost({ a: 'mioTurno' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   const ni = n => (j.nonIdonei || []).filter(x => x.nome === n);
-  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🕐 <b>Turno ${esc(j.turno)}</b> · ${esc(j.comando)} · ${j.persone.length} persone. Sei Referente di turno: vedi il personale del tuo turno e i suoi libretti.</p>
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">🕐 <b>Turno ${esc(j.turno)}</b> · ${esc(j.comando)} · settori: <b>${esc(j.settori)}</b> · ${j.persone.length} persone. Sei Referente di turno: vedi il personale del tuo turno con un corso dei tuoi settori, i libretti e i non idonei.</p>
     <input type="search" id="mt-cerca" placeholder="Cerca nel turno…" style="width:100%;margin-bottom:8px">
     <div id="mt-lista">${j.persone.map(p => `<div class="scheda" style="padding:8px 10px" data-mtn="${esc((p.nome + ' ' + p.qual).toLowerCase())}"><div class="t" style="align-items:center"><b style="flex:1">${esc(p.nome)}</b>${p.salto ? `<span class="badge">salto ${esc(p.salto)}</span>` : ''}</div>
       <div class="m" style="font-size:12.5px">${esc(p.qual || '')}</div>${ni(p.nome).map(n => `<span class="badge" style="background:#c62828;color:#fff;margin-top:4px">⛔ Non idoneo · ${esc(n.corso)}</span>`).join(' ')}
@@ -2287,7 +2287,7 @@ function disegnaPersonaleComando() {
       return `<div class="scheda" style="padding:8px 10px"><div class="t" style="align-items:center"><b style="flex:1">${esc(p[2] || p[0])}</b>${qi ? `<span class="badge b-domani">🪑 quiescenza${att[p[0]] ? ' dal ' + esc(dataIt(att[p[0]].dal)) : ''}</span>` : ''}</div>
         <div class="m" style="font-size:12.5px">${esc(p[1] || 'Qualifica non indicata')}${p[2] ? ' · ' + esc(p[0]) : ''}</div>
         <div class="riga-btn pc-turno" style="margin-top:6px;align-items:center">${selTurno(T[p[0]], esc(p[0]))}</div>
-        ${(PC.refTurno || {})[p[0]] ? '<div style="margin-top:4px"><span class="badge b-oggi">🕐 Referente di turno</span></div>' : ''}
+        ${(PC.refTurno || {})[p[0]] ? `<div style="margin-top:4px"><span class="badge b-oggi">🕐 Referente di turno · ${esc(PC.refTurno[p[0]])}</span></div>` : ''}
         ${(PC.nonIdonei || []).filter(n => n.nome === p[0]).map(n => `<div class="riga-btn" style="margin-top:4px;align-items:center"><span class="badge" style="background:#c62828;color:#fff">⛔ Non idoneo · ${esc(n.corso)}</span><small style="flex:1;opacity:.8">dal ${esc(String(n.dal).slice(0, 10))}${n.motivo ? ' · ' + esc(n.motivo) : ''}</small><button class="btn grigio piccolo" data-nitogli="${esc(p[0])}" data-nicorso="${esc(n.corso)}">Togli</button></div>`).join('')}
         <div class="riga-btn" style="margin-top:6px"><button class="btn grigio piccolo" data-pfix="${esc(p[0])}">✏️ Sistema</button>
           ${qi ? `<button class="btn grigio piccolo" data-qrie="${esc(p[0])}">↩️ Rientro in servizio</button>` : `<button class="btn grigio piccolo" data-qset="${esc(p[0])}">🪑 Quiescenza</button>`}
@@ -2311,9 +2311,17 @@ function disegnaPersonaleComando() {
     catch (e) { attesa(); toast(e.message, 6000); } });
   box.querySelectorAll('[data-rturno]').forEach(b => b.onclick = async () => {
     const nome = b.dataset.rturno, attivo = !(PC.refTurno || {})[nome];
-    if (!confirm(attivo ? nome + ' diventa Referente di turno: vedrà il personale del suo turno nel Comando. Confermi?' : 'Togliere a ' + nome + ' il ruolo di Referente di turno?')) return;
-    try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurno', comando: PC.comando, nome, attivo }); PC.refTurno = j.refTurno; attesa(); toast(attivo ? '🕐 Referente di turno nominato' : 'Referente di turno tolto'); disegnaPersonaleComando(); }
-    catch (e) { attesa(); toast(e.message, 6000); } });
+    const salva = async settori => { try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurno', comando: PC.comando, nome, attivo, settori }); PC.refTurno = j.refTurno; attesa(); toast(attivo ? '🕐 Referente di turno nominato' : 'Referente di turno tolto'); disegnaPersonaleComando(); }
+      catch (e) { attesa(); toast(e.message, 6000); } };
+    if (!attivo) { if (confirm('Togliere a ' + nome + ' il ruolo di Referente di turno?')) salva(''); return; }
+    await caricaMieiRuoli();   // settore per settore: vede chi, nel suo turno, ha un corso di quei settori
+    const d = document.createElement('div'); d.id = 'box-avviso';
+    d.innerHTML = `<div class="ba-in"><h3>🕐 Referente di turno · ${esc(nome)}</h3><p style="font-size:13px">Vedrà il personale del <b>suo turno</b>, nel Comando, che ha un corso dei settori scelti.</p>
+      <div style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto">${(SETTORI.length ? SETTORI : Object.keys(TIPOLOGIE_SET)).map(x => `<label class="spunta" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-rset="${esc(x)}"> ${esc(x)}</label>`).join('')}</div>
+      <div class="riga-btn" style="margin-top:12px"><button class="btn oro pieno" id="rt-ok">🕐 Nomina</button><button class="btn grigio" id="rt-no">Annulla</button></div></div>`;
+    document.body.appendChild(d); $('rt-no').onclick = () => d.remove();
+    $('rt-ok').onclick = () => { const sc = [...d.querySelectorAll('[data-rset]:checked')].map(x => x.dataset.rset); if (!sc.length) return toast('Scegli almeno un settore'); d.remove(); salva(sc.join(', ')); };
+  });
   $('pc-cerca').oninput = e => { PC_Q = e.target.value; const pos = e.target.selectionStart; disegnaPersonaleComando(); $('pc-cerca').focus(); $('pc-cerca').setSelectionRange(pos, pos); };
   const invia = async (dati, ok) => { try { attesa('Salvo…'); await apiPost(Object.assign({ comando: PC.comando }, dati)); attesa(); toast(ok); PERSONE = null; apriPersonaleComando(PC.comando); } catch (e) { attesa(); toast(e.message, 6000); } };
   const qualOpz = sel => `<option value="">— qualifica —</option>` + PC.qualifiche.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');

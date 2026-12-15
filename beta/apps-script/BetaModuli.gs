@@ -1,4 +1,4 @@
-/** [beta 2026-12-15 m · release 2026.12.1]
+/** [beta 2026-12-15 n · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1101,7 +1101,9 @@ function betaConfermaPresentiPiano_(chi, p) {
 // ================= IDONEITÀ: date dell'anno precedente, non idoneo che resta, reintegro operativo =================
 function betaAnnoPrecedente_(giorno) {   // una data dell'anno precedente (o prima) va convalidata da ROP / ROR
   const a = Number(String(giorno instanceof Date ? Utilities.formatDate(giorno, Session.getScriptTimeZone(), 'yyyy') : giorno || '').slice(0, 4));
-  return a > 1900 && a < new Date().getFullYear();
+  const oggi = new Date(), anno = oggi.getFullYear();
+  if (oggi.getMonth() === 0 && a === anno - 1) return false;   // gennaio è libero per chiudere l'anno appena finito
+  return a > 1900 && a < anno;
 }
 const BETA_NONIDO_COL = ['Nome', 'Comando', 'Corso', 'Dal', 'Impostato da', 'Stato', 'Tolto il', 'Tolto da', 'Motivo', 'Note'];
 function betaFoglioNonIdonei_() { return betaFoglio_('BETA_Non_Idonei', BETA_NONIDO_COL); }
@@ -1174,8 +1176,18 @@ function betaMioTurno_(d) {   // il personale del turno del Referente di turno (
   const turni = {}; try { betaFoglioProfili_().getDataRange().getDisplayValues().slice(1).forEach(r => { if (String(r[1]).trim() === String(a.comando).trim()) turni[String(r[0]).trim()] = [r[2], r[3]]; }); } catch (e) {}
   const mio = turni[a.nome] && turni[a.nome][0]; if (!mio) throw new Error('Prima imposta il tuo turno in Area personale → I miei dati');
   const g = (betaPersone_().comandi || []).find(x => x.comando === a.comando);
-  const persone = (g ? g.persone : []).filter(p => turni[p[0]] && turni[p[0]][0] === mio && p[4] !== 'Q').map(p => ({ nome: p[0], qual: p[1], cf: p[2] ? String(p[2]).split(' - ').pop() : '', salto: turni[p[0]][1] || '' }));
-  return { comando: a.comando, turno: mio, settori: rt.settori, persone, nonIdonei: betaNonIdonei_(a.comando).filter(x => persone.some(p => p.nome === x.nome)) };
+  // settore per settore: solo chi ha almeno un corso dei settori del Referente
+  const settori = String(rt.settori || '').split(',').map(x => x.trim()).filter(x => x && x !== 'tutti');
+  let settoriDi = null;
+  if (settori.length) {
+    const tps = betaTipologiePerSettore_(), sett = {}; Object.keys(tps).forEach(k => tps[k].forEach(t => sett[String(t).replace(/\s+/g, ' ').trim().toLowerCase()] = k));
+    const el = {}; try { SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues().slice(1).forEach(r => {
+      if (String(r[2]).trim() === String(a.comando).trim()) el[String(r[1]).split(' - ')[0].trim()] = betaDividiCorsi_(r[6]).map(c => sett[c.replace(/\s+/g, ' ').trim().toLowerCase()]).filter(Boolean); }); } catch (e) {}
+    settoriDi = n => el[n] || [];
+  }
+  const persone = (g ? g.persone : []).filter(p => turni[p[0]] && turni[p[0]][0] === mio && p[4] !== 'Q' && (!settoriDi || settoriDi(p[0]).some(x => settori.indexOf(x) >= 0)))
+    .map(p => ({ nome: p[0], qual: p[1], cf: p[2] ? String(p[2]).split(' - ').pop() : '', salto: turni[p[0]][1] || '', settori: settoriDi ? [...new Set(settoriDi(p[0]))] : [] }));
+  return { comando: a.comando, turno: mio, settori: settori.join(', ') || 'tutti', persone, nonIdonei: betaNonIdonei_(a.comando).filter(x => persone.some(p => p.nome === x.nome)) };
 }
 function betaConfermaPresenti_(d) {
   const a = betaRichiedi_(d.token, 0), p = d.piano || {};
