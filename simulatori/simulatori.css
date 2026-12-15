@@ -46,3 +46,16 @@ section.pg .barra button { grid-column: auto !important; order: 0 !important; ma
 .pg-scala .barra #sc-pan { grid-column: span 2 !important; }   /* scala: 7 pulsanti = due righe piene da 4 */
 section.pg .barra button[id$="-zm"], section.pg .barra button[id$="-zp"] { font-size: 20px !important; }
   .pg-taglio canvas, .pg-taglio svg { max-height: 74vh; }
+/* SCALA, PALO, TELEFERICA – PC: tutto in una schermata. Sinistra: disegni (fermi in vista); destra: dati ed esiti */
+@media (min-width: 980px) {
+  section.pg.diviso { column-count: initial !important; display: grid !important; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; max-width: 1500px !important; align-items: start; }
+  section.pg.diviso > div > .blocco { margin: 0 0 12px !important; }
+  .sim-sx { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+  .pg-scala .sim-sx canvas, .pg-palo .sim-sx canvas { height: 34vh !important; }
+  .pg-scala .sim-sx #sc-sv svg { max-height: 30vh; width: auto; max-width: 100%; display: block; margin: 0 auto; }
+  .pg-teleferica .sim-sx svg { max-height: calc(100vh - 140px); width: auto; max-width: 100%; display: block; margin: 0 auto; }
+}
+/* telefono: i disegni non superano ~60% dello schermo */
+@media (max-width: 979px) {
+  .pg-teleferica #tf-sv svg, .pg-scala #sc-sv svg { max-height: 60vh; width: auto; max-width: 100%; display: block; margin: 0 auto; }
+}

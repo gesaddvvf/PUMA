@@ -6,7 +6,7 @@
 <title>P.U.M.A. – Simulatore virtuale</title>
 <!-- Simulatore virtuale di P.U.M.A.: i simulatori (paranco, palo pescante, scala, teleferica, taglio tronchi) sono in simulatori/,
      adattati da FireOps VVF; questa pagina li monta, su telefono in una colonna e su PC in due. -->
-<link rel="stylesheet" href="simulatori/simulatori.css?v=20261215e">
+<link rel="stylesheet" href="simulatori/simulatori.css?v=20261215f">
 <script>
   window.FireOps = {   // stessa interfaccia minima dei moduli di FireOps
     registra(def) {
@@ -14,6 +14,7 @@
         if (def.css) { const st = document.createElement('style'); st.textContent = def.css; document.head.appendChild(st); }
         const sec = document.createElement('section');
         sec.className = 'pg pg-' + def.id; sec.innerHTML = def.html || '';
+        dividiPC(sec, def.id);
         const m = document.getElementById('msg'); if (m) m.remove();
         document.body.appendChild(sec);
         Promise.resolve(def.init ? def.init(sec) : null).catch(e => errore(e));
@@ -21,6 +22,14 @@
     },
     onShow() {}, onHide() {}, onLogo() {}, attivo: () => null
   };
+  // PC: disegni a sinistra (sempre in vista), dati e risultati a destra; il telefono resta in una colonna
+  const DISEGNI = { scala: ['#sc-cv', '#sc-sv'], palo: ['#pl-pi', '#pl-cv'], teleferica: ['#tf-sv'] };
+  function dividiPC(sec, id) {
+    if (!DISEGNI[id] || !matchMedia('(min-width: 980px)').matches) return;
+    const sx = document.createElement('div'), dx = document.createElement('div'); sx.className = 'sim-sx'; dx.className = 'sim-dx';
+    [...sec.children].forEach(b => (DISEGNI[id].some(q => b.querySelector(q)) ? sx : dx).appendChild(b));
+    sec.append(sx, dx); sec.classList.add('diviso');
+  }
   function errore(e) { const m = document.getElementById('msg') || document.body.appendChild(Object.assign(document.createElement('p'), { id: 'msg' }));
     m.className = 'err'; m.textContent = 'Simulatore non disponibile: ' + (e && e.message ? e.message : e); }
 </script>
