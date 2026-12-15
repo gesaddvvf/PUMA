@@ -1,4 +1,4 @@
-/** [beta 2026-12-15 h · release 2026.12.1]
+/** [beta 2026-12-15 i · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -2583,7 +2583,13 @@ function betaArchivioAutomatico() {
     const da = Number(pr.getProperty('BETA_ARCH_ULTIMO')) || (ora - 86400000);
     const iso = new Date(da - 5 * 60000).toISOString().replace(/\.\d+Z$/, '');
     const tip = betaArchivioTipologie_(), visti = {};
-    const it = DriveApp.searchFiles("mimeType = 'application/pdf' and trashed = false and (createdDate > '" + iso + "' or modifiedDate > '" + iso + "')");
+    // la sintassi della ricerca cambia fra le versioni dell'API di Drive: si prova la più semplice, poi le altre
+    let it = null;
+    for (const q of ["mimeType = 'application/pdf' and trashed = false and modifiedDate > '" + iso + "'",
+                     "mimeType = 'application/pdf' and trashed = false and modifiedTime > '" + iso + "'"]) {
+      try { it = DriveApp.searchFiles(q); it.hasNext(); break; } catch (e) { it = null; }
+    }
+    if (!it) throw new Error('Ricerca dei file nuovi non riuscita');
     let n = 0;
     while (it.hasNext() && Date.now() - ora < 300000) {
       const f = it.next(); if (visti[f.getId()]) continue;
