@@ -3,26 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>P.U.M.A. – Strumenti di calcolo SAF</title>
-<!-- I calcolatori SAF sono i moduli di FireOps VVF: si caricano dal suo sito, così restano sempre aggiornati.
-     Le pagine dei moduli usano percorsi relativi (js/…), per questo la base è la cartella dell'app FireOps. -->
-<base href="https://vvfsendwhatsapp.github.io/FireOps/app/">
-<link rel="stylesheet" href="css/fireops-app.css">
-<style>
-  body { display: block; }
-  #msg { max-width: 640px; margin: 24px auto; padding: 0 16px; color: var(--text-dim); font-size: 14px; }
-  #msg.err { color: #ff8a80; }
-  #logo-arb { display: flex; align-items: center; gap: 10px; padding: 10px 16px 4px; font-weight: 700; } #logo-arb img { width: 48px; height: 48px; display: block; } #logo-arb small { display: block; font-weight: 400; color: var(--text-dim); }
-</style>
+<title>P.U.M.A. – Simulatore virtuale</title>
+<!-- Simulatore virtuale di P.U.M.A.: i simulatori (paranco, palo pescante, scala, teleferica, taglio tronchi) sono in simulatori/,
+     adattati da FireOps VVF; questa pagina li monta, su telefono in una colonna e su PC in due. -->
+<link rel="stylesheet" href="simulatori/simulatori.css?v=20261215">
 <script>
-  // API minima che i moduli SAF di FireOps usano: si registrano e poi si montano qui
-  window.FireOps = {
+  window.FireOps = {   // stessa interfaccia minima dei moduli di FireOps
     registra(def) {
       try {
         if (def.css) { const st = document.createElement('style'); st.textContent = def.css; document.head.appendChild(st); }
         const sec = document.createElement('section');
         sec.className = 'pg pg-' + def.id; sec.innerHTML = def.html || '';
-        document.getElementById('msg').remove();
+        const m = document.getElementById('msg'); if (m) m.remove();
         document.body.appendChild(sec);
         Promise.resolve(def.init ? def.init(sec) : null).catch(e => errore(e));
       } catch (e) { errore(e); }
@@ -30,25 +22,25 @@
     onShow() {}, onHide() {}, onLogo() {}, attivo: () => null
   };
   function errore(e) { const m = document.getElementById('msg') || document.body.appendChild(Object.assign(document.createElement('p'), { id: 'msg' }));
-    m.className = 'err'; m.textContent = 'Strumento non disponibile: ' + (e && e.message ? e.message : e); }
+    m.className = 'err'; m.textContent = 'Simulatore non disponibile: ' + (e && e.message ? e.message : e); }
 </script>
 </head>
 <body>
-<p id="msg">Carico lo strumento…</p>
+<p id="msg">Carico il simulatore…</p>
 <script>
   (function () {
-    const ok = ['paranchi', 'palo', 'scala', 'teleferica', 'taglio'];
+    const SIM = { paranchi: 'Paranco', palo: 'Palo pescante 3D', scala: 'Scala appoggiata 3D', teleferica: 'Teleferica', taglio: 'Taglio tronchi per arborismo' };
     const m = new URLSearchParams(location.search).get('m');
-    if (!ok.includes(m)) return errore('strumento sconosciuto');
-    if (m === 'taglio') {   // logo del settore; la base della pagina è FireOps, quindi l'indirizzo va preso da location
-      const l = document.createElement('div'); l.id = 'logo-arb';
-      l.innerHTML = '<img alt="Arborismo" src="' + new URL('images/loghi/taglio-tronchi.svg', location.href).href + '"><span>Taglio tronchi per arborismo</span>';
+    if (!SIM[m]) return errore('simulatore sconosciuto');
+    if (m === 'taglio') {   // logo del settore e regolazione sull'immagine
+      const l = document.createElement('div'); l.id = 'sim-testa';
+      l.innerHTML = '<img alt="" src="images/loghi/taglio-tronchi.svg"><span>' + SIM[m] + '</span>';
       document.body.insertBefore(l, document.body.firstChild);
-      const im = document.createElement('script'); im.src = new URL('taglio-immagine.js', location.href).href; document.head.appendChild(im);   // appoggi e inclinazione sull'immagine
+      const im = document.createElement('script'); im.src = 'taglio-immagine.js'; document.head.appendChild(im);
     }
     const sc = document.createElement('script');
-    sc.src = 'js/moduli/' + m + '.js?v=' + Date.now();
-    sc.onerror = () => errore('il sito di FireOps non risponde');
+    sc.src = 'simulatori/' + m + '.js?v=20261215';
+    sc.onerror = () => errore('file del simulatore non trovato');
     document.body.appendChild(sc);
   })();
 </script>
