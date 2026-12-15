@@ -1,4 +1,4 @@
-/** [beta 2026-12-12 h · release 2026.12.1]
+/** [beta 2026-12-15 h · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -49,7 +49,7 @@ const BETA_EXTRA = {
 
 const BETA_CACHE_SEC    = 21600;  // lo schema resta in cache 6 ore, il massimo consentito (?nocache=1 per rileggerlo)
 const BETA_COL_BOZZE    = ['ID', 'Creata', 'Aggiornata', 'Stato', 'Modulo', 'Comando', 'Squadra',
-                           'Tipologia', 'Inizio', 'Descrizione', 'Pagina', 'Risposte', 'Inviata', 'Note', 'Extra', 'PDF', 'ID piano'];
+                           'Tipologia', 'Inizio', 'Descrizione', 'Pagina', 'Risposte', 'Inviata', 'Note', 'Extra', 'PDF', 'ID piano', 'Creato da'];
 
 
 // ================= INGRESSI WEB =================
@@ -89,7 +89,7 @@ function doPost(e) {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     BETA_K_REQ = String(d.k || '');
     switch (d.a) {
-      case 'salvaBozza':   betaRichiedi_(d.token, 0); return betaSalvaBozza_(d);
+      case 'salvaBozza':   d.chi_ = betaRichiedi_(d.token, 0); return betaSalvaBozza_(d);
       case 'eliminaBozza': return betaEliminaBozza_(d.id, betaRichiedi_(d.token, 0));
       case 'invia':        if (d.m !== 'profilazione') betaRichiedi_(d.token, 0); return betaInvia_(d);
       case 'cambiaFunzione': betaRichiedi_(d.token, 0); return betaCambiaFunzione_(d);
@@ -406,8 +406,9 @@ function betaRigheBozze_() {
   const sh = betaFoglioBozze_();
   const n = sh.getLastRow();
   if (n < 2) return { sh, righe: [] };
-  const v = sh.getRange(2, 1, n - 1, BETA_COL_BOZZE.length).getValues();
-  return { sh, righe: v.map((r, i) => ({ riga: i + 2, r })) };
+  const nc = Math.min(BETA_COL_BOZZE.length, sh.getMaxColumns());
+  const v = sh.getRange(2, 1, n - 1, nc).getValues();
+  return { sh, righe: v.map((r, i) => ({ riga: i + 2, r: r.concat(Array(BETA_COL_BOZZE.length - nc).fill('')) })) };
 }
 
 function betaOggettoBozza_(r, conRisposte) {
@@ -590,6 +591,10 @@ function betaSalvaBozzaSenzaLock_(d, stato) {
       const sq = betaSquadraLibera_(m.comando, m.inizio, x ? x.r[0] : null, m.squadra, d.squadreAmmesse, m.tipologia, betaGiorniDi_(m.inizio, d.risposte));
       if (sq && sq !== m.squadra) { m.squadra = sq; if (d.idSquadra) (d.risposte = d.risposte || {})[d.idSquadra] = sq; }
     }
+    // piano reale già salvato: lo modificano solo chi l'ha creato, il Responsabile Addestramento (IC) o il Responsabile Tecnico Manovre
+    // del piano, e da ROP in su del Comando organizzatore (i piani di Test restano liberi per il collaudo)
+    if (x && d.chi_ && !betaPianoTest_(x.r) && !betaPuoModificarePiano_(d.chi_, x.r))
+      throw new Error('🔒 Questo piano lo possono modificare solo chi l\'ha creato, il Responsabile Addestramento (IC) o il Responsabile Tecnico Manovre, e da ROP in su del Comando organizzatore');
     // piano già inviato: si può modificare e reinviare solo se è di Test (resta CONCLUSO, stesso codice)
     if (x && x.r[3] === 'CONCLUSO') { if (!betaPianoTest_(x.r)) throw new Error('Questa pianificazione è già stata conclusa e inviata'); stato = 'CONCLUSO'; }
     // il codice segue i dati: se cambiano data, squadra o tipologia prima dell'invio, si aggiorna
@@ -604,10 +609,27 @@ function betaSalvaBozzaSenzaLock_(d, stato) {
     if (sh.getRange(1, 17).getValue() !== 'ID piano') sh.getRange(1, 16, 1, 2).setValues([['PDF', 'ID piano']]).setFontWeight('bold');
     BETA_UID_ULTIMO = x && x.r[16] ? String(x.r[16]) : betaNuovoUidPiano_();
     if (!(x && x.r[16])) sh.getRange(x ? x.riga : sh.getLastRow(), 17).setValue(BETA_UID_ULTIMO);
+    if (!x && d.chi_) {   // chi ha creato il piano (colonna 18)
+      if (sh.getMaxColumns() < 18) sh.insertColumnsAfter(sh.getMaxColumns(), 18 - sh.getMaxColumns());
+      if (sh.getRange(1, 18).getValue() !== 'Creato da') sh.getRange(1, 18).setValue('Creato da').setFontWeight('bold');
+      sh.getRange(sh.getLastRow(), 18).setValue(d.chi_.nome + ' · ' + d.chi_.comando);
+    }
     return id;
   }
 }
 
+function betaPuoModificarePiano_(a, r) {
+  const com = String(r[5] || '').trim();
+  if (a.livello >= BETA_SUPER) return true;
+  if (a.livello >= 1 && (String(a.comando).trim() === com || betaPuoRuoli_(a, com))) return true;   // da ROP in su
+  if (betaNomeDi_(String(r[17] || '').split(' · ')[0]) === betaNomeDi_(a.nome)) return true;          // chi l'ha creato
+  try {   // Responsabile Addestramento (IC) o Responsabile Tecnico Manovre di quel piano
+    const g = r[8] instanceof Date ? Utilities.formatDate(r[8], Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(r[8] || '').slice(0, 10);
+    const giorni = betaGiorniPiano_({ codice: r[0], uid: r[16], inizio: g });
+    return (betaDatiPdf_(com, r[6], [...new Set(giorni)], r[7]).personale || [])
+      .some(p => /responsabile addestramento|responsabile tecnico manovre|responsabile manovre/i.test(p.funzione || '') && betaNomeDi_(p.nome) === betaNomeDi_(a.nome));
+  } catch (e) { return false; }
+}
 // piano di TEST: lo cancella chiunque (anche se già inviato); piano REALE: solo un livello superiore (≥1) del Comando organizzatore
 function betaRegTest_(d) {
   const p = d.piano; if (!p) return false;
