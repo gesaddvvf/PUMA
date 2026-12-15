@@ -388,6 +388,7 @@
   .adm-gr { margin: 6px 0 10px; } .adm-gr > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; font-family: var(--ft); font-weight: 700; padding: 9px 10px; border: 1px solid var(--bordo); border-radius: 6px; background: var(--pan); }
   .adm-gr > summary::-webkit-details-marker { display: none; } .adm-gr > summary::before { content: '▸'; transition: transform .15s; } .adm-gr[open] > summary::before { transform: rotate(90deg); }
   .adm-gr[open] > summary { margin-bottom: 6px; }
+  .adm-gr .adm-gr { margin-left: 10px; } .adm-dir > summary, .adm-com > summary { font-size: 13.5px; padding: 7px 10px; }
   .td-lista { position: relative; z-index: 40; margin-top: -2px; max-height: 280px; overflow: auto; border: 1px solid var(--bordo); border-radius: 0 0 6px 6px; background: var(--pan); box-shadow: 0 6px 16px rgba(0,0,0,.35); }
   .td-voce { padding: 9px 11px; cursor: pointer; border-top: 1px solid var(--t333333); text-align: left; }
   .td-voce:first-child { border-top: 0; } .td-voce b { font-weight: 600; display: block; } .td-voce small { color: var(--tenue); font-size: 12px; }
@@ -1528,14 +1529,30 @@ async function inviaRichiesta() {
     UTENTE.richiesta = { livello: Number($('rl-liv').value) }; lsSet(LS.utente, UTENTE); $('liv-box').innerHTML = '<div class="avviso verde">✅ Richiesta inviata. All\'approvazione ricevi una mail con il link per impostare la password.</div>'; }
   catch (e) { attesa(); toast(e.message, 5000); }
 }
-let UTENTI = [], ASSISTENZA = [];
+let UTENTI = [], ASSISTENZA = [], ADM_Q = '';
 async function apriAdmin() {
   if (livEff() < 2) return apriComando();
   mostra('v-admin'); $('sotto').textContent = 'Livelli di accesso';
   disegnaLegendaLivelli();
   $('adm-corpo').innerHTML = '<div class="vuoto-el">Carico…</div>';
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }   // per raggruppare per Direzione e Comando
   try { const j = await apiPost({ a: 'utenti' }); UTENTI = j.utenti || []; ASSISTENZA = j.assistenza || []; disegnaAdmin(); }
   catch (e) { $('adm-corpo').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; }
+}
+// utenti raggruppati per livello › Direzione › Comando, con la ricerca (cercando si aprono tutti i gruppi)
+function direzioneDi(com) { com = String(com || '').trim(); if (/^direzione/i.test(com)) return com; const c = (PERSONE || []).find(x => x.comando === com); return (c && c.direzione) || 'Altri enti'; }
+function gruppiUtenti(altri, riga) {
+  const q = ADM_Q.toLowerCase().trim(), cerca = !!q;
+  const el0 = altri.filter(u => !q || [u.nome, u.comando, direzioneDi(u.comando), LIVELLI[u.livello || 0]].join(' ').toLowerCase().includes(q));
+  if (!el0.length) return '<div class="vuoto-el" style="padding:12px">Nessun utente trovato.</div>';
+  const ord = (a, b) => String(a).localeCompare(String(b), 'it');
+  return [...new Set(el0.map(u => u.livello || 0))].sort((a, b) => b - a).map(l => {
+    const el = el0.filter(u => (u.livello || 0) === l), dirs = [...new Set(el.map(u => direzioneDi(u.comando)))].sort(ord);
+    const perComando = lista => [...new Set(lista.map(u => String(u.comando).trim()))].sort(ord).map(c => { const lc = lista.filter(u => String(u.comando).trim() === c).sort((a, b) => ord(a.nome, b.nome));
+      return `<details class="adm-gr adm-com"${cerca || lc.length <= 6 ? ' open' : ''}><summary>🏢 ${esc(c)} <span class="alb-n">${lc.length}</span></summary>${lc.map(u => riga(u, UTENTI.indexOf(u), false)).join('')}</details>`; }).join('');
+    const corpo = dirs.length > 1 ? dirs.map(d => { const ld = el.filter(u => direzioneDi(u.comando) === d);
+      return `<details class="adm-gr adm-dir"${cerca || dirs.length <= 2 ? ' open' : ''}><summary>🏛️ ${esc(d)} <span class="alb-n">${ld.length}</span></summary>${perComando(ld)}</details>`; }).join('') : perComando(el);
+    return `<details class="adm-gr"${cerca || l > 0 || el.length <= 8 ? ' open' : ''}><summary>${l} · ${esc(LIVELLI[l])} <span class="alb-n">${el.length}</span></summary>${corpo}</details>`; }).join('');
 }
 function disegnaAdmin() {
   const max = maxAssegnabile();
@@ -1554,11 +1571,12 @@ function disegnaAdmin() {
     <div class="sez-tit">Richieste di livello (${rich.length})</div>${rich.map(u => riga(u, UTENTI.indexOf(u), true)).join('') || '<div class="vuoto-el" style="padding:12px">Nessuna richiesta</div>'}
     <div class="sez-tit">Utenti per livello di accesso</div>
     <p class="nota" style="margin:0 0 6px">Raggruppati per il livello <b>attuale</b> (prima della modifica): chi cambi resta nel suo gruppo finché non ricarichi.</p>
-    ${[...new Set(altri.map(u => u.livello || 0))].sort((a, b) => b - a).map(l => { const el = altri.filter(u => (u.livello || 0) === l).sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'it'));
-      return `<details class="adm-gr"${l > 0 || el.length <= 8 ? ' open' : ''}><summary>${l} · ${esc(LIVELLI[l])} <span class="alb-n">${el.length}</span></summary>${el.map(u => riga(u, UTENTI.indexOf(u), false)).join('')}</details>`; }).join('')}
+    <input type="search" id="adm-q" placeholder="🔎 Cerca: cognome, nome, Comando, Direzione…" value="${esc(ADM_Q)}" style="width:100%;margin-bottom:8px">
+    <div id="adm-gruppi">${gruppiUtenti(altri, riga)}</div>
     <div class="sez-tit">Assegna un livello a un nominativo</div>
     <button class="btn blu" style="width:100%" onclick="assegnaNuovo()">➕ Scegli dall'elenco del personale</button><div id="adm-nuovo"></div>`;
   const c = $('adm-corpo');
+  $('adm-q').oninput = e => { ADM_Q = e.target.value; const pos = e.target.selectionStart; disegnaAdmin(); $('adm-q').focus(); try { $('adm-q').setSelectionRange(pos, pos); } catch (x) {} };
   c.querySelectorAll('[data-adm-ok]').forEach(b => b.onclick = () => decidi(UTENTI[b.dataset.admOk], Number(c.querySelector(`[data-adm-liv="${b.dataset.admOk}"]`).value), false));
   c.querySelectorAll('[data-adm-no]').forEach(b => b.onclick = () => decidi(UTENTI[b.dataset.admNo], 0, true));
   c.querySelectorAll('[data-adm-pw]').forEach(b => b.onclick = () => pwTemporanea(UTENTI[b.dataset.admPw]));
