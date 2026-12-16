@@ -1650,7 +1650,7 @@ function nonVVFProfilo(w) {
   const it = tutteItems(w).find(i => /amministrazione\s*\/\s*ente/i.test(i.titolo || '')), v = it ? [].concat(w.risposte[it.id] || [])[0] : '';
   return !!v && !/^\s*(corpo nazionale dei )?vigili del fuoco/i.test(String(v));
 }
-function obblDi(it, w) { return !!it.obbl || (it.tipo === 'TEXT' && RE.tel.test(it.titolo || '') && nonVVFProfilo(w)); }
+function obblDi(it, w) { return !!it.obbl || (it.tipo === 'TEXT' && (RE.tel.test(it.titolo || '') || (RE.mail.test(it.titolo || '') && !RE.mailTest.test(it.titolo || ''))) && nonVVFProfilo(w)); }   // altri enti: cellulare ed e-mail obbligatori
 function turnoDa(w) {
   const v = re => { const it = tutteItems(w).find(i => re.test(i.id) && visibile(i, w)); return it ? (w.risposte[it.id] || '') : ''; };
   const turno = v(/^x_turno/), salto = /^[ABCD]$/.test(turno) ? v(/^x_salto/) : '', regione = v(/^x_regione/), provincia = v(/^x_provincia/);
