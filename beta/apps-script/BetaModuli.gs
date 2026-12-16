@@ -1,4 +1,4 @@
-/** [beta 2026-12-16 b · release 2026.12.1]
+/** [beta 2026-12-16 c · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1413,6 +1413,11 @@ function betaInvia_(d) {
       if (nomi.length) betaFoglio_('BETA_Iscrizioni', ['Data', 'Nominativo', 'Comando organizzatore', 'Squadra', 'Giorno', 'Tipologia', 'Codice addestramento'])
         .appendRow([ts, nomi[0], d.piano.comando || '', d.piano.squadra || '', g, d.piano.tipologia, d.piano.codice || '', idEvento]);
       const fi = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Iscrizioni'); if (fi.getRange(1, 8).getValue() !== 'ID evento') fi.getRange(1, 8).setValue('ID evento');
+    }
+    if (idEvento && d.m === 'registrazione' && d.piano && !Object.keys(risposte).some(k => /^x_basico/.test(k))) {
+      // registrazione a un piano con la spunta «conta anche nel SAF Basico»: la spunta passa all'evento (i report la leggono da lì)
+      try { const x = betaRigheBozze_().righe.find(x => x.r[0] === d.piano.codice || (d.piano.uid && x.r[16] === d.piano.uid));
+        if (x) { const rp = JSON.parse(x.r[11] || '{}'); const k = Object.keys(rp).find(k => /^x_basico/.test(k) && [].concat(rp[k]).join('').trim()); if (k) risposte.x_basico = rp[k]; } } catch (e) { Logger.log('Spunta Basico: ' + e); }
     }
     if (idEvento) {
       const info = betaInfoRegistrazione_(scritto.valori, ts, d);

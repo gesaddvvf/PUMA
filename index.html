@@ -3879,6 +3879,15 @@ const EXTRA_CONDIZIONATI = [
       scelte: ['Utente ordinario', 'Referente di Comando', 'Referente di Direzione'].map(v => ({ v })) },
     { id: 'x_motivo', tipo: 'TEXT', titolo: 'Motivo della richiesta', obbl: true, extra: true, aiuto: 'Ruolo o incarico (es. Istruttore SAF, ROP, ROR…)', cond: { padre: 'x_livello', re: 'referente' } }
   ] },
+  // Corsi a sé del SAF: le ore contano nel Basico di chi non ha il corso solo con questa spunta
+  { modulo: 'piano', dopo: /tipologia addestramento/i, items: [
+    { id: 'x_basico', tipo: 'CHECKBOX', titolo: 'Ore valide anche per il SAF Basico', obbl: false, extra: true,
+      aiuto: 'Neve Ghiaccio, Evacuazione impianti a fune, Arborismo e Forra sono corsi a sé: per chi non ha il corso le ore NON contano nel SAF Basico. Spunta solo se l\'addestramento comprende manovre di corda del Basico.',
+      scelte: [{ v: 'Sì, conta anche nel monte ore del SAF Basico' }], cond: { padre: 'dopo', re: '\\bEVAC\\b|impianti a fune|arborismo|\\bforra\\b|\\bNEGH\\b|neve\\s*ghiaccio' } } ] },
+  { modulo: 'registrazione', dopo: /tipologia addestramento/i, items: [
+    { id: 'x_basico', tipo: 'CHECKBOX', titolo: 'Ore valide anche per il SAF Basico', obbl: false, extra: true,
+      aiuto: 'Neve Ghiaccio, Evacuazione impianti a fune, Arborismo e Forra sono corsi a sé: per chi non ha il corso le ore NON contano nel SAF Basico. Spunta solo se l\'addestramento comprende manovre di corda del Basico.',
+      scelte: [{ v: 'Sì, conta anche nel monte ore del SAF Basico' }], cond: { padre: 'dopo', re: '\\bEVAC\\b|impianti a fune|arborismo|\\bforra\\b|\\bNEGH\\b|neve\\s*ghiaccio' } } ] },
   // Piano: interregionale → visibile in Partecipa anche al personale degli altri Comandi
   { modulo: 'piano', dopo: /^\s*squadra\s*$/i, items: [
     { id: 'x_interregionale', tipo: 'CHECKBOX', titolo: 'Addestramento interregionale', obbl: false, extra: true,

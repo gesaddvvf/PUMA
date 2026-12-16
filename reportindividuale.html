@@ -721,6 +721,7 @@ let colReg = {}, colPiano = {}, colElenco = {}, diag = {};
 const ISCR = new Map();   // nome|comando|squadra|giorno → tipologia
 // ---- Idoneità decise in P.U.M.A.: attività con data dell'anno precedente da convalidare, anno del corso, non idoneo che resta
 const DA_CONVALIDARE = new Set(); let ANNI_CORSO = new Map(), NON_IDONEI = [];
+const CONTA_BASICO = new Set();   // ID evento con la spunta «conta anche nelle ore del SAF Basico» (EVAC, Arborismo, Forra, Neve Ghiaccio)
 function scaricaFoglioNome(foglio, range) {   // per nome del foglio (i fogli nuovi di P.U.M.A. non hanno un GID fisso)
   return new Promise(resolve => {
     Papa.parse(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(foglio)}&range=${range}&_=${Date.now()}`, {
@@ -729,6 +730,8 @@ function scaricaFoglioNome(foglio, range) {   // per nome del foglio (i fogli nu
 }
 function caricaIdoneita(ev, ni, ex) {
   DA_CONVALIDARE.clear(); (ev || []).slice(1).forEach(r => { if (r[0] && String(r[2]).trim() === 'DA CONVALIDARE') DA_CONVALIDARE.add(String(r[0]).trim()); });
+  CONTA_BASICO.clear(); (ev || []).slice(1).forEach(r => { if (!r[0] || !/x_(conta)?basico/i.test(r[15] || '')) return;
+    try { const x = JSON.parse(r[15]); if (Object.keys(x).some(k => /^x_(conta)?basico/i.test(k) && [].concat(x[k]).join('').trim())) CONTA_BASICO.add(String(r[0]).trim()); } catch (e) {} });
   NON_IDONEI = (ni || []).slice(1).filter(r => r[0] && String(r[5]).trim() === 'ATTIVO').map(r => ({ k: normKey(String(r[0]).split(' - ')[0]), corso: r[2], dal: r[3], motivo: r[8] }));
   ANNI_CORSO = new Map(); (ex || []).slice(1).forEach(r => { if (!r[0]) return;
     try { const a = JSON.parse(r[3] || '{}').anniCorso || {}; if (Object.keys(a).length) ANNI_CORSO.set(normKey(String(r[0]).split(' - ')[0]), a); } catch (e) {} });
@@ -1045,6 +1048,7 @@ function elaboraReg(reg, pianoIdx) {
     if (!data) { senzaData++; return; }
 
     const a = {
+      contaBasico: colReg.idev >= 0 && CONTA_BASICO.has(val(r[colReg.idev]).trim()),
       tipo, data, anno: data.getFullYear(), giorno: giornoKey(data), cosa: attiv || cosa,
       organizzatore: nomeComando(g(r, 'organizzatore')), organizzatoreRaw: g(r, 'organizzatore'), appartenenzaRaw: g(r, 'appartenenza'),
       team: g(r, 'team'), ics: g(r, 'ics'),
@@ -1354,9 +1358,10 @@ function riepilogoAnno(att, y) {
 
 // Corsi a cui conta un'attività PER QUESTA PERSONA: se l'addestramento è di un corso che la persona non ha
 // (es. SAF AVANZATO senza averlo) le ore vanno nel corso più alto che ha nella stessa categoria (es. SAF BASICO)
-// Specializzazioni che NON scendono nel corso base: un'uscita Neve Ghiaccio (movimentazione, ricerca ARVA…)
-// non ha attinenza con il SAF Basico, quindi chi non ha il corso NEGH non se la vede contare lì
-const NON_RIDIRETTI = [/\bnegh\b|neve\s*ghiaccio/i];
+// Corsi e seminari a sé (Neve Ghiaccio, Evacuazione impianti a fune, Arborismo, Forra): per chi non ha il corso
+// NON scendono nel SAF Basico (un'uscita NEGH di movimentazione o ricerca ARVA non c'entra con il Basico),
+// a meno che il piano o la registrazione abbiano la spunta «conta anche nelle ore del SAF Basico»
+const NON_RIDIRETTI = [/\bnegh\b|neve\s*ghiaccio/i, /\bevac\b|impianti a fune/i, /\barb\b|arborismo/i, /\bfor\b|\bforra\b/i];
 const nonRidiretto = c => NON_RIDIRETTI.some(re => re.test(c.tipologia || c.nome || ''));
 function corsiEff(p, a) {
   if (a._effP === p) return a._eff;
@@ -1366,7 +1371,7 @@ function corsiEff(p, a) {
     out = new Set(); a.ridiretto = new Map();
     a.corsi.forEach(c => {
       if (p.corsiPossesso.has(c) || DI_TUTTI.includes(c)) { out.add(c); return; }
-      const giu = nonRidiretto(c) ? null : poss.filter(x => categoriaDi(x) === categoriaDi(c) && x.ordine < c.ordine).sort((x, z) => z.ordine - x.ordine)[0];
+      const giu = nonRidiretto(c) && !a.contaBasico ? null : poss.filter(x => categoriaDi(x) === categoriaDi(c) && x.ordine < c.ordine).sort((x, z) => z.ordine - x.ordine)[0];
       if (giu) { out.add(giu); a.ridiretto.set(c, giu); } else out.add(c);
     });
   }
