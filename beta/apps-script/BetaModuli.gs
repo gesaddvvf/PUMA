@@ -1,4 +1,4 @@
-/** [beta 2026-12-16 c · release 2026.12.1]
+/** [beta 2026-12-16 d · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1006,10 +1006,10 @@ function betaEventoMio_(a, ev) {
 // può confermare un evento individuale / intervento? ROP o Funzionario di Settore del Comando di appartenenza
 function betaPuoConfermare_(a, ev) {
   if (a.livello >= BETA_SUPER) return true;
-  const app = String(ev.r[4] || '').trim(), sett = String(ev.r[9] || '').trim();
+  const app = String(ev.r[4] || '').trim(), sett = BETA_RE_NEGH.test(String(ev.r[8] || '')) ? BETA_NEGH : String(ev.r[9] || '').trim();
   if (a.livello >= 2 && betaPuoRuoli_(a, app)) return true;
   const ru = betaRuoliUtente_(a) || [];
-  return ru.some(r => !r.regionale && /responsabile operativo provinciale|funzionario di settore/i.test(r.ruolo) && String(r.ambito || a.comando).trim() === app && (!sett || r.settore === sett));
+  return ru.some(r => !r.regionale && /responsabile operativo provinciale|funzionario di settore/i.test(r.ruolo) && String(r.ambito || a.comando).trim() === app && betaSettOk_(r.settore, sett));
 }
 function betaMieiEventi_(d) {
   const a = betaRichiedi_(d.token, 0), tz = Session.getScriptTimeZone();
@@ -1255,12 +1255,12 @@ function betaConfermaPresenti_(d) {
 //      al Comandante Provinciale (piani del Comando) o al Comandante Regionale (piani della Direzione)
 function betaPuoAttestati_(a, ente, settore) {
   if (a.livello >= 2 && betaPuoRuoli_(a, ente)) return true;
-  return (betaRuoliUtente_(a) || []).some(r => /funzionario di settore|responsabile operativo (provinciale|regionale)/i.test(r.ruolo) && String(r.ambito || '').trim() === String(ente).trim() && (!settore || r.settore === settore));
+  return (betaRuoliUtente_(a) || []).some(r => /funzionario di settore|responsabile operativo (provinciale|regionale)/i.test(r.ruolo) && String(r.ambito || '').trim() === String(ente).trim() && betaSettOk_(r.settore, settore));
 }
 function betaAttestatiPiani_(d) {
   const a = betaRichiedi_(d.token, 1), tz = Session.getScriptTimeZone(), da = new Date(Date.now() - 400 * 864e5);
   const { righe } = betaRigheBozze_(), cache = {};
-  const ok = (ente, tip) => { const k = ente + '|' + tip; if (!(k in cache)) cache[k] = betaPuoAttestati_(a, ente, betaSettoreDi_(tip)); return cache[k]; };
+  const ok = (ente, tip) => { const k = ente + '|' + tip; if (!(k in cache)) cache[k] = betaPuoAttestati_(a, ente, betaSettoreRuolo_(tip)); return cache[k]; };
   const piani = righe.filter(x => x.r[4] === 'piano' && x.r[3] === 'CONCLUSO' && x.r[8] && new Date(x.r[8]) >= da && ok(String(x.r[5]).trim(), x.r[7]))
     .map(x => { let r = {}; try { r = JSON.parse(x.r[11] || '{}'); } catch (e) {}
       return { codice: x.r[0], uid: String(x.r[16] || ''), comando: x.r[5], squadra: x.r[6], tipologia: x.r[7], inizio: x.r[8] instanceof Date ? Utilities.formatDate(x.r[8], tz, "yyyy-MM-dd'T'HH:mm") : String(x.r[8]) }; })
@@ -1277,7 +1277,7 @@ function betaAttestatiFatti_() {
 }
 function betaAttestatiScaricati_(d) {
   const a = betaRichiedi_(d.token, 1), p = d.piano || {};
-  if (!betaPuoAttestati_(a, String(p.comando).trim(), betaSettoreDi_(p.tipologia))) throw new Error('🔒 Non autorizzato');
+  if (!betaPuoAttestati_(a, String(p.comando).trim(), betaSettoreRuolo_(p.tipologia))) throw new Error('🔒 Non autorizzato');
   const sh = betaFoglio_('BETA_Attestati', ['Scaricato', 'Codice addestramento', 'Nominativo', 'ID evento', 'Scaricato da']), ora = new Date();
   (d.persone || []).forEach(x => sh.appendRow([ora, p.codice, x.nome, x.id || '', a.nome]));
   const rq = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Attestati_Richieste');
@@ -1289,7 +1289,7 @@ function betaAttestatiScaricati_(d) {
 // partecipanti di altri enti di un piano, con ID evento (per l'attestato)
 function betaAttestatiPersone_(d) {
   const a = betaRichiedi_(d.token, 1), p = d.piano || {};
-  if (!betaPuoAttestati_(a, String(p.comando).trim(), betaSettoreDi_(p.tipologia))) throw new Error('🔒 Gli attestati li scaricano ROP e Funzionario di Settore del Comando organizzatore');
+  if (!betaPuoAttestati_(a, String(p.comando).trim(), betaSettoreRuolo_(p.tipologia))) throw new Error('🔒 Gli attestati li scaricano ROP e Funzionario di Settore del Comando organizzatore');
   const giorno = String(p.inizio || '').slice(0, 10), pers = betaDatiPdf_(p.comando, p.squadra, [giorno], p.tipologia).personale || [];
   const ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[2] !== 'CANCELLATO' && ((p.uid && x.r[17] === p.uid) || x.r[16] === p.codice || (String(x.r[5]).trim() === String(p.comando).trim() && String(x.r[6]).trim() === String(p.squadra || '').trim())));
   const idDi = n => { const e = ev.find(x => String(x.r[3]).split('\n').some(y => betaNomeDi_(y) === betaNomeDi_(n))); return e ? { id: e.r[0], stato: e.r[2] } : { id: '', stato: '' }; };
@@ -2296,10 +2296,10 @@ function betaPuoModificareImpianto_(a, livello, ambito, settore) {
   if (a.livello >= BETA_GEN) return true;
   if (a.livello < 2) {   // Funzionario di Settore / ROP: solo il proprio Comando e i propri settori
     if (livello === 'direzione' || String(ambito).trim() !== String(a.comando).trim()) return false;
-    return betaRuoliUtente_(a).some(r => r.ruolo !== 'Staff' && (!settore || r.settore === settore));
+    return betaRuoliUtente_(a).some(r => r.ruolo !== 'Staff' && betaSettOk_(r.settore, settore));
   }
   const dirA = /^direzione/i.test(a.comando) ? a.comando : betaDirezione_(a.comando);
-  if (livello === 'direzione') return (a.livello >= BETA_DIR || (a.livello === 3 && betaRuoliUtente_(a).some(r => r.regionale && (!settore || r.settore === settore)))) && !!dirA && ambito === dirA;
+  if (livello === 'direzione') return (a.livello >= BETA_DIR || (a.livello === 3 && betaRuoliUtente_(a).some(r => r.regionale && betaSettOk_(r.settore, settore)))) && !!dirA && ambito === dirA;
   if (a.livello >= BETA_DIR) return !!dirA && (betaDirezione_(ambito) === dirA || ambito === dirA);
   return a.livello >= 2 && String(ambito).trim() === String(a.comando).trim();
 }
@@ -2437,7 +2437,27 @@ function betaPuoRuoli_(a, ente) {
 }
 const BETA_STAFF_MAX = 3;
 // matrice aggiornata direttamente dal DB Comandi (foglio Responsabili, stesse righe di RESPONSABILI_COMANDO)
-function betaMatriceFresca_() { return SpreadsheetApp.openById(BETA_DB_COMANDI_ID).getSheetByName('Responsabili').getRange('A32:IO88').getDisplayValues(); }
+function betaMatriceDB_() { return SpreadsheetApp.openById(BETA_DB_COMANDI_ID).getSheetByName('Responsabili').getRange('A32:IO88').getDisplayValues(); }
+// ---- NEVE GHIACCIO: ROP, Funzionario di Settore e ROR propri, FACOLTATIVI (in alcune regioni coincidono con quelli del SAF).
+// Non sono nel DB Comandi: stanno nel foglio BETA_Ruoli_NEGH (Ente | Ruolo | Nominativo | Aggiornato | Da) e si aggiungono
+// alla tabella dei responsabili come righe del settore «NEGH (Neve Ghiaccio)». Se non c'è nessuno, valgono quelli del SAF.
+const BETA_NEGH = 'NEGH (Neve Ghiaccio)', BETA_SAF = 'SAF (Speleo Alpino Fluviale)';
+const BETA_RUOLI_NEGH = ['Funzionario di Settore', 'Responsabile Operativo Provinciale', 'Responsabile Operativo Regionale'];
+const BETA_RE_NEGH = /\bnegh\b|neve\s*-?\s*ghiaccio/i;
+function betaFoglioRuoliNegh_() { return betaFoglio_('BETA_Ruoli_NEGH', ['Ente', 'Ruolo', 'Nominativo', 'Aggiornato', 'Da']); }
+function betaMatriceFresca_() {
+  const v = betaMatriceDB_();
+  try {
+    const ruoli = {}; betaFoglioRuoliNegh_().getDataRange().getDisplayValues().slice(1).forEach(r => { if (r[0] && r[1]) ruoli[String(r[0]).trim() + '|' + r[1]] = String(r[2] || '').trim(); });
+    const righe = BETA_RUOLI_NEGH.map(ru => v[0].map((h, k) => k === 0 ? ru : k === 1 ? BETA_NEGH : (k >= 2 && ruoli[String(h).trim() + '|' + ru]) || ''));
+    let dopo = -1; v.forEach((r, i) => { if (i && String(r[1]).trim() === BETA_SAF) dopo = i; });
+    v.splice(dopo < 0 ? v.length : dopo + 1, 0, ...righe);
+  } catch (e) { Logger.log('Ruoli NEGH: ' + e); }
+  return v;
+}
+// settore per i ruoli: le tipologie Neve Ghiaccio hanno il loro (se nominato); i ruoli del SAF valgono anche per la Neve Ghiaccio
+function betaSettoreRuolo_(tipologia) { return BETA_RE_NEGH.test(String(tipologia || '')) ? BETA_NEGH : betaSettoreDi_(tipologia); }
+function betaSettOk_(ruoloSett, sett) { return !sett || ruoloSett === sett || (sett === BETA_NEGH && ruoloSett === BETA_SAF); }
 function betaRuoli_(d) {
   const a = betaRichiedi_(d.token, 2), ente = String(d.comando || '').trim(), dir = /^direzione/i.test(ente);
   if (!betaPuoRuoli_(a, ente)) throw new Error('🔒 Non puoi gestire i ruoli di ' + ente);
@@ -2445,7 +2465,7 @@ function betaRuoli_(d) {
   if (col < 2) throw new Error(ente + ' non è nella tabella dei responsabili');
   const ruoli = v.slice(1).filter(r => r[0] && r[1]).map(r => ({ ruolo: r[0], settore: r[1],
     nomi: String(r[col] || '').split('\n').map(x => x.trim()).filter(Boolean),
-    max: r[0] === 'Staff' ? BETA_STAFF_MAX : 1,
+    max: r[0] === 'Staff' ? BETA_STAFF_MAX : 1, facoltativo: r[1] === BETA_NEGH,
     modificabile: r[0] === 'Responsabile Operativo Regionale' ? dir : true }));
   let refTurno = {}, refTurnoTurni = {}; if (!dir) try { refTurno = betaRefTurniComando_(ente); refTurnoTurni = betaTurniRefComando_(ente); } catch (e) {}
   return { comando: ente, direzione: dir, ruoli, refTurno, refTurnoTurni };
@@ -2470,6 +2490,19 @@ function betaNominaRuolo_(d) {
     .appendRow([new Date(), ente, settore, ruolo, (rimuovi ? 'RIMOSSO: ' : '') + nome, a.nome]);
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
+    // --- Neve Ghiaccio: ruoli facoltativi nel foglio BETA_Ruoli_NEGH
+    if (settore === BETA_NEGH) {
+      if (BETA_RUOLI_NEGH.indexOf(ruolo) < 0) throw new Error('Per la Neve Ghiaccio si nominano solo Funzionario di Settore, ROP e ROR');
+      if (ruolo === 'Responsabile Operativo Regionale' && !/^direzione/i.test(ente)) throw new Error('Il ROR si nomina dalla Direzione');
+      let p = { tutto: '' };
+      if (!rimuovi) { p = betaPersonaRuolo_(d.nome, ente); if (!p) throw new Error(d.nome + ' non risulta nel personale di ' + ente); }
+      const sh = betaFoglioRuoliNegh_(), vv = sh.getDataRange().getValues();
+      const i = vv.findIndex((r, k) => k > 0 && String(r[0]).trim() === ente && r[1] === ruolo);
+      const riga = [ente, ruolo, p.tutto, new Date(), a.nome];
+      if (i > 0) sh.getRange(i + 1, 1, 1, 5).setValues([riga]); else sh.appendRow(riga);
+      log(p.tutto || d.nome || '');
+      return rimuovi ? { ok: true } : { ok: true, nominato: p.tutto.split(' - ')[0] };
+    }
     // --- ROR: foglio ROR del DB Comandi (Data, Comando, Direzione, Nominativo, Settore, Ruolo); vale l'ultima riga
     if (ruolo === 'Responsabile Operativo Regionale') {
       if (!/^direzione/i.test(ente)) throw new Error('Il ROR si nomina dalla Direzione');
@@ -2577,7 +2610,8 @@ function betaDestLeggi_(ente) {
   return betaDestDefault_(dir);
 }
 // nomi (senza CF) di un ruolo per settore nella colonna di un ente della tabella dei responsabili
-function betaNomiRuolo_(v, ente, ruolo, settore) {
+function betaNomiRuolo_(v, ente, ruolo, settore) { return betaNomiRuoloT_(v, ente, ruolo, settore); }
+function betaNomiRuoloT_(v, ente, ruolo, settore) {
   const k = v[0].findIndex(x => String(x).trim() === String(ente).trim()); if (k < 2) return [];
   const nS = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
   return [].concat(...v.slice(1).filter(r => r[0] === ruolo && (!settore || nS(r[1]) === nS(settore)))
@@ -2641,7 +2675,9 @@ function betaSalvaDestinatari_(d) {
 }
 // destinatari di un piano: { a: [...], cc: [...], altri: [...], testoAltri, elenco: [{ chi, email }] }
 function betaDestinatariPiano_(comando, tipologia, personale) {
-  const settore = betaSettoreDi_(tipologia), dir = betaDirezione_(comando), v = betaMatriceFresca_();
+  const settore = betaSettoreRuolo_(tipologia), dir = betaDirezione_(comando), v = betaMatriceFresca_();
+  // Neve Ghiaccio senza ROP / Funzionario / ROR propri: valgono quelli del SAF
+  const betaNomiRuolo_ = (vv, ente, ruolo, st) => { const n = betaNomiRuoloT_(vv, ente, ruolo, st); return n.length || st !== BETA_NEGH ? n : betaNomiRuoloT_(vv, ente, ruolo, BETA_SAF); };
   const cC = betaDestLeggi_(comando), cD = dir ? betaDestLeggi_(dir) : null;
   const a = [], cc = [], elenco = [], visti = {};
   const metti = (lista, chi, email) => { email = String(email || '').trim().toLowerCase(); if (!BETA_EMAIL_RE.test(email) || visti[email]) return; visti[email] = 1; lista.push(email); elenco.push({ chi, email, a: lista === a }); };

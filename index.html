@@ -2620,12 +2620,13 @@ function disegnaRuoli(aperti) {
   $('ruoli-lista').innerHTML = settori.map(st => {
     const rr = RUOLI.filter(r => r.settore === st), pieni = rr.filter(r => r.nomi.length).length;
     return `<details class="ruoli-set" data-st="${esc(st)}"${(aperti ? aperti.includes(st) : pieni) ? ' open' : ''}><summary><span style="display:flex;align-items:center;gap:8px">${simboloSettore(st)}${esc(st)}</span><small>${pieni}/${rr.length} ▾</small></summary>
+      ${rr.some(r => r.facoltativo) ? `<p class="nota" style="margin:6px 10px">Facoltativo: nomina un ${RUOLI_DIR ? 'ROR e un Funzionario di Settore della Direzione' : 'ROP e un Funzionario di Settore'} solo se per la Neve Ghiaccio sono persone diverse da quelle del SAF. Se resta vuoto, per la Neve Ghiaccio valgono i ruoli del SAF.</p>` : ''}
       ${rr.map(r => { const i = RUOLI.indexOf(r), pu = r.modificabile;
         return `<div class="ruolo-riga"><div><small>${esc(SIGLE_RUOLO[r.ruolo] || r.ruolo)}${r.max > 1 ? ` (${r.nomi.length}/${r.max})` : ''}</small>
           ${r.nomi.length ? r.nomi.map(n => `<div class="ruolo-nome">${esc(n.split(' - ')[0])}${pu ? `<button class="x-nome" title="Rimuovi" data-via="${i}" data-nome="${esc(n.split(' - ')[0])}">✕</button>` : ''}</div>`).join('') : '<span class="vuoto">non nominato</span>'}</div>
           ${pu ? (r.nomi.length < r.max ? `<button class="btn grigio piccolo" data-ruolo="${i}">➕ ${r.max > 1 ? 'Aggiungi' : 'Nomina'}</button>` : r.max === 1 ? `<button class="btn grigio piccolo" data-ruolo="${i}">✏️ Cambia</button>` : '<small>completo</small>')
                : '<small>dalla Direzione</small>'}<div class="modifica" id="rm-${i}" hidden></div></div>`; }).join('')}
-      ${RUOLI_DIR ? '' : (() => { const rt = rtDelSettore(st), k = esc(st); return `<div class="ruolo-riga"><div><small>Referenti di turno${rt.length ? ` (${rt.length})` : ''}</small>
+      ${RUOLI_DIR || rr.some(r => r.facoltativo) ? '' : (() => { const rt = rtDelSettore(st), k = esc(st); return `<div class="ruolo-riga"><div><small>Referenti di turno${rt.length ? ` (${rt.length})` : ''}</small>
           ${rt.length ? rt.map(n => `<div class="ruolo-nome">${esc(n)}${RUOLI_RTT[n] ? ` <span class="badge">turno ${esc(RUOLI_RTT[n])}</span>` : ''}<button class="x-nome" title="Rimuovi" data-rtvia="${k}" data-nome="${esc(n)}">✕</button></div>`).join('') : '<span class="vuoto">nessuno</span>'}</div>
           <div><button class="btn grigio piccolo" data-rtadd="${k}">➕ Aggiungi</button></div></div>
           <div class="modifica" id="rt-${k.replace(/[^a-z0-9]/gi, '_')}" hidden style="flex-wrap:wrap;gap:6px;padding:0 10px 10px"></div>`; })()}
