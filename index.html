@@ -2384,7 +2384,7 @@ function disegnaPersonaleComando() {
         <div class="riga-btn pc-turno" style="margin-top:6px;align-items:center">${selTurno(T[p[0]], esc(p[0]))}<button class="btn grigio piccolo" data-tsave="${esc(p[0])}" disabled>💾 Salva</button></div>
         ${(PC.refTurno || {})[p[0]] ? `<div style="margin-top:4px"><span class="badge b-oggi">🕐 Referente del turno ${esc((PC.refTurnoTurni || {})[p[0]] || (T[p[0]] || [])[0] || '?')} · ${esc(PC.refTurno[p[0]])}</span></div>` : ''}
         ${(PC.nonIdonei || []).filter(n => n.nome === p[0]).map(n => `<div class="riga-btn" style="margin-top:4px;align-items:center"><span class="badge" style="background:#c62828;color:#fff">⛔ Non idoneo · ${esc(n.corso)}</span><small style="flex:1;opacity:.8">dal ${esc(String(n.dal).slice(0, 10))}${n.motivo ? ' · ' + esc(n.motivo) : ''}</small><button class="btn grigio piccolo" data-nitogli="${esc(p[0])}" data-nicorso="${esc(n.corso)}">Togli</button></div>`).join('')}
-        <div class="riga-btn" style="margin-top:6px"><button class="btn grigio piccolo" data-pfix="${esc(p[0])}">✏️ Sistema</button>
+        <div class="riga-btn" style="margin-top:6px"><button class="btn grigio piccolo" data-pfix="${esc(p[0])}">✏️ Sistema</button><button class="btn grigio piccolo" data-pprof="${esc(p[0])}">📋 Profilazione e corsi</button>
           ${qi ? `<button class="btn grigio piccolo" data-qrie="${esc(p[0])}">↩️ Rientro in servizio</button>` : `<button class="btn grigio piccolo" data-qset="${esc(p[0])}">🪑 Quiescenza</button>`}
           <button class="btn grigio piccolo" data-pvia="${esc(p[0])}">🗑️ Togli</button>
           <button class="btn grigio piccolo" data-niset="${esc(p[0])}">⛔ Non idoneo</button>
@@ -2419,6 +2419,7 @@ function disegnaPersonaleComando() {
   const invia = async (dati, ok) => { try { attesa('Salvo…'); await apiPost(Object.assign({ comando: PC.comando }, dati)); attesa(); toast(ok); PERSONE = null; apriPersonaleComando(PC.comando); } catch (e) { attesa(); toast(e.message, 6000); } };
   const qualOpz = sel => `<option value="">— qualifica —</option>` + PC.qualifiche.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
   $('pc-add').onclick = () => editorPersona(null, qualOpz(''), d => invia(Object.assign({ a: 'personaleModifica', azione: 'AGGIUNTO' }, d, { comando: PC.comando }), '➕ Aggiunto'));
+  box.querySelectorAll('[data-pprof]').forEach(b => b.onclick = () => profilazionePerConto(b.dataset.pprof, PC.comando));
   box.querySelectorAll('[data-pfix]').forEach(b => b.onclick = () => { const p = PC.persone.find(x => x[0] === b.dataset.pfix);
     editorPersona(p, qualOpz(p[1]), d => invia({ a: 'personaleModifica', azione: 'SISTEMATO', nome: p[0], qual: d.qual !== p[1] ? d.qual : '', nuovoNome: d.nome !== p[0] ? d.nome : '', nuovoComando: d.comando !== PC.comando ? d.comando : '' }, '✏️ Sistemato')); });
   box.querySelectorAll('[data-pvia]').forEach(b => b.onclick = () => { const m = prompt('Togli ' + b.dataset.pvia + ' dal personale del Comando.\nMotivo (es. trasferito a…, cessato, doppione):'); if (m && m.trim()) invia({ a: 'personaleModifica', azione: 'TOLTO', nome: b.dataset.pvia, motivo: m.trim() }, '🗑️ Tolto'); });
@@ -3760,9 +3761,17 @@ async function aggiornaDati() {
   if ($('dati-turno')) modificaTurno('dati-turno', aggiornaDati);
   collegaExtra();
 }
-async function compilaProfilazione() {
+// Referente di Comando, ROP…: sistema la profilazione di un collega (es. aggiunge un corso che non si è segnato)
+async function profilazionePerConto(nome, comando) {
+  try { attesa('Leggo i dati di ' + nome + '…'); const d = await apiPost({ a: 'mieiDati', nome, comando, perConto: 1 }); attesa();
+    if (!d.trovato) return toast('Profilazione di ' + nome + ' non trovata nell\'elenco', 6000);
+    await compilaProfilazione(d);
+  } catch (e) { attesa(); toast(e.message, 7000); }
+}
+async function compilaProfilazione(perConto) {
+  if (perConto && perConto.type) perConto = null;   // chiamata da un pulsante (evento)
   try {
-    const s = await schema('profilazione'), w0 = nuovoStato(s, 'semplice', {}), r = {}, d = MIEI_DATI && MIEI_DATI.trovato ? MIEI_DATI : null;
+    const s = await schema('profilazione'), w0 = nuovoStato(s, 'semplice', {}), r = {}, d = perConto || (MIEI_DATI && MIEI_DATI.trovato ? MIEI_DATI : null);
     precompila(w0); Object.assign(r, w0.risposte);
     const norma = x => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
     const scegli = (it, v) => (it.scelte || []).map(c => c.v).find(c => norma(c) === norma(v));
@@ -3775,6 +3784,7 @@ async function compilaProfilazione() {
       else if (d.completo && /codice fiscale/.test(t)) r[it.id] = d.cf;
       else if (d.completo && /e-?mail/.test(t)) r[it.id] = d.email;
       else if (d.completo && /cellulare|telefono/.test(t)) r[it.id] = d.cellulare;
+      else if (perConto && /appartenenza/.test(t) && !/amministrazione|ente\b|associazione/.test(t) && it.scelte) { const c = scegli(it, d.comando); if (c) r[it.id] = c; }
       else if (/amministrazione|ente\b|associazione/.test(t) && it.scelte) {
         const c = d.ente ? scegli(it, d.ente) : (!d.nonvvf ? (it.scelte || []).map(x => x.v).find(x => /vigili del fuoco|cnvvf/i.test(x)) : null);
         if (c) r[it.id] = c;
@@ -3785,6 +3795,8 @@ async function compilaProfilazione() {
       }
     });
     await avviaWizard('profilazione', 'semplice', r, null);
+    if (perConto) { W.perConto = { nome: d.nominativo, comando: d.comando }; disegnaPagina();
+      toast('✏️ Profilazione di ' + d.nominativo + ': aggiungi o correggi (es. i corsi) e invia', 6000); }
   } catch (e) { toast('Errore: ' + e.message, 5000); }
 }
 // Riempie in automatico le domande che riguardano chi compila
@@ -4683,6 +4695,7 @@ function disegnaPagina() {
   let h = w.piano ? `<div class="avviso blu">📌 Ti registri a <span class="codice">${esc(w.piano.codice)}</span> ${esc(w.piano.comando || '')}${w.piano.squadra ? ' · ' + esc(w.piano.squadra) : ''}${w.piano.tipologia ? '<br>' + esc(w.piano.tipologia) : ''}</div>` : '';
   h += `<div class="pag-testa">${p.titolo && !titoloVecchioModulo(p.titolo) ? `<h2>${esc(p.titolo)}</h2>` : ''}${p.descr ? `<div class="descr">${linkify(p.descr)}</div>` : ''}</div>`;
   if (soloRegistro(w)) h += `<div class="avviso blu">📝 <b>Compilazione semplificata</b> per ${esc(valore(RE.tipologia, w))}: niente matrice, mezzi e presidi; il PDF è il solo registro presenze.</div>`;
+  if (w.perConto) h += `<div class="avviso blu">✏️ Stai compilando la profilazione <b>per conto di ${esc(w.perConto.nome)}</b> (${esc(w.perConto.comando)}): i dati restano i suoi, tu non cambi profilo.</div>`;
   if (w.s.soloTest && i === 0) h += '<div class="avviso giallo avv-collaudo">🧪 Fase di prova: il piano parte come <b>Test</b> e il PDF arriva solo all\'indirizzo di test.</div>';
   if (its.some(codiceVoce)) h += '<div id="rischio-box"></div>';
   if (its.some(it => RE.meteo.test(it.titolo) || RE.temperatura.test(it.titolo))) h += '<div id="meteo-box"></div>';
@@ -5446,7 +5459,10 @@ async function invia() {
       <div class="riga-btn"><button class="btn oro pieno" onclick="vaiHome()">🏠 Home</button>${W.m === 'piano' ? '<button class="btn grigio" onclick="pdfCorrente()">📄 PDF dal sito</button>' : ''}</div>`;
     W.cur = 'FINE';
     if ($('condividi-box') && W.piano) bloccoCondividi($('condividi-box'), W.piano);
-    if (W.m === 'profilazione') {
+    if (W.m === 'profilazione' && W.perConto) {
+      $('fine-corpo').insertAdjacentHTML('afterbegin', `<div class="avviso verde">✅ Profilazione di <b>${esc(W.perConto.nome)}</b> inviata: corsi e dati si aggiornano negli elenchi e nei report dopo l'elaborazione (di solito pochi minuti).</div>`);
+    }
+    else if (W.m === 'profilazione') {
       if (UTENTE) { UTENTE.datiLetti = ''; lsSet(LS.utente, UTENTE); setTimeout(caricaMancanti, 8000); }   // i dati nuovi arrivano dall'elenco dopo l'invio
       const ts = turnoDa(W);
       const u = utenteDaProfilazione(W) || UTENTE;
@@ -5455,7 +5471,7 @@ async function invia() {
       const k = lv ? LIVELLI.indexOf(W.risposte[lv.id] || '') : -1;
       if (u && k > 0) { u.richiesta = { livello: k }; apiPost({ a: 'richiediLivello', nome: u.nome, comando: u.comando, livello: k, motivo: mv ? W.risposte[mv.id] || '' : '' }).catch(e => toast('Richiesta non inviata: ' + e.message, 5000)); }
     }
-    if (W.m === 'profilazione' && UTENTE) { const u = utenteDaProfilazione(W); if (u) { UTENTE = Object.assign({}, UTENTE, u, turnoDa(W)); lsSet(LS.utente, UTENTE); } }
+    if (W.m === 'profilazione' && UTENTE && !W.perConto) { const u = utenteDaProfilazione(W); if (u) { UTENTE = Object.assign({}, UTENTE, u, turnoDa(W)); lsSet(LS.utente, UTENTE); } }
     if (W.m === 'profilazione' && !UTENTE) {
       const u = utenteDaProfilazione(W);
       if (u) {

@@ -1,4 +1,4 @@
-/** [beta 2026-12-16 a · release 2026.12.1]
+/** [beta 2026-12-16 b · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -1531,7 +1531,11 @@ function betaMieiDati_(d) {
   const nome = String(d.nome || '').trim(), comando = String(d.comando || '').trim();
   if (!nome) throw new Error('Nominativo mancante');
   const s = betaSessione_(d.token);
-  const completo = !!(s && s.nome === nome && s.comando === comando);
+  // per conto di un altro: chi gestisce il personale del Comando (Referente di Comando / Direzione, ROP, Funzionario, amministratori)
+  // vede i dati completi e può reinviare la sua profilazione (es. aggiungere un corso che non si è segnato)
+  const perConto = !!d.perConto && !!s && !(s.nome === nome && s.comando === comando);
+  if (perConto) { const a = betaRichiedi_(d.token, 0); if (!betaPuoQuiescenza_(a, comando)) throw new Error('🔒 Puoi sistemare la profilazione solo del personale del tuo Comando'); }
+  const completo = !!(s && s.nome === nome && s.comando === comando) || perConto;
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   let r = null, fonte = '';
   for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
@@ -1566,7 +1570,7 @@ function betaMieiDati_(d) {
     corsi: betaDividiCorsi_(r[6]), ente: nonvvf ? (String(r[7] || '').trim() || ente) : ente,
     categoria: nonvvf ? '' : String(r[9] || '').trim(),
     aggiornato: String(r[0] || ''),
-    extra: completo ? betaLeggiExtra_(nome, comando).extra : null
+    extra: completo && !perConto ? betaLeggiExtra_(nome, comando).extra : null, perConto
   };
 }
 // ---- dati aggiuntivi dell'area personale: patente, visita medica, libretto, certificato INSARAG e vaccinazioni

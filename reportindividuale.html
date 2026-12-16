@@ -134,6 +134,13 @@
 
     /* ---------- CONTENUTO ---------- */
     #content { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px; box-sizing: border-box; }
+    /* telefono: intestazione e filtri occupano quasi tutto lo schermo, quindi la pagina scorre tutta insieme
+       (prima il report restava in una fessura in fondo) */
+    @media (max-width: 700px), (max-height: 600px) {
+      html, body { height: auto; }
+      body { display: block; }
+      #content { overflow: visible; padding: 10px; }
+    }
     .wrap { max-width: 1150px; margin: 0 auto; }
     .msg {
       margin: 40px auto; max-width: 560px; text-align: center; color: var(--gold); border: 1px solid var(--gold);
@@ -1347,6 +1354,10 @@ function riepilogoAnno(att, y) {
 
 // Corsi a cui conta un'attività PER QUESTA PERSONA: se l'addestramento è di un corso che la persona non ha
 // (es. SAF AVANZATO senza averlo) le ore vanno nel corso più alto che ha nella stessa categoria (es. SAF BASICO)
+// Specializzazioni che NON scendono nel corso base: un'uscita Neve Ghiaccio (movimentazione, ricerca ARVA…)
+// non ha attinenza con il SAF Basico, quindi chi non ha il corso NEGH non se la vede contare lì
+const NON_RIDIRETTI = [/\bnegh\b|neve\s*ghiaccio/i];
+const nonRidiretto = c => NON_RIDIRETTI.some(re => re.test(c.tipologia || c.nome || ''));
 function corsiEff(p, a) {
   if (a._effP === p) return a._eff;
   const poss = [...p.corsiPossesso].filter(c => !DI_TUTTI.includes(c));
@@ -1355,7 +1366,7 @@ function corsiEff(p, a) {
     out = new Set(); a.ridiretto = new Map();
     a.corsi.forEach(c => {
       if (p.corsiPossesso.has(c) || DI_TUTTI.includes(c)) { out.add(c); return; }
-      const giu = poss.filter(x => categoriaDi(x) === categoriaDi(c) && x.ordine < c.ordine).sort((x, z) => z.ordine - x.ordine)[0];
+      const giu = nonRidiretto(c) ? null : poss.filter(x => categoriaDi(x) === categoriaDi(c) && x.ordine < c.ordine).sort((x, z) => z.ordine - x.ordine)[0];
       if (giu) { out.add(giu); a.ridiretto.set(c, giu); } else out.add(c);
     });
   }
