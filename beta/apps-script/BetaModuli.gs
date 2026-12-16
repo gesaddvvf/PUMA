@@ -1,4 +1,4 @@
-/** [beta 2026-12-15 t · release 2026.12.1]
+/** [beta 2026-12-16 a · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -24,7 +24,7 @@ const BETA_FOGLIO_BOZZE = 'BETA_Pianificazioni';
 
 // COLLAUDO: true = il Piano delle Operazioni parte SEMPRE come "Test"
 // (mail solo all'indirizzo di test). A collaudo finito: false.
-const BETA_SOLO_TEST    = true;
+const BETA_SOLO_TEST    = false;
 
 // Moduli gestiti: la chiave è quella usata dalla pagina, "foglio" è la scheda
 // risposte del DB a cui è collegato il Modulo Google.
