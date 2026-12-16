@@ -3890,10 +3890,20 @@ const EXTRA_CONDIZIONATI = [
 ];
 // Domande spostate a video in un'altra sezione (la logica dei salti resta quella del modulo)
 const SPOSTA = [{ modulo: 'piano', re: /tipologia addestramento/i, pagina: 0 }];
+const ENTI_EXTRA = ['Esercito', 'Aeronautica Militare', 'Marina Militare'];
 function arricchisci(s) {   // inserisce i campi condizionati subito dopo la domanda indicata
   // funzione ICS: se ne possono scegliere più di una (si scrivono separate da virgola)
   if (s.modulo === 'registrazione') s.pagine.forEach(p => p.items.forEach(it => { if (/incident command|funzione ics/i.test(it.titolo || '') && it.scelte && it.tipo !== 'CHECKBOX') { it.tipoOrig = it.tipo; it.tipo = 'CHECKBOX'; it.aiuto = ((it.aiuto || '') + ' Almeno una, anche più di una.').trim(); }
     if (/incident command|funzione ics/i.test(it.titolo || '') && it.scelte) it.obbl = true; }));   // funzione ICS: almeno una, sempre
+  // Enti non VVF aggiunti dall'app (il Modulo Google non si tocca): stessi salti di pagina di un altro ente non VVF
+  s.pagine.forEach(p => p.items.forEach(it => {
+    if (!/amministrazione|associazione/i.test(it.titolo || '') || !it.scelte || !it.scelte.length || it.tipo === 'CHECKBOX') return;
+    const v = it.scelte.map(c => String(c.v).trim().toLowerCase());
+    const mod = it.scelte.find(c => !/vigili del fuoco|cnvvf|quiescenza|^\s*altr/i.test(c.v)) || it.scelte.find(c => !/vigili del fuoco|cnvvf|quiescenza/i.test(c.v));
+    const pos = it.scelte.findIndex(c => /^\s*altr/i.test(c.v));
+    const nuovi = ENTI_EXTRA.filter(e => !v.includes(e.toLowerCase())).map(e => Object.assign({}, mod || {}, { v: e }));
+    if (nuovi.length) it.scelte.splice(pos < 0 ? it.scelte.length : pos, 0, ...nuovi);
+  }));
   SPOSTA.filter(x => x.modulo === s.modulo).forEach(x => s.pagine.forEach(p => p.items.forEach(it => { if (x.re.test(it.titolo || '')) it.mostraSu = x.pagina; })));
   EXTRA_CONDIZIONATI.filter(g => g.modulo === s.modulo).forEach(g => s.pagine.forEach(p => {
     const i = p.items.findIndex(it => g.dopo.test(it.titolo || ''));
