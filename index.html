@@ -2373,7 +2373,12 @@ function disegnaPersonaleComando() {
   const el = PC.persone.filter(p => (!q || (p[0] + ' ' + (p[2] || '') + ' ' + p[1]).toLowerCase().includes(q)) && (!PC_T || tk(p) === PC_T));
   const conta = k => PC.persone.filter(p => tk(p) === k).length;
   const nQ = PC.persone.filter(p => p[4] === 'Q').length;
-  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0"><b>${esc(PC.comando)}</b> · ${PC.persone.length} persone${nQ ? ` · ${nQ} in quiescenza` : ''}. Le modifiche valgono in P.U.M.A. (accesso, elenchi, piani); l'elenco ufficiale del personale non cambia.</p>
+  // Referente di Direzione: i Comandi della sua Direzione; Referente nazionale e Super amministratori: tutti
+  const lv = livEff(), miaDir = direzioneDi(UTENTE.comando);
+  const comSel = lv >= 4 ? (PERSONE || []).map(c => c.comando).filter(c => lv >= 5 || direzioneDi(c) === miaDir || c === miaDir).sort((a, b) => a.localeCompare(b, 'it')) : [];
+  if (comSel.length && !comSel.includes(PC.comando)) comSel.unshift(PC.comando);
+  const selCom = comSel.length > 1 ? `<div class="riga-btn" style="margin:0 0 8px;align-items:center"><label style="font-size:13px;white-space:nowrap">🏢 Comando</label><select id="pc-com" style="flex:1">${comSel.map(c => `<option${c === PC.comando ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>` : '';
+  box.innerHTML = selCom + `<p class="intro" style="font-size:13px;margin-top:0"><b>${esc(PC.comando)}</b> · ${PC.persone.length} persone${nQ ? ` · ${nQ} in quiescenza` : ''}. Le modifiche valgono in P.U.M.A. (accesso, elenchi, piani); l'elenco ufficiale del personale non cambia.</p>
     ${PC.richieste.length ? `<div class="avviso giallo"><b>🪑 Richieste di quiescenza</b>${PC.richieste.map(r => `<div class="riga-btn" style="margin-top:6px;align-items:center"><span style="flex:1">${esc(r.nome)} · dal ${esc(dataIt(r.dal))}</span>
         <button class="btn verde piccolo" data-qok="${esc(r.nome)}">Conferma</button><button class="btn grigio piccolo" data-qno="${esc(r.nome)}">Rifiuta</button></div>`).join('')}</div>` : ''}
  <div class="seg-tab" style="margin:8px 0;flex-wrap:wrap">${[['', 'Tutti'], ...'ABCDMNEFHI'.split('').map(x => [x, x]), ['G', 'Giorn.'], ['-', 'Senza']].filter(([k]) => !k || k === PC_T || k === 'G' || k === '-' || 'ABCD'.includes(k) || conta(k)).map(([k, n]) => `<button class="${PC_T === k ? 'on' : ''}" data-ft="${k}">${n}${k ? ' ' + conta(k) : ''}</button>`).join('')}</div>
@@ -2419,6 +2424,7 @@ function disegnaPersonaleComando() {
   const invia = async (dati, ok) => { try { attesa('Salvo…'); await apiPost(Object.assign({ comando: PC.comando }, dati)); attesa(); toast(ok); PERSONE = null; apriPersonaleComando(PC.comando); } catch (e) { attesa(); toast(e.message, 6000); } };
   const qualOpz = sel => `<option value="">— qualifica —</option>` + PC.qualifiche.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
   $('pc-add').onclick = () => editorPersona(null, qualOpz(''), d => invia(Object.assign({ a: 'personaleModifica', azione: 'AGGIUNTO' }, d, { comando: PC.comando }), '➕ Aggiunto'));
+  if ($('pc-com')) $('pc-com').onchange = e => { PC_Q = ''; PC_T = ''; apriPersonaleComando(e.target.value); };
   box.querySelectorAll('[data-pprof]').forEach(b => b.onclick = () => profilazionePerConto(b.dataset.pprof, PC.comando));
   box.querySelectorAll('[data-pfix]').forEach(b => b.onclick = () => { const p = PC.persone.find(x => x[0] === b.dataset.pfix);
     editorPersona(p, qualOpz(p[1]), d => invia({ a: 'personaleModifica', azione: 'SISTEMATO', nome: p[0], qual: d.qual !== p[1] ? d.qual : '', nuovoNome: d.nome !== p[0] ? d.nome : '', nuovoComando: d.comando !== PC.comando ? d.comando : '' }, '✏️ Sistemato')); });
