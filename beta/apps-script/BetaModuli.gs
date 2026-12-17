@@ -1,4 +1,4 @@
-/** [beta 2026-12-16 d · release 2026.12.1]
+/** [beta 2026-12-17 a · release 2026.12.1]
  * P.U.M.A. BETA — Moduli web al posto dei Moduli Google
  * ---------------------------------------------------------------
  * Progetto Apps Script AUTONOMO (nuovo progetto, NON quello del foglio,
@@ -2081,13 +2081,26 @@ function betaRichiediLivello_(d) {
   return { richiesta: liv };
 }
 // ---- gestione (Referenti e Super amministratori)
+// codice fiscale e qualifica per nome+Comando (da Elenco_Filtrato), per le schermate di gestione (livelli, ruoli)
+function betaAnagrafica_() {
+  const c = CacheService.getScriptCache(), x = c.get('anagr1'); if (x) return JSON.parse(x);
+  const o = {}; SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues().slice(1).forEach(r => {
+    const nome = String(r[1] || '').split(' - ')[0].trim(), cf = String(String(r[1] || '').split(' - ')[1] || '').trim().toUpperCase(), com = String(r[2] || '').trim();
+    if (nome && com) o[nome + '|' + com] = [cf, String(r[3] || '').trim()];
+    if (nome && cf) o[nome + '|' + cf] = [cf, String(r[3] || '').trim()];
+  });
+  try { c.put('anagr1', JSON.stringify(o), 900); } catch (e) {}
+  return o;
+}
 function betaUtenti_(d) {
   const a = betaRichiedi_(d.token, 2);
   const v = betaFoglioUtenti_().getDataRange().getValues().slice(1);
   const visibili = v.filter(r => r[0] && (a.livello >= BETA_GEN || betaPuoGestire_(a, r[0], r[1], 1)));
+  let an = {}; try { an = betaAnagrafica_(); } catch (e) {}
   return { admin: { livello: a.livello }, assistenza: betaElencoAssistenza_(a), utenti: visibili.map(r => ({
     nome: r[0], comando: r[1], livello: betaSuper_(r[0]) ? BETA_SUPER : Number(r[2]) || 0, richiesta: r[3] === '' ? null : Number(r[3]), motivo: r[4],
-    dataRichiesta: r[5] instanceof Date ? r[5].toISOString() : r[5], decisoDa: r[6], haPassword: !!r[9], k: r[15] || '' })) };
+    dataRichiesta: r[5] instanceof Date ? r[5].toISOString() : r[5], decisoDa: r[6], haPassword: !!r[9], k: r[15] || '',
+    cf: (an[String(r[0]).trim() + '|' + String(r[1]).trim()] || [])[0] || '', qual: (an[String(r[0]).trim() + '|' + String(r[1]).trim()] || [])[1] || '' })) };
 }
 function betaDecidi_(d) {
   const a = betaRichiedi_(d.token, 2);
@@ -2468,7 +2481,10 @@ function betaRuoli_(d) {
     max: r[0] === 'Staff' ? BETA_STAFF_MAX : 1, facoltativo: r[1] === BETA_NEGH,
     modificabile: r[0] === 'Responsabile Operativo Regionale' ? dir : true }));
   let refTurno = {}, refTurnoTurni = {}; if (!dir) try { refTurno = betaRefTurniComando_(ente); refTurnoTurni = betaTurniRefComando_(ente); } catch (e) {}
-  return { comando: ente, direzione: dir, ruoli, refTurno, refTurnoTurni };
+  // qualifica di ogni nominato (dal codice fiscale, che sta nel nome "Cognome Nome - CF")
+  let an = {}; try { an = betaAnagrafica_(); } catch (e) {}
+  const qual = {}; ruoli.forEach(r => r.nomi.forEach(n => { const p = n.split(' - '), q = (an[p[0].trim() + '|' + String(p[1] || '').trim().toUpperCase()] || an[p[0].trim() + '|' + ente] || [])[1]; if (q) qual[n] = q; }));
+  return { comando: ente, direzione: dir, ruoli, refTurno, refTurnoTurni, qual };
 }
 // persona "Cognome Nome - CF" del Comando, o di un Comando della Direzione
 function betaPersonaRuolo_(nome, ente) {
