@@ -2448,6 +2448,1035 @@
 ]
 ]
 },
+"USAR": {
+"facile": [
+[
+"Che cosa significa la sigla USAR?",
+[
+"Urban Search And Rescue",
+"Urban Safety And Risk",
+"Unità Soccorso Aereo Rapido",
+"United Search And Recovery"
+],
+"Urban Search And Rescue: ricerca e soccorso in ambiente urbano."
+],
+[
+"Di che cosa si occupa principalmente il sistema USAR?",
+[
+"Ricerca e soccorso di persone disperse sotto le macerie",
+"Spegnimento di incendi boschivi",
+"Recupero di persone in acque profonde",
+"Controllo degli impianti antincendio"
+],
+"Le squadre USAR cercano, raggiungono ed estricano le vittime di crolli."
+],
+[
+"Qual è l'obiettivo principale in una macro emergenza?",
+[
+"Salvare più vite possibile",
+"Rimuovere tutte le macerie",
+"Ripristinare la viabilità",
+"Recuperare i beni di valore"
+],
+"Il manuale lo indica come obiettivo principale."
+],
+[
+"Come si chiama la ricerca fatta chiamando a voce le vittime e restando in ascolto?",
+[
+"Call out",
+"Cribbing",
+"Marking",
+"Briefing"
+],
+"Il call out è la ricerca a chiamata, utile per trovare persone vive e coscienti."
+],
+[
+"Nella zonizzazione, che cos'è la zona rossa?",
+[
+"La zona operativa e pericolosa",
+"La zona di riposo delle squadre",
+"La zona per i media e le autorità",
+"Il parcheggio degli automezzi"
+],
+"In zona rossa entrano solo i soccorritori impegnati nelle operazioni."
+],
+[
+"Nella zonizzazione, che cos'è la zona verde?",
+[
+"La zona sicura, non operativa e non pericolosa",
+"La zona operativa e pericolosa",
+"Il punto in cui si trova la vittima",
+"La zona dove sta la squadra in stand by"
+],
+"È lo spazio oltre la zona gialla, dove possono stare sanitari, Forze di Polizia, media e familiari."
+],
+[
+"Quale lettera si usa per marcare il punto in cui si trova una vittima?",
+[
+"V",
+"X",
+"S",
+"P"
+],
+"Si applica una grande «V» vicino al punto in cui si trova la vittima, viva o deceduta."
+],
+[
+"Nella marcatura della vittima, che cosa indica la lettera «L»?",
+[
+"Una vittima viva confermata",
+"Una vittima deceduta",
+"Il lato sinistro dell'edificio",
+"Una zona allagata"
+],
+"La «L» sotto la «V» indica le vittime vive confermate; il numero dice quante sono."
+],
+[
+"Nella marcatura della vittima, che cosa indica la lettera «D»?",
+[
+"Una vittima deceduta confermata",
+"Una vittima dispersa",
+"La direzione di ingresso",
+"La presenza di detriti"
+],
+"La «D» sotto la «V» indica i deceduti confermati, seguita dal loro numero."
+],
+[
+"Che cosa segnalano tre suoni brevi ripetuti?",
+[
+"L'evacuazione immediata",
+"La ripresa delle operazioni",
+"Il cambio turno",
+"Il ritrovamento di una vittima"
+],
+"Tre segnali brevi di un secondo ciascuno, ripetuti, ordinano l'evacuazione."
+],
+[
+"Che cosa segnala un solo suono lungo?",
+[
+"Cessare le operazioni e fare silenzio",
+"Evacuare il sito",
+"Riprendere le operazioni",
+"Chiamare il medico"
+],
+"Un segnale lungo di tre secondi chiede di fermarsi e fare silenzio."
+],
+[
+"Quale senso del cane è fondamentale nella ricerca sotto le macerie?",
+[
+"L'olfatto",
+"La vista",
+"Il gusto",
+"Il tatto"
+],
+"Il cane fiuta l'odore che esce dalle macerie e segnala quel punto."
+],
+[
+"Da chi è formata un'unità cinofila?",
+[
+"Dal conduttore e dal cane insieme",
+"Solo dal cane",
+"Solo dal conduttore",
+"Da due cani"
+],
+"L'unità cinofila è l'insieme delle due componenti."
+],
+[
+"Che cosa succede alla probabilità di sopravvivenza delle vittime con il passare del tempo?",
+[
+"Diminuisce rapidamente",
+"Aumenta",
+"Resta uguale",
+"Dipende solo dall'età"
+],
+"Per questo il fattore tempo è decisivo nel soccorso sotto le macerie."
+],
+[
+"Chi può accedere alla zona rossa di un sito USAR?",
+[
+"Solo i soccorritori impegnati nelle operazioni",
+"Anche i parenti delle vittime",
+"Anche i giornalisti",
+"Chiunque indossi un casco"
+],
+"La zona rossa è pericolosa; ogni altro accesso deve essere autorizzato dal ROS."
+],
+[
+"Quali sono i tre livelli dei moduli USAR?",
+[
+"Light, Medium e Heavy",
+"Basico, Avanzato ed Esperto",
+"Primo, Secondo e Terzo",
+"Small, Regular e Large"
+],
+"Li individua la circolare EM 05/2013, in linea con INSARAG."
+],
+[
+"Che cos'è il cribbing?",
+[
+"Un castello di listelli di legno per stabilizzare i carichi",
+"Un tipo di ricerca con i cani",
+"Un segnale acustico di allarme",
+"Una barella per spazi stretti"
+],
+"È un puntellamento speditivo fatto di elementi in legno disposti a strati.",
+"USARL"
+],
+[
+"Da quante persone è composto il modulo USAR Light?",
+[
+"20",
+"9",
+"38",
+"60"
+],
+"L'organico previsto è di 20 persone.",
+"USARL"
+],
+[
+"Quante ore dura il corso di formazione per operatore USAR Light?",
+[
+"36 ore",
+"12 ore",
+"72 ore",
+"120 ore"
+],
+"È un modulo intensivo settimanale di 36 ore.",
+"USARL"
+],
+[
+"Quanti sono i livelli operativi ASR descritti dal manuale USAR Light?",
+[
+"Cinque",
+"Due",
+"Tre",
+"Dieci"
+],
+"Vanno da ASR 1 ad ASR 5.",
+"USARL"
+],
+[
+"Che cosa significa la sigla ASR?",
+[
+"Assessment, Search and Rescue",
+"Area Sicura di Raccolta",
+"Azione di Soccorso Rapido",
+"Addetto alla Sicurezza e al Riposo"
+],
+"Valutazione, ricerca e soccorso.",
+"USARL"
+],
+[
+"Che cos'è il «fact sheet» di un modulo USAR?",
+[
+"La scheda informativa che presenta il modulo",
+"Il registro delle vittime estricate",
+"L'elenco dei turni di riposo",
+"La mappa dei settori"
+],
+"È il «biglietto da visita» del modulo: personale, capacità, attrezzature e necessità.",
+"USARL"
+],
+[
+"Che forma ha la marcatura rapida RCM?",
+[
+"Un rombo (diamante)",
+"Un cerchio",
+"Un triangolo",
+"Una croce"
+],
+"È a forma di diamante, con dentro una «C» o una «D».",
+"USARL"
+],
+[
+"Nella marcatura rapida RCM, che cosa indica la lettera «C»?",
+[
+"Clear: nessuna vittima rimasta",
+"Crollo imminente",
+"Cane impiegato",
+"Campo base"
+],
+"«Clear» indica che l'area è sgombra da vittime vive e decedute.",
+"USARL"
+],
+[
+"Chi ha il compito di vigilare sul sito e avvertire la squadra in caso di pericolo?",
+[
+"La sentinella",
+"Il logista",
+"L'autista",
+"Il conduttore cinofilo"
+],
+"La sentinella controlla il sito e dà l'allarme con i segnali sonori convenzionali.",
+"USARL"
+],
+[
+"Quale documento è il «diario di bordo» dove si annota ogni operazione in ordine di tempo?",
+[
+"Il diario delle operazioni",
+"Il fact sheet",
+"Il modulo intervista",
+"La scheda vittima dispersa"
+],
+"Vi si annota tutto, dalla mobilitazione al post missione.",
+"USARL"
+],
+[
+"Da quante unità del CNVVF è composto il modulo USAR Medium, oltre alla componente sanitaria?",
+[
+"38",
+"20",
+"12",
+"9"
+],
+"Il manuale indica 38 unità operative più la componente sanitaria.",
+"USARM"
+],
+[
+"Quante ore di formazione prevede il corso USAR Medium?",
+[
+"72 ore",
+"36 ore",
+"24 ore",
+"16 ore"
+],
+"Il corso si svolge presso il Centro di Formazione Nazionale USAR.",
+"USARM"
+],
+[
+"Con quale sigla si indicano le unità cinofile nei moduli USAR?",
+[
+"K9",
+"C4",
+"DOG1",
+"UCC"
+],
+"K9 è la sigla internazionale delle unità cinofile.",
+"USARM"
+],
+[
+"Chi dirige le attività del modulo USAR Medium?",
+[
+"Il Team Leader",
+"Il logista on site",
+"La sentinella",
+"Il tecnico NBCR"
+],
+"Il Team Leader definisce strategia, tattica e sicurezza del modulo.",
+"USARM"
+],
+[
+"Che cosa indica la sigla BoO?",
+[
+"La base operativa del team",
+"Il bollettino delle operazioni",
+"La barella per l'estricazione",
+"La squadra di ricognizione"
+],
+"BoO sta per Base of Operations, cioè il campo base.",
+"USARM"
+],
+[
+"Dove vengono registrati i training e gli interventi del singolo operatore USAR?",
+[
+"Sul Libretto Individuale USAR",
+"Sul fact sheet del modulo",
+"Sul pannello informativo del sito",
+"Sulla scheda della vittima"
+],
+"La registrazione è a cura degli operatori stessi.",
+"USARM"
+],
+[
+"In quale zona si fa il taglio del legname per i puntellamenti?",
+[
+"In zona sicura",
+"Sopra le macerie",
+"Accanto alla vittima",
+"In zona pericolosa"
+],
+"In zona pericolosa si entra solo per completare l'installazione.",
+"USARM"
+]
+],
+"medio": [
+[
+"Che cos'è INSARAG?",
+[
+"L'organizzazione che definisce gli standard internazionali USAR",
+"Il centro europeo per gli incendi boschivi",
+"Un'attrezzatura per la ricerca acustica",
+"Il registro italiano dei cani da soccorso"
+],
+"È il gruppo consultivo internazionale di ricerca e soccorso, nell'ambito delle Nazioni Unite (OCHA)."
+],
+[
+"Qual è la sequenza corretta delle tre fasi delle operazioni su un sito?",
+[
+"Valutazione, ricerca, salvataggio",
+"Ricerca, valutazione, salvataggio",
+"Salvataggio, ricerca, valutazione",
+"Ricerca, salvataggio, valutazione"
+],
+"Prima si valuta l'operabilità dello scenario, poi si cerca e infine si salva."
+],
+[
+"Quale zona, attigua alla rossa, ospita la sentinella e la squadra in stand by?",
+[
+"La zona arancione",
+"La zona verde",
+"La zona gialla",
+"La zona nera"
+],
+"È operativa ma non pericolosa; vi si trova anche il punto di ritrovo."
+],
+[
+"Che cosa indica la zona nera, all'interno della zona rossa?",
+[
+"Un'area pericolosa da mitigare prima di operare",
+"L'area di riposo delle squadre",
+"Il deposito delle attrezzature",
+"Il posto di comando del team"
+],
+"È definita non operativa: presenta pericoli strutturali o ambientali."
+],
+[
+"In quale zona si collocano il posto di comando del team e il riposo delle squadre?",
+[
+"Zona gialla",
+"Zona rossa",
+"Zona nera",
+"Zona verde"
+],
+"La zona gialla è operativa e non pericolosa, subito dopo la arancione."
+],
+[
+"Con quale segnale sonoro si riprendono le operazioni?",
+[
+"Un suono lungo e uno breve",
+"Tre suoni brevi",
+"Un solo suono lungo",
+"Due suoni lunghi"
+],
+"Un segnale lungo seguito da uno breve indica la ripresa dei lavori."
+],
+[
+"Che cosa segnala esattamente il cane durante la ricerca in maceria?",
+[
+"Il punto da cui esce l'odore della vittima",
+"La posizione esatta della vittima",
+"Il percorso più sicuro per entrare",
+"La presenza di gas"
+],
+"Il cane rileva l'odore: la posizione esatta va poi confermata in modo visivo o strumentale."
+],
+[
+"Perché è utile coinvolgere i parenti delle vittime disperse?",
+[
+"Possono dare informazioni sui luoghi prima del crollo",
+"Possono aiutare a spostare le macerie",
+"Possono sostituire la sentinella",
+"Possono guidare le unità cinofile"
+],
+"Conoscono lo stato dei luoghi prima dell'evento e aiutano a indirizzare la ricerca."
+],
+[
+"Quali strumenti si usano nella ricerca strumentale?",
+[
+"Telecamera, geofono e termocamera",
+"Martinetto, puntello e cuneo",
+"Cesoia, divaricatore e cilindro",
+"Esplosimetro, bussola e GPS"
+],
+"La ricerca strumentale si fa di norma dopo il call out."
+],
+[
+"In quale tipo di edificio crollato è più probabile trovare grandi spazi di sopravvivenza?",
+[
+"Con pilastri e travi in cemento armato",
+"In pietra",
+"In mattoni",
+"In muratura a secco"
+],
+"Pietre e mattoni, di piccola pezzatura, tendono a riempire i vuoti."
+],
+[
+"Durante l'avvicinamento, come ci si comporta con una vittima cosciente e collaborativa?",
+[
+"Si mantiene un contatto verbale costante",
+"Si evita di parlarle",
+"Si parla solo una volta raggiunta",
+"Si lascia parlare solo ai parenti"
+],
+"Il contatto verbale va mantenuto per tutta la durata delle operazioni."
+],
+[
+"Da che cosa deriva la Crush Syndrome?",
+[
+"Da una compressione prolungata di una parte del corpo",
+"Dall'inalazione di polveri",
+"Dal freddo intenso",
+"Da una scossa elettrica"
+],
+"È la sindrome da schiacciamento, tipica degli scenari di crollo."
+],
+[
+"Che cosa serve sempre perché un sanitario possa entrare sotto le macerie?",
+[
+"Il consenso del ROS dei Vigili del Fuoco",
+"Il consenso dei parenti",
+"La richiesta del conduttore cinofilo",
+"L'ordine della sentinella"
+],
+"È il ROS a rispondere della sicurezza nell'area delle operazioni."
+],
+[
+"Nella penetrazione in maceria, quali sono le tre direzioni di avvicinamento alla vittima?",
+[
+"Dall'alto, dal basso e in orizzontale",
+"Da nord, da sud e da est",
+"A pettine, a spirale e a raggiera",
+"Diretta, indiretta e mista"
+],
+"Ognuna ha vantaggi e svantaggi, da valutare secondo lo scenario."
+],
+[
+"Quale operatore valuta la presenza di rischi ambientali sul sito USAR?",
+[
+"L'operatore NBCR",
+"Il logista",
+"L'autista del mezzo",
+"Il conduttore cinofilo"
+],
+"Con la strumentazione rileva gas, sostanze tossiche, radioattive e carenza di ossigeno."
+],
+[
+"Qual è lo scopo del livello ASR 1?",
+[
+"La valutazione di un'area ampia",
+"La ricerca e il salvataggio rapidi",
+"La ricerca a copertura totale",
+"La smobilitazione"
+],
+"Serve a capire l'entità dell'evento e a dividere l'area in settori.",
+"USARL"
+],
+[
+"Qual è lo scopo del livello ASR 2?",
+[
+"Valutare e identificare i siti di lavoro con il triage",
+"Recuperare tutti i deceduti",
+"Dividere l'area vasta in settori",
+"Salvare le vittime sepolte in profondità"
+],
+"Identifica i siti con possibili vittime vive e permette di assegnare le priorità.",
+"USARL"
+],
+[
+"Quale categoria di triage si assegna a un sito con sole vittime decedute?",
+[
+"D",
+"A",
+"B",
+"C"
+],
+"La categoria D significa che sul sito ci sono solo deceduti.",
+"USARL"
+],
+[
+"Quale categoria di triage si assegna a un sito con possibili vittime vive, non confermate?",
+[
+"C",
+"A",
+"B",
+"D"
+],
+"A e B richiedono vittime vive confermate.",
+"USARL"
+],
+[
+"Che cosa indica una linea orizzontale tracciata al centro della marcatura del sito?",
+[
+"Che tutti i lavori sono conclusi",
+"Che c'è un pericolo elettrico",
+"Che il sito è ancora da valutare",
+"Che l'ingresso è vietato ai cani"
+],
+"Si traccia quando sul sito non servono altri lavori.",
+"USARL"
+],
+[
+"Quale dato si scrive fuori dal rettangolo, in basso, nella marcatura del sito?",
+[
+"La categoria di triage",
+"La data",
+"L'identificativo della squadra",
+"Il livello ASR completato"
+],
+"Dentro il rettangolo vanno ID del sito, ID squadra, livello ASR e data; in alto, fuori, i pericoli.",
+"USARL"
+],
+[
+"Quale dei seguenti difetti rende inadatto un listello per il cribbing?",
+[
+"Nodi e cipollature",
+"Sezione quadrata",
+"Colore chiaro",
+"Superficie asciutta"
+],
+"Nodi, cipollature, sfaldature e funghi riducono la capacità di carico.",
+"USARL"
+],
+[
+"Chi nomina la sentinella, l'addetto al varco e la squadra in stand by?",
+[
+"Il Team Leader",
+"Il responsabile sanitario",
+"L'operatore NBCR",
+"Il conduttore cinofilo"
+],
+"Lo fa durante il briefing, al punto di ritrovo.",
+"USARL"
+],
+[
+"Chi può dare il consenso alla ripresa dei lavori dopo un'evacuazione?",
+[
+"Il Team Leader",
+"La sentinella",
+"L'addetto al varco",
+"Il primo operatore uscito"
+],
+"La sentinella può dare l'allarme da sola; la ripresa richiede la verifica del Team Leader.",
+"USARL"
+],
+[
+"Se la vittima ha un arto schiacciato, quando si posiziona il laccio emostatico?",
+[
+"Prima di togliere il peso, su indicazione dei sanitari",
+"Solo dopo aver tolto il peso",
+"Durante il trasporto in ospedale",
+"Mai, in nessun caso"
+],
+"Va messo a monte della zona compressa prima di liberarla.",
+"USARL"
+],
+[
+"Chi svolge nel modulo USAR Medium la valutazione della sicurezza statica delle strutture?",
+[
+"Il funzionario tecnico strutturista",
+"Il funzionario di collegamento",
+"Il logista on site",
+"L'addetto alla ricerca strumentale"
+],
+"Individua anche le soluzioni per mitigare i rischi, come i puntellamenti.",
+"USARM"
+],
+[
+"Chi tiene le relazioni con il sistema locale di Protezione Civile e le altre strutture operative?",
+[
+"Il funzionario di collegamento",
+"Il soccorritore tecnico",
+"Il tecnico NBCR",
+"Il responsabile della squadra"
+],
+"Raccoglie anche informazioni sullo stato dei luoghi e sul numero presunto dei dispersi.",
+"USARM"
+],
+[
+"Quali strutture di coordinamento può installare e gestire un modulo USAR Medium?",
+[
+"UCC e SCC",
+"COC e COM",
+"DICOMAC e CCS",
+"ERCC e CECIS"
+],
+"Sono il coordinamento USAR generale e quello di settore.",
+"USARM"
+],
+[
+"Entro quanto tempo dall'evento è prevista la mobilitazione del modulo USAR Medium?",
+[
+"Entro 12 ore",
+"Entro 30 minuti",
+"Entro 48 ore",
+"Entro 7 giorni"
+],
+"Secondo la circolare EM 01/2020 è un modulo di potenziamento.",
+"USARM"
+],
+[
+"Che cosa trasporta il terzo convoglio nella mobilitazione via terra del modulo USAR Medium?",
+[
+"La base logistica",
+"La squadra di ricognizione",
+"Le attrezzature di soccorso",
+"Le vittime estricate"
+],
+"Il primo porta la ricognizione, il secondo le attrezzature per la ricerca e il soccorso.",
+"USARM"
+],
+[
+"Chi registra ingressi e uscite dalla zona pericolosa nel modulo USAR Medium?",
+[
+"L'addetto alla sicurezza",
+"Il logista off site",
+"Il funzionario di collegamento",
+"Il responsabile sanitario"
+],
+"Verifica anche il possesso dei DPI e il rispetto dei turni.",
+"USARM"
+],
+[
+"Quale operazione va garantita sul sito prima del rientro degli operatori al campo base?",
+[
+"La decontaminazione di abiti, calzature e attrezzature",
+"La consegna del fact sheet",
+"La visita medica in ospedale",
+"Il lavaggio degli automezzi"
+],
+"Si rimuovono i contaminanti, come le polveri di calcestruzzo, con spazzolatura o lavaggio.",
+"USARM"
+]
+],
+"difficile": [
+[
+"Che cosa si intende per «Golden Day»?",
+[
+"Le prime 24 ore, in cui la sopravvivenza è circa dell'80%",
+"I primi 60 minuti dopo il crollo",
+"Il terzo giorno di ricerche",
+"Il giorno della smobilitazione"
+],
+"Dopo le prime 24 ore la probabilità di sopravvivenza cala molto rapidamente."
+],
+[
+"In quale anno è stato costituito INSARAG?",
+[
+"1991",
+"1970",
+"2002",
+"2013"
+],
+"È nato dopo le esperienze internazionali del terremoto in Armenia del 1988."
+],
+[
+"Quanto dura il segnale lungo di «cessate le operazioni - silenzio»?",
+[
+"Tre secondi",
+"Un secondo",
+"Dieci secondi",
+"Trenta secondi"
+],
+"I tre segnali brevi dell'evacuazione durano invece un secondo ciascuno."
+],
+[
+"Su un punto marcato con la «V» c'era «L-2» e viene estratta una vittima viva. Come si aggiorna la marcatura?",
+[
+"Si barra L-2 e si scrive sotto L-1",
+"Si cancella la «V»",
+"Si scrive D-1",
+"Si lascia tutto com'è"
+],
+"A ogni rimozione si barra il vecchio dato e si riporta quello aggiornato."
+],
+[
+"La prima unità cinofila segnala, la seconda no. Che cosa si fa?",
+[
+"Si prende atto e si decide anche con le altre informazioni",
+"Si chiude subito il sito",
+"Si considera valida solo la prima",
+"Si inizia subito la demolizione pesante"
+],
+"Le decisioni si prendono valutando gli esiti, le altre informazioni e la severità dello scenario."
+],
+[
+"Che cosa si deve fare subito dopo la segnalazione del primo cane?",
+[
+"Marcare il punto e far confermare dalla seconda unità cinofila",
+"Scavare senza altre verifiche",
+"Evacuare il sito",
+"Allontanare la seconda unità cinofila"
+],
+"Se le due valutazioni coincidono si passa alla localizzazione puntuale, anche con telecamere."
+],
+[
+"Quando un edificio crollato viene definito «stabile» nella valutazione USAR?",
+[
+"Quando il rischio residuo di crollo è tollerabile",
+"Quando ha solo lesioni agli intonaci",
+"Quando è stato costruito di recente",
+"Quando non ci sono vittime all'interno"
+],
+"È già tutto crollato e l'accelerazione delle masse è minima o nulla."
+],
+[
+"Come si interviene su una struttura valutata «instabile» per raggiungere una vittima?",
+[
+"Con un puntellamento speditivo della parte critica",
+"Con la demolizione completa",
+"Entrando il più in fretta possibile",
+"Aspettando 24 ore"
+],
+"Il puntellamento di soccorso mette in sicurezza gli operatori nella sola parte interessata."
+],
+[
+"Qual è il vantaggio della penetrazione verticale dal basso verso l'alto?",
+[
+"La rimozione delle macerie è più agevole",
+"Gli attrezzi pesano meno",
+"L'operatore non è esposto ai detriti",
+"Servono meno cambi di personale"
+],
+"Lo svantaggio è che l'operatore è esposto ai detriti e fatica di più con gli attrezzi."
+],
+[
+"Qual è uno svantaggio della penetrazione verticale dall'alto verso il basso?",
+[
+"Polveri e detriti possono finire verso la vittima",
+"L'operatore lavora con gli attrezzi sopra la testa",
+"Servono più cambi di personale",
+"Gli attrezzi sono più difficili da reggere"
+],
+"Anche la gestione delle macerie prodotte è più difficile."
+],
+[
+"Quale tipo di penetrazione è il più usato nella fase finale di avvicinamento alla vittima?",
+[
+"Quella orizzontale",
+"Quella dall'alto verso il basso",
+"Quella dal basso verso l'alto",
+"Quella diagonale"
+],
+"Comporta il minor rischio possibile per la vittima."
+],
+[
+"Che cosa si intende per crollo «a pancake»?",
+[
+"Uno o più piani crollati completamente",
+"L'edificio caduto di lato",
+"I solai rimasti in posizione inclinata",
+"La parte alta in bilico su quella bassa"
+],
+"Uno, alcuni o tutti i piani sono crollati completamente."
+],
+[
+"Quale condizione distingue una catastrofe da un incidente maggiore?",
+[
+"Le strutture di soccorso locali sono compromesse",
+"Ci sono vittime",
+"Intervengono i Vigili del Fuoco",
+"Dura meno di 24 ore"
+],
+"Nella catastrofe la capacità di risposta è inferiore alle necessità e l'impegno supera in genere le 24 ore."
+],
+[
+"Quando la funzione prevalente del soccorso passa da tecnica a sanitaria?",
+[
+"Quando si comunicano i parametri vitali della vittima",
+"All'arrivo della prima ambulanza",
+"Quando la vittima è in ospedale",
+"All'inizio del call out"
+],
+"Da quel momento è il sanitario a dare indicazioni per stabilizzazione e movimentazione."
+],
+[
+"Quale peso ha circa un metro cubo di calcestruzzo, secondo il manuale USAR?",
+[
+"2400 kg",
+"600 kg",
+"1200 kg",
+"7800 kg"
+],
+"Il legname pesa circa 600 kg/m³ e l'acciaio circa 7800 kg/m³."
+],
+[
+"Qual è l'altezza massima di un castello di cribbing?",
+[
+"1 metro",
+"2 metri",
+"50 centimetri",
+"3 metri"
+],
+"Il limite operativo del manuale è 1 m di altezza.",
+"USARL"
+],
+[
+"Qual è l'inclinazione massima ammessa per posizionare un castello di cribbing?",
+[
+"5%",
+"10%",
+"15%",
+"20%"
+],
+"Vale sia per il piano di appoggio sia per il carico.",
+"USARL"
+],
+[
+"Quale carico si considera per ogni punto di contatto di un cribbing con listelli 10x10 cm?",
+[
+"1250 kg",
+"125 kg",
+"2500 kg",
+"5000 kg"
+],
+"12,5 kg/cm² per 100 cm² di contatto danno 1250 kg.",
+"USARL"
+],
+[
+"Di quanto devono sporgere i listelli alle estremità del castello di cribbing?",
+[
+"Circa 10 cm",
+"Circa 2 cm",
+"Circa 30 cm",
+"Non devono sporgere"
+],
+"Il manuale chiede di lasciare in sporgenza circa 10 cm alle estremità.",
+"USARL"
+],
+[
+"Vittima viva confermata, operazione stimata in 15 ore: quale categoria di triage?",
+[
+"B",
+"A",
+"C",
+"D"
+],
+"Vittime vive confermate: A sotto le 12 ore, B sopra le 12 ore.",
+"USARL"
+],
+[
+"Quali misure deve avere il rettangolo della marcatura del sito di lavoro?",
+[
+"1,2 m di larghezza e 1 m di altezza",
+"50 cm per 50 cm",
+"20 cm per 20 cm",
+"2 m di larghezza e 2 m di altezza"
+],
+"L'ID del sito, all'interno, deve essere alto circa 40 cm.",
+"USARL"
+],
+[
+"Quali lettere è meglio non usare per identificare i settori?",
+[
+"I e O",
+"A e B",
+"S e R",
+"X e Y"
+],
+"Si possono confondere con i numeri 1 e 0.",
+"USARL"
+],
+[
+"Nel sito B-2 vengono trovati tre punti distinti di salvataggio. Come si identificano?",
+[
+"B-2a, B-2b e B-2c",
+"B-3, B-4 e B-5",
+"C-1, C-2 e C-3",
+"B-2/1, B-2/2 e B-2/3"
+],
+"Si mantiene l'ID originale e si aggiunge una lettera come suffisso.",
+"USARL"
+],
+[
+"Entro quanto tempo dalla disposizione deve partire il modulo USAR Light?",
+[
+"30 minuti",
+"2 ore",
+"12 ore",
+"24 ore"
+],
+"È una mobilitazione immediata, con logistica leggera.",
+"USARL"
+],
+[
+"Quale capacità minima di taglio dell'acciaio è richiesta al modulo USAR Light?",
+[
+"Una piastra di 3 mm",
+"Una piastra di 10 mm",
+"Una piastra di 20 mm",
+"Una piastra di 30 mm"
+],
+"La tabella delle capacità indica 0,3 cm di spessore.",
+"USARL"
+],
+[
+"Su quanti siti al massimo può lavorare contemporaneamente un modulo USAR Medium?",
+[
+"Due",
+"Uno",
+"Tre",
+"Cinque"
+],
+"Può dividere l'assetto per condurre più operazioni ASR 3, su due siti al massimo.",
+"USARM"
+],
+[
+"Quante ore di training all'anno sono previste per ogni operatore USAR Medium?",
+[
+"36 ore",
+"12 ore",
+"72 ore",
+"100 ore"
+],
+"Servono a mantenere capacità operativa e abilità acquisite.",
+"USARM"
+],
+[
+"Quale spessore minimo di piastra in acciaio deve saper tagliare il modulo USAR Medium?",
+[
+"10 mm",
+"3 mm",
+"20 mm",
+"50 mm"
+],
+"Per il Light il minimo è 3 mm, per l'Heavy 20 mm.",
+"USARM"
+],
+[
+"Quale spessore di pilastro o trave in calcestruzzo armato deve saper tagliare il modulo USAR Medium?",
+[
+"300 mm",
+"100 mm",
+"450 mm",
+"600 mm"
+],
+"300 mm con barre da 12 mm; per l'Heavy sono 450 mm con barre da 18 mm.",
+"USARM"
+],
+[
+"Da quante persone può essere composta una squadra di assessment USAR?",
+[
+"Da 2 a 6",
+"Da 1 a 2",
+"Da 8 a 12",
+"Da 15 a 20"
+],
+"Deve muoversi con la massima velocità, con mezzi veloci.",
+"USARM"
+],
+[
+"Qual è il peso massimo dello zaino personale nella mobilitazione USAR Medium in elicottero?",
+[
+"10 kg",
+"5 kg",
+"20 kg",
+"30 kg"
+],
+"Lo zaino garantisce l'autosufficienza se il resto del modulo arriva più tardi.",
+"USARM"
+],
+[
+"Quali moduli USAR devono saper realizzare una teleferica per movimentare in diagonale le vittime?",
+[
+"Medium e Heavy",
+"Solo Light",
+"Light e Medium",
+"Solo Heavy"
+],
+"È richiesta per un dislivello di almeno 10 metri.",
+"USARM"
+]
+]
+},
 "GEN": {
 "facile": [
 [
