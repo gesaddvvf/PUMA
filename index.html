@@ -471,6 +471,7 @@
   .grazie p { font-size: 14.5px; line-height: 1.65; color: var(--tdddddd); } .grazie h3 { font-family: var(--ft); color: var(--gold); font-size: 16px; margin: 18px 0 6px; }
   body.sola-lettura .riservato { display: none !important; }
   .logo-sim { width: 34px; height: 34px; border-radius: 8px; display: block; }
+  .adm-liv-conta { display: block; font-size: 11px; opacity: .7; font-weight: 400; margin-top: 2px; }
   .cf-mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; letter-spacing: .02em; }
   .ruolo-dett { display: block; font-size: 11.5px; opacity: .75; font-weight: 400; }
   .did-tab { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 14px; }
@@ -1559,10 +1560,23 @@ async function apriAdmin() {
 }
 // utenti raggruppati per livello › Direzione › Comando, con la ricerca (cercando si aprono tutti i gruppi)
 function direzioneDi(com) { com = String(com || '').trim(); if (/^direzione/i.test(com)) return com; const c = (PERSONE || []).find(x => x.comando === com); return (c && c.direzione) || 'Altri enti'; }
+let ADM_VISTA = (() => { try { return localStorage.getItem('puma_adm_vista') || 'livello'; } catch (e) { return 'livello'; } })();
+// vista per Comando: Direzione › Comando, e dentro le persone dal livello più alto
+function gruppiPerComando(el0, riga, cerca) {
+  const ord = (a, b) => String(a).localeCompare(String(b), 'it');
+  const dirs = [...new Set(el0.map(u => direzioneDi(u.comando)))].sort(ord);
+  const perComando = lista => [...new Set(lista.map(u => String(u.comando).trim()))].sort(ord).map(c => {
+    const lc = lista.filter(u => String(u.comando).trim() === c).sort((a, b) => (b.livello || 0) - (a.livello || 0) || ord(a.nome, b.nome));
+    const conta = [...new Set(lc.map(u => u.livello || 0))].sort((a, b) => b - a).map(l => `${l}: ${lc.filter(u => (u.livello || 0) === l).length}`).join(' · ');
+    return `<details class="adm-gr adm-com"${cerca || lc.length <= 6 ? ' open' : ''}><summary>🏢 ${esc(c)} <span class="alb-n">${lc.length}</span><small class="adm-liv-conta">livelli ${conta}</small></summary>${lc.map(u => riga(u, UTENTI.indexOf(u), false)).join('')}</details>`; }).join('');
+  return dirs.map(d => { const ld = el0.filter(u => direzioneDi(u.comando) === d);
+    return `<details class="adm-gr"${cerca || dirs.length <= 2 ? ' open' : ''}><summary>🏛️ ${esc(d)} <span class="alb-n">${ld.length}</span></summary>${perComando(ld)}</details>`; }).join('');
+}
 function gruppiUtenti(altri, riga) {
   const q = ADM_Q.toLowerCase().trim(), cerca = !!q;
   const el0 = altri.filter(u => !q || [u.nome, u.cf, u.qual, u.comando, direzioneDi(u.comando), LIVELLI[u.livello || 0]].join(' ').toLowerCase().includes(q));
   if (!el0.length) return '<div class="vuoto-el" style="padding:12px">Nessun utente trovato.</div>';
+  if (ADM_VISTA === 'comando') return gruppiPerComando(el0, riga, cerca);
   const ord = (a, b) => String(a).localeCompare(String(b), 'it');
   return [...new Set(el0.map(u => u.livello || 0))].sort((a, b) => b - a).map(l => {
     const el = el0.filter(u => (u.livello || 0) === l), dirs = [...new Set(el.map(u => direzioneDi(u.comando)))].sort(ord);
@@ -1587,13 +1601,15 @@ function disegnaAdmin() {
       <div class="m">${esc(a.comando)} · ${esc(new Date(a.data).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }))}<br>💬 ${esc(a.messaggio)}${a.contatto ? '<br>📞 ' + esc(a.contatto) : ''}</div>
       <div class="riga-btn"><button class="btn blu piccolo" data-as-inv="${i}">📧 Invito password</button><button class="btn grigio piccolo" data-as-pw="${i}">🔑 Password temporanea</button><button class="btn verde piccolo" data-as-ok="${i}">✓ Risolta</button></div></div>`).join('') : ''}
     <div class="sez-tit">Richieste di livello (${rich.length})</div>${rich.map(u => riga(u, UTENTI.indexOf(u), true)).join('') || '<div class="vuoto-el" style="padding:12px">Nessuna richiesta</div>'}
-    <div class="sez-tit">Utenti per livello di accesso</div>
-    <p class="nota" style="margin:0 0 6px">Raggruppati per il livello <b>attuale</b> (prima della modifica): chi cambi resta nel suo gruppo finché non ricarichi.</p>
+    <div class="sez-tit">Utenti</div>
+    <div class="did-tab" style="margin:0 0 8px"><button type="button" data-adm-vista="livello" class="${ADM_VISTA !== 'comando' ? 'on' : ''}">🔑 Per livello</button><button type="button" data-adm-vista="comando" class="${ADM_VISTA === 'comando' ? 'on' : ''}">🏢 Per Comando</button></div>
+    <p class="nota" style="margin:0 0 6px">${ADM_VISTA === 'comando' ? 'Raggruppati per Direzione e Comando; in ogni Comando dal livello più alto.' : 'Raggruppati per il livello <b>attuale</b> (prima della modifica): chi cambi resta nel suo gruppo finché non ricarichi.'}</p>
     <input type="search" id="adm-q" placeholder="🔎 Cerca: cognome, nome, codice fiscale, qualifica, Comando, Direzione…" value="${esc(ADM_Q)}" style="width:100%;margin-bottom:8px">
     <div id="adm-gruppi">${gruppiUtenti(altri, riga)}</div>
     <div class="sez-tit">Assegna un livello a un nominativo</div>
     <button class="btn blu" style="width:100%" onclick="assegnaNuovo()">➕ Scegli dall'elenco del personale</button><div id="adm-nuovo"></div>`;
   const c = $('adm-corpo');
+  c.querySelectorAll('[data-adm-vista]').forEach(b => b.onclick = () => { ADM_VISTA = b.dataset.admVista; try { localStorage.setItem('puma_adm_vista', ADM_VISTA); } catch (e) {} disegnaAdmin(); });
   $('adm-q').oninput = e => { ADM_Q = e.target.value; const pos = e.target.selectionStart; disegnaAdmin(); $('adm-q').focus(); try { $('adm-q').setSelectionRange(pos, pos); } catch (x) {} };
   c.querySelectorAll('[data-adm-ok]').forEach(b => b.onclick = () => decidi(UTENTI[b.dataset.admOk], Number(c.querySelector(`[data-adm-liv="${b.dataset.admOk}"]`).value), false));
   c.querySelectorAll('[data-adm-no]').forEach(b => b.onclick = () => decidi(UTENTI[b.dataset.admNo], 0, true));
