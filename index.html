@@ -426,6 +426,10 @@
   .conf-nomi { background: var(--pan); border: 1px solid var(--bordo); border-radius: 6px; padding: 12px; margin: 10px 0; }
   .firma-blocco { margin: 8px 0 12px; }
   .firma-tit { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-bottom: 4px; } .firma-tit span { color: var(--tenue); text-align: right; }
+  @font-face { font-family: 'PUMA Firma'; src: url('fonts/firma-corsivo.woff2') format('woff2'); font-display: swap; }   /* Dancing Script (OFL) */
+  .firma-scritta { display: none; gap: 6px; margin-top: 6px; align-items: center; }
+  .firma-scritta input { flex: 1; min-width: 0; font-family: 'PUMA Firma', cursive; font-size: 20px; }
+  @media (pointer: fine) and (min-width: 700px) { .firma-scritta { display: flex; } }
   .firma-pad { display: block; width: 100%; height: 130px; background: var(--tfafafa); border: 1px solid #888; border-radius: 4px; touch-action: none; cursor: crosshair;
                background-image: linear-gradient(transparent 100px, var(--tbbbbbb) 100px, var(--tbbbbbb) 101px, transparent 101px); }
   .firma-stato { color: var(--tenue); font-size: 12px; }
@@ -5307,8 +5311,13 @@ function disegnaFirme(pers) {
     <p style="font-size:12.5px;color:var(--tcfcfcf);margin:4px 0 8px">Firma con il dito (o il mouse) nel riquadro: la firma va nel PDF, sopra la riga del responsabile. Il piano si può inviare anche senza firme o con una sola${stessa ? '' : '; se un responsabile non è con te, mandagli il link e firma dal suo telefono'}.</p>
     ${F.map(([id, ruolo, nome]) => `<div class="firma-blocco"><div class="firma-tit"><b>${ruolo}</b><span>${esc(nome || 'non ancora indicato')}</span></div>
       <canvas class="firma-pad" data-firma="${id}"></canvas>
+      ${rigaScritta(id, nomeCognome(String(nome || '').replace(/^\S+\s+(?=\S+\s+\S+)/, '') || (UTENTE && UTENTE.nome) || ''))}
       <div class="riga-btn" style="justify-content:space-between;align-items:center"><small class="firma-stato" data-stato="${id}"></small>${W.bozzaId && altro(nome) ? `<button class="btn blu piccolo" data-chiedi="${id}">📲 Chiedi la firma</button>` : ''}<button class="btn grigio piccolo" data-cancella="${id}">🗑️ Cancella</button></div></div>`).join('')}`;
   box.querySelectorAll('canvas[data-firma]').forEach(cv => padFirma(cv, cv.dataset.firma));
+  box.querySelectorAll('[data-scrivi]').forEach(b => b.onclick = async () => { const id = b.dataset.scrivi, cv = box.querySelector(`canvas[data-firma="${id}"]`);
+    const u = await firmaInCorsivo(cv, box.querySelector(`[data-scritta="${id}"]`).value); if (!u) return;
+    W.risposte[id] = u; if (W.firmaUnica && id === 'x_firma_add') W.risposte.x_firma_man = u; salvaWip();
+    const e = box.querySelector(`[data-stato="${id}"]`); if (e) e.textContent = '✅ Firmato'; });
   box.querySelectorAll('[data-cancella]').forEach(b => b.onclick = () => { delete W.risposte[b.dataset.cancella]; if (stessa) delete W.risposte.x_firma_man; salvaWip(); disegnaFirme(pers); });
   box.querySelectorAll('[data-chiedi]').forEach(b => b.onclick = async () => {
     const url = location.origin + location.pathname + '?firma=' + encodeURIComponent(W.bozzaId) + '&c=' + b.dataset.chiedi, t = '✍️ Firma il Piano delle Operazioni su P.U.M.A.: ' + url;
@@ -5326,7 +5335,7 @@ async function apriFirmaRemota(id, campo) {
   const ruolo = campo === 'x_firma_add' ? 'Responsabile Addestramento' : 'Responsabile Manovre', d = String(b.inizio || '').slice(0, 10).split('-').reverse().join('/');
   box.innerHTML = `<div class="scheda" style="margin-top:12px"><h3 style="margin:0 0 6px">✍️ Firma come ${ruolo}</h3>
     <p style="margin:0 0 8px;font-size:14px">${esc(b.tipologia || '')} · ${esc(b.comando || '')}${b.squadra ? ' · ' + esc(b.squadra) : ''} · ${esc(d)}</p>
-    <div class="firma-blocco"><canvas class="firma-pad" id="fr-pad"></canvas></div>
+    <div class="firma-blocco"><canvas class="firma-pad" id="fr-pad"></canvas>${rigaScritta('fr', nomeCognome(UTENTE ? UTENTE.nome : ''))}</div>
     <div class="riga-btn" style="margin-top:10px"><button class="btn verde pieno" id="fr-ok" disabled>Invia la firma</button><button class="btn grigio" id="fr-canc">Cancella</button><button class="btn grigio" onclick="vaiHome()">Annulla</button></div>
     <p class="nota" style="margin-top:8px">La firma arriva al telefono di chi compila il piano e va nel PDF. Puoi firmare solo se sei registrato al piano come ${ruolo}.</p></div>`;
   let dato = '';
@@ -5338,7 +5347,23 @@ async function apriFirmaRemota(id, campo) {
   cv.onpointermove = e => { if (!giu) return; const p = pt(e); c.beginPath(); c.moveTo(ult[0], ult[1]); c.lineTo(p[0], p[1]); c.stroke(); ult = p; e.preventDefault(); };
   cv.onpointerup = cv.onpointercancel = () => { if (!giu) return; giu = false; const t = document.createElement('canvas'); t.width = 300; t.height = Math.round(300 * h / w); t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height); dato = t.toDataURL('image/png'); $('fr-ok').disabled = false; };
   $('fr-canc').onclick = () => { c = disegna(); dato = ''; $('fr-ok').disabled = true; };
+  box.querySelector('[data-scrivi="fr"]').onclick = async () => { const u = await firmaInCorsivo(cv, box.querySelector('[data-scritta="fr"]').value); if (u) { dato = u; $('fr-ok').disabled = false; } };
   $('fr-ok').onclick = async () => { try { attesa('Invio la firma…'); await apiPost({ a: 'firmaPiano', id, campo, firma: dato }); attesa(); toast('✅ Firma inviata', 4000); vaiHome(); } catch (e) { attesa(); toast(e.message, 7000); } };
+}
+// PC: firma scritta con nome e cognome in corsivo (al posto del tratto con il mouse)
+const nomeCognome = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? p.slice(1).join(' ') + ' ' + p[0] : p.join(' '); };   // "Pelizza Andrea" → "Andrea Pelizza"
+const rigaScritta = (id, nome) => `<div class="firma-scritta"><input type="text" data-scritta="${id}" value="${esc(nome)}" placeholder="Nome e cognome" aria-label="Nome e cognome per la firma"><button type="button" class="btn blu piccolo" data-scrivi="${id}">✍️ Firma in corsivo</button></div>`;
+async function firmaInCorsivo(cv, testo) {
+  testo = String(testo || '').trim(); if (!testo) { toast('Scrivi nome e cognome'); return ''; }
+  try { await document.fonts.load('40px "PUMA Firma"'); } catch (e) {}
+  const r = window.devicePixelRatio || 1, w = cv.clientWidth || 320, h = cv.clientHeight || 130, c = cv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.scale(r, r);
+  let f = Math.min(h * .5, 56); c.font = `${f}px "PUMA Firma", cursive`;
+  while (c.measureText(testo).width > w * .9 && f > 14) { f -= 2; c.font = `${f}px "PUMA Firma", cursive`; }
+  c.fillStyle = '#0d2a6b'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillText(testo, w / 2, h * .55);
+  c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#0d2a6b';
+  const t = document.createElement('canvas'); t.width = 300; t.height = Math.round(300 * h / w); t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);
+  return t.toDataURL('image/png');
 }
 function padFirma(cv, id) {
   const r = window.devicePixelRatio || 1, w = cv.clientWidth || 320, h = cv.clientHeight || 130;
