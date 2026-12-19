@@ -2749,6 +2749,10 @@ async function caricaMieiRuoli() {
   const sc = scopoReport();
   if ($('mt-repind')) { const si = scopoIndividuale(); $('mt-repind').hidden = !si; if (si) $('mt-repind-p').textContent = si; }
   if ($('mt-repcoll')) { $('mt-repcoll').hidden = !sc; if (sc) $('mt-repcoll-p').textContent = sc.descrColl; }
+  // il menu (☰) e la tendina copiano i pulsanti: se è cambiato cosa si vede, li rifaccio
+  const firma = ['mt-imp', 'mt-siti', 'mt-repind', 'mt-repcoll', 'mt-mioturno'].map(id => $(id) && !$(id).hidden ? 1 : 0).join('') + livEff();
+  if (firma !== caricaMieiRuoli.firma) { const prima = caricaMieiRuoli.firma; caricaMieiRuoli.firma = firma;
+    if (prima !== undefined) { try { costruisciMenu(); costruisciTendina(FUORI_ORA); disegnaPreferiti(); } catch (e) {} } }
 }
 const settoriGestibili = () => livEff() >= 2 ? SETTORI : [...new Set(ruoliImpianto().map(r => r.settore))];
 function ambitiGestibili() {
