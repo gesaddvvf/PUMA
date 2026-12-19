@@ -476,6 +476,7 @@
   body.sola-lettura .riservato { display: none !important; }
   .logo-sim { width: 34px; height: 34px; border-radius: 8px; display: block; }
   .adm-liv-conta { display: block; font-size: 11px; opacity: .7; font-weight: 400; margin-top: 2px; }
+  #pag-box { position: relative; } #pag-carico { position: absolute; inset: 0 0 auto 0; padding: 40px 16px; text-align: center; color: var(--t9e9e9e); font-size: 15px; pointer-events: none; }
   .cf-mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; letter-spacing: .02em; }
   .ruolo-dett { display: block; font-size: 11.5px; opacity: .75; font-weight: 400; }
   .did-tab { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 14px; }
@@ -743,7 +744,7 @@
 
   <!-- ===== PAGINE DEL SITO APERTE DENTRO P.U.M.A. ===== -->
   <section class="vista" id="v-pag"><div id="pag-riga"><div class="briciole" id="pag-briciole"></div><button id="pag-espandi" type="button" onclick="espandiPagina()" hidden>⛶ Espandi</button></div>
-    <div id="pag-box"><iframe id="pag-frame" title="Pagina P.U.M.A."></iframe></div>
+    <div id="pag-box"><div id="pag-carico" hidden>⏳ Carico la pagina…</div><iframe id="pag-frame" title="Pagina P.U.M.A."></iframe></div>
   </section>
 
   <!-- ===== AREA COMANDO (in base al livello di accesso) ===== -->
@@ -1699,10 +1700,14 @@ function apriPagina(url, titolo, sez) {
     ? `<a href="#" class="indietro" onclick="apriDidattica();return false">‹ Indietro</a> <a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="DID_SET='';DID_TAB='doc';apriDidattica();return false">Didattica</a> › <a href="#" onclick="DID_TAB='doc';apriDidattica();return false">${esc(nst)}</a> › <a href="#" onclick="apriDidattica();return false">${DID_TAB_NOME[DID_TAB] || ''}</a> › <b>${esc(titolo)}</b>`
     : `<a href="#" class="indietro" onclick="${PAG_SEZ !== 'home' ? ns[1] : 'vaiHome()'};return false">‹ Indietro</a> <a href="#" onclick="vaiHome();return false">Home</a>${PAG_SEZ !== 'home' ? ` › <a href="#" onclick="${ns[1]};return false">${esc(ns[0])}</a>` : ''} › <b>${esc(titolo)}</b>`;
   mostra('v-pag'); $('sotto').textContent = titolo;
-  const f = $('pag-frame');
+  // iframe nuovo a ogni apertura: prima restava a vista la pagina precedente (es. il report) finché la nuova
+  // (un PDF su Drive, lento dal telefono) non arrivava
+  const f0 = $('pag-frame'), f = f0.cloneNode(false); f.removeAttribute('src'); f0.replaceWith(f);
+  $('pag-carico').hidden = false;
   const alto = () => { f.style.height = Math.max(320, window.innerHeight - $('page-header').offsetHeight - $('pag-riga').offsetHeight - 22) + 'px'; };
   alto(); window.onresize = alto;
   f.onload = () => {
+    $('pag-carico').hidden = true;
     try {   // stessa origine: nascondo la navigazione della pagina ospitata (c'è già quella della beta)
       const d = f.contentDocument, st = d.createElement('style');
       st.textContent = '#nav-buttons,#btn-home,#hamburger,#menu,#velo,#turno-box{display:none!important}';
