@@ -1741,8 +1741,10 @@ document.addEventListener('click', ev => {
   const h = a.getAttribute('href');
   if (!/^(\.\.\/|[\w-]+\.html)/.test(h)) return;
   ev.preventDefault();
-  const b = a.querySelector('b'), tit = (b ? [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('') : a.textContent).replace(/[↗🌐]/g, '').trim() || 'P.U.M.A.';
+  const b = a.querySelector('b'), tit = a.dataset.tit || (b ? [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('') : a.textContent).replace(/[↗🌐]/g, '').trim() || 'P.U.M.A.';
   const v = a.closest('.vista');
+  // il proprio libretto sempre con il codice fiscale aggiornato (con gli omonimi il solo nome non basta)
+  if (/^reportindividuale\.html\?solo=1/.test(h) && UTENTE) return apriPagina('reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome + (UTENTE.cf ? ' - ' + UTENTE.cf : '')), tit, a.dataset.sez || 'pers');
   apriPagina(h, tit, a.dataset.sez || (v && SEZ_VISTA[v.id]) || PAG_SEZ);
 }, true);
 
@@ -2065,7 +2067,7 @@ function scopoIndividuale() {
 async function apriReportIndividuale() {
   await caricaMieiRuoli();
   const q = new URLSearchParams();
-  if (!scopoIndividuale()) { q.set('solo', '1'); q.set('nome', UTENTE.nome); return apriPagina('reportindividuale.html?' + q, 'Il mio Report Individuale', 'rep'); }
+  if (!scopoIndividuale()) { q.set('solo', '1'); q.set('nome', UTENTE.nome + (UTENTE.cf ? ' - ' + UTENTE.cf : '')); return apriPagina('reportindividuale.html?' + q, 'Il mio Report Individuale', 'rep'); }
   const ok = await entiAmbito();
   if (ok) q.set('limite', ok.join(','));
   apriPagina('reportindividuale.html?' + q, 'Report Individuale', 'rep');
@@ -3345,7 +3347,7 @@ function gruppiMenu() {
     // pulsanti dell'Area personale che lavorano dentro la pagina (livello, quiescenza, impronta): dal menu prima si apre l'Area personale
     let oc = el.getAttribute('onclick') || '';
     if (el.closest('#v-pers') && /^bioTocca\(/.test(oc)) oc = 'apriPersonale();' + oc;
-    const azione = el.tagName === 'A' ? `href="${esc(el.getAttribute('href'))}" data-sez="${sz}"` : `href="#" data-click="${esc(oc)}"`;
+    const azione = el.tagName === 'A' ? `href="${esc(el.getAttribute('href'))}" data-sez="${sz}" data-tit="${esc(testo)}"` : `href="#" data-click="${esc(oc)}"`;
     const k = el.id || el.getAttribute('onclick') || el.getAttribute('href'), ic = el.querySelector('.ic'), st = sm && sm.textContent.trim();
     VOCI[k] = { k, testo, sm: st, area, azione, ic: ic ? ic.innerHTML : '' };
     return `<a class="voce liv2 area-${area}" ${azione}><span>${esc(testo)}${st ? `<small>${esc(st)}</small>` : ''}</span>${stella(k)}</a>`;
@@ -3520,8 +3522,10 @@ function apriLivRapido(ev) {
   pop.querySelectorAll('[data-l]').forEach(x => x.onclick = () => {
     const n = +x.dataset.l;
     try { n >= vero ? sessionStorage.removeItem('puma_beta_vista') : sessionStorage.setItem('puma_beta_vista', String(n)); } catch (e) {}
-    pop.hidden = true; toast(n >= vero ? 'Torni al tuo livello: ' + LIVELLI[vero] : '👁 Vedi il sito come ' + LIVELLI[n] + ' (solo su questo dispositivo, fino alla chiusura della scheda)', 4000);
-    RUOLI_TOKEN = ''; vaiHome();
+    pop.hidden = true;
+    // ricarica tutto (menu, pulsanti, pallini rossi, elenchi già scaricati): il nuovo livello vale ovunque
+    try { sessionStorage.setItem('puma_toast', n >= vero ? 'Torni al tuo livello: ' + LIVELLI[vero] : '👁 Vedi il sito come ' + LIVELLI[n] + ' (solo su questo dispositivo, fino alla chiusura della scheda)'); } catch (e) {}
+    attesa('Cambio livello…'); setTimeout(() => location.reload(), 150);
   });
 }
 document.addEventListener('click', e => { const p = $('liv-pop'); if (p && !p.hidden && !p.contains(e.target)) p.hidden = true; });
@@ -3558,7 +3562,7 @@ function apriPersonale() {
       ${!nonVVF() ? '<button class="btn grigio piccolo" style="margin-top:8px" onclick="modificaTurno()">✏️ Turno e salto</button><div id="turno-mod"></div>' : ''}
     </div>`;
   { const av = avvisiExtra(); if (av.length) $('pers-card').insertAdjacentHTML('beforeend', `<div class="avviso rosso" style="grid-column:1/-1;margin:10px 0 0;cursor:pointer" onclick="aggiornaDati()">⚠️ ${av.map(esc).join('<br>⚠️ ')}<br><small>Tocca per aggiornare in <b>I miei dati</b></small></div>`); }
-  $('pers-lib').href = 'reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome);
+  $('pers-lib').href = 'reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome + (UTENTE.cf ? ' - ' + UTENTE.cf : ''));
   $('pers-pwd-p').textContent = UTENTE.token ? 'Cambia la password' : UTENTE.haPassword ? 'Accedi con la password' : 'Crea la password';
   $('pers-liv-p').textContent = UTENTE.richiesta ? 'Richiesta in attesa: ' + LIVELLI[UTENTE.richiesta.livello] : (UTENTE.livello > 0 && !UTENTE.token ? LIVELLI[UTENTE.livello] + ' (serve la password)' : 'Richiedi un accesso superiore');
   $('liv-box').innerHTML = '';
@@ -4107,6 +4111,7 @@ function tornaSedeReale(zitto) {
   vaiHome();
 }
 async function vaiHome() {
+  try { const t = sessionStorage.getItem('puma_toast'); if (t) { sessionStorage.removeItem('puma_toast'); setTimeout(() => toast(t, 4500), 400); } } catch (e) {}
   if (UTENTE) setTimeout(preparaModuli, 1200);
   try { bandaFittizia(); } catch (e) {}
   if (!UTENTE) return mostraLogin();
@@ -4119,7 +4124,7 @@ async function vaiHome() {
     if (lf && !UTENTE.token) toast('✍️ Entra con la password per firmare il piano', 5000); } catch (e) {}
   W = null; mostra('v-home');
   if ($('b-collega')) $('b-collega').hidden = !(DEMO || (UTENTE && UTENTE.token && livEff() >= L_SUPER));   // Collegamento: solo Super amministratori
-  $('t-rep-ind').href = 'reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome);
+  $('t-rep-ind').href = 'reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome + (UTENTE.cf ? ' - ' + UTENTE.cf : ''));
   $('t-rep-ind-p').textContent = 'Libretto di ' + UTENTE.nome;
   $('el-mio-com').textContent = UTENTE.comando;
   $('sotto').textContent = 'Home Page';

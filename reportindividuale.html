@@ -576,7 +576,10 @@ const SETTORI_OK = (URLP.get('settori') || '').split('|').map(x => x.trim()).fil
 // aperto dalla beta (solo il proprio libretto o un ambito limitato): niente collegamenti ad altri report
 if (SOLO || LIMITE.length) document.addEventListener('DOMContentLoaded', () => { const n = document.getElementById('nav-buttons'); if (n) n.style.display = 'none'; });
 function ammesso(p) {
-  if (SOLO) return !!URLP.get('nome') && normKey(p.nome) === normKey(String(URLP.get('nome')).split(' - ')[0]);
+  if (SOLO) { const t = String(URLP.get('nome') || ''), cf = (t.match(RE_CF) || [''])[0].toUpperCase();
+    // con il codice fiscale (omonimi: due «Marini Luca») si prende proprio quella persona
+    if (cf) return p.key === 'cf:' + cf;
+    return !!t && normKey(p.nome) === normKey(t.split(' - ')[0]); }
   if (LIMITE.length && !LIMITE.some(c => comandoKey(c) === comandoKey(p.comando))) return false;
   if (SETTORI_OK.length) { const ok = new Set(SETTORI_OK.map(normKey)); return [...p.corsiPossesso].some(c => !DI_TUTTI.includes(c) && ok.has(normKey(c.categoria))); }
   return true;
@@ -1179,6 +1182,7 @@ async function caricaDati() {
     nomeInput.disabled = SOLO;
     if (SOLO) document.querySelectorAll('#alfabeto, .alfabeto, #nome-x').forEach(e => e.style.display = 'none');
     if (state.persona) { state.persona = PERSONE.get(state.persona.key) || null; if (state.persona) nomeInput.value = state.persona.etichetta; }
+    else if (SOLO && LISTA_NOMI.length === 1) { state.persona = LISTA_NOMI[0]; nomeInput.value = state.persona.etichetta; }
     else if (URLP.get('nome')) selezionaNome(URLP.get('nome'));
     disegna();
   } catch (err) {
