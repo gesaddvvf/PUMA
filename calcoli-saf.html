@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>P.U.M.A. – Simulatore virtuale</title>
-<!-- Simulatore virtuale di P.U.M.A.: i simulatori (paranco, palo pescante, scala, teleferica, taglio tronchi) sono in simulatori/,
+<!-- Simulatore virtuale di P.U.M.A.: i simulatori (paranco, palo pescante, scala, teleferica, taglio tronchi, RCP adulto/bambino/lattante) sono in simulatori/,
      adattati da FireOps VVF; questa pagina li monta, su telefono in una colonna e su PC in due. -->
 <link rel="stylesheet" href="simulatori/simulatori.css?v=20261215g">
 <script>
@@ -57,18 +57,21 @@
 <p id="msg">Carico il simulatore…</p>
 <script>
   (function () {
-    const SIM = { paranchi: 'Paranco', palo: 'Palo pescante 3D', scala: 'Scala appoggiata 3D', teleferica: 'Teleferica', taglio: 'Taglio tronchi per arborismo' };
+    const SIM = { paranchi: 'Paranco', palo: 'Palo pescante 3D', scala: 'Scala appoggiata 3D', teleferica: 'Teleferica', taglio: 'Taglio tronchi per arborismo',
+      'rcp-adulto': 'RCP adulto', 'rcp-bambino': 'RCP bambino', 'rcp-lattante': 'RCP lattante' };
+    const FILE = { 'rcp-adulto': 'rcp', 'rcp-bambino': 'rcp', 'rcp-lattante': 'rcp' };   // TPSS: un solo file per i tre schemi
     const m = new URLSearchParams(location.search).get('m');
     if (!SIM[m]) return errore('simulatore sconosciuto');
     {   // logo del simulatore in testa alla pagina
-      const LOGO = { paranchi: 'sim-paranco', palo: 'sim-palo', scala: 'sim-scala', teleferica: 'sim-teleferica', taglio: 'taglio-tronchi' };
+      const LOGO = { paranchi: 'sim-paranco', palo: 'sim-palo', scala: 'sim-scala', teleferica: 'sim-teleferica', taglio: 'taglio-tronchi',
+        'rcp-adulto': 'tpss', 'rcp-bambino': 'tpss', 'rcp-lattante': 'tpss' };
       const l = document.createElement('div'); l.id = 'sim-testa';
       l.innerHTML = '<img alt="" src="images/loghi/' + LOGO[m] + '.svg"><span>' + SIM[m] + '</span>';
       document.body.insertBefore(l, document.body.firstChild);
     }
     if (m === 'taglio') { const im = document.createElement('script'); im.src = 'taglio-immagine.js'; document.head.appendChild(im); }   // regolazione sull'immagine
     const sc = document.createElement('script');
-    sc.src = 'simulatori/' + m + '.js?v=20261215c';
+    sc.src = 'simulatori/' + (FILE[m] || m) + '.js?v=20261221a';
     sc.onerror = () => errore('file del simulatore non trovato');
     document.body.appendChild(sc);
   })();

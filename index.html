@@ -1783,7 +1783,11 @@ const DID_EXTRA = {
 // Simulatore virtuale: manovre da provare, per settore
 const logoSim = n => () => `<img class="logo-sim" src="images/loghi/sim-${n}.svg" alt="" width="34" height="34">`;
 const SIM_TAGLIO = [() => simboloSettore('Taglio tronchi', 34) || '🪵', 'Taglio tronchi per arborismo', 'Tronchi e rami: fibre compresse e tese, scarico, profondità e ordine dei tagli', "apriPagina('calcoli-saf.html?m=taglio','Taglio tronchi per arborismo','doc')"];
+const logoTpss = () => `<img class="logo-sim" src="images/loghi/tpss.svg" alt="" width="34" height="34">`;
 const DID_SIM = {
+  TPSS: [[logoTpss, 'RCP adulto', 'BLS-D: sequenza, parametri e metronomo 30:2 o solo compressioni', "apriPagina('calcoli-saf.html?m=rcp-adulto','RCP adulto','doc')"],
+         [logoTpss, 'RCP bambino', 'Da 1 anno alla pubertà: 5 ventilazioni iniziali, poi 15:2', "apriPagina('calcoli-saf.html?m=rcp-bambino','RCP bambino','doc')"],
+         [logoTpss, 'RCP lattante', 'Sotto 1 anno: due pollici, 5 ventilazioni iniziali, poi 15:2', "apriPagina('calcoli-saf.html?m=rcp-lattante','RCP lattante','doc')"]],
   USAR: [SIM_TAGLIO],
   ARB: [SIM_TAGLIO],
   SAF: [[logoSim('paranco'), 'Paranco', 'Vantaggio meccanico con gli attriti, forze sugli ancoraggi e schema', "apriPagina('calcoli-saf.html?m=paranchi','Paranco','doc')"],
