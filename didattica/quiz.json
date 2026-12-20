@@ -4525,6 +4525,1055 @@
 ]
 ]
 },
+"TAS": {
+"facile": [
+[
+"Che cosa significa la sigla TAS?",
+[
+"Topografia Applicata al Soccorso",
+"Tecniche Avanzate di Soccorso",
+"Trasporto Aereo Sanitario",
+"Telecomunicazioni Assistite Satellitari"
+],
+"È il settore che usa carte, bussola e GPS a supporto del soccorso."
+],
+[
+"Che cosa indica la sigla P.C.A. in un intervento di ricerca?",
+[
+"Posto di Comando Avanzato",
+"Punto di Coordinamento Aereo",
+"Piano di Controllo Ambientale",
+"Posto di Cura e Assistenza"
+],
+"Il P.C.A. è il posto da cui si gestisce la ricerca sul luogo dell'intervento."
+],
+[
+"Guardando una carta topografica, quale punto cardinale indica il lato superiore?",
+[
+"Nord",
+"Sud",
+"Est",
+"Ovest"
+],
+"Il lato superiore indica il Nord, l'inferiore il Sud, il destro l'Est e il sinistro l'Ovest."
+],
+[
+"Guardando una carta topografica, quale punto cardinale indica il lato destro?",
+[
+"Est",
+"Ovest",
+"Nord",
+"Sud"
+],
+"Il lato destro della carta indica l'Est, il sinistro l'Ovest."
+],
+[
+"Verso quale direzione si orienta l'ago della bussola?",
+[
+"Il Nord Magnetico",
+"Il Nord Geografico",
+"Il Nord Rete",
+"La stella polare"
+],
+"L'ago calamitato segue il campo magnetico terrestre e indica il Nord Magnetico."
+],
+[
+"Perché la bussola non va usata vicino a masse ferrose o linee elettriche?",
+[
+"I loro campi magnetici fanno deviare l'ago",
+"Rendono illeggibile il quadrante",
+"Scaricano la batteria della bussola",
+"Fanno evaporare il liquido della capsula"
+],
+"Vicino a ferro e linee elettriche l'ago non indica più l'esatta direzione del Nord."
+],
+[
+"Come va tenuta la bussola durante la misura?",
+[
+"In posizione orizzontale",
+"In posizione verticale",
+"Inclinata di 45°",
+"Capovolta verso il terreno"
+],
+"Solo se la bussola è livellata l'ago può girare liberamente."
+],
+[
+"Che cosa permette di conoscere un ricevitore G.P.S.?",
+[
+"Le coordinate del punto in cui ci si trova",
+"La temperatura del punto in cui ci si trova",
+"La pendenza del terreno circostante",
+"La composizione del terreno"
+],
+"Lo scopo principale del G.P.S. è dare all'utente le coordinate della sua posizione."
+],
+[
+"Qual è la prima cosa da controllare quando si usa un ricevitore G.P.S.?",
+[
+"Lo stato di carica delle batterie",
+"La data di acquisto",
+"Il colore dello schermo",
+"Il numero di waypoint salvati"
+],
+"Il manuale indica il controllo delle batterie come prima operazione."
+],
+[
+"Che cosa indica la quota di un punto?",
+[
+"La sua distanza verticale dal livello medio del mare",
+"La sua distanza dal punto di partenza",
+"La sua distanza dal meridiano di Greenwich",
+"La sua distanza dalla curva di livello più vicina"
+],
+"La quota si riferisce sempre al livello medio del mare."
+],
+[
+"Come si chiama la differenza di quota tra due punti?",
+[
+"Dislivello",
+"Azimut",
+"Intervallo",
+"Latitudine"
+],
+"Il dislivello è la differenza di quota tra due punti."
+],
+[
+"Che cosa misura l'altimetro, oltre alla quota?",
+[
+"La pressione atmosferica",
+"La velocità del vento",
+"La direzione di marcia",
+"La declinazione magnetica"
+],
+"L'altimetro fornisce insieme altezza sul livello del mare e pressione atmosferica."
+],
+[
+"A quale numero dei Vigili del Fuoco va segnalata subito una richiesta di ricerca persona, secondo il manuale TAS1?",
+[
+"115",
+"118",
+"113",
+"1515"
+],
+"Chi riceve la richiesta deve allertare immediatamente la Sala Operativa dei Vigili del Fuoco (115)."
+],
+[
+"Come va considerata una persona dispersa che non è rintracciabile?",
+[
+"In imminente pericolo di vita",
+"Sempre allontanata volontariamente",
+"In sicurezza fino al giorno dopo",
+"Di competenza solo dei familiari"
+],
+"Per questo il soccorso ha carattere di immediatezza e urgenza."
+],
+[
+"Nelle comunicazioni radio, che cosa significa INDIA 0?",
+[
+"Persona illesa",
+"Persona deceduta",
+"Ferito lieve",
+"Ferito in imminente pericolo di vita"
+],
+"INDIA 0 indica una persona illesa, INDIA 4 una persona deceduta."
+],
+[
+"Che cosa vuol dire orientare una carta?",
+[
+"Far coincidere i suoi punti cardinali con quelli del terreno",
+"Piegarla in modo da vedere solo la zona di interesse",
+"Segnare sopra il percorso già fatto",
+"Calcolarne la scala"
+],
+"La carta è orientata quando i suoi punti cardinali sono nella stessa direzione di quelli del terreno."
+],
+[
+"Che cosa significa la parola topografia?",
+[
+"Descrizione dei luoghi",
+"Misura del tempo",
+"Studio delle stelle",
+"Disegno delle città"
+],
+"È la scienza che studia, descrive e rappresenta il terreno.",
+"TAS1"
+],
+[
+"Che cos'è la latitudine di un punto?",
+[
+"La sua distanza angolare dall'Equatore",
+"La sua distanza angolare dal meridiano origine",
+"La sua altezza sul livello del mare",
+"La sua distanza dal Nord Magnetico"
+],
+"La latitudine si misura lungo il meridiano, dall'Equatore al punto.",
+"TAS1"
+],
+[
+"Che cos'è la longitudine di un punto?",
+[
+"La sua distanza angolare dal meridiano origine",
+"La sua distanza angolare dall'Equatore",
+"La sua altezza sul livello del mare",
+"La sua distanza dal polo Nord"
+],
+"La longitudine si misura lungo il parallelo, dal meridiano origine al punto.",
+"TAS1"
+],
+[
+"Quale meridiano è l'origine internazionale delle longitudini?",
+[
+"Greenwich",
+"Roma Monte Mario",
+"Parigi",
+"Firenze"
+],
+"Per convenzione internazionale l'origine è il meridiano di Greenwich, vicino a Londra.",
+"TAS1"
+],
+[
+"Che cos'è il reticolato geografico?",
+[
+"L'insieme di meridiani e paralleli che si incrociano",
+"L'insieme delle curve di livello",
+"La rete delle strade sulla carta",
+"L'elenco dei segni convenzionali"
+],
+"Meridiani e paralleli si incontrano ad angolo retto e formano il reticolato geografico.",
+"TAS1"
+],
+[
+"Che cos'è la scala di una carta?",
+[
+"Il rapporto tra distanza sulla carta e distanza sul terreno",
+"Il rapporto tra quota e pendenza",
+"La differenza tra Nord Rete e Nord Magnetico",
+"La misura del foglio di carta"
+],
+"La scala dice quante volte le distanze sono state ridotte.",
+"TAS1"
+],
+[
+"Che cosa unisce una curva di livello?",
+[
+"Punti con la stessa quota",
+"Punti con la stessa longitudine",
+"Punti con la stessa temperatura",
+"Punti raggiungibili con la stessa strada"
+],
+"La curva di livello, o isoipsa, è il luogo dei punti di uguale quota.",
+"TAS1"
+],
+[
+"Curve di livello molto ravvicinate indicano un terreno:",
+[
+"Molto ripido",
+"Pianeggiante",
+"In dolce pendio",
+"Coperto dall'acqua"
+],
+"Più le curve sono vicine, maggiore è la pendenza.",
+"TAS1"
+],
+[
+"Curve di livello molto distanziate indicano un terreno:",
+[
+"In dolce pendio",
+"Molto ripido",
+"A strapiombo",
+"Roccioso"
+],
+"Più le curve sono lontane tra loro, più il pendio è dolce.",
+"TAS1"
+],
+[
+"Che cos'è l'azimut?",
+[
+"L'angolo misurato in senso orario dal Nord alla direzione del punto",
+"L'angolo misurato in senso antiorario dal Sud alla direzione del punto",
+"La distanza in linea d'aria dal punto",
+"La pendenza del terreno verso il punto"
+],
+"L'azimut è la direzione di un oggetto rispetto al Nord, in gradi e in senso orario.",
+"TAS1"
+],
+[
+"Di quanti gradi differiscono due azimut reciproci?",
+[
+"180°",
+"90°",
+"45°",
+"360°"
+],
+"Due azimut sono reciproci quando differiscono di un angolo piatto, cioè 180°.",
+"TAS1"
+],
+[
+"Che cos'è un waypoint?",
+[
+"Un punto determinato con coordinate e denominazione",
+"Un percorso registrato camminando",
+"Una carta in formato digitale",
+"Un satellite del sistema G.P.S."
+],
+"Il waypoint è un punto memorizzato con le sue coordinate e un nome.",
+"TAS1"
+],
+[
+"Quale strumento serve a misurare un azimut sulla carta?",
+[
+"Il rapportatore lucido",
+"L'altimetro",
+"Il barometro",
+"Il clinometro"
+],
+"Il rapportatore si usa sulla carta, la bussola sul terreno.",
+"TAS1"
+],
+[
+"Che cosa significa la sigla IGMI?",
+[
+"Istituto Geografico Militare Italiano",
+"Istituto Generale Mappe Italiane",
+"Ispettorato Geologico e Minerario Italiano",
+"Indice Geografico dei Meridiani Italiani"
+],
+"È l'ente che ha redatto la cartografia di base del territorio italiano.",
+"TAS1"
+],
+[
+"Quale scala ha la Tavoletta dell'IGMI?",
+[
+"1:25.000",
+"1:50.000",
+"1:100.000",
+"1:10.000"
+],
+"La Tavoletta è l'elemento cartografico IGMI in scala 1:25.000.",
+"TAS1"
+],
+[
+"Che cos'è il doppio passo?",
+[
+"La distanza tra due impronte successive dello stesso piede",
+"La distanza tra il piede destro e il piede sinistro",
+"Due passi fatti di corsa",
+"Un percorso ripetuto due volte"
+],
+"Contando i doppi passi si stima la distanza percorsa.",
+"TAS1"
+]
+],
+"medio": [
+[
+"Quali informazioni sulla persona dispersa è importante raccogliere?",
+[
+"Età, problemi sanitari, capacità motorie e abbigliamento",
+"Soltanto il nome e la residenza",
+"Soltanto il numero di telefono dei parenti",
+"Titolo di studio e stato civile"
+],
+"Servono quante più informazioni possibili, compresi carattere e motivo della presenza sul posto."
+],
+[
+"Chi viene di solito escluso dalle squadre di ricerca, e perché?",
+[
+"I parenti, per il loro coinvolgimento emotivo",
+"I volontari, perché non hanno la radio",
+"Le unità cinofile, perché rallentano",
+"I sanitari, perché restano in ospedale"
+],
+"Il coinvolgimento emotivo dei parenti può ostacolare la ricerca."
+],
+[
+"Perché sono sconsigliati i gruppi autonomi di ricerca?",
+[
+"Esplorano zone a piacimento, senza coordinamento",
+"Sono sempre troppo numerosi",
+"Non possono usare le carte topografiche",
+"Costano più delle squadre ufficiali"
+],
+"Senza coordinamento la ricerca perde razionalità."
+],
+[
+"Quali sono i quattro schemi previsti per la ricerca a tappeto?",
+[
+"A pettine, a percorsi paralleli, a spirale, lineare",
+"A cerchio, a stella, a croce, a griglia",
+"A pettine, a cerchio, a zig zag, a stella",
+"Diurno, notturno, fluviale, aereo"
+],
+"Lo schema si sceglie in base alle informazioni raccolte, al personale e al terreno."
+],
+[
+"Nello schema a pettine, come si dispongono i soccorritori?",
+[
+"Su una linea, distanziati ma a vista tra loro",
+"In fila indiana, uno dietro l'altro",
+"In cerchio attorno al P.C.A.",
+"A coppie, ognuna in una direzione diversa"
+],
+"La distanza dipende dal terreno, ma ognuno deve vedere il vicino e tenere l'allineamento."
+],
+[
+"Quale schema di ricerca si usa lungo un sentiero, una strada o un rio?",
+[
+"Schema lineare",
+"Schema a spirale",
+"Schema a pettine",
+"Schema a percorsi paralleli"
+],
+"Lo schema lineare segue una linea e può essere diviso in tratti tra più squadre."
+],
+[
+"Quale schema è adatto soprattutto quando non ci sono indicazioni sulla direzione della ricerca?",
+[
+"Schema a spirale",
+"Schema lineare",
+"Schema a pettine",
+"Schema a percorsi paralleli"
+],
+"La spirale copre la zona in tutte le direzioni e si usa anche con poco personale."
+],
+[
+"Di notte, perché spesso è la persona dispersa a trovare i soccorritori?",
+[
+"Luci e rumori delle squadre diventano punti di riferimento",
+"Di notte la persona si muove più velocemente",
+"Di notte le squadre restano ferme al P.C.A.",
+"Di notte i cellulari hanno più segnale"
+],
+"Per questo conviene farsi vedere con forti luci e farsi sentire con suoni periodici."
+],
+[
+"In una ricerca notturna con esito negativo, che cosa si fa appena è giorno?",
+[
+"Si ribattono gli stessi posti",
+"Si esclude la zona già percorsa",
+"Si chiude la ricerca",
+"Si cercano solo tracce sulle strade"
+],
+"Di notte può sfuggire qualcosa: le zone vanno ricontrollate con la luce."
+],
+[
+"Perché l'area della ricerca primaria va inquinata il meno possibile?",
+[
+"Per un eventuale impiego successivo delle unità cinofile",
+"Per non danneggiare la vegetazione",
+"Per non disturbare la fauna",
+"Per non rovinare le carte topografiche"
+],
+"Meno spostamenti nell'area vuol dire meno odori estranei per i cani."
+],
+[
+"Come si devono muovere i soccorritori rispetto ai cani da ricerca?",
+[
+"Li seguono, senza anticiparli",
+"Li precedono per aprire la strada",
+"Camminano al loro fianco",
+"Li aspettano fermi al P.C.A."
+],
+"I cani vanno seguiti a distanza, perché lavorano controvento sugli odori."
+],
+[
+"Dove l'elicottero è più efficace nella ricerca?",
+[
+"Su ampie superfici libere, come prati e specchi d'acqua",
+"Nel bosco fitto",
+"Nelle gole strette",
+"Nei centri abitati"
+],
+"Serve inoltre a trasferire le squadre in zone lontane e per i trasporti sanitari."
+],
+[
+"Come si comportano spesso le persone con Alzheimer disperse, secondo il manuale TAS1?",
+[
+"Non chiamano aiuto e non rispondono ai richiami",
+"Rispondono subito ai richiami",
+"Restano ferme sulla strada principale",
+"Accendono fuochi per farsi vedere"
+],
+"Anzi, possono nascondersi, anche in luoghi già controllati."
+],
+[
+"Durante la sospensione temporanea delle ricerche, che cosa fanno i soccorritori?",
+[
+"Presidiano l'area, anche di notte",
+"Lasciano la zona fino al giorno dopo",
+"Consegnano la zona ai familiari",
+"Chiudono definitivamente l'intervento"
+],
+"Il presidio resta un punto di riferimento per la persona scomparsa."
+],
+[
+"Che cosa bisogna fare con la zona se viene trovata una persona deceduta?",
+[
+"Circoscriverla e non alterare lo stato dei luoghi",
+"Ripulirla per facilitare i soccorsi",
+"Spostare subito il corpo sulla strada",
+"Aprirla ai familiari"
+],
+"Si usa il nastro segnaletico o un cordone, in attesa di medico e Forze di Polizia."
+],
+[
+"Quali caratteristiche deve avere il posto scelto per il P.C.A.?",
+[
+"Spazio sufficiente, rete elettrica, copertura GSM e radio",
+"Vista panoramica e ombra",
+"Vicinanza a un corso d'acqua e a un bosco",
+"Quota più alta possibile e nessuna strada"
+],
+"Il P.C.A. deve poter comunicare e lavorare: servono spazio, energia e copertura."
+],
+[
+"Dove può essere ostacolata la ricezione del G.P.S.?",
+[
+"Nel bosco fitto, tra palazzi e sotto speroni di roccia",
+"Su un prato aperto",
+"In riva al mare",
+"Su una cima senza alberi"
+],
+"Ostacoli sopra o intorno al ricevitore possono bloccare il segnale e creare errori."
+],
+[
+"Che cosa bisogna verificare per usare insieme G.P.S. e carta?",
+[
+"Che il Map Datum del G.P.S. corrisponda a quello della carta",
+"Che la carta sia in scala 1:10.000",
+"Che il G.P.S. sia spento vicino alla carta",
+"Che la carta sia plastificata"
+],
+"Con Datum diversi lo stesso punto dà coordinate diverse.",
+"TAS1"
+],
+[
+"Quale Map Datum è quello nativo del G.P.S.?",
+[
+"WGS 84",
+"European 1950",
+"Roma 1940",
+"Gauss-Boaga"
+],
+"Il G.P.S. lavora in WGS 84 e converte negli altri Datum.",
+"TAS1"
+],
+[
+"A che cosa serve la funzione \"Track Back\" del G.P.S.?",
+[
+"A tornare al punto di partenza seguendo a ritroso la traccia",
+"A cancellare le tracce registrate",
+"A inviare la posizione alla Sala Operativa",
+"A cambiare il formato delle coordinate"
+],
+"Serve a tornare indietro sul percorso appena fatto.",
+"TAS1"
+],
+[
+"A che cosa serve la funzione \"GoTo\" del G.P.S.?",
+[
+"A raggiungere un waypoint memorizzato",
+"A cancellare la memoria",
+"A cambiare il Map Datum",
+"A registrare una traccia"
+],
+"Si sceglie il waypoint e il G.P.S. indica rotta e azimut per raggiungerlo.",
+"TAS1"
+],
+[
+"Che cos'è l'equidistanza in una carta?",
+[
+"Il dislivello tra due curve di livello successive",
+"La distanza orizzontale tra due curve di livello",
+"La distanza tra due meridiani",
+"Il lato del reticolato chilometrico"
+],
+"L'equidistanza è verticale; la distanza orizzontale si chiama intervallo.",
+"TAS1"
+],
+[
+"Come sono disegnate le curve di livello direttrici?",
+[
+"Con tratto continuo e marcato",
+"Con tratto continuo e sottile",
+"Con linea tratteggiata",
+"Con una serie di punti"
+],
+"Il tratto marcato aiuta a trovare la quota delle altre curve.",
+"TAS1"
+],
+[
+"Come sono disegnate le curve di livello ausiliarie?",
+[
+"Tratteggiate",
+"Con tratto continuo e marcato",
+"Con tratto continuo e sottile",
+"A doppia linea"
+],
+"Si usano nei terreni poco pendenti, dove le altre curve non bastano.",
+"TAS1"
+],
+[
+"Che cosa rappresentano curve di livello concentriche con quote crescenti verso l'interno?",
+[
+"Un'altura isolata",
+"Una depressione",
+"Un impluvio",
+"Un valico"
+],
+"Se invece le quote diminuiscono verso il centro, si tratta di una depressione.",
+"TAS1"
+],
+[
+"Che cos'è la declinazione magnetica?",
+[
+"L'angolo tra Nord Geografico e Nord Magnetico",
+"L'angolo tra Nord Geografico e Nord Rete",
+"L'angolo tra Nord Rete e l'Equatore",
+"L'angolo tra due azimut reciproci"
+],
+"Si indica con la lettera delta e cambia nel tempo.",
+"TAS1"
+],
+[
+"Che cos'è la variazione magnetica?",
+[
+"L'angolo tra Nord Rete e Nord Magnetico",
+"L'angolo tra Nord Geografico e Nord Rete",
+"L'angolo tra il meridiano e il parallelo",
+"La deviazione dell'ago vicino al ferro"
+],
+"Serve a trasformare gli azimut rete in azimut magnetici e viceversa.",
+"TAS1"
+],
+[
+"A che cosa serve il quadro d'unione di una carta?",
+[
+"A trovare le carte che rappresentano le zone confinanti",
+"A misurare le coordinate di un punto",
+"A leggere la declinazione magnetica",
+"A convertire le distanze in chilometri"
+],
+"Mostra i fogli, i quadranti o le tavolette adiacenti.",
+"TAS1"
+],
+[
+"A che cosa serve il coordinatometro?",
+[
+"A leggere le coordinate di un punto direttamente in metri",
+"A misurare l'azimut di un punto sul terreno",
+"A misurare la quota di un punto",
+"A contare i doppi passi"
+],
+"È una squadretta trasparente graduata secondo la scala della carta.",
+"TAS1"
+],
+[
+"In che cosa consiste la deviazione controllata?",
+[
+"Deviare apposta di qualche grado, per sapere da che parte sarà il punto cercato",
+"Aggirare un ostacolo con quattro rotazioni di 90°",
+"Tornare al punto di partenza seguendo la traccia del G.P.S.",
+"Cambiare direzione ogni cento metri"
+],
+"Arrivati al sentiero di arresto si sa già se girare a destra o a sinistra.",
+"TAS1"
+],
+[
+"Mentre si marcia, come si controlla la direzione se la meta non si vede ma la partenza sì?",
+[
+"Leggendo l'azimut del punto di partenza e confrontandolo con il reciproco",
+"Misurando la pressione con l'altimetro",
+"Contando i doppi passi fatti",
+"Ruotando la carta di 90°"
+],
+"Se si legge l'azimut reciproco di quello di marcia, si è ancora sulla rotta.",
+"TAS1"
+],
+[
+"Per determinare la propria posizione con due punti noti, l'incrocio delle linee è più preciso quando l'angolo è vicino a:",
+[
+"90°",
+"10°",
+"30°",
+"180°"
+],
+"Con rette quasi perpendicolari l'intersezione è più netta.",
+"TAS1"
+],
+[
+"Che cosa succede alla quota segnata dall'altimetro se arriva il brutto tempo (bassa pressione)?",
+[
+"Segna una quota più alta di quella reale",
+"Segna una quota più bassa di quella reale",
+"Non cambia mai",
+"Torna a zero"
+],
+"L'altimetro legge il calo di pressione come una salita: va tarato in punti di quota nota.",
+"TAS1"
+]
+],
+"difficile": [
+[
+"Qual è il raggio minimo della ricerca primaria, secondo il manuale TAS1?",
+[
+"1000 metri",
+"100 metri",
+"300 metri",
+"5000 metri"
+],
+"Va fatta per un raggio non inferiore a 1000 metri, inquinando l'area il meno possibile."
+],
+[
+"Quale distanza minima si tiene dai cani durante la ricerca con unità cinofile?",
+[
+"50 metri",
+"5 metri",
+"15 metri",
+"200 metri"
+],
+"I cani vanno seguiti, a distanza non inferiore a 50 metri."
+],
+[
+"Entro quale distanza dall'ultimo avvistamento viene di solito ritrovata una persona con Alzheimer, secondo il manuale TAS1?",
+[
+"800 metri",
+"50 metri",
+"5 chilometri",
+"10 chilometri"
+],
+"Nel 95% dei casi il ritrovamento avviene comunque entro tre chilometri."
+],
+[
+"Entro quale distanza dall'ultimo avvistamento viene di solito ritrovata una persona con autismo, secondo il manuale TAS1?",
+[
+"1 chilometro",
+"50 metri",
+"5 chilometri",
+"20 chilometri"
+],
+"Le ricerche vanno sempre iniziate dal Posto di Ultimo Avvistamento (P.U.A.)."
+],
+[
+"Che cosa significa la sigla P.U.A. in una ricerca?",
+[
+"Posto di Ultimo Avvistamento",
+"Punto Unico di Accesso",
+"Posto Urgente di Assistenza",
+"Piano Unificato di Allarme"
+],
+"È il punto da cui conviene iniziare le ricerche."
+],
+[
+"Squadra che trova un ferito con trauma cranico, che può peggiorare senza cure tempestive: quale codice si comunica?",
+[
+"INDIA 2",
+"INDIA 0",
+"INDIA 1",
+"INDIA 4"
+],
+"INDIA 2 è il ferito che potrebbe peggiorare se non trattato con tempestività."
+],
+[
+"Squadra che trova una persona incosciente, in imminente pericolo di vita: quale codice si comunica?",
+[
+"INDIA 3",
+"INDIA 1",
+"INDIA 2",
+"INDIA 4"
+],
+"INDIA 3 richiede un trattamento immediato."
+],
+[
+"Squadra che trova una persona con la sola frattura di un braccio, non in pericolo di vita: quale codice si comunica?",
+[
+"INDIA 1",
+"INDIA 0",
+"INDIA 3",
+"INDIA 4"
+],
+"INDIA 1 è il ferito lieve non in immediato pericolo di vita."
+],
+[
+"Chi decide la sospensione definitiva delle ricerche, secondo il manuale TAS1?",
+[
+"Il Prefetto o il Magistrato",
+"Il Sindaco del Comune",
+"Il Capo Squadra più anziano",
+"Il medico del 118"
+],
+"La decisione arriva dopo i pareri del ROS sul posto e degli altri enti presenti."
+],
+[
+"Chi autorizza la rimozione di una salma?",
+[
+"Il Magistrato di turno",
+"Il Capo Squadra",
+"Il Sindaco",
+"Il Coordinatore Unità Cinofile"
+],
+"La rimozione è autorizzata solo e sempre dal Magistrato di turno."
+],
+[
+"Nello schema a pettine, chi deve avere radio, G.P.S., bussola e carta?",
+[
+"Gli operatori alle due estremità e quello al centro",
+"Solo l'operatore al centro",
+"Tutti i componenti della linea",
+"Solo chi resta al P.C.A."
+],
+"Sono le posizioni A, B e C: il P.C.A. ne chiede le coordinate e segue la linea sulla carta."
+],
+[
+"Nello schema a pettine, dove si colloca il Responsabile di battuta?",
+[
+"Al centro della linea",
+"All'estremità destra",
+"All'estremità sinistra",
+"Al P.C.A."
+],
+"La posizione centrale è chiamata B; alle estremità ci sono A e C."
+],
+[
+"Ricerca con nebbia: quale limite c'è rispetto alla ricerca notturna?",
+[
+"Le segnalazioni luminose non sono efficaci a lunga distanza",
+"I suoni non si propagano",
+"Le unità cinofile non possono lavorare",
+"Le radio non funzionano"
+],
+"Restano utili le azioni per farsi sentire, con suoni brevi e forti."
+],
+[
+"Nella ricerca notturna, quale schema indica il manuale TAS1 per muoversi lungo sentieri e strade?",
+[
+"Solo lo schema lineare",
+"Solo lo schema a spirale",
+"Solo lo schema a pettine",
+"Solo lo schema a percorsi paralleli"
+],
+"Di notte si cerca solo in luoghi facilmente accessibili e sicuri."
+],
+[
+"Al ritrovamento di una persona con autismo, qual è il comportamento corretto?",
+[
+"Parlare in modo semplice, una richiesta alla volta, evitando il contatto fisico",
+"Abbracciarla subito per calmarla",
+"Dare molte istruzioni insieme, a voce alta",
+"Avvicinarsi di sorpresa senza parlare"
+],
+"Bisogna anticipare a parole ogni azione che si sta per compiere."
+],
+[
+"Su una carta 1:25.000, a quanto corrisponde 1 cm?",
+[
+"250 metri",
+"25 metri",
+"500 metri",
+"2,5 chilometri"
+],
+"1 cm per 25.000 fa 25.000 cm, cioè 250 metri.",
+"TAS1"
+],
+[
+"Su una carta 1:25.000 si misurano 4 mm tra due punti. Qual è la distanza sul terreno?",
+[
+"100 metri",
+"40 metri",
+"250 metri",
+"1000 metri"
+],
+"4 mm per 25.000 fa 100.000 mm, cioè 100 metri.",
+"TAS1"
+],
+[
+"Su una carta 1:50.000, quanti centimetri misura 1 km?",
+[
+"2 cm",
+"1 cm",
+"4 cm",
+"10 cm"
+],
+"1 km sono 100.000 cm: divisi per 50.000 danno 2 cm.",
+"TAS1"
+],
+[
+"Tra due pietre chilometriche consecutive (1 km) si misurano 2 cm sulla carta. Qual è la scala?",
+[
+"1:50.000",
+"1:25.000",
+"1:20.000",
+"1:100.000"
+],
+"100.000 cm diviso 2 cm fa 50.000.",
+"TAS1"
+],
+[
+"Azimut di andata 30°: qual è l'azimut per il ritorno?",
+[
+"210°",
+"150°",
+"330°",
+"120°"
+],
+"L'azimut è minore di 180°, quindi si aggiungono 180°.",
+"TAS1"
+],
+[
+"Azimut di andata 230°: qual è l'azimut reciproco?",
+[
+"50°",
+"130°",
+"410°",
+"140°"
+],
+"L'azimut è maggiore di 180°, quindi si tolgono 180°.",
+"TAS1"
+],
+[
+"Si marcia con azimut 90° e, guardando indietro, la partenza si legge a più di 270°. Che cosa è successo?",
+[
+"Si è deviato a destra della direzione di marcia",
+"Si è deviato a sinistra della direzione di marcia",
+"Si è ancora sulla rotta giusta",
+"Si è superato il punto di arrivo"
+],
+"Un valore maggiore del reciproco indica una deviazione a destra, uno minore a sinistra.",
+"TAS1"
+],
+[
+"Si procede con azimut 290° e, per aggirare un ostacolo, si ruota a destra di 90°. Qual è il nuovo azimut?",
+[
+"20°",
+"200°",
+"110°",
+"70°"
+],
+"290° + 90° = 380°, che meno 360° dà 20°.",
+"TAS1"
+],
+[
+"Si procede con azimut 40° e, per aggirare un ostacolo, si ruota a sinistra di 90°. Qual è il nuovo azimut?",
+[
+"310°",
+"130°",
+"50°",
+"220°"
+],
+"40° - 90° = -50°, che corrisponde a 360° - 50° = 310°.",
+"TAS1"
+],
+[
+"Quanti satelliti servono al G.P.S. per dare anche la quota?",
+[
+"4",
+"1",
+"2",
+"24"
+],
+"Con 4 satelliti ricevuti la posizione è tridimensionale.",
+"TAS1"
+],
+[
+"Quale formula dà la variazione magnetica V, con δ declinazione e γ convergenza?",
+[
+"V = δ - γ",
+"V = δ + γ",
+"V = δ x γ",
+"V = γ / δ"
+],
+"δ e γ vanno presi ciascuno con il proprio segno.",
+"TAS1"
+],
+[
+"In quanti fusi è diviso il globo nel sistema UTM, e quanto è ampio ciascuno?",
+[
+"60 fusi di 6°",
+"36 fusi di 10°",
+"20 fusi di 8°",
+"24 fusi di 15°"
+],
+"60 fusi di 6° coprono i 360° di longitudine.",
+"TAS1"
+],
+[
+"In quali fusi UTM è compresa l'Italia?",
+[
+"32, 33 e 34",
+"30, 31 e 32",
+"31, 32 e 33",
+"34, 35 e 36"
+],
+"Il fuso 34 interessa solo una piccola parte, nella zona di Otranto.",
+"TAS1"
+],
+[
+"In quali fasce UTM è compresa l'Italia?",
+[
+"S e T",
+"A e B",
+"N e P",
+"I e O"
+],
+"La S va dal 32° al 40° parallelo Nord, la T dal 40° al 48°.",
+"TAS1"
+],
+[
+"Quale vertice del quadretto chilometrico si usa per designarlo?",
+[
+"Sud-Ovest",
+"Nord-Est",
+"Nord-Ovest",
+"Sud-Est"
+],
+"Si leggono le coordinate del vertice in basso a sinistra.",
+"TAS1"
+],
+[
+"Nella sigla 33T UH 9348, che cosa indica UH?",
+[
+"Il quadrato di 100 km di lato",
+"La zona",
+"Il fuso",
+"Le coordinate chilometriche"
+],
+"33T è la zona, UH il quadrato di 100 km, 9348 le coordinate chilometriche del quadretto.",
+"TAS1"
+],
+[
+"Quali impostazioni del G.P.S. indica il manuale TAS1 per comunicare una posizione all'elicottero?",
+[
+"Gradi e primi decimali, Datum WGS 84",
+"UTM, Datum European 1950",
+"Gauss-Boaga, Datum Roma 1940",
+"Gradi, primi e secondi, Datum Roma 1940"
+],
+"Il formato è in gradi e minuti con decimali, con Map Datum WGS 84.",
+"TAS1"
+],
+[
+"Quanto vale l'equidistanza delle curve di livello in una tavoletta IGMI 1:25.000?",
+[
+"25 metri",
+"10 metri",
+"50 metri",
+"100 metri"
+],
+"Nella cartografia IGM è 1/1000 del denominatore della scala.",
+"TAS1"
+],
+[
+"Per trovare la stella polare, quante volte si prolunga l'intervallo tra le due ultime stelle del Grande Carro?",
+[
+"Circa 5 volte",
+"Circa 2 volte",
+"Circa 10 volte",
+"Circa 20 volte"
+],
+"La stella polare coincide quasi con il Nord astronomico.",
+"TAS1"
+]
+]
+},
 "GEN": {
 "facile": [
 [
