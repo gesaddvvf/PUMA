@@ -4477,6 +4477,7 @@ async function avviaWizard(m, modo, risposte, bozzaId, piano) {
   const s = await schema(m);
   W = nuovoStato(s, modo, risposte, bozzaId);
   BLOCCA_AVVIO.forEach(id => W.bloccati.add(id)); BLOCCA_AVVIO = [];
+  if (piano && piano.appenaPianificato) W.dopoPianifica = piano.codice;
   if (piano) { W.piano = piano; precompilaDaPiano(W, piano); W.impianto = await impiantoDelPiano(piano); }
   precompila(W);
   // collaudo: Compilazione forzata a "Test" e mail di test ricordata
@@ -4754,6 +4755,11 @@ function bloccaSquadra(it) {
   d.querySelectorAll('select, input').forEach(x => { x.disabled = true; x.title = 'Assegnata dal sistema'; });
   if (!W.risposte[it.id]) { W.risposte[it.id] = (it.scelte && it.scelte[0] && it.scelte[0].v) || 'ALFA'; W.squadraProvv = true; }   // provvisoria: si sceglie appena noti Comando e giorno, e il server ricontrolla
 }
+// Flusso unico quando si pianifica per oggi: pianificazione → presenza di chi pianifica → QR e link
+function passiFlusso(n) {
+  return `<div id="passi-flusso" style="display:flex;gap:6px;margin:0 0 10px;text-align:center">${['Pianifica', 'Presenza', 'Condividi'].map((t, i) =>
+    `<div style="flex:1;padding:6px 2px;border-radius:8px;font:700 12.5px var(--ft);${i + 1 === n ? 'background:var(--ac);color:#fff' : 'border:1px solid ' + (i + 1 < n ? 'var(--ok)' : 'var(--tenue)') + ';color:var(--tenue)'}">${i + 1 < n ? '✅' : i + 1 + '.'} ${t}</div>`).join('')}</div>`;
+}
 function disegnaPagina() {
   mostra('v-wiz');
   const w = W, i = w.cur, p = w.s.pagine[i];
@@ -4765,7 +4771,7 @@ function disegnaPagina() {
     concludi: '✅ <b>Conclusione</b> — sei sulle domande da completare. <a href="#" onclick="rivediTutto();return false">Rivedi tutto dall\'inizio</a>',
     completo: '⚡ Piano completo', semplice: w.m === 'profilazione' && !UTENTE ? '🆕 <b>Registrazione a P.U.M.A.</b> — compila i tuoi dati una volta sola' : ''
   };
-  $('wiz-modo').innerHTML = modi[w.modo] || '';
+  $('wiz-modo').innerHTML = w.dopoPianifica ? passiFlusso(2) : modi[w.modo] || '';
   const its = itemsMostrati(i).sort((a, b) => (a.mostraSu === i ? -1 : 0) - (b.mostraSu === i ? -1 : 0));
   let h = w.piano ? `<div class="avviso blu">📌 Ti registri a <span class="codice">${esc(w.piano.codice)}</span> ${esc(w.piano.comando || '')}${w.piano.squadra ? ' · ' + esc(w.piano.squadra) : ''}${w.piano.tipologia ? '<br>' + esc(w.piano.tipologia) : ''}</div>` : '';
   h += `<div class="pag-testa">${p.titolo && !titoloVecchioModulo(p.titolo) ? `<h2>${esc(p.titolo)}</h2>` : ''}${p.descr ? `<div class="descr">${linkify(p.descr)}</div>` : ''}</div>`;
@@ -5127,7 +5133,7 @@ function mostraFine() {
   mostra('v-fine');
   $('sotto').textContent = 'Riepilogo';
   const pian = W.modo === 'pianifica';
-  let h = `<h2 style="color:${pian ? 'var(--t90caf9)' : 'var(--acl)'};font-size:19px;margin:6px 0">${pian ? '📅 Salva la pianificazione' : '📋 Riepilogo prima dell\'invio'}</h2>`;
+  let h = (W.dopoPianifica ? passiFlusso(2) : '') + `<h2 style="color:${pian ? 'var(--t90caf9)' : 'var(--acl)'};font-size:19px;margin:6px 0">${pian ? '📅 Salva la pianificazione' : '📋 Riepilogo prima dell\'invio'}</h2>`;
   if (pian) {
     const mancano = tutteItems().filter(it => eDomandaChiusura(it, W)).map(it => it.titolo.replace(/^\s*[AB]\d{2}\s*-\s*/, ''));
     h += `<div class="avviso blu">Il piano viene salvato come <b>PIANIFICATO</b>: non parte nessuna mail. Il giorno dell'addestramento apri <b>✅ Concludi</b> e completi
@@ -5481,17 +5487,17 @@ async function salvaBozza(finale) {
     attesa();
     if (finale === true) {
       lsDel(LS.wip);
-      // chi pianifica passa SEMPRE da Partecipa: se l'addestramento è oggi si registra subito; se è un altro giorno, lo farà quel giorno
+      // chi pianifica passa SEMPRE da Partecipa: se l'addestramento è oggi, in un solo flusso: pianificazione → presenza → condivisione di QR e link; se è un altro giorno, lo farà quel giorno
       const wp = W;
       if (giorniOrario({ inizio: meta.inizio, risposte: wp.risposte }).includes(oggiISO())) {
       const piano = { codice: j.id, uid: j.uid || '', fonte: 'beta', stato: 'PIANIFICATO', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia,
-        inizio: meta.inizio, fine: valore(RE.fine, wp) || '', area: valore(RE.area, wp) || '', descrizione: meta.descrizione, risposte: wp.risposte };
-      toast('✅ Pianificazione salvata — codice ' + j.id + '. Ora registrati come partecipante.', 6000);
-      try { await avviaWizard('registrazione', 'semplice', {}, null, piano); W.dopoPianifica = j.id; return; }
+        inizio: meta.inizio, fine: valore(RE.fine, wp) || '', area: valore(RE.area, wp) || '', descrizione: meta.descrizione, risposte: wp.risposte, appenaPianificato: true };
+      toast('✅ Pianificazione salvata — codice ' + j.id, 4000);
+      try { await avviaWizard('registrazione', 'semplice', {}, null, piano); return; }
       catch (e) { toast('Registrazione da completare in Partecipa: ' + e.message, 6000); }
       }
       const q = quando(meta.inizio);
-      $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Pianificazione salvata</b><br>Codice addestramento: <span class="codice grande">${esc(j.id)}</span><br>
+      $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Pianificazione salvata</b><br>Codice addestramento: <span class="codice grande" style="display:inline-block;max-width:100%;box-sizing:border-box;font-size:clamp(14px,4.4vw,21px);overflow-wrap:anywhere">${esc(j.id)}</span><br>
         <small>Comunicalo ai partecipanti: in <b>Registrazione attività</b> trovano il piano nell'elenco del giorno (o lo cercano con il codice).</small><br>
         ${esc(meta.comando)} ${meta.squadra ? '· ' + esc(meta.squadra) : ''}<br>${q.ora ? '🕗 ' + esc(q.ora) : ''}</div>
         <p class="intro">Il giorno dell'addestramento passa prima da <b>✋ Partecipa</b> e registrati (tutti, anche chi ha pianificato); poi da <b>✅ Compila</b> completi matrice di rischio e meteo e invii il Piano.</p>
@@ -5543,8 +5549,8 @@ async function invia() {
       piano: W.m === 'registrazione' && W.piano ? { codice: W.piano.codice, uid: W.piano.uid || '', tipologia: W.piano.tipologia || '', comando: W.piano.comando, squadra: W.piano.squadra, inizio: W.piano.inizio } : null });
     navDopoInvio(); attesa(); lsDel(LS.wip);
     const ora = new Date(j.inviata).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' });
-    $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Inviato</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}${j.idEvento ? `<br><small>Modificabile in Area personale → Le mie registrazioni finché non viene confermata.</small>` : ''}${j.confermati ? `<br>✅ Presenze confermate: <b>${j.confermati}</b>` : ''}</div>
-      ${W.dopoPianifica ? `<div class="avviso" style="margin:10px 0">📣 Comunica il codice <span class="codice">${esc(W.dopoPianifica)}</span> ai partecipanti: in <b>Partecipa</b> trovano il piano nell'elenco del giorno.<br>Il giorno dell'addestramento il Piano si completa da <b>Compila</b>.</div>` : ''}${W.dopoPianifica && W.piano ? '<div id="condividi-box" style="margin:10px 0"></div>' : ''}
+    $('fine-corpo').innerHTML = `${W.dopoPianifica ? passiFlusso(3) : ''}<div class="avviso verde" style="font-size:15px">✅ <b>${W.dopoPianifica ? 'Presenza registrata' : 'Inviato'}</b> alle ${esc(ora)}<br>Registrato nella scheda <b>${esc(j.foglio || '')}</b>.${W.piano ? `<br>Addestramento <span class="codice">${esc(W.piano.codice)}</span>` : ''}${W.m === 'piano' && j.id ? `<br>Codice addestramento: <span class="codice">${esc(j.id)}</span>` : ''}${j.idEvento ? `<br><small>Modificabile in Area personale → Le mie registrazioni finché non viene confermata.</small>` : ''}${j.confermati ? `<br>✅ Presenze confermate: <b>${j.confermati}</b>` : ''}</div>
+      ${W.dopoPianifica && W.piano ? `<p class="intro">Ora condividi QR o link con i partecipanti: si ritrovano anche nel dettaglio del piano.</p><div id="condividi-box" style="margin:10px 0"></div>` : ''}
       ${eIC() ? `<div class="avviso" style="border-color:var(--ac);margin:10px 0"><b>🧭 Sei l'IC di questo addestramento</b><br>Il Piano delle Operazioni va completato (matrice di rischio, meteo, invio).
         ${W.piano.fonte === 'beta' && W.piano.stato === 'PIANIFICATO' ? `<button class="btn pieno area-att" style="width:100%;margin-top:8px" onclick="apriBozza('${esc(W.piano.codice)}','concludi')">✅ Compila ora il Piano</button>`
           : `<button class="btn pieno area-att" style="width:100%;margin-top:8px" onclick="serve(0) && apriElenco()">✅ Vai a Compila</button>`}</div>` : ''}
