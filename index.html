@@ -1776,7 +1776,7 @@ const COMPITI_HTML = `<div class="compiti"><b>Compiti dei partecipanti:</b><ul><
 /* ================= DIDATTICA: sempre per settore; senza settore scelto non si apre nulla ================= */
 // documenti dalla Didattica del sito (sito/index.html, oggetto DOC: [titolo, id Drive, sotto-voce?])
 const DID_SETTORI = [
-  { k: 'SAF', nome: 'SAF', logo: 'SAF', re: /^SAF/i },
+  { k: 'SAF', nome: 'SAF', logo: 'SAF', re: /^(SAF|ARB)/i },   // l'Arborismo sta dentro SAF
   { k: 'SSA', nome: 'SSA – Acquatico', logo: 'SSA', re: /^CRA/i },
   { k: 'USAR', nome: 'USAR', logo: 'USAR', re: /^USAR/i },
   { k: 'TPSS', nome: 'TPSS', logo: 'TPSS', re: /^TPSS/i },
@@ -1784,7 +1784,6 @@ const DID_SETTORI = [
   { k: 'APR', nome: 'APR – Aeromobili', logo: 'APR', re: /^AER/i },
   { k: 'GDS', nome: 'Gestione del Soccorso', logo: 'Gestione del Soccorso', re: /^SOVVF/i },
   { k: 'CFBT', nome: 'CFBT', logo: 'CFBT', re: /^CFBT/i },
-  { k: 'ARB', nome: 'Taglio tronchi', logo: 'ARB', re: /^ARB/i },   // settore Arborismo: in Didattica si chiama Taglio tronchi
   { k: 'PAT', nome: 'Patenti VF', logo: '', re: /^Patenti/i },
   { k: 'GEN', nome: 'Generale', logo: '', re: /^(Incidenti|Colonne Mobili|Sicurezza sui luoghi|P\.U\.M\.A\.)/i }
 ];
@@ -1802,7 +1801,6 @@ const DID_SIM = {
          [logoTpss, 'RCP bambino', 'Da 1 anno alla pubertà: 5 ventilazioni iniziali, poi 15:2', "apriPagina('calcoli-saf.html?m=rcp-bambino','RCP bambino','doc')"],
          [logoTpss, 'RCP lattante', 'Sotto 1 anno: due pollici, 5 ventilazioni iniziali, poi 15:2', "apriPagina('calcoli-saf.html?m=rcp-lattante','RCP lattante','doc')"]],
   USAR: [SIM_TAGLIO],
-  ARB: [SIM_TAGLIO],
   SAF: [[logoSim('paranco'), 'Paranco', 'Vantaggio meccanico con gli attriti, forze sugli ancoraggi e schema', "apriPagina('calcoli-saf.html?m=paranchi','Paranco','doc')"],
         [logoSim('scala'), 'Scala appoggiata 3D', 'Scala al muro in 3D: piede minimo contro il ribaltamento', "apriPagina('calcoli-saf.html?m=scala','Scala appoggiata 3D','doc')"],
         [logoSim('palo'), 'Palo pescante 3D', 'Pianta, quote e angoli degli ancoraggi, vista 3D, compressione e tiri', "apriPagina('calcoli-saf.html?m=palo','Palo pescante 3D','doc')"],
@@ -1823,12 +1821,12 @@ const mescola = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 // Domande in base ai corsi posseduti. In quiz.json il 4° elemento (facoltativo) è la sigla del corso che serve per vedere la domanda;
 // senza sigla la domanda è di carattere generale e la vedono tutti. Qui: [sigla, corso in profilo, altre sigle comprese].
 const QUIZ_CORSI = {
-  SAF: [['BAS', /^SAF\b.*basico/i], ['AVA', /^SAF\b.*avanzato/i, ['BAS']], ['NEGH', /^NEGH/i], ['EVAC', /^EVAC/i]],   // Competenze primarie e SAF 1A: solo le generali
+  SAF: [['BAS', /^SAF\b.*basico/i], ['AVA', /^SAF\b.*avanzato/i, ['BAS']], ['NEGH', /^NEGH/i], ['EVAC', /^EVAC/i], ['ARB', /^ARB/i]],   // Competenze primarie e SAF 1A: solo le generali
   SSA: [['ATP', /^ATP\b/i], ['SFA', /^SFA\b/i, ['ATP']], ['SA', /^SA\b/i, ['ATP']], ['SMZT', /^SMZT/i, ['ATP']]],
   USAR: [['USARL', /^USAR\s*L\b/i], ['USARM', /^USAR\s*M\b/i, ['USARL']]],
   TAS: [['TAS1', /^TAS\s*1\b/i], ['TAS2', /^TAS\s*2\b/i, ['TAS1']]],
   NBCR: [['NBCR0', /^NBCR\s*0/i], ['NBCR1', /^NBCR\s*1/i, ['NBCR0']], ['NBCR2', /^NBCR\s*2/i, ['NBCR0', 'NBCR1']], ['NBCR3', /^NBCR\s*3/i, ['NBCR0', 'NBCR1', 'NBCR2']]],
-  APR: [['APR', /^APR\b/i]], GDS: [['OSO', /^OSO\b/i]], CFBT: [['CFBT', /^CFBT/i]], ARB: [['ARB', /^ARB/i]],
+  APR: [['APR', /^APR\b/i]], GDS: [['OSO', /^OSO\b/i]], CFBT: [['CFBT', /^CFBT/i]],
   PAT: [['TER', /^(Patent[ei] terrestr[ei]|MMT)/i], ['NAU', /^Patent[ei] nautic/i]]
 };
 let CORSI_LETTI = '';   // token per cui i corsi sono già stati riletti in questa apertura
