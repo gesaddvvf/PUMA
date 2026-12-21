@@ -129,7 +129,7 @@
       vie: { fase: "A", tipo: "az", tit: "Apri le vie aeree", testo: ["Iperestendi il capo: una mano sulla fronte spinge la testa all'indietro.", "Solleva il mento con indice e medio dell'altra mano.", "Se disponibile, posiziona la cannula orofaringea (solo se è incosciente e senza riflessi faringei). Non sostituisce l'iperestensione."], scelte: [["Fatto", "bc"]] },
       bc: { fase: "B-C", tipo: "val", timer: 10, tit: "Respiro e circolo · GAS e polso, 10 secondi", testo: ["Mantieni l'iperestensione e avvicina il viso a quello della vittima, guardando il torace.", "Guardo se il torace si espande, Ascolto i rumori respiratori, Sento l'aria sulla guancia (GAS).", "Nello stesso tempo cerca il polso carotideo con due dita e osserva i segni di circolo MO.TO.RE: MOvimento, TOsse, REspiro.", "Il gasping non è respiro: si ventila."], scelte: [["Respira, polso presente", "respira", "ok"], ["Non respira, polso presente", "ventila"], ["Polso assente", "@acc", "no"]] },
       respira: { fase: "B", tipo: "az", tit: "Respiro presente", testo: ["Non ventilare.", "Mantieni la pervietà delle vie aeree e controlla il respiro fino all'arrivo dell'équipe.", "Posizione laterale di sicurezza solo se non c'è trauma e se devi allontanarti.", "Rivaluta il respiro di continuo."], scelte: [["Smette di respirare", "bc", "no"], ["Arriva l'équipe 118", "equipe"]] },
-      ventila: { fase: "B", tipo: "az", timer: 60, tit: "Sostieni il respiro · 10 al minuto", testo: ["Una insufflazione ogni 6 secondi circa, di non più di 1 secondo, che faccia sollevare il torace.", "Meglio con pallone-maschera, reservoir e ossigeno. Riposiziona la testa dopo ogni ventilazione.", "Ricontrolla polso e respiro ogni minuto."], scelte: [["Polso assente", "@acc", "no"], ["Riprende a respirare", "ritrosoA", "ok"]] },
+      ventila: { fase: "B", tipo: "az", vent: { periodo: 6, dentro: 2 }, tit: "Sostieni il respiro · 10 al minuto", testo: ["Una insufflazione ogni 6 secondi. Conta da 1001 a 1006: a 1001 e 1002 insuffli (circa 2 secondi), da 1003 a 1006 lasci uscire l'aria (4 secondi).", "Insufflazione lenta, quanto basta a sollevare il torace.", "Meglio con pallone-maschera, reservoir e ossigeno. Riposiziona la testa dopo ogni ventilazione.", "Ricontrolla polso e respiro ogni minuto."], scelte: [["Polso assente", "@acc", "no"], ["Riprende a respirare", "ritrosoA", "ok"]] },
       acc: { fase: "C", tipo: "az", rcp: { rapporto: 30 }, tit: "Arresto cardiocircolatorio · RCP 30:2", testo: ["Operatore DAE: secondo allarme alla CO 118, conferma che è un arresto cardiocircolatorio e che si sta per usare il DAE.", "Operatore RCP: inizia subito le compressioni. Parte prossimale del palmo al centro del torace, sulla metà inferiore dello sterno, l'altra mano sopra, dita intrecciate. Braccia tese e perpendicolari, fulcro sull'anca.", "Abbassa lo sterno di almeno 5 cm, 100–120 al minuto, rilascio completo, compressione e rilascio di uguale durata. Conta ad alta voce: «1, 2, 3… 15… 30».", "Poi 2 ventilazioni. Un ciclo è 30 compressioni e 2 ventilazioni; 5 cicli sono circa 2 minuti."], scelte: [["Arriva il DAE", "accendi"], ["Segni di vita (MO.TO.RE)", "ritroso", "ok"], ["Arriva l'équipe 118", "equipe"]] },
       accendi: { fase: "D", tipo: "az", continua: true, tit: "DAE · accensione", testo: ["L'operatore DAE torna alla vittima e, senza aspettare la fine del ciclo, accende il DAE (tasto o apertura del coperchio).", "L'operatore RCP continua le compressioni.", "Da qui segui fedelmente la voce del DAE."], scelte: [["Fatto", "piastre"]] },
       piastre: { fase: "D", tipo: "az", continua: true, tit: "DAE · piastre", testo: ["Asciuga il torace, rasalo se serve, togli i cerotti.", "Prima piastra sotto la clavicola destra; seconda sulla linea ascellare media sinistra, all'altezza del capezzolo, in senso testa-piedi.", "Se non si può: antero-posteriore (davanti e dietro l'emitorace sinistro) o biascellare.", "I cavi non devono intralciare le compressioni."], scelte: [["Piastre collegate", "analisi"]] },
@@ -163,7 +163,7 @@
       polso: { fase: "C", tipo: "val", timer: 10, tit: (L ? "Polso brachiale" : "Polso carotideo") + " · 10 secondi", testo: [L
         ? "Abduci il braccio e ruota l'avambraccio verso l'esterno: il polso brachiale è sulla faccia interna del braccio, fra gomito e spalla."
         : "Cerca il polso carotideo con due dita sul collo.", "Osserva anche gli altri segni vitali: movimenti, respiro, deglutizione.", "Sotto i 60 battiti al minuto, senza altri segni vitali, si comporta come polso assente."], scelte: [["Polso presente, non respira", "sostieni"], ["Polso assente o sotto 60", "rcp", "no"]] },
-      sostieni: { fase: "B", tipo: "az", timer: 60, tit: "Sostieni il respiro · 20 al minuto", testo: ["Una insufflazione ogni 3 secondi, espirazione compresa.", "Rivaluta il polso ogni minuto."], scelte: [["Polso assente o sotto 60", "@prcp", "no"], ["Riprende a respirare", "rivA", "ok"]] },
+      sostieni: { fase: "B", tipo: "az", vent: { periodo: 3, dentro: 1.5 }, tit: "Sostieni il respiro · 20 al minuto", testo: ["Una insufflazione ogni 3 secondi, espirazione compresa: conta da 1001 a 1003, insufflazione ed espirazione di uguale durata (circa 1,5 secondi ciascuna).", "Rivaluta il polso ogni minuto."], scelte: [["Polso assente o sotto 60", "@prcp", "no"], ["Riprende a respirare", "rivA", "ok"]] },
       rcp: { fase: "C", tipo: "az", rcp: { rapporto: 15, durata: 60 }, tit: "RCP 15:2 per 1 minuto", testo: [L
         ? "Repere, solo la prima volta: segui l'arcata dell'ultima costa fino all'incrocio delle arcate costali. Comprimi con due dita a monte del dito che ha trovato il punto, perpendicolari al torace."
         : "Massaggio a una mano: spalle perpendicolari allo sterno, braccio rigido, sulla metà inferiore dello sterno.", "Abbassa il torace di circa un terzo del suo diametro, 100–120 al minuto, rilascio completo, compressione e rilascio di uguale durata.", "15 compressioni e 2 ventilazioni" + (L ? "" : ", mantenendo la leggera estensione del capo; rimetti la mano senza cercare di nuovo il repere") + ". Dopo 1 minuto (5 cicli) si rivaluta."], scelte: L
@@ -276,6 +276,25 @@
   const C = { caso: -1, k: 0, errori: 0, msg: "" };
   window.PumaRcpCasi = CASI;   // per le prove automatiche dei casi
   function passoCaso() { const c = CASI[schema][C.caso]; return c && c.passi[C.k]; }
+  // ---- conteggio delle insufflazioni (1001, 1002…): a ogni secondo un numero, con insufflazione ed espirazione ----
+  const V = { on: false, t0: 0, timer: 0, n: 0, minuti: 0 };
+  function fermaVent() { V.on = false; clearTimeout(V.timer); }
+  function passoVent() {
+    if (!V.on) return;
+    const v = nodo().vent; if (!v) return fermaVent();
+    const el = S.el.querySelector("#pg-vent-c"), et = S.el.querySelector("#pg-vent-f"), en = S.el.querySelector("#pg-vent-n");
+    const t = (performance.now() - V.t0) / 1000, ciclo = Math.floor(t / v.periodo), nel = t - ciclo * v.periodo;
+    const sec = Math.floor(nel), dentro = nel < v.dentro;
+    if (ciclo + 1 > V.n) { V.n = ciclo + 1; suona(330, Math.min(v.dentro, 1.4), 0.22); }
+    else if (sec !== V.ultimo) suona(dentro ? 700 : 520, 0.04, 0.15);
+    V.ultimo = sec;
+    if (el) { el.textContent = 1001 + sec; el.className = "pg-vent-c " + (dentro ? "in" : "out"); }
+    if (et) et.textContent = dentro ? "INSUFFLA" : "ESPIRAZIONE";
+    const min = Math.floor(t / 60);
+    if (en) en.textContent = `Insufflazioni ${V.n} · ${fmt(t * 1000)}${min > V.minuti || min > 0 ? " · controlla il polso ogni minuto" : ""}`;
+    if (min > V.minuti) { V.minuti = min; suona(880, 0.25, 0.3); setTimeout(() => suona(880, 0.25, 0.3), 320); }
+    V.timer = setTimeout(passoVent, 100);
+  }
   const G = { nodo: "", storia: [], timerFine: 0, timerTot: 0, rcpFine: 0, iv: 0 };
   const TIPO = { val: "VALUTAZIONE", az: "AZIONE", fine: "" };
   function nodo() { const p = PROC[schema]; return p[G.nodo] || p[p.inizio]; }
@@ -298,6 +317,8 @@
   ${pc && pc[0] === G.nodo ? `<div class="pg-reperto"><b>🎯 Reperto</b>${pc[2]}</div>` : ""}
   ${C.msg ? `<div class="pg-errore" role="alert">${C.msg}</div>` : ""}
   ${n.timer ? `<button type="button" class="pg-timer" id="pg-timer">⏱ Avvia ${n.timer} secondi</button>` : ""}
+  ${n.vent ? `<div class="pg-vent"><div id="pg-vent-c" class="pg-vent-c">1001</div><div><div id="pg-vent-f" class="pg-vent-f">${V.on ? "" : "Pronto"}</div><div id="pg-vent-n" class="pg-vent-n">${n.vent.periodo === 6 ? "1001–1002 insuffla · 1003–1006 espirazione" : "1 insufflazione ogni 3 secondi"}</div></div></div>
+  <button type="button" class="pg-rcp" id="pg-vent">${V.on ? "■ Ferma il conteggio" : "▶ Avvia il conteggio delle insufflazioni"}</button>` : ""}
   ${n.rcp ? `<button type="button" class="pg-rcp" id="pg-rcp">${S.on ? "■ Ferma metronomo" : `▶ Avvia RCP ${n.rcp.rapporto}:2 con metronomo`}</button><div class="pg-stato" id="pg-stato" aria-live="polite"></div>` : ""}
   ${n.continua && S.on ? `<div class="pg-stato" id="pg-stato">Le compressioni continuano.</div>` : ""}
   <div class="pg-scelte">${n.scelte.map(([t, id, c], i) => `<button type="button" class="pg-scelta ${c || ""}" data-i="${i}">${t}</button>`).join("")}</div>
@@ -344,6 +365,13 @@
     box.querySelector("#pg-ricomincia").onclick = () => { C.k = 0; C.errori = 0; C.msg = ""; G.storia = []; vaiA(PROC[schema].inizio, null, true); };
     const tm = box.querySelector("#pg-timer");
     if (tm) tm.onclick = () => { audio(); G.timerTot = n.timer; G.timerFine = Date.now() + n.timer * 1000; tick(); };
+    const bv = box.querySelector("#pg-vent");
+    if (bv) bv.onclick = () => {
+      if (V.on) fermaVent();
+      else { audio(); Object.assign(V, { on: true, t0: performance.now(), n: 0, minuti: 0, ultimo: -1 }); }
+      aggiornaGuida(); if (V.on) passoVent();
+    };
+    if (V.on && n.vent) passoVent();
     const r = box.querySelector("#pg-rcp");
     if (r) r.onclick = () => {
       if (S.on) { ferma(); G.rcpFine = 0; }
@@ -364,6 +392,7 @@
     if (!senzaStoria) G.storia.push([G.nodo || PROC[schema].inizio, scelta]);
     G.nodo = id;
     const n = nodo();
+    if (V.on && !n.vent) fermaVent();
     G.timerFine = 0;
     // il metronomo prosegue solo nei passi di RCP o dove le compressioni continuano (accensione DAE, piastre)
     if (S.on && !n.rcp && !n.continua) { ferma(); mostra(); }
@@ -453,7 +482,7 @@
     const testa = document.querySelector("#sim-testa span");
     if (testa) testa.textContent = "RCP " + SCHEMI[schema].nome.toLowerCase();
     sec.querySelectorAll("[data-schema]").forEach(b => b.onclick = () => {
-      ferma(); schema = b.dataset.schema; G.nodo = ""; G.storia = []; Object.assign(C, { caso: -1, k: 0, errori: 0, msg: "", sorpresa: false });
+      ferma(); fermaVent(); schema = b.dataset.schema; G.nodo = ""; G.storia = []; Object.assign(C, { caso: -1, k: 0, errori: 0, msg: "", sorpresa: false });
       history.replaceState(null, "", "?m=rcp-" + schema);
       monta(sec);
     });
@@ -531,6 +560,12 @@
 .pg-rcp .pg-nb:disabled { opacity: .35; cursor: default; }
 .pg-rcp .pg-storia { margin-top: 10px; font-size: 13px; color: var(--text-dim); }
 .pg-rcp .pg-storia ol { margin: 6px 0 0; padding-left: 20px; }
+.pg-rcp .pg-vent { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 10px; }
+.pg-rcp .pg-vent-c { width: 104px; height: 72px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font: 800 30px var(--sans); background: #3a3a3a; color: #fff; font-variant-numeric: tabular-nums; }
+.pg-rcp .pg-vent-c.in { background: var(--ics-amministrazione); }
+.pg-rcp .pg-vent-c.out { background: #3a3a3a; color: var(--text-dim); }
+.pg-rcp .pg-vent-f { font-size: 16px; font-weight: 800; letter-spacing: .04em; min-height: 1.2em; }
+.pg-rcp .pg-vent-n { font-size: 13px; color: var(--text-dim); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .pg-rcp .pg-casi { margin-bottom: 10px; }
 .pg-rcp .pg-casi select { width: 100%; min-height: 44px; font: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; }
 .pg-rcp .pg-caso-st { margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--text-dim); }

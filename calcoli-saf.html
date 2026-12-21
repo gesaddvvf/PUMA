@@ -71,7 +71,7 @@
     }
     if (m === 'taglio') { const im = document.createElement('script'); im.src = 'taglio-immagine.js'; document.head.appendChild(im); }   // regolazione sull'immagine
     const sc = document.createElement('script');
-    sc.src = 'simulatori/' + (FILE[m] || m) + '.js?v=20261221c';
+    sc.src = 'simulatori/' + (FILE[m] || m) + '.js?v=20261221d';
     sc.onerror = () => errore('file del simulatore non trovato');
     document.body.appendChild(sc);
   })();
