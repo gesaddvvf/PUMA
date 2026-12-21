@@ -3404,7 +3404,10 @@ function gruppiMenu() {
   const g = [], sl = soloLettura();
   if (!sl) g.push({ n: 'att', tit: 'Attività', area: 'att', html: sotto('Attività collettive', 'att', '#v-coll .mt') + sotto('Attività individuali', 'att', '#v-ind .mt') });
   g.push({ n: 'rt', tit: 'Real Time', area: 'rt', html: voci('rt', '#v-rt .mt') });
-  g.push({ n: 'doc', tit: 'Didattica', area: 'doc', html: DID_SETTORI.map(x => { const k = 'apriDidattica(\'' + x.k + '\')';
+  // Didattica: le stesse voci della pagina, prima i manuali di P.U.M.A. e poi i settori
+  const docPuma = DID_PUMA.map(([ic, testo, sm, k]) => { VOCI[k] = { k, testo, sm, area: 'doc', azione: `href="#" data-click="${esc(k)}"`, ic };
+    return `<a class="voce liv2 area-doc" href="#" data-click="${esc(k)}"><span>${ic} ${esc(testo)}</span>${stella(k)}</a>`; }).join('');
+  g.push({ n: 'doc', tit: 'Didattica', area: 'doc', html: `<div class="sotto-titolo area-doc">Manuali di P.U.M.A.</div>${docPuma}<div class="sotto-titolo area-doc">Settori</div>` + DID_SETTORI.map(x => { const k = 'apriDidattica(\'' + x.k + '\')';
     VOCI[k] = { k, testo: 'Didattica ' + x.nome, sm: '', area: 'doc', azione: `href="#" data-click="${esc(k)}"`, ic: '📚' };
     return `<a class="voce liv2 area-doc" href="#" data-click="${esc(k)}"><span>${x.logo ? simboloSettore(x.logo, 16) + ' ' : '📚 '}${esc(x.nome)}</span>${stella(k)}</a>`; }).join('') });
   if (!sl && !altroEnte()) g.push({ n: 'rep', tit: 'Reportistica', area: 'rep', html: voci('rep', '#v-rep .mt') });
