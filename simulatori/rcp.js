@@ -127,16 +127,18 @@
       posizione: { fase: "A", tipo: "az", tit: "Posiziona la vittima", testo: ["Supina, su un piano rigido, con capo, tronco e arti allineati.", "Scopri il torace."], scelte: [["Fatto", "cavo"]] },
       cavo: { fase: "A", tipo: "az", tit: "Ispeziona il cavo orale", testo: ["Cerca corpi estranei visibili: cibo, vomito, terra, liquidi.", "Toglili con pinze o aspiratore. Con le dita solo se non hai questi presidi, e solo se sei sicuro di riuscire a toglierli.", "Togli le protesi dentarie mobili."], scelte: [["Fatto", "vie"]] },
       vie: { fase: "A", tipo: "az", tit: "Apri le vie aeree", testo: ["Iperestendi il capo: una mano sulla fronte spinge la testa all'indietro.", "Solleva il mento con indice e medio dell'altra mano.", "Se disponibile, posiziona la cannula orofaringea (solo se è incosciente e senza riflessi faringei). Non sostituisce l'iperestensione."], scelte: [["Fatto", "bc"]] },
-      bc: { fase: "B-C", tipo: "val", timer: 10, tit: "Respiro e circolo · GAS e polso, 10 secondi", testo: ["Mantieni l'iperestensione e avvicina il viso a quello della vittima, guardando il torace.", "Guardo se il torace si espande, Ascolto i rumori respiratori, Sento l'aria sulla guancia (GAS).", "Nello stesso tempo cerca il polso carotideo con due dita e osserva i segni di circolo MO.TO.RE: MOvimento, TOsse, REspiro.", "Il gasping non è respiro: si ventila."], scelte: [["Respira, polso presente", "respira", "ok"], ["Non respira, polso presente", "ventila"], ["Polso assente", "acc", "no"]] },
+      bc: { fase: "B-C", tipo: "val", timer: 10, tit: "Respiro e circolo · GAS e polso, 10 secondi", testo: ["Mantieni l'iperestensione e avvicina il viso a quello della vittima, guardando il torace.", "Guardo se il torace si espande, Ascolto i rumori respiratori, Sento l'aria sulla guancia (GAS).", "Nello stesso tempo cerca il polso carotideo con due dita e osserva i segni di circolo MO.TO.RE: MOvimento, TOsse, REspiro.", "Il gasping non è respiro: si ventila."], scelte: [["Respira, polso presente", "respira", "ok"], ["Non respira, polso presente", "ventila"], ["Polso assente", "@acc", "no"]] },
       respira: { fase: "B", tipo: "az", tit: "Respiro presente", testo: ["Non ventilare.", "Mantieni la pervietà delle vie aeree e controlla il respiro fino all'arrivo dell'équipe.", "Posizione laterale di sicurezza solo se non c'è trauma e se devi allontanarti.", "Rivaluta il respiro di continuo."], scelte: [["Smette di respirare", "bc", "no"], ["Arriva l'équipe 118", "equipe"]] },
-      ventila: { fase: "B", tipo: "az", timer: 60, tit: "Sostieni il respiro · 10 al minuto", testo: ["Una insufflazione ogni 6 secondi circa, di non più di 1 secondo, che faccia sollevare il torace.", "Meglio con pallone-maschera, reservoir e ossigeno. Riposiziona la testa dopo ogni ventilazione.", "Ricontrolla polso e respiro ogni minuto."], scelte: [["Polso assente", "acc", "no"], ["Riprende a respirare", "respira", "ok"]] },
-      acc: { fase: "C", tipo: "az", rcp: { rapporto: 30 }, tit: "Arresto cardiocircolatorio · RCP 30:2", testo: ["Operatore DAE: secondo allarme alla CO 118, conferma che è un arresto cardiocircolatorio e che si sta per usare il DAE.", "Operatore RCP: inizia subito le compressioni. Parte prossimale del palmo al centro del torace, sulla metà inferiore dello sterno, l'altra mano sopra, dita intrecciate. Braccia tese e perpendicolari, fulcro sull'anca.", "Abbassa lo sterno di almeno 5 cm, 100–120 al minuto, rilascio completo, compressione e rilascio di uguale durata. Conta ad alta voce: «1, 2, 3… 15… 30».", "Poi 2 ventilazioni. Un ciclo è 30 compressioni e 2 ventilazioni; 5 cicli sono circa 2 minuti."], scelte: [["Arriva il DAE", "accendi"], ["Arriva l'équipe 118", "equipe"]] },
+      ventila: { fase: "B", tipo: "az", timer: 60, tit: "Sostieni il respiro · 10 al minuto", testo: ["Una insufflazione ogni 6 secondi circa, di non più di 1 secondo, che faccia sollevare il torace.", "Meglio con pallone-maschera, reservoir e ossigeno. Riposiziona la testa dopo ogni ventilazione.", "Ricontrolla polso e respiro ogni minuto."], scelte: [["Polso assente", "@acc", "no"], ["Riprende a respirare", "ritrosoA", "ok"]] },
+      acc: { fase: "C", tipo: "az", rcp: { rapporto: 30 }, tit: "Arresto cardiocircolatorio · RCP 30:2", testo: ["Operatore DAE: secondo allarme alla CO 118, conferma che è un arresto cardiocircolatorio e che si sta per usare il DAE.", "Operatore RCP: inizia subito le compressioni. Parte prossimale del palmo al centro del torace, sulla metà inferiore dello sterno, l'altra mano sopra, dita intrecciate. Braccia tese e perpendicolari, fulcro sull'anca.", "Abbassa lo sterno di almeno 5 cm, 100–120 al minuto, rilascio completo, compressione e rilascio di uguale durata. Conta ad alta voce: «1, 2, 3… 15… 30».", "Poi 2 ventilazioni. Un ciclo è 30 compressioni e 2 ventilazioni; 5 cicli sono circa 2 minuti."], scelte: [["Arriva il DAE", "accendi"], ["Segni di vita (MO.TO.RE)", "ritroso", "ok"], ["Arriva l'équipe 118", "equipe"]] },
       accendi: { fase: "D", tipo: "az", continua: true, tit: "DAE · accensione", testo: ["L'operatore DAE torna alla vittima e, senza aspettare la fine del ciclo, accende il DAE (tasto o apertura del coperchio).", "L'operatore RCP continua le compressioni.", "Da qui segui fedelmente la voce del DAE."], scelte: [["Fatto", "piastre"]] },
       piastre: { fase: "D", tipo: "az", continua: true, tit: "DAE · piastre", testo: ["Asciuga il torace, rasalo se serve, togli i cerotti.", "Prima piastra sotto la clavicola destra; seconda sulla linea ascellare media sinistra, all'altezza del capezzolo, in senso testa-piedi.", "Se non si può: antero-posteriore (davanti e dietro l'emitorace sinistro) o biascellare.", "I cavi non devono intralciare le compressioni."], scelte: [["Piastre collegate", "analisi"]] },
       analisi: { fase: "D", tipo: "val", tit: "Analisi del ritmo", testo: ["Avvia l'analisi: automatica o con il tasto, secondo il modello.", "Nessuno tocca la vittima. Su un veicolo: fermalo e spegnilo."], voce: "Io via, voi via, tutti via!", scelte: [["Scarica consigliata", "scarica", "no"], ["Scarica non consigliata", "rcp2"]] },
       scarica: { fase: "D", tipo: "az", tit: "Scarica", testo: ["«Scarica consigliata, carica in corso»: controlla che nessuno tocchi la vittima e che non sia a contatto con oggetti metallici.", "Premi il pulsante di scarica senza esitare: una scarica."], voce: "Io via, voi via, tutti via!", scelte: [["Scarica erogata", "rcp2"]] },
-      rcp2: { fase: "C", tipo: "az", rcp: { rapporto: 30, durata: 120 }, tit: "RCP per 2 minuti", testo: ["Riprendi subito la RCP dalle compressioni: 30:2 per 2 minuti (5 cicli), mentre il DAE è in pausa.", "Il cambio fra operatori si fa quando il DAE va in pausa.", "Non spegnere il DAE e non staccare le piastre."], scelte: [["2 minuti: nuova analisi", "analisi"], ["Segni di vita (MO.TO.RE)", "post", "ok"], ["Arriva l'équipe 118", "equipe"]] },
-      post: { fase: "D", tipo: "fine", tit: "Post-rianimazione", testo: ["Non spegnere il DAE e non staccare le piastre: il cuore può rifibrillare.", "Procedi a ritroso: polso, respiro, coscienza. Mantieni la pervietà delle vie aeree, dai ossigeno, controlla le funzioni vitali.", "Polso presente ma niente respiro: 10 ventilazioni al minuto.", "Il trasporto lo decide la CO 118."], scelte: [["Polso assente", "acc", "no"], ["Arriva l'équipe 118", "equipe"]] },
+      rcp2: { fase: "C", tipo: "az", rcp: { rapporto: 30, durata: 120 }, tit: "RCP per 2 minuti", testo: ["Riprendi subito la RCP dalle compressioni: 30:2 per 2 minuti (5 cicli), mentre il DAE è in pausa.", "Il cambio fra operatori si fa quando il DAE va in pausa.", "Non spegnere il DAE e non staccare le piastre."], scelte: [["2 minuti: nuova analisi", "analisi"], ["Segni di vita (MO.TO.RE)", "ritroso", "ok"], ["Arriva l'équipe 118", "equipe"]] },
+      ritroso: { fase: "C", tipo: "val", timer: 10, tit: "Segni di vita: si procede a ritroso · polso", testo: ["Ripresa di una funzione vitale: si torna indietro nelle valutazioni, dalla C.", "Polso carotideo e segni di circolo MO.TO.RE per 10 secondi.", "Non spegnere il DAE e non staccare le piastre: il cuore può rifibrillare."], scelte: [["Polso assente", "@acc", "no"], ["Polso presente, non respira", "ventila"], ["Polso presente, respira", "ritrosoA", "ok"]] },
+      ritrosoA: { fase: "A", tipo: "val", tit: "Respira: rivaluta la coscienza", testo: ["Chiama e scuoti, come all'inizio."], voce: "Signore, mi sente?", scelte: [["Cosciente", "cosciente2", "ok"], ["Incosciente", "respira"]] },
+      cosciente2: { fase: "A", tipo: "fine", tit: "Ripresa della coscienza", testo: ["Rassicura la vittima e tienila sdraiata.", "DAE acceso e piastre attaccate. Ossigeno, controllo continuo di respiro e polso.", "Il trasporto lo decide la CO 118."], scelte: [["Perde coscienza", "coscienza", "no"], ["Arriva l'équipe 118", "equipe"]] },
       equipe: { fase: "", tipo: "fine", tit: "Arrivo dell'équipe 118", testo: ["L'équipe avanzata prende il controllo e la responsabilità del trattamento.", "L'operatore DAE fa un resoconto sintetico: cosa è successo, manovre fatte, scariche erogate."], scelte: [] }
     };
   }
@@ -147,7 +149,7 @@
       sicurezza: { fase: "S", tipo: "val", tit: "Rischio ambientale", testo: ["Prima di intervenire verifica che non ci siano pericoli in atto o in evoluzione per te e per " + chi + ".", "Se serve, sposta la vittima con le dovute attenzioni prima di qualunque manovra."], scelte: [["Scena sicura", "coscienza", "ok"], ["Ci sono pericoli", "sposta", "no"]] },
       sposta: { fase: "S", tipo: "az", tit: "Metti in sicurezza", testo: ["Elimina il pericolo o porta " + chi + " in un luogo sicuro. In caso di trauma mantieni l'asse testa-collo-tronco."], scelte: [["Fatto", "coscienza"]] },
       coscienza: { fase: "A", tipo: "val", tit: "Stato di coscienza", testo: ["Stimolo verbale: chiamalo ad alta voce.", "Stimolo doloroso: pizzica il bordo del muscolo trapezio, di lato alla base del collo, senza movimenti bruschi."], scelte: [["Risponde", "cosciente", "ok"], ["Non risponde", "aiuto", "no"]] },
-      cosciente: { fase: "A", tipo: "fine", tit: "Risponde", testo: ["Il PBLS non serve.", "Tienilo sotto controllo e informa la CO 118 se serve.", "Se perde coscienza riparti dalla fase A."], scelte: [["Perde coscienza", "coscienza", "no"]] },
+      cosciente: { fase: "A", tipo: "fine", tit: "Risponde", testo: ["Il PBLS non serve, oppure non serve più.", "Tienilo sotto controllo, al caldo, e informa la CO 118." + (L ? "" : " Se il DAE è collegato non staccarlo."), "Se perde coscienza riparti dalla fase A."], scelte: [["Perde coscienza", "coscienza", "no"], ["Arriva l'équipe 118", "equipe"]] },
       aiuto: { fase: "A", tipo: "az", tit: "Chiedi aiuto", testo: ["Se non sei solo: manda subito il collega a chiamare il 118 (o l'emergenza interna)" + (L ? "." : " e a far portare il DAE."), "Se sei solo: urla chiedendo aiuto. Se nessuno risponde non lasciare la vittima: fai 1 minuto di RCP e poi chiama personalmente il 118.", "Se ha un problema al cuore noto: attiva subito il 118" + (L ? "." : " e fai portare il DAE.")], scelte: [["Fatto", "posizione"]] },
       posizione: { fase: "A", tipo: "az", tit: "Posiziona " + chi, testo: ["Su un piano rigido, spogliato, con capo, tronco e arti allineati.", "Sospetto trauma: spostalo mantenendo l'asse testa-collo-tronco."], scelte: [["Fatto", "cavo"]] },
       cavo: { fase: "A", tipo: "az", tit: "Controlla il cavo orale", testo: ["Cerca corpi estranei visibili: cibo, vomito, terra, liquidi.", "Toglili con le dita solo se sei sicuro di riuscirci, per non spingerli più in fondo.", "Se ci sono liquidi gira la testa di lato."], scelte: [["Fatto", "vie"]] },
@@ -155,41 +157,146 @@
         ? ["Testa in posizione neutra, NON iperestesa: la trachea del lattante è morbida e si schiaccerebbe.", "Una mano sulla fronte, un dito dell'altra solleva il mento."]
         : ["Leggera estensione della testa: una mano sulla fronte.", "Solleva il mento con due dita sulla mandibola, senza premere sulle parti molli del collo."], scelte: [["Fatto", "gas"]] },
       gas: { fase: "B", tipo: "val", timer: 10, tit: "Respiro · GAS, 10 secondi", testo: ["Mantenendo la pervietà: Guardo se torace e addome si sollevano (respira soprattutto con il diaframma: guarda la pancia), Ascolto i rumori respiratori, Sento l'aria sulla guancia.", "Il gasping non è respiro: si ventila."], scelte: [["Respira", "respira", "ok"], ["Non respira", "vent5", "no"]] },
-      respira: { fase: "B", tipo: "az", tit: "Respiro presente", testo: ["Mantieni la pervietà delle vie aeree.", L ? "Senza trauma: posizione laterale di sicurezza, sostenuta con un cuscino dietro la schiena." : "Senza trauma: posizione laterale di sicurezza, poi ricontrolla l'estensione della testa.", "Continua a controllare il respiro fino all'arrivo dei soccorsi."], scelte: [["Smette di respirare", "gas", "no"], ["Arriva l'équipe 118", "equipe"]] },
+      respira: { fase: "B", tipo: "az", tit: "Respiro presente", testo: ["Mantieni la pervietà delle vie aeree." + (L ? "" : " Se il DAE è collegato non staccarlo."), L ? "Senza trauma: posizione laterale di sicurezza, sostenuta con un cuscino dietro la schiena." : "Senza trauma: posizione laterale di sicurezza, poi ricontrolla l'estensione della testa.", "Continua a controllare il respiro fino all'arrivo dei soccorsi."], scelte: [["Smette di respirare", "gas", "no"], ["Arriva l'équipe 118", "equipe"]] },
       vent5: { fase: "B", tipo: "az", tit: "5 ventilazioni di soccorso", testo: ["5 ventilazioni lente e progressive, di 1–1,5 secondi ciascuna, con insufflazione ed espirazione di uguale durata.", L ? "Bocca su bocca e naso: il naso del lattante deve stare dentro la tua bocca." : "Bocca a bocca, o con la maschera.", "Guarda torace e addome alzarsi a ogni insufflazione e abbassarsi fra una e l'altra. Se non si alzano, riposiziona il capo e riprova, fino a 5.", "Insuffla piano: i soffi bruschi mandano aria nello stomaco."], scelte: [["Almeno 2 efficaci", "polso", "ok"], ["Meno di 2 efficaci", "ostruzione", "no"]] },
       ostruzione: { fase: "C", tipo: "az", rcp: { rapporto: 15 }, tit: "Sospetta ostruzione da corpo estraneo", testo: ["Meno di 2 ventilazioni efficaci su 5: si sospetta un'ostruzione completa.", "Fai 15 compressioni alternate a 2 insufflazioni" + (L ? "." : ", con il massaggio a una mano."), "Prima di ogni ventilazione controlla il cavo orale e togli il corpo estraneo se lo vedi.", "Dopo il primo minuto riallerta personalmente la CO 118."], scelte: [["Ora si ventila", "polso", "ok"], ["Arriva l'équipe 118", "equipe"]] },
       polso: { fase: "C", tipo: "val", timer: 10, tit: (L ? "Polso brachiale" : "Polso carotideo") + " · 10 secondi", testo: [L
         ? "Abduci il braccio e ruota l'avambraccio verso l'esterno: il polso brachiale è sulla faccia interna del braccio, fra gomito e spalla."
         : "Cerca il polso carotideo con due dita sul collo.", "Osserva anche gli altri segni vitali: movimenti, respiro, deglutizione.", "Sotto i 60 battiti al minuto, senza altri segni vitali, si comporta come polso assente."], scelte: [["Polso presente, non respira", "sostieni"], ["Polso assente o sotto 60", "rcp", "no"]] },
-      sostieni: { fase: "B", tipo: "az", timer: 60, tit: "Sostieni il respiro · 20 al minuto", testo: ["Una insufflazione ogni 3 secondi, espirazione compresa.", "Rivaluta il polso ogni minuto."], scelte: [["Polso assente o sotto 60", "rcp", "no"], ["Riprende a respirare", "respira", "ok"]] },
+      sostieni: { fase: "B", tipo: "az", timer: 60, tit: "Sostieni il respiro · 20 al minuto", testo: ["Una insufflazione ogni 3 secondi, espirazione compresa.", "Rivaluta il polso ogni minuto."], scelte: [["Polso assente o sotto 60", "@prcp", "no"], ["Riprende a respirare", "rivA", "ok"]] },
       rcp: { fase: "C", tipo: "az", rcp: { rapporto: 15, durata: 60 }, tit: "RCP 15:2 per 1 minuto", testo: [L
         ? "Repere, solo la prima volta: segui l'arcata dell'ultima costa fino all'incrocio delle arcate costali. Comprimi con due dita a monte del dito che ha trovato il punto, perpendicolari al torace."
         : "Massaggio a una mano: spalle perpendicolari allo sterno, braccio rigido, sulla metà inferiore dello sterno.", "Abbassa il torace di circa un terzo del suo diametro, 100–120 al minuto, rilascio completo, compressione e rilascio di uguale durata.", "15 compressioni e 2 ventilazioni" + (L ? "" : ", mantenendo la leggera estensione del capo; rimetti la mano senza cercare di nuovo il repere") + ". Dopo 1 minuto (5 cicli) si rivaluta."], scelte: L
-        ? [["1 minuto: rivaluta", "rivaluta"], ["Arriva l'équipe 118", "equipe"]]
-        : [["1 minuto: rivaluta", "rivaluta"], ["Arriva il DAE", "dae"], ["Arriva l'équipe 118", "equipe"]] },
-      rivaluta: { fase: "C", tipo: "val", timer: 10, tit: "Rivalutazione · si riparte dalla C", testo: ["Controlla polso e segni vitali per 10 secondi.", "Se sei solo e la prima richiesta di aiuto è fallita: al primo parametro negativo chiama ora personalmente il 118" + (L ? ". Se il lattante pesa poco puoi portarlo con te continuando la RCP." : ".")], scelte: L
-        ? [["Polso assente", "rcp", "no"], ["Polso presente, non respira", "sostieni"], ["Polso presente, respira", "rivA", "ok"]]
-        : [["Polso assente, c'è il DAE", "dae", "no"], ["Polso assente, senza DAE", "rcp", "no"], ["Polso presente, non respira", "sostieni"], ["Polso presente, respira", "rivA", "ok"]] },
+        ? [["1 minuto: rivaluta", "rivaluta"], ["Segni vitali", "rivaluta", "ok"], ["Arriva l'équipe 118", "equipe"]]
+        : [["1 minuto: rivaluta", "rivaluta"], ["Segni vitali", "rivaluta", "ok"], ["Arriva il DAE", "dae"], ["Arriva l'équipe 118", "equipe"]] },
+      rivaluta: { fase: "C", tipo: "val", timer: 10, tit: "Rivalutazione · si riparte dalla C", testo: ["Dopo 1 minuto di RCP o alla ripresa di segni vitali si riparte dalla C: polso e segni vitali per 10 secondi." + (L ? "" : " Se il DAE è collegato non staccarlo."), "Se sei solo e la prima richiesta di aiuto è fallita: al primo parametro negativo chiama ora personalmente il 118" + (L ? ". Se il lattante pesa poco puoi portarlo con te continuando la RCP." : ".")], scelte: [["Polso assente o sotto 60", "@prcp", "no"], ["Polso presente, non respira", "sostieni"], ["Polso presente, respira", "rivA", "ok"]] },
       rivA: { fase: "A", tipo: "val", tit: "Respira: rivaluta la coscienza", testo: ["Stimolo verbale e doloroso, come all'inizio."], scelte: [["Cosciente", "cosciente", "ok"], ["Incosciente", "respira"]] },
       dae: { fase: "D", tipo: "az", continua: true, tit: "DAE nel bambino", testo: ["Dopo 1 minuto di RCP 15:2 senza segni vitali collega il DAE.", "Da 1 anno alla pubertà usa le piastre pediatriche (energia ridotta a 50–75 J), se le hai.", "Prepara il torace e applica le piastre; la RCP continua fino all'avvio dell'analisi."], scelte: [["Piastre collegate", "analisi"]] },
       analisi: { fase: "D", tipo: "val", tit: "Analisi del ritmo", testo: ["Avvia l'analisi.", "Nessuno tocca il bambino."], voce: "Io via, voi via, tutti via!", scelte: [["Scarica consigliata", "scarica", "no"], ["Scarica non consigliata", "rcp2"]] },
       scarica: { fase: "D", tipo: "az", tit: "Scarica", testo: ["Controlla che nessuno tocchi il bambino e premi il pulsante di scarica: una scarica."], voce: "Io via, voi via, tutti via!", scelte: [["Scarica erogata", "rcp2"]] },
-      rcp2: { fase: "C", tipo: "az", rcp: { rapporto: 15, durata: 120 }, tit: "RCP 15:2 per 2 minuti", testo: ["Riprendi subito la RCP dalle compressioni, 15:2 per 2 minuti, poi nuova analisi.", "Continua fino alla ricomparsa dei segni vitali, all'arrivo del 118 o all'esaurimento dei soccorritori."], scelte: [["2 minuti: nuova analisi", "analisi"], ["Segni vitali", "rivA", "ok"], ["Arriva l'équipe 118", "equipe"]] },
+      rcp2: { fase: "C", tipo: "az", rcp: { rapporto: 15, durata: 120 }, tit: "RCP 15:2 per 2 minuti", testo: ["Riprendi subito la RCP dalle compressioni, 15:2 per 2 minuti, poi nuova analisi.", "Continua fino alla ricomparsa dei segni vitali, all'arrivo del 118 o all'esaurimento dei soccorritori."], scelte: [["2 minuti: nuova analisi", "analisi"], ["Segni vitali", "rivaluta", "ok"], ["Arriva l'équipe 118", "equipe"]] },
       equipe: { fase: "", tipo: "fine", tit: "Arrivo dell'équipe 118", testo: ["L'équipe avanzata prende il controllo del trattamento.", "Fai un resoconto sintetico: cosa è successo, manovre fatte" + (L ? "." : ", scariche erogate.")], scelte: [] }
     };
   }
   const PROC = { adulto: proceduraAdulto(), bambino: proceduraPediatrica(false), lattante: proceduraPediatrica(true) };
+
+  // ---- casi simulati: il reperto di ogni valutazione è dato dal caso; si sceglie il ramo giusto ----
+  // passi: [nodo, inizio dell'etichetta della scelta corretta, reperto mostrato]
+  const INIZIO_A = [["sicurezza", "Scena sicura", "Nessun pericolo in vista: la vittima è a terra, il locale è sicuro."], ["coscienza", "Non risponde", "Chiamata e scossa, non reagisce in alcun modo."]];
+  const INIZIO_P = [["sicurezza", "Scena sicura", "Nessun pericolo in vista."], ["coscienza", "Non risponde", "Allo stimolo verbale e al pizzico del trapezio non reagisce."]];
+  const ACC = "Torace fermo, nessun rumore né flusso d'aria. Polso carotideo assente, nessun movimento né tosse.";
+  const CASI = {
+    adulto: [
+      { nome: "FV: circolo di ritorno dopo la prima scarica", passi: [...INIZIO_A,
+        ["bc", "Polso assente", ACC], ["acc", "Arriva il DAE", "Dopo circa un minuto di RCP arriva il collega con il DAE."],
+        ["analisi", "Scarica consigliata", "Il DAE dice: «Scarica consigliata»."],
+        ["rcp2", "Segni di vita", "Durante la RCP la vittima tossisce e muove un braccio."],
+        ["ritroso", "Polso presente, respira", "Polso carotideo presente, torace che si espande regolarmente."],
+        ["ritrosoA", "Incosciente", "Non risponde alla chiamata."], ["respira", "Arriva l'équipe", "Arriva l'équipe del 118."]] },
+      { nome: "Ritmo non defibrillabile", passi: [...INIZIO_A,
+        ["bc", "Polso assente", ACC], ["acc", "Arriva il DAE", "Arriva il collega con il DAE."],
+        ["analisi", "Scarica non consigliata", "Il DAE dice: «Scarica non consigliata»."],
+        ["rcp2", "2 minuti", "Passano 2 minuti di RCP senza segni di vita."],
+        ["analisi", "Scarica non consigliata", "Il DAE dice di nuovo: «Scarica non consigliata»."],
+        ["rcp2", "Arriva l'équipe", "Durante la RCP arriva l'équipe del 118."]] },
+      { nome: "Ripresa del circolo e nuova perdita del polso", passi: [...INIZIO_A,
+        ["bc", "Polso assente", ACC], ["acc", "Arriva il DAE", "Arriva il collega con il DAE."],
+        ["analisi", "Scarica consigliata", "«Scarica consigliata»."],
+        ["rcp2", "Segni di vita", "Dopo un minuto la vittima ha un movimento spontaneo."],
+        ["ritroso", "Polso presente, non respira", "Polso carotideo presente, ma il torace non si muove."],
+        ["ventila", "Polso assente", "Al controllo del minuto il polso non c'è più."],
+        ["analisi", "Scarica consigliata", "Il DAE, ancora collegato, dice: «Scarica consigliata»."],
+        ["rcp2", "Segni di vita", "Dopo la RCP la vittima tossisce."],
+        ["ritroso", "Polso presente, respira", "Polso presente e respiro regolare."],
+        ["ritrosoA", "Cosciente", "Apre gli occhi e risponde a fatica."], ["cosciente2", "Arriva l'équipe", "Arriva l'équipe del 118."]] },
+      { nome: "Arresto respiratorio con polso", passi: [...INIZIO_A,
+        ["bc", "Non respira, polso presente", "Torace fermo, nessun flusso d'aria; polso carotideo presente."],
+        ["ventila", "Riprende a respirare", "Dopo qualche ventilazione riprende a respirare da sola."],
+        ["ritrosoA", "Incosciente", "Respira ma non risponde."], ["respira", "Arriva l'équipe", "Arriva l'équipe del 118."]] },
+      { nome: "Arresto respiratorio che diventa cardiaco", passi: [...INIZIO_A,
+        ["bc", "Non respira, polso presente", "Nessun respiro; polso carotideo debole ma presente."],
+        ["ventila", "Polso assente", "Al controllo del minuto il polso non c'è più."],
+        ["acc", "Arriva il DAE", "Arriva il collega con il DAE."],
+        ["analisi", "Scarica consigliata", "«Scarica consigliata»."], ["rcp2", "2 minuti", "Passano 2 minuti senza segni di vita."],
+        ["analisi", "Scarica non consigliata", "«Scarica non consigliata»."],
+        ["rcp2", "Segni di vita", "La vittima muove la testa e tossisce."],
+        ["ritroso", "Polso presente, respira", "Polso presente e respiro."], ["ritrosoA", "Incosciente", "Non risponde."],
+        ["respira", "Arriva l'équipe", "Arriva l'équipe del 118."]] }
+    ],
+    bambino: [
+      { nome: "Arresto respiratorio: ripresa dopo le ventilazioni", passi: [...INIZIO_P,
+        ["gas", "Non respira", "Torace e addome fermi, nessun flusso d'aria."],
+        ["vent5", "Almeno 2", "Il torace si alza a 4 ventilazioni su 5."],
+        ["polso", "Polso presente, non respira", "Polso carotideo presente a 90 al minuto, nessun respiro."],
+        ["sostieni", "Riprende a respirare", "Dopo un minuto respira da solo."],
+        ["rivA", "Incosciente", "Non reagisce agli stimoli."], ["respira", "Arriva l'équipe", "Arriva l'équipe del 118."]] },
+      { nome: "Arresto cardiaco con DAE, ripresa e ricaduta", passi: [...INIZIO_P,
+        ["gas", "Non respira", "Nessun respiro."], ["vent5", "Almeno 2", "Il torace si alza a 3 ventilazioni su 5."],
+        ["polso", "Polso assente", "Polso carotideo assente, nessun segno vitale."],
+        ["rcp", "Arriva il DAE", "Il collega arriva con il DAE e le piastre pediatriche."],
+        ["analisi", "Scarica consigliata", "«Scarica consigliata»."],
+        ["rcp2", "Segni vitali", "Durante la RCP il bambino muove le gambe."],
+        ["rivaluta", "Polso presente, non respira", "Polso presente, nessun respiro."],
+        ["sostieni", "Polso assente", "Al controllo del minuto il polso è sotto 60, senza segni vitali."],
+        ["analisi", "Scarica non consigliata", "Il DAE collegato dice: «Scarica non consigliata»."],
+        ["rcp2", "Arriva l'équipe", "Arriva l'équipe del 118."]] },
+      { nome: "Ostruzione da corpo estraneo", passi: [...INIZIO_P,
+        ["gas", "Non respira", "Nessun respiro."],
+        ["vent5", "Meno di 2", "Anche riposizionando il capo il torace non si alza: nessuna ventilazione efficace."],
+        ["ostruzione", "Ora si ventila", "Al controllo della bocca vedi un pezzo di cibo e lo togli: ora il torace si alza."],
+        ["polso", "Polso assente", "Polso carotideo assente."],
+        ["rcp", "1 minuto", "Passa 1 minuto di RCP."],
+        ["rivaluta", "Polso presente, respira", "Polso presente e respiro spontaneo."],
+        ["rivA", "Incosciente", "Non reagisce."], ["respira", "Arriva l'équipe", "Arriva l'équipe del 118."]] }
+    ],
+    lattante: [
+      { nome: "Bradicardia sotto 60", passi: [...INIZIO_P,
+        ["gas", "Non respira", "Addome fermo, nessun flusso d'aria."], ["vent5", "Almeno 2", "Torace e addome si alzano a 4 ventilazioni su 5."],
+        ["polso", "Polso assente o sotto 60", "Polso brachiale a 50 al minuto, nessun movimento."],
+        ["rcp", "1 minuto", "Passa 1 minuto di RCP 15:2."],
+        ["rivaluta", "Polso presente, non respira", "Polso brachiale a 110 al minuto, nessun respiro."],
+        ["sostieni", "Riprende a respirare", "Dopo un minuto respira da solo."],
+        ["rivA", "Incosciente", "Non reagisce agli stimoli."], ["respira", "Arriva l'équipe", "Arriva l'équipe del 118."]] },
+      { nome: "Ripresa e nuova perdita del polso", passi: [...INIZIO_P,
+        ["gas", "Non respira", "Nessun respiro."], ["vent5", "Almeno 2", "Ventilazioni efficaci."],
+        ["polso", "Polso assente o sotto 60", "Polso brachiale assente."], ["rcp", "Segni vitali", "Durante la RCP il lattante muove un braccio."],
+        ["rivaluta", "Polso presente, non respira", "Polso presente, nessun respiro."],
+        ["sostieni", "Polso assente", "Al controllo del minuto il polso non si sente più."],
+        ["rcp", "1 minuto", "Passa 1 minuto di RCP."],
+        ["rivaluta", "Polso presente, respira", "Polso presente e respiro."],
+        ["rivA", "Cosciente", "Piange e si muove."], ["cosciente", "Arriva l'équipe", "Arriva l'équipe del 118."]] },
+      { nome: "Ostruzione da corpo estraneo", passi: [...INIZIO_P,
+        ["gas", "Non respira", "Nessun respiro."], ["vent5", "Meno di 2", "Il torace non si alza a nessuna ventilazione."],
+        ["ostruzione", "Ora si ventila", "Al controllo della bocca vedi il corpo estraneo e lo togli: ora il torace si alza."],
+        ["polso", "Polso presente, non respira", "Polso brachiale a 100 al minuto, nessun respiro."],
+        ["sostieni", "Riprende a respirare", "Riprende a respirare."], ["rivA", "Cosciente", "Piange."],
+        ["cosciente", "Arriva l'équipe", "Arriva l'équipe del 118."]] }
+    ]
+  };
+  const C = { caso: -1, k: 0, errori: 0, msg: "" };
+  window.PumaRcpCasi = CASI;   // per le prove automatiche dei casi
+  function passoCaso() { const c = CASI[schema][C.caso]; return c && c.passi[C.k]; }
   const G = { nodo: "", storia: [], timerFine: 0, timerTot: 0, rcpFine: 0, iv: 0 };
   const TIPO = { val: "VALUTAZIONE", az: "AZIONE", fine: "" };
   function nodo() { const p = PROC[schema]; return p[G.nodo] || p[p.inizio]; }
   function htmlGuida() {
     const p = PROC[schema], n = nodo();
     const passati = G.storia.map(([id, sc]) => `<li><b>${p[id].fase ? p[id].fase + " · " : ""}${p[id].tit}</b>${sc ? ` → ${sc}` : ""}</li>`).join("");
+    const casi = CASI[schema], pc = C.caso >= 0 ? passoCaso() : null, caso = casi[C.caso];
+    const finito = caso && C.k >= caso.passi.length;
     return `
+  <div class="pg-casi"><label for="pg-caso">Modalità</label><select id="pg-caso">
+    <option value="-1"${C.caso < 0 ? " selected" : ""}>Libera: scegli tu gli esiti</option>
+    ${casi.map((c, i) => `<option value="${i}"${i === C.caso ? " selected" : ""}>Caso ${i + 1}: ${c.nome}</option>`).join("")}
+    <option value="r">🎲 Caso a sorpresa</option></select>
+    ${caso ? `<div class="pg-caso-st">${C.sorpresa ? "Caso a sorpresa" : "Caso " + (C.caso + 1)} · passo ${Math.min(C.k, caso.passi.length)}/${caso.passi.length} · errori ${C.errori}</div>` : ""}</div>
+  ${finito ? `<div class="pg-fatto">✓ Caso completato${C.sorpresa ? ` («${caso.nome}»)` : ""} con ${C.errori} ${C.errori === 1 ? "errore" : "errori"}.</div>` : ""}
   <div class="pg-fase-riga"><span class="pg-fase f-${(n.fase || "x").replace(/[^A-Z]/g, "") || "x"}">${n.fase || "✓"}</span><span class="pg-tipo">${TIPO[n.tipo] || ""}</span></div>
   <h3 class="pg-tit">${n.tit}</h3>
   <ul class="pg-testo">${n.testo.map(t => `<li>${t}</li>`).join("")}</ul>
   ${n.voce ? `<div class="pg-voce">🗣 «${n.voce}»</div>` : ""}
+  ${pc && pc[0] === G.nodo ? `<div class="pg-reperto"><b>🎯 Reperto</b>${pc[2]}</div>` : ""}
+  ${C.msg ? `<div class="pg-errore" role="alert">${C.msg}</div>` : ""}
   ${n.timer ? `<button type="button" class="pg-timer" id="pg-timer">⏱ Avvia ${n.timer} secondi</button>` : ""}
   ${n.rcp ? `<button type="button" class="pg-rcp" id="pg-rcp">${S.on ? "■ Ferma metronomo" : `▶ Avvia RCP ${n.rcp.rapporto}:2 con metronomo`}</button><div class="pg-stato" id="pg-stato" aria-live="polite"></div>` : ""}
   ${n.continua && S.on ? `<div class="pg-stato" id="pg-stato">Le compressioni continuano.</div>` : ""}
@@ -207,10 +314,34 @@
     const n = nodo();
     box.querySelectorAll(".pg-scelta").forEach(b => b.onclick = () => {
       const [t, id] = n.scelte[+b.dataset.i];
+      const pc = C.caso >= 0 ? passoCaso() : null;
+      if (pc && pc[0] === G.nodo) {
+        if (!t.startsWith(pc[1])) {
+          C.errori++; C.msg = `✗ Non è «${t}»: rileggi il reperto e scegli di nuovo.`;
+          suona(200, 0.35, 0.3); aggiornaGuida(); return;
+        }
+        C.k++;
+      }
+      C.msg = "";
       vaiA(id, t);
     });
-    box.querySelector("#pg-indietro").onclick = () => { const u = G.storia.pop(); if (u) vaiA(u[0], null, true); };
-    box.querySelector("#pg-ricomincia").onclick = () => { G.storia = []; vaiA(PROC[schema].inizio, null, true); };
+    const sel = box.querySelector("#pg-caso");
+    sel.onchange = () => {
+      const v = sel.value;
+      C.sorpresa = v === "r";
+      C.caso = C.sorpresa ? Math.floor(Math.random() * CASI[schema].length) : +v;
+      C.k = 0; C.errori = 0; C.msg = "";
+      if (S.on) ferma();
+      G.storia = []; vaiA(PROC[schema].inizio, null, true); mostra();
+    };
+    box.querySelector("#pg-indietro").onclick = () => {
+      const u = G.storia.pop(); if (!u) return;
+      // nel caso simulato si torna indietro anche nel copione, se quel passo era una valutazione del caso
+      const c = CASI[schema][C.caso];
+      if (c && C.k > 0 && c.passi[C.k - 1][0] === u[0]) C.k--;
+      C.msg = ""; vaiA(u[0], null, true);
+    };
+    box.querySelector("#pg-ricomincia").onclick = () => { C.k = 0; C.errori = 0; C.msg = ""; G.storia = []; vaiA(PROC[schema].inizio, null, true); };
     const tm = box.querySelector("#pg-timer");
     if (tm) tm.onclick = () => { audio(); G.timerTot = n.timer; G.timerFine = Date.now() + n.timer * 1000; tick(); };
     const r = box.querySelector("#pg-rcp");
@@ -221,7 +352,15 @@
     };
     tick();
   }
+  // con le piastre già collegate, la perdita del polso porta subito a una nuova analisi (rifibrillazione)
+  const daeCollegato = () => G.storia.some(([id]) => id === "piastre" || id === "dae") || G.nodo === "piastre" || G.nodo === "dae";
+  function risolvi(id) {
+    if (id === "@acc") return daeCollegato() ? "analisi" : "acc";
+    if (id === "@prcp") return daeCollegato() ? "analisi" : "rcp";
+    return id;
+  }
   function vaiA(id, scelta, senzaStoria) {
+    id = risolvi(id);
     if (!senzaStoria) G.storia.push([G.nodo || PROC[schema].inizio, scelta]);
     G.nodo = id;
     const n = nodo();
@@ -314,7 +453,7 @@
     const testa = document.querySelector("#sim-testa span");
     if (testa) testa.textContent = "RCP " + SCHEMI[schema].nome.toLowerCase();
     sec.querySelectorAll("[data-schema]").forEach(b => b.onclick = () => {
-      ferma(); schema = b.dataset.schema; G.nodo = ""; G.storia = [];
+      ferma(); schema = b.dataset.schema; G.nodo = ""; G.storia = []; Object.assign(C, { caso: -1, k: 0, errori: 0, msg: "", sorpresa: false });
       history.replaceState(null, "", "?m=rcp-" + schema);
       monta(sec);
     });
@@ -392,6 +531,13 @@
 .pg-rcp .pg-nb:disabled { opacity: .35; cursor: default; }
 .pg-rcp .pg-storia { margin-top: 10px; font-size: 13px; color: var(--text-dim); }
 .pg-rcp .pg-storia ol { margin: 6px 0 0; padding-left: 20px; }
+.pg-rcp .pg-casi { margin-bottom: 10px; }
+.pg-rcp .pg-casi select { width: 100%; min-height: 44px; font: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; }
+.pg-rcp .pg-caso-st { margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--text-dim); }
+.pg-rcp .pg-reperto { margin: 10px 0 4px; padding: 10px 12px; border-radius: 8px; background: rgba(79,163,255,.12); border: 1px solid #4fa3ff; font-size: 15.5px; line-height: 1.45; }
+.pg-rcp .pg-reperto b { display: block; font-size: 12.5px; letter-spacing: .06em; color: #4fa3ff; margin-bottom: 2px; }
+.pg-rcp .pg-errore { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(229,72,77,.14); border: 1px solid #e5484d; font-weight: 700; }
+.pg-rcp .pg-fatto { margin-bottom: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(63,179,90,.15); border: 1px solid #3fb35a; font-weight: 800; }
 .pg-rcp .rcp-erc summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .pg-rcp .rcp-erc ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.45; }
 .pg-rcp input:focus-visible, .pg-rcp button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
