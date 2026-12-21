@@ -5574,6 +5574,1007 @@
 ]
 ]
 },
+"APR": {
+"facile": [
+[
+"Che cosa significa la sigla SAPR?",
+[
+"Sistema Aeromobile a Pilotaggio Remoto",
+"Servizio Aereo di Pronto Recupero",
+"Squadra Aerea per la Ricerca",
+"Sistema Automatico di Protezione Radio"
+],
+"SAPR è il sistema completo: il mezzo aereo e i componenti necessari per comandarlo."
+],
+[
+"Che cosa significa la sigla APR?",
+[
+"Aeromobile a Pilotaggio Remoto",
+"Area di Primo Recupero",
+"Attività di Protezione Regionale",
+"Apparato Portatile Radio"
+],
+"APR indica il solo mezzo aereo, senza persone a bordo."
+],
+[
+"Che cosa distingue un SAPR da un APR?",
+[
+"Il SAPR comprende anche la stazione di controllo",
+"Il SAPR ha una persona a bordo",
+"Il SAPR vola solo di notte",
+"Il SAPR è usato solo per svago"
+],
+"Il sistema è formato dal mezzo aereo e dai componenti per il controllo e il comando."
+],
+[
+"Che cosa significa VLOS nelle operazioni con i SAPR?",
+[
+"Volo in contatto visivo diretto e continuo",
+"Volo oltre la portata visiva",
+"Volo dentro un edificio",
+"Volo con pilota a bordo"
+],
+"Visual Line of Sight: il pilota vede sempre il mezzo, senza strumenti che aumentano la vista.",
+"APR"
+],
+[
+"Che cosa significa BVLOS nelle operazioni con i SAPR?",
+[
+"Volo oltre la portata visiva del pilota",
+"Volo in contatto visivo diretto",
+"Volo legato al suolo con un cavo",
+"Volo a bassa velocità"
+],
+"Beyond Visual Line of Sight: il pilota non è in contatto visivo diretto e costante con il mezzo.",
+"APR"
+],
+[
+"Nelle operazioni EVLOS, che cosa indica la lettera E?",
+[
+"Extended, cioè esteso",
+"Emergency, cioè emergenza",
+"Electric, cioè elettrico",
+"External, cioè esterno"
+],
+"Extended Visual Line of Sight: volo in condizioni visive estese.",
+"APR"
+],
+[
+"Chi è responsabile della condotta del volo di un SAPR?",
+[
+"Il pilota remoto",
+"L'osservatore",
+"L'autista del mezzo",
+"L'operatore della SO115"
+],
+"Il pilota remoto è responsabile delle operazioni di volo.",
+"APR"
+],
+[
+"Qual è il compito dell'osservatore SAPR?",
+[
+"Assistere il pilota remoto nella condotta del volo",
+"Rilasciare la licenza al pilota",
+"Autorizzare il decollo degli elicotteri",
+"Approvare il programma di manutenzione"
+],
+"L'osservatore assiste il pilota, anche guardando direttamente il mezzo in volo.",
+"APR"
+],
+[
+"Che cosa si intende per volo «indoor»?",
+[
+"Volo in uno spazio chiuso e confinato",
+"Volo sopra il mare",
+"Volo sopra le nuvole",
+"Volo in alta montagna"
+],
+"Lo spazio indoor è quello confinato all'interno di luoghi chiusi."
+],
+[
+"Che cosa significa la sigla SOCAV?",
+[
+"Sala Operativa per il Coordinamento e l'Assistenza al Volo",
+"Servizio Operativo Centrale Autorizzazioni Veicoli",
+"Squadra Operativa per la Caduta di Valanghe",
+"Sistema Operativo per il Controllo delle Avarie"
+],
+"La SOCAV fornisce supporto per la gestione e l'utilizzo dei mezzi aerei."
+],
+[
+"Che cosa significa la sigla CON?",
+[
+"Centro Operativo Nazionale",
+"Comando Operativo Navale",
+"Centro Osservazione Nubi",
+"Coordinamento Ordini di Navigazione"
+],
+"È il Centro Operativo Nazionale del Corpo."
+],
+[
+"Che cosa significa la sigla SODIR?",
+[
+"Sala Operativa della Direzione Regionale",
+"Sistema Operativo Dirigenti",
+"Soccorso in Direttissima",
+"Servizio Ordinario di Ricognizione"
+],
+"SODIR è la sala operativa delle Direzioni Regionali VVF."
+],
+[
+"Quale sigla indica la sala operativa di un Comando provinciale?",
+[
+"SO115",
+"SODIR",
+"SOCAV",
+"SOUP"
+],
+"SO115 indica le sale operative dei Comandi provinciali."
+],
+[
+"Che cosa significa la sigla UCSA?",
+[
+"Ufficio per il coordinamento del soccorso aereo",
+"Unità di Comando per la Sicurezza Acquatica",
+"Ufficio Centrale Studi e Addestramento",
+"Unità Cinofila per il Soccorso Alpino"
+],
+"L'UCSA coordina il soccorso aereo e cura anche il settore SAPR."
+],
+[
+"Quale sigla indica i voli di soccorso?",
+[
+"AERO 1",
+"AERO 3",
+"AERO 5",
+"AERO 7"
+],
+"I voli AERO 1 servono per missioni di soccorso o a loro supporto."
+],
+[
+"Quale sigla indica i voli di addestramento?",
+[
+"AERO 5",
+"AERO 1",
+"AERO 2",
+"AERO 4"
+],
+"I voli AERO 5 mantengono abilitazioni e qualificazioni del personale aeronavigante."
+],
+[
+"Quale tipo di attività indicano i voli AERO 2?",
+[
+"Antincendio boschivo",
+"Trasporto logistico",
+"Attività scuola",
+"Volo tecnico di manutenzione"
+],
+"I voli AERO 2 sono missioni di spegnimento durante la campagna AIB."
+],
+[
+"Quale priorità viene per prima, tra le richieste di intervento aereo?",
+[
+"Salvataggio di persone",
+"Recupero di animali",
+"Riprese aeree e video",
+"Ricognizione aerea"
+],
+"Nell'elenco della direttiva OPV-01 il salvataggio di persone è al primo posto."
+],
+[
+"Chi decide se le condizioni meteo permettono il volo dell'elicottero?",
+[
+"Il pilota Capo equipaggio",
+"Il ROS",
+"L'operatore della SO115",
+"Il capoturno del Comando"
+],
+"La valutazione del meteo e della fattibilità del volo spetta solo al pilota Capo equipaggio."
+],
+[
+"Dove si trovano di norma gli equipaggi e gli aeromobili del Corpo?",
+[
+"Nei Reparti volo",
+"Nei distaccamenti volontari",
+"Nelle sale operative",
+"Nei Nuclei NBCR"
+],
+"I Reparti volo sono le basi di equipaggi, aeromobili e strutture di manutenzione."
+],
+[
+"Quale territorio copre la flotta aerea del Corpo?",
+[
+"Tutto il territorio nazionale e le acque territoriali",
+"Solo le regioni con un Reparto volo",
+"Solo le zone di montagna",
+"Solo il capoluogo di regione"
+],
+"La flotta interviene su tutto il territorio nazionale e sulle relative acque territoriali."
+],
+[
+"Un SAPR può sorvolare liberamente un corteo o una manifestazione?",
+[
+"No, di norma il sorvolo di assembramenti non è consentito",
+"Sì, sempre, se è di colore rosso",
+"Sì, se il pilota è da solo",
+"Sì, purché sia mattina"
+],
+"Il sorvolo di assembramenti è vietato, salvo SAPR omologati o approvati senza limiti di densità di popolazione."
+],
+[
+"A che cosa serve una termocamera montata su un SAPR?",
+[
+"A vedere nello spettro dell'infrarosso",
+"A misurare la velocità del vento",
+"A registrare i suoni",
+"A comunicare con la torre di controllo"
+],
+"Le camere termiche lavorano nell'infrarosso e mostrano le differenze di calore."
+],
+[
+"Un SAPR dei Vigili del Fuoco può volare senza assicurazione valida?",
+[
+"No, mai",
+"Sì, se il volo è breve",
+"Sì, se è un addestramento",
+"Sì, se vola sotto i 10 metri"
+],
+"Senza copertura assicurativa attiva e in corso di validità non è consentito operare.",
+"APR"
+],
+[
+"Quale tra questi è uno scenario d'impiego dei SAPR previsto dalla circolare EM 17/2017?",
+[
+"Ricerca di persone disperse",
+"Trasporto di feriti in ospedale",
+"Traino di automezzi in avaria",
+"Trasporto delle squadre"
+],
+"La ricerca persona è uno degli esempi di scenario dell'allegato B."
+],
+[
+"Di norma, quale titolo serve per pilotare un SAPR dei Vigili del Fuoco?",
+[
+"La licenza di pilota SAPR",
+"Solo la patente nautica",
+"Solo la patente di guida civile",
+"Il brevetto di paracadutista"
+],
+"Il pilota remoto deve essere qualificato; per i SAPR più leggeri e protetti è previsto un percorso semplificato.",
+"APR"
+],
+[
+"Che cosa devono indossare i soccorritori che operano nella zona di volo di un SAPR?",
+[
+"I dispositivi di protezione individuale",
+"Solo il gilet ad alta visibilità",
+"Gli abiti civili",
+"La muta stagna"
+],
+"I DPI riducono il rischio in caso di contatto accidentale con il mezzo."
+],
+[
+"Da chi parte, sul luogo dell'intervento, la richiesta di un aeromobile?",
+[
+"Dal ROS, tramite la sala operativa",
+"Dal cittadino, chiamando il Reparto volo",
+"Dal proprietario dell'edificio",
+"Dal costruttore dell'aeromobile"
+],
+"Il ROS chiede l'aeromobile alla SO115 o alla SODIR competente."
+],
+[
+"Che cosa significa la sigla ENAC?",
+[
+"Ente Nazionale per l'Aviazione Civile",
+"Ente Nazionale Antincendio Campagne",
+"Elenco Nazionale degli Aeromobili di Comando",
+"Ente Navale per l'Assistenza in Costa"
+],
+"L'ENAC è l'autorità dell'aviazione civile italiana."
+],
+[
+"Che cos'è AFM per il servizio aereo dei Vigili del Fuoco?",
+[
+"Il software di gestione della flotta aerea",
+"Un tipo di elicottero",
+"Un canale radio di emergenza",
+"Un corso per piloti"
+],
+"AFM sta per Air Fleet Management, il supporto operativo e tecnico per la flotta."
+],
+[
+"Il ROS arriva sul posto e l'elicottero è in arrivo: che cosa deve presidiare, se c'è?",
+[
+"L'area di atterraggio",
+"Il deposito dei mezzi",
+"La sala operativa",
+"L'ingresso del Comando"
+],
+"Il ROS presidia l'area di atterraggio, se disponibile, e segnala la direzione del vento."
+],
+[
+"Che cosa sono le «aree congestionate» nella circolare sui SAPR?",
+[
+"Zone dove possono esserci assembramenti di persone",
+"Zone con molta nebbia",
+"Zone con segnale radio debole",
+"Zone con molti alberi"
+],
+"Sono aree residenziali, industriali, commerciali, sportive e in genere quelle con possibili assembramenti.",
+"APR"
+]
+],
+"medio": [
+[
+"Quando uno scenario di volo con SAPR è considerato «non critico»?",
+[
+"Quando non si sorvolano aree congestionate, agglomerati urbani e infrastrutture sensibili, neanche in caso di avaria",
+"Quando il volo dura meno di dieci minuti",
+"Quando sul posto è presente il ROS",
+"Quando il volo si svolge di giorno e con cielo sereno"
+],
+"In tutti gli altri casi lo scenario è critico.",
+"APR"
+],
+[
+"Di norma, in quale tipo di scenario si svolge l'attività istituzionale dei Vigili del Fuoco con i SAPR?",
+[
+"Critico",
+"Non critico",
+"Ricreativo",
+"Sportivo"
+],
+"Il soccorso avviene spesso senza poter tenere le persone fuori dall'area sorvolata.",
+"APR"
+],
+[
+"Chi valuta il tipo di scenario e il rischio delle operazioni con il SAPR?",
+[
+"Il pilota, sentito il ROS",
+"Solo la SO115",
+"Il costruttore del SAPR",
+"L'osservatore, da solo"
+],
+"Il pilota valuta lo scenario dopo aver sentito il Responsabile delle operazioni di soccorso.",
+"APR"
+],
+[
+"Che cos'è l'area di buffer?",
+[
+"L'area di sicurezza intorno a quella delle operazioni",
+"L'area dove si ricaricano le batterie",
+"La zona riservata alla stampa",
+"La pista di decollo degli elicotteri"
+],
+"Le sue dimensioni dipendono dal possibile comportamento del mezzo in caso di malfunzionamento.",
+"APR"
+],
+[
+"A chi va rivolta la richiesta d'impiego del Nucleo SAPR negli interventi ordinari?",
+[
+"Alla SOCAV",
+"All'ENAC",
+"Alla SO118",
+"Al costruttore del SAPR"
+],
+"La richiesta parte dalla SO115 o dalla SODIR e va alla SOCAV."
+],
+[
+"Quale modello si usa per chiedere l'impiego dei SAPR?",
+[
+"Il modello C/SAPR",
+"Il modello VarMix",
+"La scheda STAT-RI-WEB",
+"Il modulo di segnalazione inconveniente"
+],
+"Il modello C/SAPR è l'allegato D della circolare EM 17/2017."
+],
+[
+"In caso di urgenza, come si può chiedere il Nucleo SAPR?",
+[
+"Anticipando la richiesta per le vie brevi",
+"Solo con lettera raccomandata",
+"Solo il giorno dopo l'evento",
+"Chiamando direttamente l'ENAC"
+],
+"Nell'urgenza la richiesta può essere anticipata, per esempio al telefono, e poi formalizzata."
+],
+[
+"Quale scheda deve compilare il pilota responsabile dopo un intervento con il SAPR?",
+[
+"La scheda statistica di intervento, con STAT-RI-WEB",
+"Il libretto sanitario dell'equipaggio",
+"Il registro degli idranti",
+"Nessuna: ci pensa sempre la SO115"
+],
+"Come il Capo Partenza, il pilota responsabile compila la scheda statistica.",
+"APR"
+],
+[
+"A che cosa serve il sistema di terminazione del volo?",
+[
+"A evitare che l'APR sfugga oltre l'area di buffer",
+"A ricaricare la batteria in volo",
+"A trasmettere le immagini in diretta",
+"A misurare la quota di volo"
+],
+"È indipendente dal sistema di comando primario e scongiura i casi di «fly away».",
+"APR"
+],
+[
+"Di che colore sono le luci di navigazione anteriori di un SAPR?",
+[
+"Verde a destra, rossa a sinistra",
+"Rossa a destra, verde a sinistra",
+"Bianca a destra, blu a sinistra",
+"Gialle da entrambe le parti"
+],
+"Quella posteriore, invece, è bianca.",
+"APR"
+],
+[
+"Quale corso è considerato propedeutico per diventare pilota SAPR dei Vigili del Fuoco?",
+[
+"TAS1",
+"SFA",
+"SAF Avanzato",
+"USAR-M"
+],
+"La circolare EM 17/2017 considera il corso TAS1 propedeutico in ogni caso."
+],
+[
+"Nel volo EVLOS, chi mantiene il contatto visivo con l'APR quando il pilota non può?",
+[
+"Osservatori in costante contatto radio con il pilota",
+"La torre di controllo più vicina",
+"Un secondo SAPR",
+"L'operatore della SOCAV dal proprio schermo"
+],
+"La responsabilità delle operazioni resta comunque del pilota.",
+"APR"
+],
+[
+"Quando il pilota dà istruzioni precise al personale osservatore?",
+[
+"Nel briefing prima del volo",
+"Dopo l'atterraggio",
+"Solo a fine turno",
+"Solo in caso di incidente"
+],
+"L'osservatore deve essere addestrato e istruito dal pilota nel briefing pre-volo.",
+"APR"
+],
+[
+"È possibile usare di notte i SAPR dei Vigili del Fuoco?",
+[
+"Sì, se pilota o osservatori mantengono il contatto visivo e la licenza non lo limita",
+"No, il volo notturno è sempre vietato",
+"Sì, ma solo dentro gli edifici",
+"Sì, ma solo con un elicottero in scorta"
+],
+"Il volo notturno è consentito in VLOS e in EVLOS a queste condizioni.",
+"APR"
+],
+[
+"Che cosa si può ottenere con un SAPR ad ala fissa dopo un terremoto?",
+[
+"La mappatura delle aree colpite",
+"La verifica ravvicinata all'interno delle strutture",
+"Il trasporto dei feriti",
+"Il puntellamento degli edifici"
+],
+"L'ala fissa è indicata per la mappatura; l'ala rotante per le verifiche ravvicinate."
+],
+[
+"Nell'emergenza sisma, quale SAPR è indicato per la prima verifica dentro strutture pericolanti?",
+[
+"Quello ad ala rotante",
+"Quello ad ala fissa",
+"Nessuno, è sempre vietato",
+"Solo quello oltre i 25 kg"
+],
+"L'ala rotante consente verifiche ravvicinate e all'interno, per le attività di ricerca."
+],
+[
+"Negli incendi boschivi, a chi si forniscono le informazioni raccolte dal SAPR?",
+[
+"Al Direttore delle Operazioni di Spegnimento (DOS)",
+"Al proprietario del bosco",
+"All'ENAC",
+"Al costruttore del SAPR"
+],
+"Il DOS le usa per disporre le squadre e indirizzare spegnimento e bonifica."
+],
+[
+"In un intervento USAR, a che cosa serve il SAPR dopo la prima visione dall'alto?",
+[
+"A tenere sotto controllo gli elementi pericolanti",
+"A spostare le macerie",
+"A sostituire i puntelli",
+"A dare ossigeno alle vittime"
+],
+"Il controllo continuo aiuta il coordinatore a valutare il rischio per gli operatori."
+],
+[
+"In caso di emergenza NBCR, che cosa va fatto prima di usare un SAPR?",
+[
+"Analizzare le informazioni sull'evento e le caratteristiche del SAPR",
+"Togliere tutte le batterie",
+"Attendere sempre 24 ore",
+"Far decollare anche un elicottero"
+],
+"Le sostanze possono danneggiare il mezzo e il SAPR stesso potrebbe fare da innesco."
+],
+[
+"Chi dispone i voli di soccorso AERO 1 richiesti da SO115, SODIR o CON?",
+[
+"La SOCAV",
+"L'ENAC",
+"Il COAU",
+"Il sindaco"
+],
+"La SOCAV individua il Reparto volo e l'aeromobile più idonei e dispone la missione."
+],
+[
+"Quando la SO115 chiede un aeromobile alla SOCAV, chi altro deve informare?",
+[
+"La propria SODIR, il CON e il Reparto volo",
+"Solo il pronto soccorso",
+"Solo la Prefettura",
+"L'ENAC e l'aeroporto più vicino"
+],
+"La comunicazione è contestuale alla richiesta."
+],
+[
+"Con quale messaggio si formalizza la richiesta di un volo di soccorso alla SOCAV?",
+[
+"Allegato C",
+"VarMix",
+"AERO-04 ISTI",
+"AERO-03 LOGI"
+],
+"L'Allegato C contiene i dati dell'intervento; VarMix serve per annullare o modificare."
+],
+[
+"A che cosa serve il messaggio «VarMix»?",
+[
+"Ad annullare o modificare una missione",
+"A chiedere un nuovo aeromobile",
+"A segnalare un guasto alla radio",
+"A iscrivere un pilota al corso"
+],
+"Formalizza l'annullamento o la modifica di una missione di volo già richiesta o disposta."
+],
+[
+"La SOCAV decide come condurre le operazioni di soccorso?",
+[
+"No, dà supporto tecnico-aeronautico",
+"Sì, sempre",
+"Sì, quando il ROS è assente",
+"Sì, ma solo in montagna"
+],
+"La SOCAV non ha competenza sulle scelte operative per la conduzione del soccorso."
+],
+[
+"Prima di chiedere l'elicottero, quale pericolo a terra il ROS deve verificare per il vento delle pale?",
+[
+"Il materiale leggero nella zona di atterraggio",
+"Il tipo di asfalto",
+"Il numero di mezzi in partenza",
+"La pressione degli idranti"
+],
+"Il vento generato dall'aeromobile può sollevare il materiale leggero."
+],
+[
+"Quale informazione il ROS deve segnalare dall'area di atterraggio?",
+[
+"La direzione del vento",
+"La temperatura dell'acqua",
+"Il numero di targa dei mezzi",
+"L'orario del cambio turno"
+],
+"L'istruzione per il ROS chiede di presidiare l'area segnalando la direzione del vento."
+],
+[
+"Che cosa sono i voli AERO 3?",
+[
+"Voli logistici",
+"Voli scuola",
+"Voli di controllo",
+"Voli di antincendio boschivo"
+],
+"Servono per trasferire aeromobili o trasportare personale e attrezzature del dispositivo aereo."
+],
+[
+"Che cosa sono i voli AERO 4?",
+[
+"Voli di istituto",
+"Voli di soccorso",
+"Voli tecnici",
+"Voli di addestramento"
+],
+"Sono voli per attività istituzionali non direttamente connesse al soccorso."
+],
+[
+"Se arrivano più richieste di volo nella stessa regione, chi valuta le priorità?",
+[
+"La SODIR competente",
+"Il primo ROS che ha chiamato",
+"L'ENAC",
+"Il Reparto volo più lontano"
+],
+"Se sono coinvolte più SODIR, la valutazione spetta al CON."
+],
+[
+"Se le richieste di volo coinvolgono più SODIR, chi valuta le priorità?",
+[
+"Il CON",
+"La SO115 più vicina",
+"Il COAU",
+"La SO118"
+],
+"Il CON tiene conto anche degli scenari complessi e delle emergenze nazionali."
+],
+[
+"Dove va registrato il personale imbarcato su un aeromobile del Corpo?",
+[
+"Sull'ATL e sul sistema AFM",
+"Solo sul foglio di servizio del Comando",
+"Solo sulla scheda del ROS",
+"In nessun registro"
+],
+"Vale per tutte le persone a bordo, compresi i passeggeri."
+],
+[
+"A chi deve comunicare il ROS la fine delle esigenze d'impiego dell'aeromobile?",
+[
+"Alla SO115 o alla SODIR",
+"All'ENAC",
+"Al costruttore",
+"Alla SOUP"
+],
+"Alla fine della missione il ROS avvisa la sala operativa."
+]
+],
+"difficile": [
+[
+"Qual è la massa massima al decollo dei SAPR trattati dalla circolare EM 17/2017?",
+[
+"25 kg",
+"2 kg",
+"50 kg",
+"150 kg"
+],
+"La circolare riguarda i SAPR Mini e Micro, fino a 25 kg.",
+"APR"
+],
+[
+"Quante missioni di volo servono al pilota SAPR, nei 90 giorni prima dell'attività operativa, per restare addestrato?",
+[
+"Almeno 5",
+"Almeno 1",
+"Almeno 15",
+"Almeno 30"
+],
+"Sono almeno 5 missioni, di circa 10 minuti l'una.",
+"APR"
+],
+[
+"In quale periodo prima dell'attività operativa il pilota SAPR deve svolgere le missioni minime di addestramento?",
+[
+"Nei 90 giorni precedenti",
+"Nei 7 giorni precedenti",
+"Nei 12 mesi precedenti",
+"Nei 2 anni precedenti"
+],
+"Se non le svolge, è considerato «non addestrato».",
+"APR"
+],
+[
+"Che cosa deve fare il pilota SAPR «non addestrato» per tornare operativo?",
+[
+"3 missioni con un pilota incaricato dall'UCSA",
+"1 missione da solo",
+"10 ore di lezione in aula",
+"Rifare da capo tutto il corso"
+],
+"Il pilota incaricato dall'UCSA attesta il reintegro.",
+"APR"
+],
+[
+"Entro quanto tempo il pilota SAPR deve comunicare all'UCSA un incidente o un inconveniente di volo?",
+[
+"72 ore",
+"12 ore",
+"7 giorni",
+"30 giorni"
+],
+"Si usa il modello dell'allegato E, tramite la struttura di appartenenza.",
+"APR"
+],
+[
+"Quale massa massima ha un SAPR considerato non critico in ogni scenario, se ha eliche protette e non supera i 60 km/h?",
+[
+"0,3 kg",
+"2 kg",
+"4 kg",
+"25 kg"
+],
+"Sono i SAPR fino a 0,3 kg, considerati intrinsecamente inoffensivi.",
+"APR"
+],
+[
+"Per i SAPR fino a 0,3 kg con eliche protette, qual è la velocità massima per considerarli inoffensivi?",
+[
+"60 km/h",
+"20 km/h",
+"100 km/h",
+"150 km/h"
+],
+"La circolare richiede una velocità massima non superiore a 60 km/h.",
+"APR"
+],
+[
+"Sotto quale massa al decollo un SAPR è indicato come Micro nella circolare EM 17/2017?",
+[
+"2 kg",
+"5 kg",
+"10 kg",
+"25 kg"
+],
+"Il paragrafo 9.1 indica i SAPR Micro con massa al decollo inferiore a 2 kg.",
+"APR"
+],
+[
+"Un pilota SAPR vuole volare a 3 km da un'aviosuperficie senza ATZ: che cosa serve?",
+[
+"Informare prima il gestore dell'aviosuperficie",
+"Nulla, sotto i 5 km il volo è libero",
+"Avvisare solo la SO118",
+"Attendere la chiusura dell'aviosuperficie"
+],
+"Vale per i voli a meno di 5 km da aeroporti e aviosuperfici senza zona di traffico.",
+"APR"
+],
+[
+"Che cosa serve per operare con un SAPR dentro la zona di traffico (ATZ) di un aeroporto?",
+[
+"Accordo con ENAC e informazione all'ente di controllo del traffico aereo",
+"Solo l'autorizzazione del ROS",
+"Solo la presenza di due osservatori",
+"Nessun adempimento, se il volo è VLOS"
+],
+"Vale anche per le aree sotto le traiettorie di decollo e atterraggio.",
+"APR"
+],
+[
+"A chi il pilota SAPR chiede l'autorizzazione per volare in spazi aerei regolamentati o segregati?",
+[
+"All'UCSA",
+"Alla SO118",
+"Alla Prefettura",
+"Al costruttore"
+],
+"Lo stesso vale quando occorre emettere un NOTAM.",
+"APR"
+],
+[
+"Ogni quanto si aggiorna il Programma di manutenzione del SAPR?",
+[
+"Ogni anno",
+"Ogni mese",
+"Ogni 5 anni",
+"Solo dopo un incidente"
+],
+"Si tiene conto delle evidenze emerse in volo e degli aggiornamenti del costruttore.",
+"APR"
+],
+[
+"Chi elabora il Programma di manutenzione del SAPR e chi lo approva?",
+[
+"Lo elabora la struttura territoriale, lo approva l'UCSA",
+"Lo elabora l'ENAC, lo approva il pilota",
+"Lo elabora il ROS, lo approva la SODIR",
+"Lo elabora la SOCAV, lo approva il CON"
+],
+"La struttura può avvalersi dell'ufficio RUCA del Reparto volo competente.",
+"APR"
+],
+[
+"Secondo la circolare EM 17/2017, quante unità sono previste per il Nucleo SAPR regionale dell'Emilia Romagna?",
+[
+"16",
+"4",
+"8",
+"12"
+],
+"La circolare prevede 16, 12 o 8 unità secondo la Direzione regionale."
+],
+[
+"Che cosa è necessario per il volo BVLOS con un SAPR dei Vigili del Fuoco?",
+[
+"Intese con l'ENAC e abilitazione specifica sulla licenza",
+"Il solo consenso del ROS",
+"Un binocolo e due osservatori",
+"Nulla di diverso dal volo VLOS"
+],
+"Il BVLOS è riservato al personale con specifica abilitazione.",
+"APR"
+],
+[
+"Nel volo EVLOS con più stazioni di comando, come avviene il cambio di pilota?",
+[
+"Con un formale passaggio di comando a un altro pilota abilitato",
+"Spegnendo il mezzo in volo",
+"Affidando i comandi all'osservatore",
+"Senza alcuna procedura"
+],
+"La procedura è contenuta nel Manuale delle operazioni SAPR.",
+"APR"
+],
+[
+"Quale articolo del codice della navigazione definisce l'aeromobile e comprende i mezzi a pilotaggio remoto?",
+[
+"L'articolo 743",
+"L'articolo 12",
+"L'articolo 256",
+"L'articolo 1218"
+],
+"La circolare EM 17/2017 riporta questa definizione nella premessa."
+],
+[
+"Secondo la circolare EM 17/2017, nelle grandi calamità che cosa si costituisce di norma?",
+[
+"Un Nucleo SAPR di Cratere",
+"Un nuovo Reparto volo",
+"Una sala SO115 mobile per ogni pilota",
+"Una scuola di volo temporanea"
+],
+"Riunisce personale e mezzi di varie Direzioni regionali e supporta l'Incident Commander."
+],
+[
+"Su quale modello organizzativo si basa la richiesta d'impiego dei SAPR nel soccorso?",
+[
+"Sul modello ICS",
+"Sul modello START",
+"Sul metodo ABCDE",
+"Sul protocollo BLSD"
+],
+"È applicato in modo più o meno completo secondo il tipo e l'estensione dell'evento."
+],
+[
+"Negli incendi, perché può essere utile un'ottica SWIR sul SAPR?",
+[
+"Vede la combustione senza essere abbagliata dal calore o offuscata dai fumi",
+"Raffredda la batteria durante il volo",
+"Misura la pressione degli idranti",
+"Aumenta la velocità del mezzo"
+],
+"L'allegato B la indica per gli incidenti rilevanti, per esempio in caso di pool fire."
+],
+[
+"Qual è la prontezza operativa massima, indicativa, degli aeromobili VVF?",
+[
+"30 minuti, elevabili a 60",
+"5 minuti, elevabili a 10",
+"2 ore, elevabili a 4",
+"12 ore, elevabili a 24"
+],
+"Si arriva a 60 minuti se servono altre informazioni o una riconfigurazione del mezzo."
+],
+[
+"Da quando si misura la prontezza operativa di un aeromobile VVF?",
+[
+"Dalla ricezione della disposizione di decollo",
+"Dalla chiamata del cittadino al 115",
+"Dall'inizio del turno",
+"Dall'arrivo sul luogo dell'intervento"
+],
+"È il tempo che passa tra la disposizione di decollo e il decollo effettivo."
+],
+[
+"Con quanto preavviso si chiede al CON un volo di istituto (AERO 4)?",
+[
+"Almeno 3 giorni",
+"Almeno 1 ora",
+"Almeno 30 giorni",
+"Almeno 6 mesi"
+],
+"Fanno eccezione le urgenze non programmabili."
+],
+[
+"Entro che ora la SOCAV comunica ogni giorno la situazione dei Reparti volo a CON e SODIR?",
+[
+"8.30",
+"6.00",
+"12.00",
+"20.00"
+],
+"La situazione viene poi aggiornata se ci sono variazioni significative."
+],
+[
+"Fino a che distanza dalla costa arriva, di norma, la competenza marittima dei Reparti volo?",
+[
+"12 miglia nautiche",
+"3 miglia nautiche",
+"50 miglia nautiche",
+"200 miglia nautiche"
+],
+"Il limite delle acque territoriali può essere superato su richiesta del MRCC."
+],
+[
+"Secondo la direttiva OPV-01, quale Reparto volo ha competenza ordinaria sulla provincia di Mantova?",
+[
+"Bologna",
+"Varese",
+"Venezia",
+"Genova"
+],
+"Al Reparto di Bologna sono assegnate l'Emilia Romagna e le province di Mantova e di Pesaro Urbino."
+],
+[
+"Nell'ordine di priorità della OPV-01, che cosa viene subito dopo il salvataggio di persone?",
+[
+"Il trasporto urgente di feriti o malati gravi in pericolo di vita",
+"La ricerca di persone disperse",
+"La ricognizione aerea",
+"L'estinzione con attrezzature al gancio"
+],
+"Al terzo posto c'è la ricerca di persone disperse."
+],
+[
+"Arrivano due richieste a parità di condizioni: persone disperse da cercare e incendio da estinguere al gancio. Quale ha la priorità?",
+[
+"La ricerca delle persone disperse",
+"L'estinzione al gancio",
+"Quella arrivata per ultima",
+"Quella più vicina a un aeroporto"
+],
+"Nella OPV-01 la ricerca di dispersi è al terzo posto, l'estinzione al gancio al sesto."
+],
+[
+"La disposizione di decollo data a voce dalla SOCAV è valida se lo scritto non è ancora arrivato?",
+[
+"Sì, è valida",
+"No, bisogna sempre attendere lo scritto",
+"Solo di notte",
+"Solo per i voli scuola"
+],
+"L'ordine verbale vale anche se la comunicazione scritta non arriva entro i tempi del decollo."
+],
+[
+"Se la funzione «richiesta aeromobile» della SO115 non funziona, a chi si può chiedere direttamente il mezzo?",
+[
+"Al Reparto volo competente per territorio",
+"All'ENAC",
+"Al costruttore del velivolo",
+"Alla torre di controllo più vicina"
+],
+"Il Reparto volo provvede poi a informare SOCAV, CON e SODIR."
+],
+[
+"Quale linea di volo è esclusa dalla direttiva OPV-01, edizione 2018?",
+[
+"I Canadair CL415",
+"Gli elicotteri",
+"I SAPR",
+"Tutti gli aerei da ricognizione"
+],
+"Per i Canadair si rimanda a disposizioni specifiche; i SAPR sono invece compresi."
+],
+[
+"Chi programma e autorizza i voli di controllo (AERO 8)?",
+[
+"L'UCSA",
+"La SO115",
+"Il COAU",
+"Il ROS"
+],
+"La programmazione avviene d'intesa con il responsabile operativo del Reparto volo."
+]
+]
+},
 "GEN": {
 "facile": [
 [
