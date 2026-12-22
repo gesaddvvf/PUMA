@@ -93,6 +93,7 @@ function doPost(e) {
       case 'eliminaBozza': return betaEliminaBozza_(d.id, betaRichiedi_(d.token, 0));
       case 'invia':        if (d.m !== 'profilazione') betaRichiedi_(d.token, 0); return betaInvia_(d);
       case 'cambiaFunzione': betaRichiedi_(d.token, 0); return betaCambiaFunzione_(d);
+      case 'confermaPresenza': return betaConfermaPresenza_(d, betaRichiedi_(d.token, 0));
       case 'togliPartecipante': return betaTogliPartecipante_(d);
       case 'sedeFittizia': { const a = betaRichiedi_(d.token, BETA_SUPER); betaRegistro_(a, d.comando ? 'SEDE FITTIZIA ' + d.comando : 'SEDE REALE', '', '', d.comando ? 'reale: ' + a.comando : ''); return { ok: true }; }
       case 'avvisiIC': return betaAvvisiIC_(d);
@@ -559,6 +560,19 @@ function betaPianiGiorno_(giorno, nome) {
     });
     out.forEach(p => { const f = fatti[String(p.comando).trim() + '|' + String(p.squadra).trim()];
       p.iscritto = !!f && (f === '*' || f === String(p.tipologia || '').replace(/\s+/g, ' ').trim().toLowerCase()); });
+    // iscritto da un altro (chi ha pianificato o il Responsabile) e non ancora confermato dalla persona: deve confermare la presenza
+    try {
+      if (out.some(p => p.iscritto)) {
+        const conf = betaPreseVisione_(), ev = betaEventi_().righe;
+        out.filter(p => p.iscritto).forEach(p => {
+          const x = ev.find(e => String(e.r[1]) === 'collettivo' && String(e.r[2]) !== 'CANCELLATO' && betaNomeDi_(e.r[11]) !== nn
+            && String(e.r[5]).trim() === String(p.comando).trim() && String(e.r[6]).trim() === String(p.squadra).trim()
+            && (e.r[7] instanceof Date ? Utilities.formatDate(e.r[7], tz, 'yyyy-MM-dd') : String(e.r[7]).slice(0, 10)) === giorno
+            && String(e.r[3]).split('\n').some(n => betaNomeDi_(n) === nn));
+          if (x && !conf[String(x.r[0])]) p.daConfermare = { id: String(x.r[0]), da: String(x.r[11] || '').split(' - ')[0] };
+        });
+      }
+    } catch (e) { Logger.log('Da confermare: ' + e); }
   }
   return out.sort((a, b) => String(a.inizio).localeCompare(String(b.inizio)));
 }
@@ -1670,6 +1684,22 @@ function betaGiaRegistrato_(nome, comando, squadra, giorno, tipologia) {
     const t = tipi[[nn, com, sq, giorno].join('|')];
     return !t || !tip || String(t).replace(/\s+/g, ' ').trim().toLowerCase() === tip;
   });
+}
+// conferma della presenza di chi è stato iscritto da un altro: la persona sceglie l'addestramento, legge compiti e documenti e conferma
+const BETA_COL_PRESE = ['Quando', 'Nominativo', 'Comando', 'ID evento', 'Codice addestramento', 'Documenti letti'];
+function betaPreseVisione_() {
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Conferme_Presenza'), m = {};
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 4, sh.getLastRow() - 1, 1).getValues().forEach(r => m[String(r[0])] = 1);
+  return m;
+}
+function betaConfermaPresenza_(d, a) {
+  const id = String(d.id || ''); if (!id) throw new Error('Manca la registrazione da confermare');
+  const x = betaEventi_().righe.find(e => String(e.r[0]) === id);
+  if (!x) throw new Error('Registrazione non trovata');
+  if (!String(x.r[3]).split('\n').some(n => betaNomeDi_(n) === betaNomeDi_(a.nome))) throw new Error('Questa registrazione non è a tuo nome');
+  if (!betaPreseVisione_()[id]) betaFoglio_('BETA_Conferme_Presenza', BETA_COL_PRESE).appendRow([new Date(), a.nome, a.comando, id, String(d.codice || x.r[16] || ''), d.letti ? 'Sì' : '']);
+  betaRegistro_(a, 'CONFERMA PRESENZA', id, 'registrazione', { codice: d.codice || '', letti: !!d.letti });
+  return { confermato: true };
 }
 function betaTipiIscrizioni_() {
   const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Iscrizioni'), m = {};

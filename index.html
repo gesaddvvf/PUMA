@@ -4321,16 +4321,19 @@ function disegnaPiani() {
   const aperto = p => livEff() >= L_SUPER || p.comando === mioCom ||   // i Super amministratori vedono i piani di tutti
     delMioTerritorio(p) || p.fonte !== 'beta' || !p.risposte || Object.keys(p.risposte).some(k => /^x_interregionale/.test(k) && [].concat(p.risposte[k]).filter(Boolean).length) || (q && (p.codice.toLowerCase() === q || codG(p) === q));
   const el = PIANI.filter(aperto).filter(p => !q || [p.codice, codG(p), p.comando, p.squadra, p.tipologia, p.descrizione].join(' ').toLowerCase().includes(q))
-    .sort((a, b) => mio(a) - mio(b) || String(a.inizio).localeCompare(String(b.inizio)));
+    .sort((a, b) => !!b.daConfermare - !!a.daConfermare || mio(a) - mio(b) || String(a.inizio).localeCompare(String(b.inizio)));
   if (!el.length) { $('sc-lista').innerHTML = `<div class="vuoto-el">${PIANI.length ? 'Nessun piano corrisponde alla ricerca.' : 'Nessun addestramento pianificato per questo giorno.'}</div>`; return; }
   const scheda = p => {
     const ora = p.inizio ? new Date(p.inizio).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
     const st = p.stato === 'PIANIFICATO' ? '<span class="badge b-domani">PIANIFICATO</span>' : '<span class="badge b-fut">' + (p.fonte === 'modulo' ? 'INVIATO' : 'CONCLUSO') + '</span>';
-    return `<div class="scheda${p.test ? ' piano-test' : ''}">${p.test ? '<div class="striscia-test">🧪 PIANO DI TEST · non è un addestramento vero</div>' : ''}
+    return `<div class="scheda${p.test ? ' piano-test' : ''}"${p.daConfermare ? ' style="border:2px solid var(--gold);box-shadow:0 0 0 3px rgba(255,193,7,.18)"' : ''}>${p.test ? '<div class="striscia-test">🧪 PIANO DI TEST · non è un addestramento vero</div>' : ''}
       <div class="t"><span class="codice">${esc(codiceGiorno(p.codice, gSel))}</span>${st}${p.test ? '<span class="badge b-test">TEST</span>' : ''}</div>
       <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4>
       <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.risposte && testoGiorno(p.risposte, gSel) ? '📍 ' + esc(testoGiorno(p.risposte, gSel)) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>
-      ${p.iscritto ? `<div class="avviso verde" style="margin:6px 0">✅ <b>Sei già registrato</b> a questo addestramento: puoi solo consultarlo.</div>
+      ${p.daConfermare ? `<div class="avviso giallo" style="margin:6px 0">👋 <b>Sei stato aggiunto</b> a questo addestramento${p.daConfermare.da ? ' da ' + esc(p.daConfermare.da) : ''}: sceglilo e <b>conferma la tua presenza</b>.</div>
+        <button class="btn pieno blu" style="width:100%" onclick="confermaPresenza('${esc(p.codice)}')">✋ Conferma la mia presenza</button>
+        <button class="btn grigio piccolo" style="width:100%;margin-top:6px" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`
+      : p.iscritto ? `<div class="avviso verde" style="margin:6px 0">✅ <b>Sei già registrato</b> a questo addestramento: puoi solo consultarlo.</div>
         <button class="btn pieno grigio" style="width:100%" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`
       : !giorniOrario(p).includes(oggiISO()) ? `<div class="avviso" style="margin:6px 0">📅 Ci si registra <b>solo il giorno dell'addestramento</b> (${esc(giorniOrario(p).map(g => new Date(g + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' })).join(', '))}). Intanto puoi consultare il piano: mappa con i punti e documento dell'addestramento, se c'è.</div>
         <button class="btn pieno grigio" style="width:100%" onclick="vediPiano('${esc(p.codice)}')">👁 Consulta: mappa, documento e chi</button>`
@@ -4368,6 +4371,7 @@ async function registrazioneIndividuale(tipo) {
 async function registrazioneLibera() { try { await avviaWizard('registrazione', 'semplice', {}, null); } catch (e) { toast('Errore: ' + e.message, 5000); } }
 async function registraSuPiano(codice) {
   const p = PIANI.find(x => x.codice === codice); if (!p) return;
+  if (p.daConfermare) return confermaPresenza(codice);
   if (p.iscritto) { toast('Sei già registrato a questo addestramento'); return vediPiano(codice); }
   if (!giorniOrario(p).includes(oggiISO())) { toast('Ci si registra il giorno dell\'addestramento'); return vediPiano(codice); }
   try {
@@ -4375,6 +4379,30 @@ async function registraSuPiano(codice) {
     if (p.risposte && !p.fine) { const sp = await schema('piano'); const w2 = nuovoStato(sp, 'completo', p.risposte); p.fine = valore(RE.fine, w2) || ''; p.area = valore(RE.area, w2) || ''; }
     await avviaWizard('registrazione', 'semplice', {}, null, p);
   } catch (e) { toast('Errore: ' + e.message, 5000); }
+}
+// Chi è stato aggiunto da un altro (chi ha pianificato o il Responsabile) sceglie l'addestramento e conferma la presenza:
+// legge compiti e documenti, spunta «Dichiaro di aver letto» e conferma. Niente nuova registrazione; la funzione ICS resta al Responsabile (Compila).
+async function confermaPresenza(codice) {
+  const p = PIANI.find(x => x.codice === codice); if (!p || !p.daConfermare) return;
+  if (!UTENTE || !UTENTE.token) return toast('Per confermare accedi con la password', 5000);
+  mostra('v-vedi'); $('sotto').textContent = 'Conferma presenza';
+  const box = $('vedi-corpo'); box.innerHTML = '<p class="nota">Carico l\'addestramento…</p>';
+  let d = null; try { d = await impiantoDelPiano(p); } catch (e) {}
+  const doc = d && (d.pdfUrl || d.docPiano);
+  box.innerHTML = `<div class="briciole"><a href="#" class="indietro" onclick="apriScelta();return false">‹ Indietro</a></div>
+    <div class="scheda" style="border:2px solid var(--gold)"><div class="t"><span class="codice">${esc(p.codice)}</span></div>
+      <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4><div class="m">${p.tipologia ? '🏷️ ' + esc(p.tipologia) : ''}${p.descrizione ? '<br>📝 ' + esc(p.descrizione) : ''}</div></div>
+    <div class="avviso giallo">👋 Sei stato aggiunto a questo addestramento${p.daConfermare.da ? ' da <b>' + esc(p.daConfermare.da) + '</b>' : ''}. Leggi e conferma: non serve registrarti di nuovo. La <b>funzione ICS</b> te la assegna il Responsabile in Compila.</div>
+    ${COMPITI_HTML}
+    ${doc ? `<div class="riga-btn" style="margin:8px 0">${linkPdf(d)}${linkDocPiano(d.docPiano)}</div>` : ''}
+    <label class="sito-opz" style="margin-top:8px"><input type="checkbox" id="cp-letto"><span><b>Dichiaro di aver letto</b> i compiti dei partecipanti${doc ? ' e ' + (d.soloDoc ? 'il documento dell\'addestramento' : 'i documenti') : ''}<small>Obbligatorio per confermare</small></span></label>
+    <button class="btn pieno blu" style="width:100%;margin-top:10px" id="cp-ok" disabled>✋ Confermo la mia presenza</button>`;
+  $('cp-letto').onchange = () => $('cp-ok').disabled = !$('cp-letto').checked;
+  $('cp-ok').onclick = async () => {
+    try { attesa('Confermo…'); await apiPost({ a: 'confermaPresenza', id: p.daConfermare.id, codice: p.codice, letti: true }); attesa();
+      p.daConfermare = null; p.iscritto = true; toast('✅ Presenza confermata', 4000); vediPiano(codice); }
+    catch (e) { attesa(); toast('Non confermata: ' + e.message, 7000); }
+  };
 }
 // Consultazione di un addestramento (anche per chi è già registrato): dove, chi, documenti
 async function vediPiano(codice) {
@@ -5653,7 +5681,7 @@ async function invia() {
     if (/^GIÀ REGISTRATO/.test(e.message) && W && W.piano) {   // già registrato (anche da chi ha pianificato): niente doppione
       const cod = W.piano.codice; lsDel(LS.wip); W = null;
       alertBox('✅ Sei già registrato', esc(e.message.replace(/^GIÀ REGISTRATO:\s*/, '')) + '<br><br>La <b>funzione ICS</b> te la assegna il Responsabile in Compila.');
-      const pp = (typeof PIANI !== 'undefined' && PIANI || []).find(x => x.codice === cod); if (pp) { pp.iscritto = true; return vediPiano(cod); } return vaiHome();
+      const pp = (typeof PIANI !== 'undefined' && PIANI || []).find(x => x.codice === cod); if (pp) { pp.iscritto = true; return pp.daConfermare ? confermaPresenza(cod) : vediPiano(cod); } return vaiHome();
     }
     toast('Invio non riuscito: ' + e.message, 8000);
   }

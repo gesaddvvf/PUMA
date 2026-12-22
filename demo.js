@@ -290,6 +290,7 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
         if (x) x.funzione = d.funzione; else ag.push({ nome: d.nome, cf: '', qual: '', comando: 'Comando Forlì-Cesena', funzione: d.funzione });
         localStorage.setItem('puma_beta_demo_reg', JSON.stringify(ag)); return { ok: true };
       }
+      if (d.a === 'confermaPresenza') { serve(d.token, 0); return { ok: true, confermato: true }; }
       if (d.a === 'invia') {
         const b = d.bozzaId && el.find(b => b.id === d.bozzaId);
         if (b) { b.stato = 'CONCLUSO'; b.risposte = d.risposte; scrivi(el); }
