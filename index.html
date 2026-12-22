@@ -1018,7 +1018,7 @@
 // Domande che si compilano il GIORNO dell'addestramento (fase "conclusione").
 // In "Pianifica" restano nascoste; in "Concludi" si arriva direttamente qui.
 const RE_CHIUSURA = [/^\s*[AB]\d{2}\s*-/i, /matrice di rischio/i, /\bmeteo\b/i, /temperatura/i,
-  /canale radio|radio di squadra|\bvhf\b|\buhf\b/i, /attrezzatura di primo soccorso|primo soccorso sanitario/i];   // radio e materiale sanitario: si decidono la mattina, in Compila
+  /canale radio|radio di squadra|\bvhf\b|\buhf\b/i, /attrezzatura di primo soccorso|primo soccorso sanitario/i, /sottosquadr/i];   // radio e materiale sanitario: si decidono la mattina, in Compila
 // Riconoscimento dei campi per riepilogo, meteo e PDF
 const RE = {
   compilazione: /^\s*compilazione\s*$/i, mailTest: /destinatario.*test/i,
@@ -4833,9 +4833,32 @@ function comeSiFa(passo) {
 function chiudiComeSiFa() { const d = $('csf-box'); if (!d) return; d.remove(); document.body.style.overflow = ''; const f = d.dataset.fuoco && $(d.dataset.fuoco); if (f) f.focus(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiComeSiFa(); });
 addEventListener('message', e => { if (e.origin === location.origin && e.data === 'puma-chiudi-guida') chiudiComeSiFa(); });
+// in Compila: chi è il Responsabile Addestramento (IC) nominato in Pianifica e, se è assente, il sostituto (riceve la mail)
+function boxIC(w) {
+  const it = tutteItems(w).find(x => /^x_ic/.test(x.id)); if (!it) return '';
+  const v = w.risposte[it.id];
+  return `<div class="avviso blu" style="margin-top:6px">👤 <b>Responsabile Addestramento (IC)</b>: ${v && v.nome ? esc(v.nome) : '<i>non indicato</i>'}
+    <button type="button" class="btn grigio piccolo" style="margin-left:6px" onclick="sostituisciIC()">🔁 ${v && v.nome ? 'Sostituisci' : 'Indica'}</button>
+    <div style="font-size:12px;color:var(--tenue);margin-top:3px">Se è assente (malattia, servizio…), nomina chi lo sostituisce: gli arriva la mail per compilare il Piano.</div></div>`;
+}
+function sostituisciIC() {
+  const w = W, it = tutteItems(w).find(x => /^x_ic/.test(x.id)); if (!it) return;
+  const vecchio = w.risposte[it.id];
+  alertBox('🔁 Responsabile Addestramento (IC)', `Scrivi il cognome del sostituto e sceglilo dall'elenco.<br><br><input type="search" id="ic-sost" placeholder="Cognome e nome…" autocomplete="off" style="width:100%">`);
+  const inp = $('ic-sost'); inp.dataset.persona = 'x_ic_sost'; inp.focus();
+  collegaPersone([inp], async v => {
+    if (vecchio && vecchio.nome === v.nome) return;
+    w.risposte[it.id] = v; salvaWip(); $('box-avviso') && $('box-avviso').remove();
+    if (W === w) disegnaPagina();
+    try { const j = await chiamaSalvaBozza(w, metaBozza(w), false, true); if (j && j.id) w.bozzaId = j.id;
+      const pm = j.promemoria || {};
+      toast(pm.stato === 'inviato' ? '✅ IC: ' + v.nome + ' — mail per compilare il Piano inviata' : pm.stato === 'programmato' ? '✅ IC: ' + v.nome + ' — riceverà la mail un\'ora prima dell\'inizio' : '✅ IC: ' + v.nome, 6000); }
+    catch (e) { toast('IC cambiato qui, ma non salvato: ' + e.message, 7000); }
+  });
+}
 // campi «persona» (es. Responsabile Addestramento in Pianifica): elenco a comparsa con il personale registrato
-async function collegaPersone() {
-  const ins = [...document.querySelectorAll('#wiz-corpo [data-persona]')]; if (!ins.length) return;
+async function collegaPersone(soli, alla) {
+  const ins = soli || [...document.querySelectorAll('#wiz-corpo [data-persona]')]; if (!ins.length) return;
   if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) { return toast('Elenco del personale non disponibile: ' + e.message, 6000); } }
   const w = W, com = metaBozza(w).comando || (UTENTE && UTENTE.comando) || '';
   const ordinati = [PERSONE.find(x => x.comando === com)].concat(PERSONE.filter(x => x.comando !== com)).filter(Boolean);
@@ -4846,6 +4869,7 @@ async function collegaPersone() {
   };
   ins.forEach(inp => {
     const id = inp.dataset.persona;
+    if (alla) return tendinaDigitabile(inp, cerca, v => { inp.value = v.nome; alla(v); });
     tendinaDigitabile(inp, cerca, v => { w.risposte[id] = v; inp.value = v.nome + ' – ' + String(v.comando).replace(/^Comando /, ''); salvaWip(); });
     inp.addEventListener('input', () => { delete w.risposte[id]; salvaWip(); });
   });
@@ -4858,8 +4882,8 @@ function disegnaPagina() {
   $('barra-prog').firstElementChild.style.width = Math.min(100, Math.round((i + 1) / tot * 100)) + '%';
   $('sotto').textContent = w.s.titoloModulo + ' · sezione ' + (i + 1) + ' di ' + tot;
   const modi = {
-    pianifica: '📅 <b>Pianificazione</b> — matrice di rischio, meteo, canali radio e materiale sanitario si compilano alla conclusione',
-    concludi: '✅ <b>Conclusione</b> — sei sulle domande da completare. <a href="#" onclick="rivediTutto();return false">Rivedi tutto dall\'inizio</a>',
+    pianifica: '📅 <b>Pianificazione</b> — matrice di rischio, meteo, canali radio, materiale sanitario e sottosquadre si compilano alla conclusione',
+    concludi: '✅ <b>Conclusione</b> — sei sulle domande da completare. <a href="#" onclick="rivediTutto();return false">Rivedi tutto dall\'inizio</a>' + boxIC(w),
     completo: '⚡ Piano completo', semplice: w.m === 'profilazione' && !UTENTE ? '🆕 <b>Registrazione a P.U.M.A.</b> — compila i tuoi dati una volta sola' : ''
   };
   $('wiz-modo').innerHTML = w.dopoPianifica ? passiFlusso(2) : modi[w.modo] || '';
@@ -5587,9 +5611,9 @@ async function salvaBozza(finale) {
   } catch (e) { attesa(); toast('Non salvato: ' + e.message + ' — resta salvato sul telefono', 6000); }
 }
 
-function chiamaSalvaBozza(w, meta, fine) {
+function chiamaSalvaBozza(w, meta, fine, sostituto) {
   const itSq = tutteItems(w).find(x => RE.squadra.test(x.titolo || ''));
-  return apiPost({ a: 'salvaBozza', id: w.bozzaId, m: w.m, risposte: w.risposte, meta, pagina: String(w.cur), fine: !!fine,
+  return apiPost({ a: 'salvaBozza', id: w.bozzaId, m: w.m, risposte: w.risposte, meta, pagina: String(w.cur), fine: !!fine, sostitutoIC: !!sostituto,
     idSquadra: itSq ? itSq.id : '', squadreAmmesse: itSq && itSq.scelte ? itSq.scelte.map(c => c.v) : null });
 }
 // fine di Pianifica: con «Avanti» il piano si salva in background e si va subito avanti

@@ -453,7 +453,7 @@ function betaSalvaBozza_(d) {
   let out;
   try { const id = betaSalvaBozzaSenzaLock_(d, d.stato || 'PIANIFICATO'); out = { id, uid: BETA_UID_ULTIMO, squadra: (d.meta || {}).squadra || '' }; }
   finally { lock.releaseLock(); }
-  if (d.fine && (d.m || 'piano') === 'piano') { try { out.promemoria = betaPromemoriaSalva_(d, out.id); } catch (e) { Logger.log('Promemoria Compila: ' + e); out.avvisoPromemoria = e.message; } }
+  if ((d.fine || d.sostitutoIC) && (d.m || 'piano') === 'piano') { try { out.promemoria = betaPromemoriaSalva_(d, out.id); } catch (e) { Logger.log('Promemoria Compila: ' + e); out.avvisoPromemoria = e.message; } }
   return out;
 }
 
@@ -481,18 +481,24 @@ function betaPromemoriaSalva_(d, id) {
   const dati = { comando: m.comando, squadra: m.squadra, tipologia: m.tipologia, inizio, ic: ic ? ic.nome : '', chi: chi.nome || '' };
   const sh = betaFoglioPromemoria_(), n = sh.getLastRow(), v = n > 1 ? sh.getRange(2, 1, n - 1, BETA_COL_PROMEMORIA.length).getValues() : [];
   const k = v.findIndex(x => String(x[0]) === id), oggi = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
-  const riga = [id, giorno, inizio, unici.join(', '), test ? 'Sì' : '', k >= 0 ? v[k][5] : '', new Date(), JSON.stringify(dati)];
+  if (k >= 0) { try { const prima = JSON.parse(v[k][7] || '{}'); if (prima.chi) dati.chi = prima.chi; } catch (e) {} }   // chi ha pianificato resta quello
+  if (d.sostitutoIC && k >= 0 && !test) {   // IC sostituito in Compila: chi ha pianificato resta tra i destinatari
+    const pc = dati.chi ? betaEmailDaNome_(dati.chi, '') : ''; if (pc && unici.indexOf(pc) < 0 && BETA_EMAIL_RE.test(pc)) unici.push(pc);
+    if (mailChi && unici.indexOf(mailChi) < 0 && BETA_EMAIL_RE.test(mailChi)) unici.push(mailChi);
+  }
+  const giaInviato = k >= 0 && v[k][5] && !(d.sostitutoIC && ic && (() => { try { return JSON.parse(v[k][7] || '{}').ic !== ic.nome; } catch (e) { return true; } })());
+  const riga = [id, giorno, inizio, unici.join(', '), test ? 'Sì' : '', giaInviato ? v[k][5] : '', new Date(), JSON.stringify(dati)];
   if (k >= 0) sh.getRange(k + 2, 1, 1, riga.length).setValues([riga]); else sh.appendRow(riga);
   const rg = k >= 0 ? k + 2 : sh.getLastRow();
   if (!unici.length) return { stato: 'senza destinatari' };
-  if (giorno === oggi && !riga[5]) { betaPromemoriaInvia_(id, dati, unici, test); sh.getRange(rg, 6).setValue(new Date()); return { stato: 'inviato', a: unici.map(betaMaschera_) }; }
+  if (giorno === oggi && !riga[5]) { betaPromemoriaInvia_(id, dati, d.sostitutoIC && ic && !test ? unici.filter(x => x === mailIc).concat(unici.filter(x => x !== mailIc)) : unici, test, d.sostitutoIC); sh.getRange(rg, 6).setValue(new Date()); return { stato: 'inviato', a: unici.map(betaMaschera_) }; }
   return { stato: riga[5] ? 'già inviato' : 'programmato', quando: inizio };
 }
-function betaPromemoriaInvia_(id, dati, dest, test) {
+function betaPromemoriaInvia_(id, dati, dest, test, sostituto) {
   const g = String(dati.inizio || '').slice(0, 10).split('-').reverse().join('/'), ora = String(dati.inizio || '').slice(11, 16);
   const oggetto = (test ? '[TEST] ' : '') + 'P.U.M.A. – compila il Piano delle Operazioni – ' + [dati.tipologia, String(dati.comando || '').replace(/^Comando\s+/i, ''), g].filter(Boolean).join(' – ');
   const link = BETA_URL_PAGINA + '?c=' + encodeURIComponent(id);
-  const html = '<p>Promemoria per l\'addestramento:</p><ul>' + [['Tipologia', dati.tipologia], ['Comando organizzatore', dati.comando], ['Squadra', dati.squadra], ['Giorno e ora', g + (ora ? ' ore ' + ora : '')],
+  const html = (sostituto ? '<p><b>' + String(dati.ic || '').replace(/[<>&]/g, '') + '</b> sostituisce il Responsabile Addestramento (IC) indicato in pianificazione.</p>' : '') + '<p>Promemoria per l\'addestramento:</p><ul>' + [['Tipologia', dati.tipologia], ['Comando organizzatore', dati.comando], ['Squadra', dati.squadra], ['Giorno e ora', g + (ora ? ' ore ' + ora : '')],
       ['Responsabile Addestramento (IC)', dati.ic], ['Pianificato da', dati.chi], ['Codice', id]].filter(x => x[1]).map(x => '<li>' + x[0] + ': <b>' + String(x[1]).replace(/[<>&]/g, '') + '</b></li>').join('') + '</ul>' +
     '<p><b>Quando tutti i partecipanti si sono registrati</b>, apri P.U.M.A. › Attività › <b>Compila</b> e completa il Piano: matrice di rischio, meteo, conferma dei presenti e funzioni ICS, poi <b>Invia</b>.</p>' +
     '<p style="color:#b71c1c"><b>Se il Piano non viene compilato e inviato, l\'addestramento non verrà registrato.</b></p>' +
@@ -738,6 +744,7 @@ function betaPuoModificarePiano_(a, r) {
   if (a.livello >= BETA_SUPER) return true;
   if (a.livello >= 1 && (String(a.comando).trim() === com || betaPuoRuoli_(a, com))) return true;   // da ROP in su
   if (betaNomeDi_(String(r[17] || '').split(' · ')[0]) === betaNomeDi_(a.nome)) return true;          // chi l'ha creato
+  try { const ex = JSON.parse(r[14] || '{}'), ic = ex[Object.keys(ex).find(k => /^x_ic/.test(k))]; if (ic && ic.nome && betaNomeDi_(ic.nome) === betaNomeDi_(a.nome)) return true; } catch (e) {}   // IC nominato (o sostituto)
   try {   // Responsabile Addestramento (IC) o Responsabile Tecnico Manovre di quel piano
     const g = r[8] instanceof Date ? Utilities.formatDate(r[8], Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(r[8] || '').slice(0, 10);
     const giorni = betaGiorniPiano_({ codice: r[0], uid: r[16], inizio: g });
