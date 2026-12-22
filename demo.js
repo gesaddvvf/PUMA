@@ -250,7 +250,9 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
         if (b && b.id !== codice && !el.some(x => x.id === codice)) b.id = codice;
         if (!b) { b = { id: el.some(x => x.id === codice) ? codice + '_2' : codice, creata: new Date().toISOString(), modulo: d.m }; el.push(b); }
         Object.assign(b, d.meta || {}, { stato: 'PIANIFICATO', aggiornata: new Date().toISOString(), risposte: d.risposte, pagina: d.pagina });
-        scrivi(el); return { ok: true, id: b.id };
+        scrivi(el);
+        const pm = !d.fine ? null : String(mt.inizio || '').slice(0, 10) === new Date().toISOString().slice(0, 10) ? { stato: 'inviato', a: ['p*****@esempio.it', 'b*****@esempio.it'] } : { stato: 'programmato', quando: mt.inizio };
+        return { ok: true, id: b.id, promemoria: pm };
       }
       if (d.a === 'eliminaBozza') { scrivi(el.filter(b => b.id !== d.id)); return { ok: true }; }
       if (d.a === 'verificaIdentita') { if (!/1234567$/.test(String(d.cellulare).replace(/\D/g, ''))) throw new Error('I dati non coincidono con quelli registrati in P.U.M.A. (in esempio: cellulare che finisce con 1234567)'); return { ok: true, email: d.nuovaEmail.replace(/^(.)[^@]*/, '$1*****'), demo: '123456' }; }

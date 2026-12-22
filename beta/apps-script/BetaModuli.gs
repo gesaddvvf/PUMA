@@ -447,8 +447,82 @@ let BETA_UID_ULTIMO = '';
 function betaNuovoUidPiano_() { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = 'PN'; for (let i = 0; i < 10; i++) r += c[Math.floor(Math.random() * c.length)]; return r; }
 function betaSalvaBozza_(d) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try { const id = betaSalvaBozzaSenzaLock_(d, d.stato || 'PIANIFICATO'); return { id, uid: BETA_UID_ULTIMO, squadra: (d.meta || {}).squadra || '' }; }
+  let out;
+  try { const id = betaSalvaBozzaSenzaLock_(d, d.stato || 'PIANIFICATO'); out = { id, uid: BETA_UID_ULTIMO, squadra: (d.meta || {}).squadra || '' }; }
   finally { lock.releaseLock(); }
+  if (d.fine && (d.m || 'piano') === 'piano') { try { out.promemoria = betaPromemoriaSalva_(d, out.id); } catch (e) { Logger.log('Promemoria Compila: ' + e); out.avvisoPromemoria = e.message; } }
+  return out;
+}
+
+// ================= PROMEMORIA «COMPILA IL PIANO» =================
+// A fine Pianifica: mail a chi ha pianificato e al Responsabile Addestramento (IC) per compilare e inviare il Piano.
+// Pianificato il giorno stesso dell'addestramento → mail subito. Pianificato prima → mail un'ora prima dell'inizio
+// (attività programmata ogni 15 minuti: betaPromemoriaCompila, da installare una volta con betaInstallaPromemoriaCompila).
+// Piani di Test: solo all'indirizzo di test (se manca, solo a chi ha pianificato), con [TEST] nell'oggetto.
+const BETA_COL_PROMEMORIA = ['Codice', 'Giorno', 'Inizio', 'Destinatari', 'Test', 'Inviato', 'Aggiornato', 'Dati'];
+function betaFoglioPromemoria_() { return betaFoglio_('BETA_Promemoria_Compila', BETA_COL_PROMEMORIA); }
+function betaPromemoriaSalva_(d, id) {
+  const tz = Session.getScriptTimeZone(), m = d.meta || {}, r = d.risposte || {}, chi = d.chi_ || {};
+  const ic = Object.keys(r).filter(k => /^x_ic/.test(k)).map(k => r[k]).find(v => v && v.nome) || null;
+  const items = betaItemsSchema_('piano');
+  const itC = items.find(i => /^\s*compilazione\s*$/i.test(i.titolo || '')), test = BETA_SOLO_TEST || /test/i.test(String(itC ? r[itC.id] || '' : ''));
+  const itT = items.find(i => /destinatario.*test/i.test(i.titolo || ''));
+  const mailTest = String(itT ? r[itT.id] || '' : '').split(/[\s,;]+/).filter(x => BETA_EMAIL_RE.test(x));
+  const mailChi = chi.nome ? betaEmailDaNome_(chi.nome, chi.comando) : '', mailIc = ic ? betaEmailDaNome_(ic.nome, ic.comando) : '';
+  const dest = test ? (mailTest.length ? mailTest : [mailChi]) : [mailChi, mailIc];
+  const unici = dest.filter((x, i, a) => x && BETA_EMAIL_RE.test(x) && a.indexOf(x) === i);
+  let o = null; try { o = typeof r.x_orario === 'string' ? JSON.parse(r.x_orario) : r.x_orario; } catch (e) {}
+  const g0 = o && o.giorni && o.giorni.length ? o.giorni.filter(g => !g.festivo)[0] : null;
+  const giorno = g0 && g0.data ? String(g0.data).slice(0, 10) : String(m.inizio || '').slice(0, 10);
+  const inizio = g0 && g0.inizio ? giorno + 'T' + String(g0.inizio).slice(0, 5) : String(m.inizio || '').slice(0, 16);
+  const dati = { comando: m.comando, squadra: m.squadra, tipologia: m.tipologia, inizio, ic: ic ? ic.nome : '', chi: chi.nome || '' };
+  const sh = betaFoglioPromemoria_(), n = sh.getLastRow(), v = n > 1 ? sh.getRange(2, 1, n - 1, BETA_COL_PROMEMORIA.length).getValues() : [];
+  const k = v.findIndex(x => String(x[0]) === id), oggi = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const riga = [id, giorno, inizio, unici.join(', '), test ? 'Sì' : '', k >= 0 ? v[k][5] : '', new Date(), JSON.stringify(dati)];
+  if (k >= 0) sh.getRange(k + 2, 1, 1, riga.length).setValues([riga]); else sh.appendRow(riga);
+  const rg = k >= 0 ? k + 2 : sh.getLastRow();
+  if (!unici.length) return { stato: 'senza destinatari' };
+  if (giorno === oggi && !riga[5]) { betaPromemoriaInvia_(id, dati, unici, test); sh.getRange(rg, 6).setValue(new Date()); return { stato: 'inviato', a: unici.map(betaMaschera_) }; }
+  return { stato: riga[5] ? 'già inviato' : 'programmato', quando: inizio };
+}
+function betaPromemoriaInvia_(id, dati, dest, test) {
+  const g = String(dati.inizio || '').slice(0, 10).split('-').reverse().join('/'), ora = String(dati.inizio || '').slice(11, 16);
+  const oggetto = (test ? '[TEST] ' : '') + 'P.U.M.A. – compila il Piano delle Operazioni – ' + [dati.tipologia, String(dati.comando || '').replace(/^Comando\s+/i, ''), g].filter(Boolean).join(' – ');
+  const link = BETA_URL_PAGINA + '?c=' + encodeURIComponent(id);
+  const html = '<p>Promemoria per l\'addestramento:</p><ul>' + [['Tipologia', dati.tipologia], ['Comando organizzatore', dati.comando], ['Squadra', dati.squadra], ['Giorno e ora', g + (ora ? ' ore ' + ora : '')],
+      ['Responsabile Addestramento (IC)', dati.ic], ['Pianificato da', dati.chi], ['Codice', id]].filter(x => x[1]).map(x => '<li>' + x[0] + ': <b>' + String(x[1]).replace(/[<>&]/g, '') + '</b></li>').join('') + '</ul>' +
+    '<p><b>Quando tutti i partecipanti si sono registrati</b>, apri P.U.M.A. › Attività › <b>Compila</b> e completa il Piano: matrice di rischio, meteo, conferma dei presenti e funzioni ICS, poi <b>Invia</b>.</p>' +
+    '<p style="color:#b71c1c"><b>Se il Piano non viene compilato e inviato, l\'addestramento non verrà registrato.</b></p>' +
+    '<p><a href="' + link + '" style="display:inline-block;background:#1e88e5;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">✅ Compila il Piano</a></p>' +
+    (test ? '<p style="color:#666">Piano di <b>Test</b>: la mail arriva solo all\'indirizzo di test.</p>' : '') + '<p style="color:#666;font-size:12px">Inviato da P.U.M.A.</p>';
+  MailApp.sendEmail({ to: dest.join(','), subject: oggetto, name: 'Gestionale Addestramenti Vigili del fuoco', htmlBody: html });
+  betaRegistro_({ nome: 'P.U.M.A.', comando: '' }, 'PROMEMORIA COMPILA', '', 'piano', { codice: id, a: dest });
+}
+// attività programmata (ogni 15 minuti): un'ora prima dell'inizio, per i piani ancora PIANIFICATI
+function betaPromemoriaCompila() {
+  const lock = LockService.getScriptLock(); if (!lock.tryLock(1000)) return;
+  try {
+    const tz = Session.getScriptTimeZone(), oggi = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), ora = Date.now();
+    const sh = betaFoglioPromemoria_(), n = sh.getLastRow(); if (n < 2) return;
+    const v = sh.getRange(2, 1, n - 1, BETA_COL_PROMEMORIA.length).getValues();
+    let bozze = null;
+    v.forEach((x, i) => {
+      const g = x[1] instanceof Date ? Utilities.formatDate(x[1], tz, 'yyyy-MM-dd') : String(x[1]).slice(0, 10);
+      if (x[5] || g !== oggi || !x[3]) return;
+      const ini = x[2] instanceof Date ? x[2].getTime() : new Date(String(x[2]).slice(0, 16) + ':00').getTime();
+      if (isNaN(ini) || ora < ini - 3600000) return;
+      if (!bozze) bozze = betaRigheBozze_().righe;
+      const b = bozze.find(y => y.r[0] === x[0]); if (!b || betaOggettoBozza_(b.r).stato !== 'PIANIFICATO') { sh.getRange(i + 2, 6).setValue('non serve'); return; }
+      let dati = {}; try { dati = JSON.parse(x[7] || '{}'); } catch (e) {}
+      try { betaPromemoriaInvia_(String(x[0]), dati, String(x[3]).split(/\s*,\s*/).filter(Boolean), x[4] === 'Sì'); sh.getRange(i + 2, 6).setValue(new Date()); }
+      catch (e) { Logger.log('Promemoria ' + x[0] + ': ' + e); }
+    });
+  } finally { lock.releaseLock(); }
+}
+function betaInstallaPromemoriaCompila() {   // da lanciare UNA volta dall'editor di Apps Script (concede anche il permesso)
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'betaPromemoriaCompila').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('betaPromemoriaCompila').timeBased().everyMinutes(15).create();
+  return 'Promemoria «Compila il Piano» attivo: controllo ogni 15 minuti';
 }
 
 // Codice addestramento come PRINT_CODE (Stampante_SUA!B21):

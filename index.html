@@ -1087,6 +1087,7 @@ window.addEventListener('DOMContentLoaded', function avvio() {
   if (q.get('demo') === '1') lsSet(LS.api, 'demo');
   if (q.get('da') === 'beta') { if (installataQualunque()) try { sessionStorage.setItem('puma_vecchia_app', '1'); } catch (e) {} q.delete('da'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
   if (q.get('firma')) { try { sessionStorage.setItem('puma_firma', JSON.stringify({ id: q.get('firma'), c: q.get('c') || 'x_firma_man' })); } catch (e) {} history.replaceState(null, '', location.pathname); }
+  if (q.get('c')) { try { sessionStorage.setItem('puma_compila', q.get('c')); } catch (e) {} history.replaceState(null, '', location.pathname); }   // link della mail «compila il Piano»
   if (q.get('p')) { try { sessionStorage.setItem('puma_beta_partecipa', JSON.stringify({ c: q.get('p'), g: q.get('g') || '' })); } catch (e) {} history.replaceState(null, '', location.pathname); }
   { const a = lsGet(LS.api, ''); API = a === 'demo' || (a && localStorage.getItem('puma_api_super') === '1') ? a : API_PREDEFINITA; }
   if (API === 'demo') DEMO = true;
@@ -1686,7 +1687,7 @@ function nonVVFProfilo(w) {
   const it = tutteItems(w).find(i => /amministrazione\s*\/\s*ente/i.test(i.titolo || '')), v = it ? [].concat(w.risposte[it.id] || [])[0] : '';
   return !!v && !/^\s*(corpo nazionale dei )?vigili del fuoco/i.test(String(v));
 }
-function obblDi(it, w) { return !!it.obbl || (it.tipo === 'TEXT' && (RE.tel.test(it.titolo || '') || (RE.mail.test(it.titolo || '') && !RE.mailTest.test(it.titolo || ''))) && nonVVFProfilo(w)); }   // altri enti: cellulare ed e-mail obbligatori
+function obblDi(it, w = W) { return !!it.obbl || (!!it.obblPianifica && !!w && w.m === 'piano' && w.modo === 'pianifica') || (it.tipo === 'TEXT' && (RE.tel.test(it.titolo || '') || (RE.mail.test(it.titolo || '') && !RE.mailTest.test(it.titolo || ''))) && nonVVFProfilo(w)); }   // altri enti: cellulare ed e-mail obbligatori
 function turnoDa(w) {
   const v = re => { const it = tutteItems(w).find(i => re.test(i.id) && visibile(i, w)); return it ? (w.risposte[it.id] || '') : ''; };
   const turno = v(/^x_turno/), salto = /^[ABCD]$/.test(turno) ? v(/^x_salto/) : '', regione = v(/^x_regione/), provincia = v(/^x_provincia/);
@@ -3972,7 +3973,10 @@ const EXTRA_CONDIZIONATI = [
   { modulo: 'piano', dopo: /^\s*squadra\s*$/i, items: [
     { id: 'x_interregionale', tipo: 'CHECKBOX', titolo: 'Addestramento interregionale', obbl: false, extra: true,
       aiuto: 'Senza spunta il piano compare in Partecipa solo al personale del Comando organizzatore. Con la spunta lo vedono anche gli altri Comandi e Direzioni.',
-      scelte: [{ v: 'Sì, aperto anche al personale degli altri Comandi e Direzioni' }] }
+      scelte: [{ v: 'Sì, aperto anche al personale degli altri Comandi e Direzioni' }] },
+    // Responsabile Addestramento (IC): obbligatorio in Pianifica; a lui e a chi ha pianificato arriva la mail per compilare il Piano
+    { id: 'x_ic', tipo: 'TEXT', titolo: 'Responsabile Addestramento (IC)', obbl: false, obblPianifica: true, extra: true, persona: true,
+      aiuto: 'Scrivi il cognome e scegli dall\'elenco. A lui e a chi pianifica arriva la mail per compilare il Piano il giorno dell\'addestramento.' }
   ] },
   // Piano: reintegro operativo del corso del piano (per chi è non idoneo in quel corso)
   { modulo: 'piano', dopo: /descrizione manovre/i, items: [
@@ -4167,6 +4171,9 @@ async function vaiHome() {
   // link di partecipazione (QR o messaggio): dopo l'accesso si apre Partecipa sul piano
   try { const lp = JSON.parse(sessionStorage.getItem('puma_beta_partecipa') || 'null');
     if (lp && UTENTE.token) { sessionStorage.removeItem('puma_beta_partecipa'); return apriPartecipaCodice(lp.c, lp.g); } } catch (e) {}
+  try { const lc = sessionStorage.getItem('puma_compila');   // link della mail «compila il Piano»: dopo l'accesso si apre Compila su quel piano
+    if (lc && UTENTE.token) { sessionStorage.removeItem('puma_compila'); return apriBozza(lc, 'concludi'); }
+    if (lc && !UTENTE.token) toast('✅ Entra con la password per compilare il Piano', 5000); } catch (e) {}
   try { const lf = JSON.parse(sessionStorage.getItem('puma_firma') || 'null');   // link "Chiedi la firma"
     if (lf && UTENTE.token) { sessionStorage.removeItem('puma_firma'); return apriFirmaRemota(lf.id, lf.c); }
     if (lf && !UTENTE.token) toast('✍️ Entra con la password per firmare il piano', 5000); } catch (e) {}
@@ -4609,7 +4616,7 @@ function errorePagina(i, w = W) {
   const err = [];
   itemsMostrati(i, w).forEach(it => {
     const v = w.risposte[it.id];
-    if (obblDi(it, w) && vuota(v)) err.push({ id: it.id, msg: it.obbl ? 'Risposta obbligatoria' : 'Obbligatorio per il personale non VVF' });
+    if (obblDi(it, w) && vuota(v)) err.push({ id: it.id, msg: it.obbl || it.obblPianifica ? (it.persona ? 'Scegli il nominativo dall\'elenco' : 'Risposta obbligatoria') : 'Obbligatorio per il personale non VVF' });
     else if (!vuota(v) && it.tipo === 'TEXT' && RE.tel.test(it.titolo || '') && String(v).replace(/\D/g, '').length < 8) err.push({ id: it.id, msg: 'Numero di telefono non valido' });
     else if (!vuota(v) && it.tipo === 'TEXT' && RE.mail.test(it.titolo) && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(String(v).trim())) err.push({ id: it.id, msg: 'Indirizzo e-mail non valido' });
     else if (!vuota(v) && it.coord && !leggiCoord(v)) err.push({ id: it.id, msg: 'Coordinate non riconosciute (es. 44.2226, 12.0407)' });
@@ -4825,6 +4832,23 @@ function comeSiFa(passo) {
 function chiudiComeSiFa() { const d = $('csf-box'); if (!d) return; d.remove(); document.body.style.overflow = ''; const f = d.dataset.fuoco && $(d.dataset.fuoco); if (f) f.focus(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiComeSiFa(); });
 addEventListener('message', e => { if (e.origin === location.origin && e.data === 'puma-chiudi-guida') chiudiComeSiFa(); });
+// campi «persona» (es. Responsabile Addestramento in Pianifica): elenco a comparsa con il personale registrato
+async function collegaPersone() {
+  const ins = [...document.querySelectorAll('#wiz-corpo [data-persona]')]; if (!ins.length) return;
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) { return toast('Elenco del personale non disponibile: ' + e.message, 6000); } }
+  const w = W, com = metaBozza(w).comando || (UTENTE && UTENTE.comando) || '';
+  const ordinati = [PERSONE.find(x => x.comando === com)].concat(PERSONE.filter(x => x.comando !== com)).filter(Boolean);
+  const cerca = q => {
+    q = q.toLowerCase().replace(/\s+/g, ' '); if (q.length < 2) return [];
+    const el = []; ordinati.forEach(c => c.persone.forEach(x => { if (el.length < 40 && (x[0] + ' ' + (x[2] || '') + ' ' + (x[5] || '')).toLowerCase().includes(q)) el.push({ t: (x[1] ? x[1] + ' ' : '') + (x[2] || x[0]), s: [String(c.comando).replace(/^Comando /, ''), x[5] || ''].filter(Boolean).join(' · '), v: { nome: x[0], comando: c.comando, k: x[3] || '' } }); }));
+    return el.length ? el : [{ t: '❌ «' + q + '» non registrato in P.U.M.A.', no: true }];
+  };
+  ins.forEach(inp => {
+    const id = inp.dataset.persona;
+    tendinaDigitabile(inp, cerca, v => { w.risposte[id] = v; inp.value = v.nome + ' – ' + String(v.comando).replace(/^Comando /, ''); salvaWip(); });
+    inp.addEventListener('input', () => { delete w.risposte[id]; salvaWip(); });
+  });
+}
 function disegnaPagina() {
   mostra('v-wiz');
   $('csf-wiz').hidden = !passoGuida();
@@ -4857,6 +4881,7 @@ function disegnaPagina() {
   if (!its.length) h += '<div class="avviso blu">Nessuna domanda da compilare in questa sezione.</div>';
   $('wiz-corpo').innerHTML = h;
   collegaEventi();
+  collegaPersone();
   if (W.m === 'piano') suggerisciSquadra();
   if ($('imp-box')) riempiImpianto();
   if ($('docpiano-box')) disegnaDocPiano();
@@ -4936,6 +4961,11 @@ function disegnaItem(it) {
         const lista = /uhf|squadra/i.test(it.titolo) ? listaUHF() : listaVHF();
         corpo = `<input type="text" data-id="${it.id}" list="dl${it.id}" value="${esc(v || '')}" placeholder="Scrivi o scegli dall'elenco" autocomplete="off"><datalist id="dl${it.id}">${lista.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`
           + (/vhf/i.test(it.titolo) && CANALI.vhfComando ? `<div class="coord-info">Canale provinciale del ${esc(CANALI.comando)}: <b>${esc(CANALI.vhfComando)}</b> (modificabile)</div>` : '');
+        break;
+      }
+      if (it.persona) {   // nominativo scelto dal personale registrato in P.U.M.A. (valore: {nome, comando})
+        const x = v && typeof v === 'object' ? v : null;
+        corpo = `<input type="search" data-persona="${it.id}" value="${esc(x ? x.nome + ' – ' + String(x.comando || '').replace(/^Comando /, '') : '')}" placeholder="Cognome e nome…" autocomplete="off">`;
         break;
       }
       const tipo = RE.mail.test(it.titolo) ? 'email' : RE.tel.test(it.titolo) ? 'tel' : 'text';
@@ -5183,6 +5213,7 @@ function testoAvanti(fine) { return W && W.dalRiep ? '↩ Torna al riepilogo' : 
 function testoRisposta(it, v) {
   if (vuota(v)) return '';
   if (it.tipo === 'DATETIME' || it.tipo === 'DATE') { const d = new Date(v); return isNaN(d) ? v : d.toLocaleString('it-IT', it.tipo === 'DATE' ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' }); }
+  if (it.persona && v && typeof v === 'object') return v.nome + (v.comando ? ' – ' + String(v.comando).replace(/^Comando /, '') : '');
   if (it.tipo === 'GRID') return (it.righe || []).map((r, i) => r + ': ' + (v[i] || '—')).join('\n');
   if (it.tipo === 'CHECKBOX_GRID') return (it.righe || []).map((r, i) => r + ': ' + ((v[i] || []).join(', ') || '—')).join('\n');
   const sn = (it.scelte || []).length ? senzaNumero : String;   // scelte senza i numeri del vecchio Modulo ("2a - …")
@@ -5555,9 +5586,9 @@ async function salvaBozza(finale) {
   } catch (e) { attesa(); toast('Non salvato: ' + e.message + ' — resta salvato sul telefono', 6000); }
 }
 
-function chiamaSalvaBozza(w, meta) {
+function chiamaSalvaBozza(w, meta, fine) {
   const itSq = tutteItems(w).find(x => RE.squadra.test(x.titolo || ''));
-  return apiPost({ a: 'salvaBozza', id: w.bozzaId, m: w.m, risposte: w.risposte, meta, pagina: String(w.cur),
+  return apiPost({ a: 'salvaBozza', id: w.bozzaId, m: w.m, risposte: w.risposte, meta, pagina: String(w.cur), fine: !!fine,
     idSquadra: itSq ? itSq.id : '', squadreAmmesse: itSq && itSq.scelte ? itSq.scelte.map(c => c.v) : null });
 }
 // fine di Pianifica: con «Avanti» il piano si salva in background e si va subito avanti
@@ -5565,10 +5596,15 @@ function chiamaSalvaBozza(w, meta) {
 let PIAN_SOSPESA = null;   // pianificazione il cui salvataggio non è riuscito: si può riprendere
 async function concludiPianifica(meta) {
   const wp = W, itSq = tutteItems(wp).find(x => RE.squadra.test(x.titolo || ''));
-  const salva = chiamaSalvaBozza(wp, meta).then(j => {
+  const salva = chiamaSalvaBozza(wp, meta, true).then(j => {
     wp.bozzaId = j.id;
     if (itSq && j.squadra && j.squadra !== wp.risposte[itSq.id]) { wp.risposte[itSq.id] = j.squadra; meta.squadra = j.squadra; }
-    PIAN_SOSPESA = null; return j;
+    PIAN_SOSPESA = null;
+    const pm = j.promemoria || {};
+    setTimeout(() => toast(pm.stato === 'inviato' ? '📧 Mail per compilare il Piano inviata a ' + (pm.a || []).join(', ')
+      : pm.stato === 'programmato' ? '📧 Il giorno dell\'addestramento, un\'ora prima dell\'inizio, a te e all\'IC arriva la mail per compilare il Piano'
+      : pm.stato === 'senza destinatari' ? '⚠️ Mail per compilare il Piano non inviata: nessun indirizzo e-mail per te o per l\'IC' : j.avvisoPromemoria ? '⚠️ Promemoria non salvato: ' + j.avvisoPromemoria : '', 7000), 4200);
+    return j;
   });
   salva.catch(e => { PIAN_SOSPESA = wp;
     alertBox('⚠️ Pianificazione non salvata', esc(e.message) + '<br><br>I dati non sono persi: <button type="button" class="btn blu piccolo" onclick="this.closest(\'#box-avviso\').remove();riprendiPianSospesa()">↩ Torna alla pianificazione</button>'); });
