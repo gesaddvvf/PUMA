@@ -66,3 +66,9 @@ jobs:
           if [ -z "$DEP" ]; then echo "::error::Nessun deployment trovato"; exit 1; fi
           clasp update-deployment "$DEP" -d "Automatico ${GITHUB_SHA::7}"
           echo "Pubblicato su https://script.google.com/macros/s/$DEP/exec"
+
+      - name: Controllo promemoria «Compila il Piano»
+        if: steps.cred.outputs.ok == 'si'
+        run: |
+          sleep 20
+          curl -sL -m 90 "https://script.google.com/macros/s/AKfycbySk6cjy41AHL2c9pCMPUNJbZkGNVVglK4z6_7Vt_3hwY6djt8oR17q8j1_430AFDOGyw/exec?a=statoPromemoria" | head -c 600; echo
