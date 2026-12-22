@@ -297,7 +297,9 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
         if (d.m === 'registrazione') {   // in esempio: il registrato compare tra i nominativi del piano
           const sch = SCHEMI.registrazione.pagine[0].items, val = re => { const it = sch.find(i => re.test(i.titolo)); return it ? d.risposte[it.id] : ''; };
           const nome = String([].concat(val(/personale partecipante/i))[0] || '').split(' - ')[0];
-          const ag = JSON.parse(localStorage.getItem('puma_beta_demo_reg') || '[]').filter(x => x.nome !== nome);
+          const gia = JSON.parse(localStorage.getItem('puma_beta_demo_reg') || '[]');
+          if (d.piano && gia.some(x => x.nome === nome)) throw new Error(d.perAltri ? 'GIÀ REGISTRATO: ' + nome + ' è già registrato a questo addestramento' : 'GIÀ REGISTRATO: Sei già registrato a questo addestramento (forse ti ha aggiunto chi l\'ha pianificato). Non serve registrarti di nuovo.');
+          const ag = gia.filter(x => x.nome !== nome);
           ag.push({ nome, cf: '', qual: '', comando: val(/appartenenza/i), funzione: val(/incident command/i) || '' });
           localStorage.setItem('puma_beta_demo_reg', JSON.stringify(ag));
         }

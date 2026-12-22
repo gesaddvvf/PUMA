@@ -5352,7 +5352,7 @@ async function registraPer(persona, funzione) {
     if (ctx && ctx.dopo) setTimeout(ctx.dopo, 800);
     if (fatti) fatti.insertAdjacentHTML('beforeend', `<div style="font-size:13px;margin-top:6px">✅ ${esc(persona.nome)}${fz.length ? ' · ' + esc(fz.join(', ').replace(/^[^\p{L}]+/u, '')) : ''}</div>`);
     if (!ctx && $('conf-nomi')) setTimeout(caricaNominativi, 600);
-  } catch (e) { attesa(); toast('Non registrato: ' + e.message, 7000); }
+  } catch (e) { attesa(); toast(/^GIÀ REGISTRATO/.test(e.message) ? 'ℹ️ ' + e.message.replace(/^GIÀ REGISTRATO:\s*/, '') : 'Non registrato: ' + e.message, 7000); }
 }
 // Firme grafiche del Responsabile Addestramento e del Responsabile Manovre (campi della beta x_firma_*)
 function disegnaFirme(pers) {
@@ -5650,6 +5650,11 @@ async function invia() {
     }
   } catch (e) {
     attesa(); if (b) b.disabled = false;
+    if (/^GIÀ REGISTRATO/.test(e.message) && W && W.piano) {   // già registrato (anche da chi ha pianificato): niente doppione
+      const cod = W.piano.codice; lsDel(LS.wip); W = null;
+      alertBox('✅ Sei già registrato', esc(e.message.replace(/^GIÀ REGISTRATO:\s*/, '')) + '<br><br>La <b>funzione ICS</b> te la assegna il Responsabile in Compila.');
+      const pp = (typeof PIANI !== 'undefined' && PIANI || []).find(x => x.codice === cod); if (pp) { pp.iscritto = true; return vediPiano(cod); } return vaiHome();
+    }
     toast('Invio non riuscito: ' + e.message, 8000);
   }
 }

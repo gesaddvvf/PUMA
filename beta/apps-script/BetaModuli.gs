@@ -1370,6 +1370,13 @@ function betaInvia_(d) {
     const oggi = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
     if (betaGiorniPiano_(d.piano).indexOf(oggi) < 0) throw new Error('📅 Ci si registra solo il giorno dell\'addestramento: prima puoi consultare il piano, il documento e la mappa');
   }
+  // niente doppioni: chi è già registrato a questo addestramento (anche aggiunto da chi l'ha pianificato) non si registra di nuovo
+  if (d.m === 'registrazione' && d.piano) {
+    const per = d.perAltri && d.persona && d.persona.nome ? d.persona.nome : chi.nome;
+    const oggiG = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), gg = betaGiorniPiano_(d.piano);
+    if (per && betaGiaRegistrato_(per, d.piano.comando, d.piano.squadra, gg.indexOf(oggiG) >= 0 ? oggiG : gg[0], d.piano.tipologia))
+      throw new Error(d.perAltri ? 'GIÀ REGISTRATO: ' + per + ' è già registrato a questo addestramento' : 'GIÀ REGISTRATO: Sei già registrato a questo addestramento (forse ti ha aggiunto chi l\'ha pianificato). Non serve registrarti di nuovo.');
+  }
   // registrazione a un piano di Test: l'evento è di Test anche lui (ID "TEST-EV-…"), così si distingue da quelle vere
   const idEvento = d.m === 'registrazione' ? (betaRegTest_(d) ? 'TEST-' : '') + betaNuovoIdEvento_() : '';
   const extraReg = idEvento ? { 'ID evento': idEvento } : null;
@@ -1647,6 +1654,23 @@ function betaSalvaProfilo_(d) {
 // Come nel registro presenze ufficiale: codice fiscale dei partecipanti; niente e-mail; cellulare solo per i responsabili.
 // Tipologia annotata dalla beta per ogni registrazione (nome|comando|squadra|giorno → tipologia). Le registrazioni senza annotazione
 // (vecchie o dal Modulo) restano abbinate solo con Comando, squadra e giorno, come prima.
+// la persona ha già una registrazione COLLETTIVA a quell'addestramento (Comando organizzatore + squadra + giorno, e tipologia se nota)?
+function betaGiaRegistrato_(nome, comando, squadra, giorno, tipologia) {
+  if (!nome || !giorno) return false;
+  const tz = Session.getScriptTimeZone(), reg = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Registrazione_Attivita_Semplificata'), n = reg.getLastRow();
+  if (n < 2) return false;
+  const da = Math.max(2, n - 3000), rv = reg.getRange(da, 1, n - da + 1, 8).getValues();   // A..H: data, appartenenza, nominativo, cosa, organizzatore, team, ICS, data collettivo
+  const tipi = betaTipiIscrizioni_(), nn = String(nome).split(' - ')[0].trim().toLowerCase(), com = String(comando || '').trim().toLowerCase(), sq = String(squadra || '').trim().toUpperCase();
+  const tip = String(tipologia || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return rv.some(x => {
+    const g = x[7] instanceof Date ? x[7] : x[0];
+    if (!(g instanceof Date) || Utilities.formatDate(g, tz, 'yyyy-MM-dd') !== giorno) return false;
+    if (String(x[2]).split(' - ')[0].trim().toLowerCase() !== nn || !/collettiv/i.test(x[3])) return false;
+    if (String(x[4]).trim().toLowerCase() !== com || String(x[5]).trim().toUpperCase() !== sq) return false;
+    const t = tipi[[nn, com, sq, giorno].join('|')];
+    return !t || !tip || String(t).replace(/\s+/g, ' ').trim().toLowerCase() === tip;
+  });
+}
 function betaTipiIscrizioni_() {
   const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Iscrizioni'), m = {};
   if (!sh || sh.getLastRow() < 2) return m;
