@@ -56,6 +56,7 @@ const BETA_COL_BOZZE    = ['ID', 'Creata', 'Aggiornata', 'Stato', 'Modulo', 'Com
 function doGet(e) {
   const p = (e && e.parameter) || {};
   BETA_K_REQ = String(p.k || '');
+  betaAttivaPromemoria_();
   try { betaRiparaCosaCollettivo_(); } catch (err) { Logger.log('Riparazione 2a: ' + err); }
   try { betaRiparaDataMappaOggi_(); } catch (err) { Logger.log('Riparazione data mappa: ' + err); }
   return betaRisposta_(() => {
@@ -72,6 +73,7 @@ function doGet(e) {
       case 'impianti': return { impianti: betaImpianti_(p.comando) };
       case 'profilo': return { profilo: betaLeggiProfilo_(p.nome, p.comando), accesso: betaStatoUtente_(p.nome, p.comando) };
       case 'pianiGiorno': return { piani: betaPianiGiorno_(p.giorno, p.nome) };
+      case 'statoPromemoria': return betaStatoPromemoria_();
       case 'pianiPeriodo': return { piani: betaPianiPeriodo_(p.da, p.al, p.comando) };
       case 'pdfPiano': return betaPdfPiano_(p);
       case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String), p.tipologia);
@@ -83,6 +85,7 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  betaAttivaPromemoria_();
   try { betaRiparaCosaCollettivo_(); } catch (err) { Logger.log('Riparazione 2a: ' + err); }
   try { betaRiparaDataMappaOggi_(); } catch (err) { Logger.log('Riparazione data mappa: ' + err); }
   return betaRisposta_(() => {
@@ -518,6 +521,24 @@ function betaPromemoriaCompila() {
       catch (e) { Logger.log('Promemoria ' + x[0] + ': ' + e); }
     });
   } finally { lock.releaseLock(); }
+}
+// si attiva da sola alla prima richiesta (una volta sola: poi resta il segno nelle proprietà dello script)
+function betaAttivaPromemoria_() {
+  try {
+    const pr = PropertiesService.getScriptProperties(); if (pr.getProperty('BETA_PROMEMORIA_ATTIVO') === '1') return;
+    const lock = LockService.getScriptLock(); if (!lock.tryLock(3000)) return;
+    try {
+      if (pr.getProperty('BETA_PROMEMORIA_ATTIVO') === '1') return;
+      if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'betaPromemoriaCompila')) ScriptApp.newTrigger('betaPromemoriaCompila').timeBased().everyMinutes(15).create();
+      pr.setProperty('BETA_PROMEMORIA_ATTIVO', '1'); pr.setProperty('BETA_PROMEMORIA_DAL', new Date().toISOString());
+    } finally { lock.releaseLock(); }
+  } catch (e) { try { PropertiesService.getScriptProperties().setProperty('BETA_PROMEMORIA_ERRORE', String(e.message || e).slice(0, 300)); } catch (x) {} }
+}
+// stato del promemoria (per il controllo da fuori): attivo, da quando, eventuale errore
+function betaStatoPromemoria_() {
+  const pr = PropertiesService.getScriptProperties();
+  let n = 0; try { n = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'betaPromemoriaCompila').length; } catch (e) {}
+  return { attivo: pr.getProperty('BETA_PROMEMORIA_ATTIVO') === '1', dal: pr.getProperty('BETA_PROMEMORIA_DAL') || '', attivita: n, errore: pr.getProperty('BETA_PROMEMORIA_ERRORE') || '' };
 }
 function betaInstallaPromemoriaCompila() {   // da lanciare UNA volta dall'editor di Apps Script (concede anche il permesso)
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'betaPromemoriaCompila').forEach(t => ScriptApp.deleteTrigger(t));
