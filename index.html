@@ -4492,7 +4492,7 @@ async function avviaWizard(m, modo, risposte, bozzaId, piano) {
   const s = await schema(m);
   W = nuovoStato(s, modo, risposte, bozzaId);
   BLOCCA_AVVIO.forEach(id => W.bloccati.add(id)); BLOCCA_AVVIO = [];
-  if (piano && piano.appenaPianificato) W.dopoPianifica = piano.codice;
+  if (piano && piano.appenaPianificato) W.dopoPianifica = piano.codice || piano.appenaPianificato;
   if (piano) { W.piano = piano; precompilaDaPiano(W, piano); W.impianto = await impiantoDelPiano(piano); }
   precompila(W);
   // collaudo: Compilazione forzata a "Test" e mail di test ricordata
@@ -4811,7 +4811,7 @@ function disegnaPagina() {
   };
   $('wiz-modo').innerHTML = w.dopoPianifica ? passiFlusso(2) : modi[w.modo] || '';
   const its = itemsMostrati(i).sort((a, b) => (a.mostraSu === i ? -1 : 0) - (b.mostraSu === i ? -1 : 0));
-  let h = w.piano ? `<div class="avviso blu">📌 Ti registri a <span class="codice">${esc(w.piano.codice)}</span> ${esc(w.piano.comando || '')}${w.piano.squadra ? ' · ' + esc(w.piano.squadra) : ''}${w.piano.tipologia ? '<br>' + esc(w.piano.tipologia) : ''}</div>` : '';
+  let h = w.piano ? `<div class="avviso blu">📌 Ti registri a <span class="codice cod-piano">${esc(w.piano.codice || '⏳ codice in arrivo…')}</span> ${esc(w.piano.comando || '')}${w.piano.squadra ? ' · ' + esc(w.piano.squadra) : ''}${w.piano.tipologia ? '<br>' + esc(w.piano.tipologia) : ''}</div>` : '';
   h += `<div class="pag-testa">${p.titolo && !titoloVecchioModulo(p.titolo) ? `<h2>${esc(p.titolo)}</h2>` : ''}${p.descr ? `<div class="descr">${linkify(p.descr)}</div>` : ''}</div>`;
   if (soloRegistro(w)) h += `<div class="avviso blu">📝 <b>Compilazione semplificata</b> per ${esc(valore(RE.tipologia, w))}: niente matrice, mezzi e presidi; il PDF è il solo registro presenze.</div>`;
   if (w.perConto) h += `<div class="avviso blu">✏️ Stai compilando la profilazione <b>per conto di ${esc(w.perConto.nome)}</b> (${esc(w.perConto.comando)}): i dati restano i suoi, tu non cambi profilo.</div>`;
@@ -5171,10 +5171,10 @@ function mostraFine() {
   mostra('v-fine'); $('csf-fine').hidden = !passoGuida();
   $('sotto').textContent = 'Riepilogo';
   const pian = W.modo === 'pianifica';
-  let h = (W.dopoPianifica ? passiFlusso(2) : '') + `<h2 style="color:${pian ? 'var(--t90caf9)' : 'var(--acl)'};font-size:19px;margin:6px 0">${pian ? '📅 Salva la pianificazione' : '📋 Riepilogo prima dell\'invio'}</h2>`;
+  let h = (W.dopoPianifica ? passiFlusso(2) : '') + `<h2 style="color:${pian ? 'var(--t90caf9)' : 'var(--acl)'};font-size:19px;margin:6px 0">${pian ? '📅 Riepilogo della pianificazione' : '📋 Riepilogo prima dell\'invio'}</h2>`;
   if (pian) {
     const mancano = tutteItems().filter(it => eDomandaChiusura(it, W)).map(it => it.titolo.replace(/^\s*[AB]\d{2}\s*-\s*/, ''));
-    h += `<div class="avviso blu">Il piano viene salvato come <b>PIANIFICATO</b>: non parte nessuna mail. Il giorno dell'addestramento apri <b>✅ Concludi</b> e completi
+    h += `<div class="avviso blu">Con <b>Avanti</b> il piano si salva da solo come <b>PIANIFICATO</b>: non parte nessuna mail. Il giorno dell'addestramento apri <b>✅ Concludi</b> e completi
       <b>matrice di rischio e meteo</b>${mancano.length ? ` (${mancano.length} domande)` : ''}, poi lo invii.</div>`;
   } else if (W.s.soloTest) h += '<div class="avviso giallo">🧪 Collaudo: invio come <b>Test</b>. Il PDF del Piano arriva solo all\'indirizzo di test.</div>';
   const st = W.m === 'piano' ? statoRischio() : null;
@@ -5191,7 +5191,7 @@ function mostraFine() {
   }).join('');
   if (W.m === 'piano' && !pian) h += '<div id="conf-nomi" class="conf-nomi">Carico i nominativi registrati…</div><div id="firme" class="conf-nomi"></div>';
   h += `<div class="riga-btn" style="margin:16px 0 6px">${pian
-      ? '<button class="btn blu pieno" style="flex:1" onclick="salvaBozza(true)">💾 Salva pianificazione</button>'
+      ? '<button class="btn blu pieno" style="flex:1" onclick="salvaBozza(true)">Avanti ›</button>'
       : '<button class="btn pieno" style="flex:1" id="b-invia" onclick="invia()"' + (W.m === 'piano' ? ' disabled' : '') + '>📨 Invia</button>'}
       ${W.m === 'piano' ? '<button class="btn grigio" onclick="pdfCorrente()">📄 PDF</button>' : ''}</div>
       ${W.m === 'piano' && !pian ? '<div class="riga-btn" style="margin:0 0 8px"><button class="btn grigio piccolo" style="flex:1" onclick="foglioFirme(false)">🖨️ Stampa solo il foglio firme</button><button class="btn grigio piccolo" style="flex:1" onclick="foglioFirme(true)">📤 Invia il foglio firme</button></div>' : ''}
@@ -5514,26 +5514,51 @@ async function salvaBozza(finale) {
   if (!W || W.m !== 'piano') return;
   const meta = metaBozza();
   if (!meta.comando && !meta.inizio) { if (!confirm('Il piano non ha ancora Comando né data. Salvare lo stesso?')) return; }
+  if (finale === true) return concludiPianifica(meta);
   try {
     attesa('Salvo la pianificazione…');
     // si salvano TUTTE le risposte date finora (anche fuori percorso: si possono ritrovare cambiando idea)
-    const itSq = tutteItems().find(x => RE.squadra.test(x.titolo || ''));
-    const j = await apiPost({ a: 'salvaBozza', id: W.bozzaId, m: W.m, risposte: W.risposte, meta, pagina: String(W.cur),
-      idSquadra: itSq ? itSq.id : '', squadreAmmesse: itSq && itSq.scelte ? itSq.scelte.map(c => c.v) : null });
+    const j = await chiamaSalvaBozza(W, meta), itSq = tutteItems().find(x => RE.squadra.test(x.titolo || ''));
     W.bozzaId = j.id;
     if (itSq && j.squadra && j.squadra !== W.risposte[itSq.id]) { W.risposte[itSq.id] = j.squadra; meta.squadra = j.squadra; salvaWip(); }
     attesa();
-    if (finale === true) {
-      lsDel(LS.wip);
-      // chi pianifica passa SEMPRE da Partecipa: se l'addestramento è oggi, in un solo flusso: pianificazione → presenza → condivisione di QR e link; se è un altro giorno, lo farà quel giorno
-      const wp = W;
-      if (giorniOrario({ inizio: meta.inizio, risposte: wp.risposte }).includes(oggiISO())) {
-      const piano = { codice: j.id, uid: j.uid || '', fonte: 'beta', stato: 'PIANIFICATO', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia,
-        inizio: meta.inizio, fine: valore(RE.fine, wp) || '', area: valore(RE.area, wp) || '', descrizione: meta.descrizione, risposte: wp.risposte, appenaPianificato: true };
-      toast('✅ Pianificazione salvata — codice ' + j.id, 4000);
-      try { await avviaWizard('registrazione', 'semplice', {}, null, piano); return; }
-      catch (e) { toast('Registrazione da completare in Partecipa: ' + e.message, 6000); }
-      }
+    toast('Salvato ✓ — codice addestramento ' + j.id, 4000);
+  } catch (e) { attesa(); toast('Non salvato: ' + e.message + ' — resta salvato sul telefono', 6000); }
+}
+
+function chiamaSalvaBozza(w, meta) {
+  const itSq = tutteItems(w).find(x => RE.squadra.test(x.titolo || ''));
+  return apiPost({ a: 'salvaBozza', id: w.bozzaId, m: w.m, risposte: w.risposte, meta, pagina: String(w.cur),
+    idSquadra: itSq ? itSq.id : '', squadreAmmesse: itSq && itSq.scelte ? itSq.scelte.map(c => c.v) : null });
+}
+// fine di Pianifica: con «Avanti» il piano si salva in background e si va subito avanti
+// (oggi: Presenza, poi Condividi; altro giorno: Condividi appena il salvataggio è fatto)
+let PIAN_SOSPESA = null;   // pianificazione il cui salvataggio non è riuscito: si può riprendere
+async function concludiPianifica(meta) {
+  const wp = W, itSq = tutteItems(wp).find(x => RE.squadra.test(x.titolo || ''));
+  const salva = chiamaSalvaBozza(wp, meta).then(j => {
+    wp.bozzaId = j.id;
+    if (itSq && j.squadra && j.squadra !== wp.risposte[itSq.id]) { wp.risposte[itSq.id] = j.squadra; meta.squadra = j.squadra; }
+    PIAN_SOSPESA = null; return j;
+  });
+  salva.catch(e => { PIAN_SOSPESA = wp;
+    alertBox('⚠️ Pianificazione non salvata', esc(e.message) + '<br><br>I dati non sono persi: <button type="button" class="btn blu piccolo" onclick="this.closest(\'#box-avviso\').remove();riprendiPianSospesa()">↩ Torna alla pianificazione</button>'); });
+  lsDel(LS.wip);
+  if (giorniOrario({ inizio: meta.inizio, risposte: wp.risposte }).includes(oggiISO())) {
+    const piano = { codice: '', uid: '', fonte: 'beta', stato: 'PIANIFICATO', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia,
+      inizio: meta.inizio, fine: valore(RE.fine, wp) || '', area: valore(RE.area, wp) || '', descrizione: meta.descrizione, risposte: wp.risposte, appenaPianificato: 'in salvataggio' };
+    piano.salvataggio = salva.then(j => {
+      Object.assign(piano, { codice: j.id, uid: j.uid || '', squadra: meta.squadra });
+      if (W && W.piano === piano) { W.dopoPianifica = j.id;
+        if (j.squadra) { const it = tutteItems().find(x => /^team$|squadra/i.test(x.titolo || '') && x.scelte); if (it && it.scelte.some(c => c.v === j.squadra)) W.risposte[it.id] = j.squadra; }
+        document.querySelectorAll('.cod-piano').forEach(e => e.textContent = j.id); }
+      toast('✅ Pianificazione salvata — codice ' + j.id, 4000); return j; });
+    piano.salvataggio.catch(() => {});
+    try { await avviaWizard('registrazione', 'semplice', {}, null, piano); return; }
+    catch (e) { toast('Registrazione da completare in Partecipa: ' + e.message, 6000); }
+  }
+  $('fine-corpo').innerHTML = '<div class="avviso blu">⏳ Salvo la pianificazione…</div>';
+  let j; try { j = await salva; } catch (e) { $('fine-corpo').innerHTML = '<div class="avviso rosso">Pianificazione non salvata: ' + esc(e.message) + '</div><button class="btn blu pieno" style="width:100%" onclick="riprendiPianSospesa()">↩ Torna alla pianificazione</button>'; return; }
       const q = quando(meta.inizio);
       $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Pianificazione salvata</b><br>Codice addestramento: <span class="codice grande" style="display:inline-block;max-width:100%;box-sizing:border-box;font-size:clamp(14px,4.4vw,21px);overflow-wrap:anywhere">${esc(j.id)}</span><br>
         <small>Comunicalo ai partecipanti: in <b>Registrazione attività</b> trovano il piano nell'elenco del giorno (o lo cercano con il codice).</small><br>
@@ -5546,9 +5571,8 @@ async function salvaBozza(finale) {
       const ctxP = { codice: j.id, uid: j.uid || '', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia, inizio: meta.inizio, fine: meta.fine };
       $('b-agg-pian').onclick = () => apriAggiungi(-1, ctxP, $('agg-box-pian'));
       navDopoInvio();
-    } else toast('Salvato ✓ — codice addestramento ' + j.id, 4000);
-  } catch (e) { attesa(); toast('Non salvato: ' + e.message + ' — resta salvato sul telefono', 6000); }
 }
+function riprendiPianSospesa() { if (!PIAN_SOSPESA) return; W = PIAN_SOSPESA; PIAN_SOSPESA = null; salvaWip(); mostraFine(); }
 
 // Chi si registra a un addestramento come IC (Funzione Comando – Responsabile Addestramento) si vede proporre la compilazione del Piano
 function eIC() {
@@ -5569,6 +5593,7 @@ async function invia() {
   if (W.m === 'piano' && !($('conf-ok') && $('conf-ok').checked)) return toast('Prima conferma i nominativi');
   const b = $('b-invia'); if (b) b.disabled = true;
   try {
+    if (W.piano && W.piano.salvataggio && !W.piano.codice) { attesa('Salvo la pianificazione…'); await W.piano.salvataggio; }
     attesa('Invio in corso… (può servire qualche secondo)');
     const risposte = risposteDelPercorso();
     // i campi in più (punti di ritrovo) viaggiano con le risposte: lo script li toglie dal modulo e li salva a parte
