@@ -5250,8 +5250,9 @@ async function apriAggiungi(i, ctx, boxEl) {
         <div style="font-size:12px;color:var(--tenue);margin-top:4px">Si cerca in tutto il personale registrato in P.U.M.A. (anche non VVF), prima nel ${esc(comIniz)}.</div>
         <div class="avviso rosso" id="agg-nonreg" hidden style="margin-top:6px">Non registrato nel DB: non si può aggiungere. La persona deve prima registrarsi in P.U.M.A. (Accedi → Registrati) oppure il Referente la aggiunge da <i>Area Comando → Personale del Comando</i>.</div>
       </div>
-      <div class="passo">Funzione ICS <small class="nota">(obbligatoria: almeno una, anche più di una${p ? '' : '; vale per tutti i nominativi scelti insieme; già spuntata Operazioni'})</small></div>
-      <div id="agg-ics" class="agg-ics">${ics ? ics.scelte.map(c => `<label><input type="checkbox" value="${esc(c.v)}"${(p ? String(p.funzione || '').split(/,\s*(?=[^\w\s(]*\s*Funzione)/).map(x => x.trim()).includes(c.v) : /operazion/i.test(c.v)) ? ' checked' : ''}> ${esc(senzaNumero(c.v))}</label>`).join('') : '<i>Nessuna funzione disponibile</i>'}</div>
+      ${p ? '' : '<div style="font-size:12.5px;color:var(--tenue);margin-top:8px">La <b>funzione ICS</b> non si sceglie qui: si assegna in <b>Compila</b>, persona per persona (✏️ accanto al nome).</div>'}
+      <div ${p ? '' : 'hidden'}><div class="passo">Funzione ICS <small class="nota">(obbligatoria: almeno una, anche più di una)</small></div>
+      <div id="agg-ics" class="agg-ics">${ics ? ics.scelte.map(c => `<label><input type="checkbox" value="${esc(c.v)}"${(p ? String(p.funzione || '').split(/,\s*(?=[^\w\s(]*\s*Funzione)/).map(x => x.trim()).includes(c.v) : /operazion/i.test(c.v)) ? ' checked' : ''}> ${esc(senzaNumero(c.v))}</label>`).join('') : '<i>Nessuna funzione disponibile</i>'}</div></div>
       <div class="riga-btn" style="margin-top:10px"><button class="btn blu pieno" style="flex:1" id="agg-ok">${p ? 'Salva funzione' : 'Registra partecipanti'}</button><button class="btn grigio" onclick="AGG_BOX.innerHTML=''">Annulla</button></div>
       <div style="font-size:12px;color:var(--tenue);margin-top:6px">${p ? 'Si corregge la sua registrazione già presente: nessun doppione.' : 'Viene inviata la Registrazione attività a suo nome per questo addestramento: la trova anche nel suo libretto.'}</div>
     </div>`;
@@ -5279,13 +5280,13 @@ async function apriAggiungi(i, ctx, boxEl) {
     if (!p) nuovaRiga();
     const funzioni = () => [...document.querySelectorAll('#agg-ics input:checked')].map(c => c.value);
     $('agg-ok').onclick = async () => {
-      if (!funzioni().length) return toast('Scegli almeno una funzione ICS', 4000);
+      if (p && !funzioni().length) return toast('Scegli almeno una funzione ICS', 4000);
       if (p) return cambiaFunzione(p, funzioni().join(', '), AGG_CTX);
       const righe = [...document.querySelectorAll('#agg-righe .agg-riga')];
       if (righe.some(r => r.querySelector('input').value.trim() && !r.persona)) return toast('Scegli ogni nominativo dall\'elenco (o toglilo con ✕): solo personale registrato nel DB', 5000);
       const chi = righe.map(r => r.persona).filter(Boolean).filter((x, i, a) => a.findIndex(y => y.nome === x.nome && y.comando === x.comando) === i);
       if (!chi.length) return toast('Scrivi il cognome e scegli un nominativo registrato nel DB', 4000);
-      const fz = funzioni(), ctxSalvo = AGG_CTX, boxSalvo = AGG_BOX;
+      const fz = [], ctxSalvo = AGG_CTX, boxSalvo = AGG_BOX;
       for (const x of chi) { AGG_CTX = ctxSalvo; AGG_BOX = boxSalvo; await registraPer(x, fz); }
     };
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -5341,7 +5342,7 @@ async function registraPer(persona, funzione) {
       else if (!it.tipo || it.tipo === 'TEXT' || it.tipo === 'PARAGRAPH_TEXT') w.risposte[it.id] = /qualifica/i.test(it.titolo || '') && pe ? pe[1] : /nominativ|personale|cognome|nome/i.test(it.titolo || '') ? persona.nome : '';
     });
     percorsoCompleto(w);
-    const restano = vuote().map(it => it.titolo);
+    const restano = vuote().filter(it => !/incident command/i.test(it.titolo || '')).map(it => it.titolo);   // la funzione ICS si assegna in Compila
     const jr = await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, persona: { nome: persona.nome, comando: persona.comando, k: pe ? pe[3] : '' }, risposte: risposteDelPercorso(w),
       piano: ctx ? { codice: ctx.codice, uid: ctx.uid || '', tipologia: ctx.tipologia || '', comando: ctx.comando, squadra: ctx.squadra, inizio: ctx.inizio }
         : { codice: (W.piano && W.piano.codice) || W.bozzaId || '', uid: (W.piano && W.piano.uid) || '', tipologia: mp.tipologia || '', comando: mp.comando, squadra: mp.squadra, inizio: mp.inizio } });
