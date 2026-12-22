@@ -1509,6 +1509,7 @@ function betaInvia_(d) {
     }
   }
   const scritto = betaScriviRisposta_(d.m, risposte, extraReg), ts = scritto.ts;
+  if (d.m === 'profilazione') betaPersoneSvuota_();   // nuovo registrato o dati corretti: l'elenco si rilegge subito
   let avviso = '';
   if (d.m === 'registrazione') { try { betaScriviSemplificata_(ts, scritto.valori, idEvento); } catch (e) { Logger.log('Semplificata non scritta: ' + e); avviso = 'Registrazione salvata, ma non nel foglio semplificato (' + e.message + '): avvisa l\'amministratore'; } }
 
@@ -3217,6 +3218,7 @@ function betaPersComApplica_(ss, per, ord, alias) {
 function betaPersonaleComando_(d) {
   const a = betaRichiedi_(d.token, 0), comando = String(d.comando || a.comando).trim();
   if (!betaPuoQuiescenza_(a, comando)) throw new Error('🔒 Non puoi gestire il personale di ' + comando);
+  betaPersoneSvuota_();   // qui si gestisce il personale: elenco riletto dal foglio, mai dalla copia in cache (fino a 6 ore), così ci sono anche gli ultimi registrati
   const g = (betaPersone_().comandi || []).find(x => x.comando === comando), q = betaQuiescenze_(d);
   let qual = []; try { qual = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Qualifiche').getDataRange().getDisplayValues().slice(1).map(r => String(r[0]).trim()).filter(Boolean); } catch (e) {}
   let tolti = [];
