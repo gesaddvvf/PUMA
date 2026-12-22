@@ -606,6 +606,7 @@
   #mappa-area { flex: 1; position: relative; min-height: 0; } #mappa { position: absolute; inset: 0; }
   #mappa-mirino { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 500; pointer-events: none; font-size: 34px; line-height: 1; color: #ff1744; text-shadow: 0 0 3px #fff, 0 0 6px #fff; }
   #mappa-testa .mt-riga { flex: 1 1 100%; display: flex; gap: 6px; align-items: center; } #mappa-testa .mt-tasti { flex-wrap: nowrap; } #mappa-testa .mt-tasti .btn { flex: 1 1 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; font-size: 13px; }
+  .pin-mini { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 800; align-items: center; justify-content: center; margin-right: 4px; }
   .mappa-aiuto { flex: 1 1 100%; font-size: 12px; color: var(--tenue); line-height: 1.35; }
   #mappa-ok { font-size: 15px; padding: 10px 16px; }
   #mappa-piede { padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--bordo); }
@@ -992,7 +993,8 @@
       <button class="btn grigio piccolo" onclick="puntoAlMirino()">🎯 Al mirino</button>
       <button class="btn grigio piccolo" id="mappa-strato" onclick="cambiaStrato()">🛰️ Satellite</button>
     </div>
-    <div class="mappa-aiuto">Tocca la mappa nel punto giusto, oppure sposta la mappa sotto il mirino ✛ e premi <b>🎯 Al mirino</b>.</div>
+    <div class="mt-riga chip-set" id="mappa-punti" hidden style="margin:0;flex-wrap:nowrap;gap:5px"></div>
+    <div class="mappa-aiuto">Tocca la mappa nel punto giusto (con più punti: scegli quale posare; per spostarlo tieni premuto il segnaposto e trascinalo), oppure sposta la mappa sotto il mirino ✛ e premi <b>🎯 Al mirino</b>.</div>
   </div>
   <div id="mappa-ris"></div>
   <div id="mappa-area"><div id="mappa"></div><div id="mappa-mirino" aria-hidden="true">✛</div></div>
@@ -3115,6 +3117,7 @@ function htmlFotoSito(z, px) { return (z.immagini || []).length ? `<div class="s
 // mappa di scelta del punto fuori dal modulo (siti dei documenti d'impianto)
 let MAPPA_CB = null;
 function apriMappaLibera(titolo, att, altri, cb) {
+  if (MULTI) { Object.values(MULTI.mk).forEach(x => x.remove()); MULTI = null; } $('mappa-punti').hidden = true; $('mappa-ok').textContent = '✅ Usa questo punto';
   MAPPA_CB = cb; mappaId = null;
   $('mappa-tit').textContent = titolo;
   $('mappa-box').classList.add('on'); $('mappa-ris').style.display = 'none';
@@ -5001,7 +5004,7 @@ function disegnaItem(it) {
       if (daSito) corpo += `<div class="coord-info">📑 Dal sito <b>${esc(W.risposte.x_sito_nome || '')}</b> del documento d'impianto. Per inserirle a mano scegli "Nessuno" sopra.</div>`;
       else if (coord) corpo += `<div class="coord-btns">
           <button class="btn blu piccolo" data-gps="${it.id}">📍 La mia posizione</button>
-          <button class="btn blu piccolo" data-mappa="${it.id}">🗺️ Scegli sulla mappa</button>
+          <button class="btn blu piccolo" data-mappa="${it.id}">🗺️ ${campiPunti().length > 1 ? 'Scegli i punti sulla mappa' : 'Scegli sulla mappa'}</button>
           ${v && leggiCoord(v) ? `<a class="btn grigio piccolo" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${encodeURIComponent(leggiCoord(v).join(','))}">↗ Maps</a>` : ''}
         </div>`;
       break;
@@ -5172,7 +5175,7 @@ function anteprimaMappa() {
   L.tileLayer(TILE_OSM, { maxZoom: 19 }).addTo(MINI);
   pts.forEach(p => L.marker(p.ll, { icon: iconaPin(p) }).addTo(MINI).bindTooltip(p.nome, { permanent: pts.length > 1, direction: 'right', offset: [10, -18] }));
   if (pts.length > 1) MINI.fitBounds(L.latLngBounds(pts.map(p => p.ll)), { padding: [40, 40], maxZoom: 17 }); else MINI.setView(pts[0].ll, 16);
-  box.onclick = () => { const it = tutteItems().find(x => x.coord && RE.coordinate.test(x.titolo)); if (it) apriMappa(it.id); };
+  box.onclick = () => { const it = tutteItems().find(x => (x.coord || RE.coordinate.test(x.titolo || '')) && RE.coordinate.test(x.titolo)); if (it) apriMappa(it.id); };
 }
 let tAnteprima;
 
@@ -5787,7 +5790,36 @@ function puntiPiano(w = W) {
   return PUNTI.map(p => { const it = tutteItems(w).find(i => p.re.test(i.titolo) && (i.coord || RE.coordinate.test(i.titolo))); const c = it ? leggiCoord(w.risposte[it.id]) : null; return c ? Object.assign({ ll: c, id: it.id }, p) : null; }).filter(Boolean);
 }
 function iconaPin(p) { return L.divIcon({ className: '', iconSize: [34, 34], iconAnchor: [17, 36], html: `<div class="pin" style="background:${p.col}"><span style="color:${p.txt || '#fff'}${p.sigla === '+' ? ';font-size:24px;line-height:1' : ''}">${p.sigla}</span></div>` }); }
+// sede del Comando (o della Direzione: capoluogo di regione), per centrare la mappa sulla sede di chi pianifica
+const SEDI_COMANDI = {agrigento:[37.29538,13.56612],alessandria:[44.90146,8.62734],ancona:[43.60923,13.51494],aosta:[45.74073,7.34750],arezzo:[43.45499,11.88418],ascolipiceno:[42.84511,13.62011],asti:[44.91217,8.20517],avellino:[40.90700,14.78392],bari:[41.09145,16.88984],barlettaandriatrani:[41.30863,16.31128],belluno:[46.13001,12.19445],benevento:[41.13945,14.80176],bergamo:[45.70208,9.68445],biella:[45.55035,8.07708],bologna:[44.53573,11.36831],bolzano:[46.49433,11.31859],brescia:[45.56120,10.21458],brindisi:[40.64468,17.92693],cagliari:[39.24270,9.15188],caltanissetta:[37.49310,14.04311],campobasso:[41.56668,14.66505],caserta:[41.08044,14.35766],catania:[37.51539,15.07598],catanzaro:[38.91765,16.58478],chieti:[42.36080,14.19353],como:[45.80094,9.09575],cosenza:[39.30074,16.24756],cremona:[45.15098,10.02595],crotone:[39.07211,17.11284],cuneo:[44.37364,7.52417],enna:[37.54877,14.30297],fermo:[43.16810,13.74151],ferrara:[44.82643,11.59433],firenze:[43.77842,11.27201],foggia:[41.44923,15.56024],forlicesena:[44.21346,12.06136],frosinone:[41.63782,13.33066],genova:[44.40921,8.90521],gorizia:[45.93957,13.60961],grosseto:[42.77841,11.10975],imperia:[43.88666,8.02639],isernia:[41.58718,14.23953],laquila:[42.35392,13.40938],laspezia:[44.11655,9.82994],latina:[41.47451,12.90312],lecce:[40.34346,18.15842],lecco:[45.84219,9.40033],livorno:[43.53423,10.32438],lodi:[45.29597,9.52160],lucca:[43.85258,10.51760],macerata:[43.29319,13.42079],mantova:[45.14775,10.79411],massacarrara:[44.02565,10.09837],matera:[40.66315,16.59616],messina:[38.17653,15.55009],milano:[45.48516,9.17404],modena:[44.64495,10.90041],monzaebrianza:[45.57960,9.26113],napoli:[40.86559,14.29220],novara:[45.43055,8.60511],nuoro:[40.32054,9.30377],oristano:[39.89178,8.59764],padova:[45.40841,11.90819],palermo:[38.12786,13.36771],parma:[44.78633,10.30372],pavia:[45.18886,9.16895],perugia:[43.09122,12.36312],pesaroeurbino:[43.91080,12.88982],pescara:[42.45291,14.22122],piacenza:[45.02557,9.68729],pisa:[43.70953,10.41081],pistoia:[43.92180,10.92252],pordenone:[45.97084,12.66122],potenza:[40.64478,15.83318],prato:[43.85834,11.06628],ragusa:[36.92392,14.71932],ravenna:[44.40759,12.18954],reggiocalabria:[38.09029,15.64555],reggioemilia:[44.68759,10.61852],rieti:[42.39605,12.85929],rimini:[44.03759,12.59712],roma:[41.89996,12.49104],rovigo:[45.07711,11.80372],salerno:[40.66565,14.81041],sassari:[40.71885,8.57064],savona:[44.29215,8.45550],siena:[43.33205,11.31339],siracusa:[37.07827,15.28745],sondrio:[46.16267,9.86160],taranto:[40.44364,17.26388],teramo:[42.65696,13.69331],terni:[42.56003,12.65298],torino:[45.08828,7.64933],trapani:[38.01199,12.57833],trento:[46.07659,11.12290],treviso:[45.67199,12.21661],trieste:[45.63651,13.77961],udine:[46.04706,13.21274],varese:[45.83586,8.81955],venezia:[45.51779,12.24381],verbanocusioossola:[45.92679,8.56000],vercelli:[45.31349,8.42297],verona:[45.41241,10.99033],vibovalentia:[38.67606,16.08998],vicenza:[45.54632,11.52020],viterbo:[42.43940,12.09069]};
+const SEDI_DIREZIONI = {
+  abruzzo: 'laquila', basilicata: 'potenza', calabria: 'catanzaro', campania: 'napoli',
+  emiliaromagna: 'bologna', friuliveneziagiulia: 'trieste', lazio: 'roma', liguria: 'genova',
+  lombardia: 'milano', marche: 'ancona', molise: 'campobasso', piemonte: 'torino', puglia: 'bari',
+  sardegna: 'cagliari', sicilia: 'palermo', toscana: 'firenze', umbria: 'perugia', veneto: 'venezia'
+};
+function chiaveComando(s) {
+  let t = (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  t = t.replace(/vigili del fuoco|v\.?v\.?f\.?|\bcomando\b|\bprovinciale\b|\bdi\b|\bdel\b|\bdella\b|\bdei\b/g, ' ').replace(/[^a-z0-9]/g, '');
+  if (t.includes('direzione')) t = 'direzione' + t.replace(/direzione|interregionale|regionale/g, '');
+  return t;
+}
+function sedeComando(nome) {
+  const k = chiaveComando(nome); if (SEDI_COMANDI[k]) return SEDI_COMANDI[k];
+  if (k.startsWith('direzione')) { const r = k.replace(/^direzione/, ''); const reg = Object.keys(SEDI_DIREZIONI).find(x => r.startsWith(x)); if (reg) return SEDI_COMANDI[SEDI_DIREZIONI[reg]] || null; }
+  return null;
+}
+// UNA mappa per i tre punti del Piano: Area addestramento (A), Ritrovo elicottero (H), Ritrovo ambulanza (+).
+// Si sceglie il punto in alto, si tocca la mappa per posarlo (poi passa da solo al punto successivo);
+// ogni segnaposto si tiene premuto e si trascina per spostarlo. «Usa questi punti» li scrive tutti insieme.
+let MULTI = null;
+function campiPunti() {
+  return PUNTI.map(p => { const it = tutteItems().find(i => p.re.test(i.titolo) && (i.coord || RE.coordinate.test(i.titolo)) && visibile(i)); return it ? Object.assign({}, p, { id: it.id }) : null; }).filter(Boolean);
+}
 function apriMappa(id) {
+  const campi = campiPunti();
+  if (campi.length > 1 && campi.some(c => c.id === id)) return apriMappaPunti(id, campi);
+  MULTI = null; $('mappa-punti').hidden = true; $('mappa-ok').textContent = '✅ Usa questo punto';
   mappaId = id; MAPPA_CB = null;
   const it = tutteItems().find(x => x.id === id);
   $('mappa-tit').textContent = '📍 ' + (it ? it.titolo : 'Scegli il punto');
@@ -5808,17 +5840,65 @@ function apriMappa(id) {
   mappaPunto = null; $('mappa-ok').disabled = true; $('mappa-coord').textContent = 'Nessun punto scelto';
   if (att) { scegliPunto(att); MAPPA.setView(att, 16); }
   else if (tutti.length) MAPPA.setView(tutti[0].ll, 15);
+  else { const sd = sedeComando(UTENTE && UTENTE.comando) || sedeComando(valore(RE.comando)); if (sd) MAPPA.setView(sd, 13); }
+}
+function apriMappaPunti(id, campi) {
+  mappaId = null; MAPPA_CB = null;
+  $('mappa-tit').textContent = '📍 Area, elicottero e ambulanza';
+  $('mappa-box').classList.add('on'); $('mappa-ris').style.display = 'none';
+  if (!MAPPA) apriMappaBase();
+  MAPPA.invalidateSize({ pan: false }); setTimeout(() => MAPPA.invalidateSize({ pan: false }), 80);
+  mappaAltri.forEach(m => m.remove()); mappaAltri = [];
+  if (mappaMarker) { mappaMarker.remove(); mappaMarker = null; }
+  if (MULTI) Object.values(MULTI.mk).forEach(m => m.remove());
+  MULTI = { campi, attivo: Math.max(0, campi.findIndex(c => c.id === id)), ll: {}, mk: {} };
+  campi.forEach(c => { const v = leggiCoord(W.risposte[c.id]); if (v) metti(c, v); });
+  $('mappa-punti').hidden = false; $('mappa-ok').textContent = '✅ Usa questi punti'; $('mappa-ok').disabled = !Object.keys(MULTI.ll).length;
+  disegnaScelte();
+  const pts = Object.values(MULTI.ll);
+  if (pts.length > 1) MAPPA.fitBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 17 });
+  else if (pts.length) MAPPA.setView(pts[0], 16);
+  else { const sd = sedeComando(UTENTE && UTENTE.comando) || sedeComando(valore(RE.comando)); MAPPA.setView(sd || [42.5, 12.5], sd ? 13 : 6); }
+  function metti(c, ll) {
+    MULTI.ll[c.id] = ll;
+    if (MULTI.mk[c.id]) return MULTI.mk[c.id].setLatLng(ll);
+    MULTI.mk[c.id] = L.marker(ll, { icon: iconaPin(c), draggable: true }).addTo(MAPPA).bindTooltip(c.nome)
+      .on('dragend', e => { const q = e.target.getLatLng(); MULTI.ll[c.id] = [q.lat, q.lng]; MULTI.attivo = MULTI.campi.indexOf(c); disegnaScelte(); });
+  }
+  MULTI.metti = metti;
+}
+function disegnaScelte() {
+  if (!MULTI) return;
+  $('mappa-punti').innerHTML = MULTI.campi.map((c, i) => `<button type="button" class="chip${i === MULTI.attivo ? ' on' : ''}" style="flex:1 1 0;white-space:nowrap;justify-content:center;padding:5px 6px" onclick="MULTI.attivo=${i};disegnaScelte()"><span class="pin-mini" style="background:${c.col}">${c.sigla}</span>${esc(c.nome.replace(/^Ritrovo /, '').replace(/^Area addestramento$/, 'Area'))}${MULTI.ll[c.id] ? ' ✓' : ''}</button>`).join('');
+  const c = MULTI.campi[MULTI.attivo];
+  $('mappa-coord').textContent = MULTI.ll[c.id] ? c.sigla + ' ' + fmtCoord(MULTI.ll[c.id][0], MULTI.ll[c.id][1]) : 'Tocca la mappa per posare: ' + c.nome;
+  $('mappa-ok').disabled = !Object.keys(MULTI.ll).length;
+}
+function apriMappaBase() {
+  MAPPA = L.map('mappa', { zoomControl: true, doubleClickZoom: false }).setView([42.5, 12.5], 6);
+  curaMappaTelefono(MAPPA, $('mappa'));
+  stOSM = L.tileLayer(TILE_TOPO, { subdomains: 'abc', maxNativeZoom: 17, maxZoom: 19, attribution: '© OpenStreetMap · © OpenTopoMap (CC-BY-SA)' }).addTo(MAPPA);
+  stSAT = L.tileLayer(TILE_SAT, { maxZoom: 19, attribution: '© Esri' }); stSTR = L.tileLayer(TILE_OSM, { maxZoom: 19, attribution: '© OpenStreetMap' }); stratoN = 0; segnaStrato();
+  MAPPA.on('click', e => scegliPunto([e.latlng.lat, e.latlng.lng]));
 }
 function scegliPunto(ll) {
+  if (MULTI) {   // più punti: posa quello scelto in alto e passa al primo ancora da posare
+    const c = MULTI.campi[MULTI.attivo]; MULTI.metti(c, ll);
+    const dopo = MULTI.campi.findIndex(x => !MULTI.ll[x.id]); if (dopo >= 0) MULTI.attivo = dopo;
+    return disegnaScelte();
+  }
   mappaPunto = ll;
   const p = (mappaId && W && PUNTI.find(p => { const it = tutteItems().find(x => x.id === mappaId); return it && p.re.test(it.titolo); })) || PUNTI[0];
   if (mappaMarker) mappaMarker.setLatLng(ll); else mappaMarker = L.marker(ll, { icon: iconaPin(p), draggable: true }).addTo(MAPPA).on('dragend', e => scegliPunto([e.target.getLatLng().lat, e.target.getLatLng().lng]));
   $('mappa-coord').textContent = '📍 ' + fmtCoord(ll[0], ll[1]);
   $('mappa-ok').disabled = false;
 }
-function confermaMappa() { if (mappaPunto) { $('mappa-box').classList.remove('on'); if (MAPPA_CB) { const cb = MAPPA_CB; MAPPA_CB = null; cb(mappaPunto); } else impostaCoord(mappaId, mappaPunto); } }
-function chiudiMappa() { $('mappa-box').classList.remove('on'); }
-function puntoAlMirino() { if (!MAPPA) return; const c = MAPPA.getCenter(); scegliPunto([c.lat, c.lng]); }
+function confermaMappa() {
+  if (MULTI) { const m = MULTI; MULTI = null; $('mappa-box').classList.remove('on'); Object.values(m.mk).forEach(x => x.remove()); $('mappa-punti').hidden = true;
+    m.campi.forEach(c => { if (m.ll[c.id]) impostaCoord(c.id, m.ll[c.id]); }); return; }
+  if (mappaPunto) { $('mappa-box').classList.remove('on'); if (MAPPA_CB) { const cb = MAPPA_CB; MAPPA_CB = null; cb(mappaPunto); } else impostaCoord(mappaId, mappaPunto); } }
+function chiudiMappa() { $('mappa-box').classList.remove('on'); if (MULTI) { Object.values(MULTI.mk).forEach(x => x.remove()); MULTI = null; $('mappa-punti').hidden = true; } }
+function puntoAlMirino() { if (!MAPPA) return; const c = MAPPA.getCenter(); scegliPunto([c.lat, c.lng]); }   // con più punti: posa quello scelto in alto
 function mappaGPS() { gps(ll => { scegliPunto(ll); MAPPA.setView(ll, 17); }); }
 // tre mappe di base: Topografica (OpenTopoMap), Stradale (OpenStreetMap), Satellite
 const STRATI_NOMI = ['🏔️ Topografica', '🗺️ Stradale', '🛰️ Satellite'];
