@@ -937,7 +937,7 @@
   <section class="vista" id="v-elenco">
     <button class="csf" type="button" onclick="comeSiFa('compila')">❓ Come si fa</button>
     <h2 style="color:var(--okl);font-size:19px;margin:6px 0 4px">✅ Compila il Piano delle Operazioni</h2>
-    <p class="intro" style="margin-bottom:8px">Scegli un addestramento pianificato e completalo con matrice di rischio e meteo, oppure compila un piano nuovo da zero.</p>
+    <p class="intro" style="margin-bottom:8px">Scegli un addestramento pianificato e completalo con matrice di rischio, meteo, canali radio e materiale sanitario, oppure compila un piano nuovo da zero.</p>
     <button class="btn grigio" style="width:100%;margin-bottom:10px" onclick="nuovo('piano','completo')">⚡ Nuovo piano completo da zero</button>
     <input type="search" id="el-filtro" placeholder="Cerca Comando, squadra, tipologia…" oninput="disegnaElenco()">
     <label style="display:flex;gap:8px;align-items:center;margin:10px 2px 4px;font-size:14px"><input type="checkbox" id="el-mio" checked onchange="disegnaElenco()" style="width:20px;height:20px;accent-color:var(--ok)"> <span>Solo <b id="el-mio-com">il mio Comando</b></span></label>
@@ -1017,7 +1017,8 @@
 
 // Domande che si compilano il GIORNO dell'addestramento (fase "conclusione").
 // In "Pianifica" restano nascoste; in "Concludi" si arriva direttamente qui.
-const RE_CHIUSURA = [/^\s*[AB]\d{2}\s*-/i, /matrice di rischio/i, /\bmeteo\b/i, /temperatura/i];
+const RE_CHIUSURA = [/^\s*[AB]\d{2}\s*-/i, /matrice di rischio/i, /\bmeteo\b/i, /temperatura/i,
+  /canale radio|radio di squadra|\bvhf\b|\buhf\b/i, /attrezzatura di primo soccorso|primo soccorso sanitario/i];   // radio e materiale sanitario: si decidono la mattina, in Compila
 // Riconoscimento dei campi per riepilogo, meteo e PDF
 const RE = {
   compilazione: /^\s*compilazione\s*$/i, mailTest: /destinatario.*test/i,
@@ -4857,7 +4858,7 @@ function disegnaPagina() {
   $('barra-prog').firstElementChild.style.width = Math.min(100, Math.round((i + 1) / tot * 100)) + '%';
   $('sotto').textContent = w.s.titoloModulo + ' · sezione ' + (i + 1) + ' di ' + tot;
   const modi = {
-    pianifica: '📅 <b>Pianificazione</b> — matrice di rischio e meteo si compilano alla conclusione',
+    pianifica: '📅 <b>Pianificazione</b> — matrice di rischio, meteo, canali radio e materiale sanitario si compilano alla conclusione',
     concludi: '✅ <b>Conclusione</b> — sei sulle domande da completare. <a href="#" onclick="rivediTutto();return false">Rivedi tutto dall\'inizio</a>',
     completo: '⚡ Piano completo', semplice: w.m === 'profilazione' && !UTENTE ? '🆕 <b>Registrazione a P.U.M.A.</b> — compila i tuoi dati una volta sola' : ''
   };
@@ -5234,7 +5235,7 @@ function mostraFine() {
   if (pian) {
     const mancano = tutteItems().filter(it => eDomandaChiusura(it, W)).map(it => it.titolo.replace(/^\s*[AB]\d{2}\s*-\s*/, ''));
     h += `<div class="avviso blu">Con <b>Avanti</b> il piano si salva da solo come <b>PIANIFICATO</b>: non parte nessuna mail. Il giorno dell'addestramento apri <b>✅ Concludi</b> e completi
-      <b>matrice di rischio e meteo</b>${mancano.length ? ` (${mancano.length} domande)` : ''}, poi lo invii.</div>`;
+      <b>matrice di rischio, meteo, canali radio e materiale sanitario</b>${mancano.length ? ` (${mancano.length} domande)` : ''}, poi lo invii.</div>`;
   } else if (W.s.soloTest) h += '<div class="avviso giallo">🧪 Collaudo: invio come <b>Test</b>. Il PDF del Piano arriva solo all\'indirizzo di test.</div>';
   const st = W.m === 'piano' ? statoRischio() : null;
   if (st && st.fatte) {
@@ -5628,7 +5629,7 @@ async function concludiPianifica(meta) {
       $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Pianificazione salvata</b><br>Codice addestramento: <span class="codice grande" style="display:inline-block;max-width:100%;box-sizing:border-box;font-size:clamp(14px,4.4vw,21px);overflow-wrap:anywhere">${esc(j.id)}</span><br>
         <small>Comunicalo ai partecipanti: in <b>Registrazione attività</b> trovano il piano nell'elenco del giorno (o lo cercano con il codice).</small><br>
         ${esc(meta.comando)} ${meta.squadra ? '· ' + esc(meta.squadra) : ''}<br>${q.ora ? '🕗 ' + esc(q.ora) : ''}</div>
-        <p class="intro">Il giorno dell'addestramento passa prima da <b>✋ Partecipa</b> e registrati (tutti, anche chi ha pianificato); poi da <b>✅ Compila</b> completi matrice di rischio e meteo e invii il Piano.</p>
+        <p class="intro">Il giorno dell'addestramento passa prima da <b>✋ Partecipa</b> e registrati (tutti, anche chi ha pianificato); poi da <b>✅ Compila</b> completi matrice di rischio, meteo, canali radio e materiale sanitario e invii il Piano.</p>
         <div class="riga-btn">${q.k === 'oggi' ? `<button class="btn verde pieno" onclick="apriBozza('${esc(j.id)}','concludi')">✅ Concludi subito</button>` : ''}<button class="btn oro ${q.k === 'oggi' ? '' : 'pieno'}" onclick="vaiHome()">🏠 Home</button><button class="btn grigio" onclick="pdfCorrente()">📄 PDF pianificazione</button></div><div id="condividi-box" style="margin-top:12px"></div>`;
       bloccoCondividi($('condividi-box'), { codice: j.id, uid: j.uid || '', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia, inizio: meta.inizio, risposte: wp.risposte });
       $('condividi-box').insertAdjacentHTML('afterend', `<div class="conf-nomi" style="margin-top:12px"><b style="font-family:var(--ft)">👥 Partecipanti</b><div style="font-size:12.5px;color:var(--tenue);margin:4px 0 8px">Puoi già registrare tu chi parteciperà, scegliendolo dal personale registrato.</div>
