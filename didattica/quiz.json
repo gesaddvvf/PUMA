@@ -6882,5 +6882,966 @@
 "Partecipa, Attestati di presenza, Area personale."
 ]
 ]
+},
+"GDS": {
+"facile": [
+[
+"Che cosa significa la sigla SO115?",
+[
+"Sala Operativa 115",
+"Servizio Ordinario 115",
+"Squadra Operativa 115",
+"Sistema Ospedaliero 115"
+],
+"SO115 è il software «Sala Operativa 115» usato dai Comandi provinciali per gestire il soccorso."
+],
+[
+"Che cosa significa la sigla N.U.E.?",
+[
+"Numero Unico Europeo",
+"Nucleo Urgenze ed Emergenze",
+"Nuovo Ufficio Emergenze",
+"Numero Unico Elisoccorso"
+],
+"Il N.U.E. (112) raccoglie le chiamate e le inoltra alla sala operativa con le schede contatto."
+],
+[
+"Nel glossario SO115, che cos'è una «partenza»?",
+[
+"La coppia formata da una squadra e da un automezzo",
+"L'ora in cui il mezzo esce dalla sede",
+"Il primo mezzo arrivato sul posto",
+"L'elenco delle chiamate in coda"
+],
+"Partenza = squadra + automezzo."
+],
+[
+"Quando una chiamata diventa intervento?",
+[
+"Quando le viene assegnata la prima partenza",
+"Quando il richiedente chiude la telefonata",
+"Quando il primo mezzo arriva sul posto",
+"Quando il funzionario di servizio la approva"
+],
+"Una chiamata diventa intervento con l'assegnazione della 1a partenza."
+],
+[
+"Chi è il «richiedente»?",
+[
+"La persona che chiede soccorso tramite 115 o altro mezzo",
+"Il capo partenza della prima squadra",
+"L'operatore che inserisce la chiamata",
+"Il funzionario di servizio del turno"
+],
+"Il richiedente è chi effettua la richiesta di soccorso."
+],
+[
+"Come definisce la «squadra» il glossario SO115?",
+[
+"Gruppo organizzato di vigili con a capo un responsabile (Capo squadra)",
+"Insieme dei mezzi di un distaccamento",
+"Coppia formata da un autista e da un mezzo",
+"Tutto il personale in servizio nel turno"
+],
+"La squadra è un gruppo organizzato di vigili guidato dal Capo squadra."
+],
+[
+"Che cosa indica il termine «rientrante»?",
+[
+"Una partenza che sta rientrando al comando",
+"Una chiamata ripetuta dallo stesso richiedente",
+"Un intervento riaperto dopo la chiusura",
+"Un mezzo appena uscito dall'officina"
+],
+"Rientrante è la partenza (squadra e mezzo) in rientro al comando."
+],
+[
+"Che cosa sono i «distaccamenti» nel glossario SO115?",
+[
+"Le sedi operative VV.F. (o volontarie) in ambito provinciale",
+"Le squadre inviate fuori provincia",
+"I mezzi sganciati da un intervento",
+"Gli uffici amministrativi del Comando"
+],
+"I distaccamenti sono le sedi operative della provincia."
+],
+[
+"Che cos'è un «obiettivo rilevante»?",
+[
+"Un luogo noto, importante per il soccorso, di cui si raccolgono prima tutte le informazioni utili",
+"L'intervento con il maggior numero di mezzi impegnati",
+"La chiamata con priorità alta",
+"Il punto di raccolta della colonna mobile"
+],
+"Degli obiettivi rilevanti si acquisiscono preventivamente le informazioni per un intervento rapido."
+],
+[
+"Che cosa sono i «preaccoppiati»?",
+[
+"Coppie predefinite tra squadra e automezzo",
+"Due chiamate per lo stesso evento",
+"Due operatori sulla stessa postazione",
+"Due interventi nella stessa via"
+],
+"Scegliendo un mezzo preaccoppiato, la squadra viene associata in automatico."
+],
+[
+"Che cosa contiene il documento P.O.S. abbinato a una tipologia di intervento?",
+[
+"Le procedure operative standard da adottare",
+"La posizione GPS dei mezzi",
+"L'elenco del personale in servizio",
+"Il modulo di chiusura dell'intervento"
+],
+"Il pulsante P.O.S. apre il PDF con le procedure operative standard della tipologia."
+],
+[
+"In quante categorie sono suddivise le tipologie di intervento (modello VF41)?",
+[
+"Sette",
+"Cinque",
+"Dieci",
+"Tre"
+],
+"Incendi, Aeroporti o porti, Incidenti stradali, Recuperi, Statica, Acqua, Vari."
+],
+[
+"In SO115, di che colore è una squadra «Libera»?",
+[
+"Verde",
+"Rosso",
+"Giallo",
+"Grigio"
+],
+"Squadra libera = verde, può essere assegnata a un intervento.",
+"OSO"
+],
+[
+"In SO115, di che colore è una squadra «Assegnata»?",
+[
+"Rosso",
+"Verde",
+"Giallo",
+"Blu"
+],
+"Rosso indica la squadra impegnata in un intervento.",
+"OSO"
+],
+[
+"In SO115, di che colore è un automezzo «Disponibile»?",
+[
+"Giallo",
+"Verde",
+"Rosso",
+"Grigio"
+],
+"Disponibile = giallo; operativo, già con una squadra, = verde.",
+"OSO"
+],
+[
+"Nell'Elenco chiamate e interventi (VFIN01), che cosa compare in rosso?",
+[
+"Le chiamate",
+"Gli interventi chiusi",
+"Gli interventi con squadra sul posto",
+"Gli interventi in sospeso"
+],
+"In rosso le chiamate, in giallo gli interventi, in verde quelli con squadra sul posto, in grigio i chiusi.",
+"OSO"
+],
+[
+"Nella VFIN01, di che colore sono gli interventi chiusi?",
+[
+"Grigio",
+"Rosso",
+"Giallo",
+"Verde"
+],
+"Gli interventi chiusi sono in grigio.",
+"OSO"
+],
+[
+"Nella VFIN01, che cosa indica il colore verde?",
+[
+"Interventi la cui squadra è sul posto",
+"Chiamate appena inserite",
+"Interventi chiusi",
+"Chiamate trasmesse ad altro Comando"
+],
+"Il verde indica che la partenza è arrivata sul posto.",
+"OSO"
+],
+[
+"Che cosa indica la lettera «R» accanto allo stato verde di una squadra o di un mezzo?",
+[
+"Che è in rientro",
+"Che è in riserva",
+"Che è in riparazione",
+"Che è richiesto da un altro Comando"
+],
+"Verde con R = in fase di rientro al comando.",
+"OSO"
+],
+[
+"Che cosa indica la lettera «I» accanto allo stato di un mezzo?",
+[
+"Che è utilizzato per motivi d'istituto",
+"Che è inefficiente",
+"Che è in intervento fuori provincia",
+"Che è in ispezione"
+],
+"Verde o giallo con I = mezzo usato per motivi d'istituto.",
+"OSO"
+],
+[
+"Nella VFIN01, che cosa indica il giallo con la lettera «S»?",
+[
+"Un intervento in sospeso",
+"Una squadra di supporto",
+"Una scheda del N.U.E.",
+"Un mezzo sganciato"
+],
+"Giallo con S = intervento in sospeso.",
+"OSO"
+],
+[
+"Quale maschera il manuale definisce «il cuore della procedura»?",
+[
+"Elenco chiamate e interventi (VFIN01)",
+"Riconoscimento operatore (VFSI01)",
+"Rubrica telefonica (VFRU01)",
+"Parametri di configurazione (VFCONF)"
+],
+"Dalla VFIN01 si vedono chiamate, interventi, squadre e mezzi impegnati.",
+"OSO"
+],
+[
+"Qual è la prima maschera che vede l'operatore quando entra in SO115?",
+[
+"Riconoscimento operatore (VFSI01)",
+"Elenco chiamate e interventi (VFIN01)",
+"Assegnazione partenze (VFIN08)",
+"Gestione coda chiamate (VFIN14)"
+],
+"Nella VFSI01 l'operatore inserisce matricola e password.",
+"OSO"
+],
+[
+"Che cosa serve all'operatore per entrare in SO115?",
+[
+"La propria matricola e la propria password",
+"Solo il nome del turno",
+"Il codice del distaccamento e la targa del mezzo",
+"Una password unica per tutta la sala"
+],
+"Ogni utente ha la propria matricola e password.",
+"OSO"
+],
+[
+"Che cosa apre il pulsante [Nuova chiamata] della VFIN01?",
+[
+"La maschera di inserimento chiamata (VFIN02)",
+"La rubrica telefonica",
+"L'elenco dei mezzi",
+"La gestione delle risorse impegnate"
+],
+"[Nuova chiamata] apre la VFIN02.",
+"OSO"
+],
+[
+"Nella maschera di inserimento chiamata (VFIN02), che cosa indicano i campi in giallo?",
+[
+"I dati obbligatori",
+"I dati arrivati dal N.U.E.",
+"I campi già compilati in automatico",
+"I dati da inviare alla Prefettura"
+],
+"Senza i campi gialli la chiamata non può essere inserita.",
+"OSO"
+],
+[
+"Che cosa si scrive nel campo «Richiedente» se non si conosce il suo nome?",
+[
+"Anonimo",
+"Sconosciuto 115",
+"Nessuno",
+"Il nome dell'operatore"
+],
+"Il campo Richiedente è obbligatorio: il manuale suggerisce «Anonimo».",
+"OSO"
+],
+[
+"Quali livelli di priorità si possono assegnare a una chiamata?",
+[
+"Nessuna, Bassa, Media, Alta",
+"Verde, Gialla, Rossa",
+"Ordinaria e Urgente",
+"Da 1 a 10"
+],
+"La priorità si sceglie nel riquadro al centro della VFIN02.",
+"OSO"
+],
+[
+"Che cosa indicano le stelline a sinistra di una chiamata nella VFIN01?",
+[
+"La priorità della chiamata",
+"Il numero di mezzi impegnati",
+"Il numero di chiamate dello stesso richiedente",
+"Il livello dell'operatore"
+],
+"Una, due o tre stelline = priorità bassa, media o alta.",
+"OSO"
+],
+[
+"Quale carattere jolly si usa nelle ricerche di SO115?",
+[
+"%",
+"#",
+"&",
+"!"
+],
+"Ad esempio «ro%» trova i Comandi che iniziano per «ro».",
+"OSO"
+]
+],
+"medio": [
+[
+"A che cosa serve il numero progressivo assegnato a ogni intervento?",
+[
+"Al modello VF41 statistica interventi",
+"Al numero di targa del primo mezzo",
+"Al calcolo del turno di servizio",
+"Al protocollo della Prefettura"
+],
+"Il progressivo dell'intervento viene usato per il modello VF41."
+],
+[
+"Come viene chiuso un intervento in SO115?",
+[
+"Esplicitamente dall'operatore",
+"In automatico a fine turno",
+"Dal capo partenza via radio",
+"In automatico dopo 24 ore"
+],
+"Il glossario precisa che l'intervento viene chiuso esplicitamente dall'operatore."
+],
+[
+"Quale di queste è una delle sette categorie di tipologia intervento?",
+[
+"Statica",
+"Sanitario",
+"Ordine pubblico",
+"Meteo"
+],
+"Le categorie sono Incendi, Aeroporti o porti, Incidenti stradali, Recuperi, Statica, Acqua, Vari."
+],
+[
+"Per ogni tratto stradale, quanti distaccamenti competenti si possono definire?",
+[
+"Tre (1a, 2a e 3a competenza)",
+"Uno solo",
+"Due (principale e di riserva)",
+"Cinque"
+],
+"La competenza prevede un distaccamento di 1a, 2a e 3a competenza."
+],
+[
+"Che cos'è lo «sganciamento»?",
+[
+"Togliere una partenza da un intervento ancora in corso per assegnarla a un altro",
+"Staccare il rimorchio da un mezzo",
+"Chiudere una chiamata senza inviare squadre",
+"Separare una squadra in due sottosquadre"
+],
+"Lo sganciamento libera una partenza impegnata per inviarla altrove."
+],
+[
+"Che cos'è la «sostituzione» nel glossario SO115?",
+[
+"L'invio di una squadra per sostituirne un'altra",
+"Il cambio dell'operatore in sala",
+"Il cambio di tipologia di un intervento",
+"Lo scambio di turno tra due vigili"
+],
+"Con la sostituzione una squadra subentra a un'altra."
+],
+[
+"Che cosa sono le «schede per conoscenza» del N.U.E.?",
+[
+"Schede su eventi che i Vigili del fuoco non gestiscono in prima battuta, ma di cui vengono avvisati",
+"Schede da gestire con priorità alta",
+"Schede di addestramento per gli operatori",
+"Schede inviate solo ai distaccamenti"
+],
+"Arrivano a SO115 solo per informare i VV.F. dell'evento."
+],
+[
+"Che cosa indica una chiamata «Ricevuta»?",
+[
+"Che la richiesta di intervento arriva da un altro Comando",
+"Che il richiedente ha confermato l'indirizzo",
+"Che la squadra ha ricevuto l'allarme",
+"Che la chiamata è stata registrata"
+],
+"Con «Ricevuta» si indica anche il Comando da cui arriva la richiesta."
+],
+[
+"Di quali tipi possono essere le squadre nella maschera di assegnazione partenze?",
+[
+"Ordinaria, Emergenza, Supporto",
+"Diurna, Notturna, Festiva",
+"Leggera, Media, Pesante",
+"Interna, Esterna, Mista"
+],
+"Per ogni squadra la VFIN08 mostra il tipo, la sede, il turno e lo stato."
+],
+[
+"Che cosa sono le «chiamate chiuse» recuperabili con la VFIN13?",
+[
+"Chiamate che non sono diventate interventi, perché senza partenza assegnata",
+"Interventi conclusi e rientrati",
+"Chiamate trasmesse ad altri Comandi",
+"Chiamate cancellate per errore dal sistema"
+],
+"Le chiamate chiuse non hanno avuto partenze e possono essere ripristinate."
+],
+[
+"Che cosa sono gli interventi «in sospeso»?",
+[
+"Interventi aperti ma senza partenze assegnate, in attesa di essere completati o chiusi",
+"Interventi chiusi in attesa di statistica",
+"Chiamate messe in attesa dall'operatore",
+"Interventi trasmessi ad altro Comando"
+],
+"Gli interventi sospesi compaiono in giallo nella coda chiamate."
+],
+[
+"A che cosa serve il «Foglio Capo Partenza»?",
+[
+"A consegnare al capo partenza i dati dell'intervento (tipologia, ubicazione, richiedente, note)",
+"A registrare le presenze del turno",
+"A richiedere carburante per il mezzo",
+"A firmare la chiusura dell'intervento"
+],
+"Si stampa dal dettaglio intervento e si consegna al capo partenza."
+],
+[
+"Che cosa segnala il check «Enti» nell'elenco degli interventi?",
+[
+"Che all'intervento hanno partecipato altre organizzazioni di soccorso, come Polizia o Carabinieri",
+"Che l'intervento riguarda un ente pubblico",
+"Che la chiamata è arrivata da un ente",
+"Che l'intervento va fatturato"
+],
+"Il check Enti indica la presenza di altri enti di soccorso."
+],
+[
+"In quali due moduli principali è organizzata la procedura di Sala Operativa?",
+[
+"Modulo alfanumerico e modulo cartografico (G.I.S.)",
+"Modulo radio e modulo telefonico",
+"Modulo personale e modulo officina",
+"Modulo comando e modulo prefettura"
+],
+"Il modulo alfanumerico gestisce i dati, quello cartografico le mappe."
+],
+[
+"Su quale database è realizzata la procedura SO115?",
+[
+"ORACLE",
+"Microsoft Access",
+"Excel",
+"MySQL"
+],
+"SO115 è realizzata in ORACLE, ambiente Developer, in configurazione client-server."
+],
+[
+"Quale maschera permette di assegnare le partenze a una chiamata?",
+[
+"VFIN08 - Assegnazione partenze",
+"VFIN13 - Recupero chiamate chiuse",
+"VFRU01 - Rubrica telefonica",
+"VFSI01 - Riconoscimento operatore"
+],
+"Nella VFIN08 si assegnano squadre e mezzi.",
+"OSO"
+],
+[
+"Quale maschera gestisce le risorse impegnate sugli interventi in corso?",
+[
+"VFIN10",
+"VFIN02",
+"VFIN13",
+"VFSI02"
+],
+"Nella VFIN10 si registrano gli orari sul posto, in rientro e in sede.",
+"OSO"
+],
+[
+"Quale maschera mostra la coda delle chiamate per competenza?",
+[
+"VFIN14 - Gestione coda chiamate",
+"VFIN04 - Dettaglio intervento chiuso",
+"VFIN11 - Elenco mezzi",
+"VFGE14 - Zone di emergenza"
+],
+"La VFIN14 raggruppa chiamate e interventi sospesi per competenza.",
+"OSO"
+],
+[
+"Nella VFIN10, che cosa succede quando si preme [Sul posto] per il primo mezzo arrivato?",
+[
+"L'intervento passa da giallo a verde nella VFIN01",
+"L'intervento viene chiuso",
+"Il mezzo diventa disponibile",
+"La chiamata viene trasmessa al N.U.E."
+],
+"Il primo arrivo sul posto cambia lo stato dell'intervento.",
+"OSO"
+],
+[
+"Nella VFIN10, che cosa registra il pulsante [In Rientro]?",
+[
+"L'ora di partenza dal luogo dell'intervento",
+"L'ora di arrivo in sede",
+"L'ora della chiamata",
+"L'ora di assegnazione della squadra"
+],
+"Il mezzo passa da Assegnato (rosso) a Rientrante (verde con R).",
+"OSO"
+],
+[
+"Nella VFIN10, il pulsante [In sede] porta il mezzo allo stato:",
+[
+"Disponibile (giallo)",
+"Assegnato (rosso)",
+"In rientro (verde con R)",
+"Fuori servizio (grigio)"
+],
+"[In sede] registra l'ora di rientro in sede.",
+"OSO"
+],
+[
+"Quali squadre si possono assegnare in VFIN08?",
+[
+"Quelle con stato «Libera» o «In Rientro»",
+"Solo quelle con stato «Assegnata»",
+"Solo quelle del distaccamento di 1a competenza",
+"Solo le squadre di emergenza"
+],
+"Si seleziona la squadra e si preme [Assegna] o si fa doppio click.",
+"OSO"
+],
+[
+"Fino a quando si può usare il pulsante [Libera] in VFIN08?",
+[
+"Finché non si preme il pulsante rosso [Conferma assegnaz.]",
+"Fino all'arrivo del mezzo sul posto",
+"Fino alla chiusura dell'intervento",
+"Solo nei primi 5 minuti"
+],
+"Dopo la conferma si può solo sostituire il mezzo o la squadra.",
+"OSO"
+],
+[
+"Come si fa un'assegnazione multipla di più squadre sullo stesso mezzo?",
+[
+"Prima un'assegnazione semplice, poi si cliccano le altre squadre tenendo premuto [Ctrl]",
+"Si trascinano le squadre sul mezzo con il tasto destro",
+"Si preme [Shift] e il tasto F6",
+"Si inserisce una nuova squadra unica in configurazione"
+],
+"Ctrl + click sulle squadre da aggiungere.",
+"OSO"
+],
+[
+"Che cosa caratterizza la gestione semplificata delle partenze (VFIN09)?",
+[
+"Tratta la coppia mezzo-squadra come un'unica entità e richiede il preaccoppiamento",
+"Permette di assegnare solo mezzi senza squadra",
+"Funziona solo per la colonna mobile",
+"Non richiede la conferma dell'assegnazione"
+],
+"Nella VFIN09 mezzo e squadra preaccoppiati si assegnano insieme.",
+"OSO"
+],
+[
+"Che cosa fa il pulsante [In Attesa] nella maschera di inserimento chiamata?",
+[
+"Archivia la chiamata con un numero progressivo e prepara la maschera per una nuova chiamata",
+"Mette in attesa la telefonata del richiedente",
+"Sospende l'intervento già aperto",
+"Mette il mezzo in attesa in sede"
+],
+"Alla chiamata messa in attesa viene dato un numero progressivo visibile in basso a sinistra.",
+"OSO"
+],
+[
+"Che cosa succede ai mezzi e alle squadre quando si chiude un intervento dalla VFIN03?",
+[
+"Vengono messi in rientro",
+"Restano assegnati all'intervento",
+"Vengono cancellati dal servizio",
+"Passano al distaccamento di 2a competenza"
+],
+"Chiudendo l'intervento le partenze vanno in rientro e si torna alla VFIN01.",
+"OSO"
+],
+[
+"Che cosa succede al pulsante [Conferma assegnaz.] se si spunta «trasmessa» e si sceglie un altro Comando?",
+[
+"Diventa «Trasferimento»",
+"Si disattiva",
+"Diventa «Chiusura chiamata»",
+"Diventa «Richiesta soccorso aereo»"
+],
+"Così la chiamata viene trasferita al Comando di destinazione.",
+"OSO"
+],
+[
+"Quando si inserisce il civico in VFIN02, che cosa indica il colore rosso accanto al campo?",
+[
+"Che il civico non è presente nel database e viene proposto un civico esistente",
+"Che l'indirizzo è fuori provincia",
+"Che l'indirizzo è un obiettivo rilevante",
+"Che la chiamata ha priorità alta"
+],
+"Verde = civico presente, rosso = non presente.",
+"OSO"
+],
+[
+"Che cosa mostra il pulsante [List] in basso a destra della VFIN01?",
+[
+"L'elenco degli operatori connessi in quel momento, con postazione e sede",
+"La lista delle tipologie di intervento",
+"L'elenco delle squadre libere",
+"La lista dei Comandi d'Italia"
+],
+"Per ogni operatore indica il client e la sede di connessione.",
+"OSO"
+]
+],
+"difficile": [
+[
+"Con quale codice si indica la tipologia «Emergenza protezione civile»?",
+[
+"90",
+"115",
+"10",
+"99"
+],
+"Con il codice 90 le maschere di assegnazione filtrano subito le squadre di colonna mobile."
+],
+[
+"Nel dettaglio intervento, quali tipi di terreno si possono indicare per la superficie coinvolta?",
+[
+"Pascoli, Boschi e Altro",
+"Urbano, Industriale e Agricolo",
+"Pianura, Collina e Montagna",
+"Seminativi, Vigneti e Uliveti"
+],
+"I valori si possono convertire da metri quadrati a ettari e viceversa con il pulsante [Conv]."
+],
+[
+"In quale aeroporto si trova la SOCAV che gestisce il sistema AFM (Air Fleet Management)?",
+[
+"Ciampino",
+"Fiumicino",
+"Linate",
+"Pratica di Mare"
+],
+"I dati della richiesta velivolo arrivano dal sistema AFM della SOCAV di Ciampino."
+],
+[
+"Il G.I.S. verifica se c'è già un altro intervento entro un raggio predefinito: quale valore porta come esempio il manuale?",
+[
+"200 m",
+"50 m",
+"1 km",
+"5 km"
+],
+"Il controllo aiuta l'operatore a capire se la richiesta riguarda lo stesso intervento."
+],
+[
+"Nel modulo cartografico, quale classe identifica «Aeroporti o porti»?",
+[
+"G",
+"A",
+"D",
+"F"
+],
+"A Incendi, B Incidenti stradali, C Recuperi, D Statica, E Acqua, F Vari, G Aeroporti o porti."
+],
+[
+"Nel modulo cartografico, quale classe identifica la «Statica»?",
+[
+"D",
+"B",
+"E",
+"C"
+],
+"La classe D corrisponde agli interventi di statica."
+],
+[
+"Secondo il glossario, quando un intervento è «chiuso»?",
+[
+"Quando il soccorso è concluso e la partenza rientra al comando o viene dirottata su un altro intervento",
+"Quando il richiedente non è più raggiungibile",
+"Quando la prima squadra arriva sul posto",
+"Quando finisce il turno dell'operatore"
+],
+"Poi l'operatore chiude esplicitamente l'intervento."
+],
+[
+"Quando si usa «Località» invece di «Indirizzo» nell'inserimento chiamata?",
+[
+"Quando il luogo non va cercato nello stradario, perché fuori provincia o zona non ancora inserita",
+"Quando il richiedente è anonimo",
+"Quando l'intervento è un incendio boschivo",
+"Quando la chiamata arriva dal N.U.E."
+],
+"Con Località il luogo si scrive liberamente o si indica con coordinate."
+],
+[
+"Quale di questi è uno degli obiettivi specifici della procedura SO115?",
+[
+"Consentire l'interoperabilità telematica tra Distaccamenti, Prefettura, Comuni e altri Enti",
+"Sostituire le comunicazioni radio con quelle telefoniche",
+"Gestire gli stipendi del personale",
+"Eliminare la cartografia cartacea dei mezzi"
+],
+"Tra gli obiettivi ci sono anche l'ottimizzazione delle risorse e il supporto alle decisioni."
+],
+[
+"L'operatore che registra la chiamata e quello che gestisce l'intervento devono essere la stessa persona?",
+[
+"No, possono non coincidere: la procedura registra matricola e turno di entrambi",
+"Sì, sempre, per regolamento",
+"Sì, altrimenti l'intervento non si può chiudere",
+"No, ma si registra solo quello che chiude l'intervento"
+],
+"Il dettaglio intervento chiuso (VFIN04) mostra entrambi gli operatori."
+],
+[
+"Nella localizzazione GPS dei mezzi, di che colore è un mezzo sul posto?",
+[
+"Blu",
+"Rosso",
+"Verde",
+"Giallo"
+],
+"Rosso in viaggio, blu sul posto, verde in rientro; in sede non è più visualizzato.",
+"OSO"
+],
+[
+"Quando la posizione GPS di un mezzo non è più attendibile (contorno grigio)?",
+[
+"Quando è passato più di un minuto dall'ultima comunicazione",
+"Dopo 10 minuti dall'uscita",
+"Quando il mezzo supera i 50 km/h",
+"Quando il mezzo è fuori provincia"
+],
+"In quel caso va fatta una nuova localizzazione.",
+"OSO"
+],
+[
+"Quanto dura di solito il conto alla rovescia dopo aver premuto [Richiedi] per localizzare un mezzo?",
+[
+"Da 12 a 0 secondi",
+"Da 60 a 0 secondi",
+"Da 5 a 0 secondi",
+"Da 30 a 0 secondi"
+],
+"La durata si può modificare nella VFCONF.",
+"OSO"
+],
+[
+"Che cosa serve perché il pulsante [Richiedi] (localizzazione) si attivi su un mezzo?",
+[
+"Che il mezzo sia configurato con selettiva e canale nell'Archivio Automezzi",
+"Che il mezzo sia in sede",
+"Che il mezzo abbia un navigatore",
+"Che il capo partenza sia un funzionario"
+],
+"Senza selettiva e canale la radio del mezzo non può essere interrogata.",
+"OSO"
+],
+[
+"Per quanto tempo al massimo resta disattivato il refresh automatico della VFIN01?",
+[
+"1 minuto, poi si riattiva da solo",
+"5 minuti",
+"Fino al cambio turno",
+"Finché l'operatore non lo riattiva"
+],
+"Durante quel tempo non si vedono le modifiche degli altri operatori.",
+"OSO"
+],
+[
+"Entro quanto tempo, di solito, si può annullare un orario inserito in VFIN10?",
+[
+"1 minuto, configurabile da ogni Comando",
+"10 secondi, fisso",
+"15 minuti",
+"Fino alla chiusura dell'intervento"
+],
+"Il tempo si imposta nei Parametri di configurazione (VFCONF).",
+"OSO"
+],
+[
+"Nel modulo Distaccamenti, per quanto tempo continua l'allarme di una nuova partenza se l'operatore non lo annulla?",
+[
+"Circa 5 minuti",
+"Circa 30 secondi",
+"Circa 1 ora",
+"Finché la squadra non rientra"
+],
+"L'allarme è un simbolo lampeggiante con suono intermittente.",
+"OSO"
+],
+[
+"Nella stampa riepilogo interventi del distaccamento, qual è il periodo massimo selezionabile?",
+[
+"Una settimana",
+"Un giorno",
+"Un mese",
+"Un anno"
+],
+"Inoltre è obbligatorio selezionare un distaccamento.",
+"OSO"
+],
+[
+"Il numero accanto al pulsante [Sch. differibili] indica le schede differibili non gestite non più vecchie di:",
+[
+"30 giorni",
+"7 giorni",
+"24 ore",
+"90 giorni"
+],
+"Le schede differibili arrivano dal N.U.E.",
+"OSO"
+],
+[
+"Nella Gestione coda chiamate (VFIN14), quante competenze si possono seguire contemporaneamente?",
+[
+"12 (4 per ogni scheda)",
+"3 (una per scheda)",
+"6 (2 per ogni scheda)",
+"Senza limite"
+],
+"Ogni scheda ha fino a 4 competenze, per un totale di 12.",
+"OSO"
+],
+[
+"Se il progressivo scheda di una partenza resta vuoto, che valore riceve nel passaggio dati a STAT-RI?",
+[
+"1",
+"0",
+"999",
+"Il numero dell'intervento"
+],
+"Per le squadre di supporto il progressivo va inserito a mano, se richiesto.",
+"OSO"
+],
+[
+"Nel riepilogo partenze, che cosa indica il «Tipo Partenza» M?",
+[
+"Che l'intervento è stato inserito dopo, con la maschera di inserimento interventi chiusi",
+"Che la partenza è di colonna mobile",
+"Che la partenza è stata modificata dal capo partenza",
+"Che è una partenza multipla"
+],
+"N = inserita normalmente, I = importata dal server offline, M = inserita successivamente.",
+"OSO"
+],
+[
+"Nel riepilogo partenze, a che cosa serve il check «Annulla»?",
+[
+"A non passare la partenza alla procedura di statistica STAT-RI",
+"A cancellare l'intervento",
+"A liberare la squadra",
+"A riaprire la chiamata"
+],
+"La partenza annullata non viene trasmessa a STAT-RI.",
+"OSO"
+],
+[
+"Che cosa succede se nel dettaglio intervento chiuso (VFIN04) si modifica l'orario di rientro in sede?",
+[
+"Viene fatto un nuovo passaggio dei dati a STAT-RI",
+"L'intervento viene riaperto",
+"La modifica non è consentita",
+"Viene avvisata la Prefettura"
+],
+"Se invece si spunta «Annulla» i dati non vengono trasferiti.",
+"OSO"
+],
+[
+"Da quale versione SO115 conserva sul client la situazione di chiamate e interventi in caso di crash?",
+[
+"4.2.0.0",
+"6.4.3.12",
+"4.0.0.0",
+"1.0.0.0"
+],
+"In caso di problemi si apre il file chiamate_interventi.xml dalla cartella temporanea.",
+"OSO"
+],
+[
+"Che cosa va fatto dopo aver configurato operatori, livelli e accessi al primo avvio?",
+[
+"Ricollegarsi come amministratore e cancellare l'utente «INST»",
+"Reinstallare il programma",
+"Cambiare la password di tutti gli operatori",
+"Disattivare il modulo cartografico"
+],
+"L'utente INST serve solo per la prima configurazione.",
+"OSO"
+],
+[
+"Nella gestione sicurezza, una maschera che non è associata ad alcun livello di accesso:",
+[
+"È accessibile a tutti gli operatori",
+"Non è accessibile a nessuno",
+"È accessibile solo all'amministratore",
+"Viene cancellata dalla procedura"
+],
+"Si associano a un livello solo le maschere da vietare ad alcuni utenti.",
+"OSO"
+],
+[
+"Nella gestione semplificata (VFIN09), quale tasto si tiene premuto per scegliere le partenze da sostituire?",
+[
+"Alt",
+"Ctrl",
+"Shift",
+"F6"
+],
+"Si clicca una partenza assegnata e una disponibile, poi [Conferma sostituzione].",
+"OSO"
+],
+[
+"In quale gestione delle partenze è attiva la sostituzione multipla?",
+[
+"Solo nella gestione «Normale»",
+"Solo nella gestione «Semplificata»",
+"In entrambe",
+"Solo nel modulo Distaccamenti"
+],
+"La sostituzione multipla si apre dalla VFIN10.",
+"OSO"
+],
+[
+"Quando è attivo il pulsante «Invio Coord» verso il navigatore del mezzo?",
+[
+"Se il mezzo ha un navigatore e il luogo dell'intervento non è una località",
+"Sempre, per tutti i mezzi",
+"Solo per i mezzi in rientro",
+"Solo se il mezzo è in sede"
+],
+"Invia al navigatore le coordinate del luogo dell'intervento.",
+"OSO"
+]
+]
 }
 }
