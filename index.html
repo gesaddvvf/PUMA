@@ -1515,6 +1515,8 @@ async function aggiornaSessione() {
     const j = await apiPost({ a: 'sessione' });
     if (!j.sessione) { UTENTE.token = null; lsSet(LS.utente, UTENTE); toast('Sessione scaduta: rientra con la password'); return entraConPassword(); }
     if (j.sessione.token) { UTENTE.token = j.sessione.token; lsSet(LS.utente, UTENTE); }
+    if (j.sessione.comando && !UTENTE.comandoReale && j.sessione.nome === UTENTE.nome && j.sessione.comando !== UTENTE.comando) {   // trasferito: si passa alla sede giusta
+      Object.assign(UTENTE, { comando: j.sessione.comando, livello: j.sessione.livello, base: j.sessione.base }); lsSet(LS.utente, UTENTE); RUOLI_TOKEN = ''; toast('🏢 La tua sede ora è ' + UTENTE.comando, 6000); const v = document.querySelector('.vista.on'); if (v) mostra(v.id); }
     if (!!j.sessione.tolto !== !!UTENTE.tolto) { UTENTE.tolto = j.sessione.tolto || null; lsSet(LS.utente, UTENTE); if (UTENTE.tolto) return chiediMioComando(); }
     UTENTE.quiescenzaDal = j.sessione.quiescenzaDal || null;
     if (!!j.sessione.quiescenza !== !!UTENTE.quiescenza) { UTENTE.quiescenza = !!j.sessione.quiescenza; lsSet(LS.utente, UTENTE); const v = document.querySelector('.vista.on'); if (v) mostra(v.id); }
@@ -1645,7 +1647,7 @@ function disegnaAdmin() {
   const altroLiv = u => Math.max(u.livello || 0, u.richiesta || 0);   // livello attuale o chiesto: decide solo chi è sopra
   const rich = UTENTI.filter(u => u.richiesta != null), altri = UTENTI.filter(u => u.richiesta == null);
   const riga = (u, i, r) => `<div class="scheda">
-    <div class="t"><h4>${esc(u.nome)}</h4><span class="badge ${u.livello >= 2 ? 'b-oggi' : u.livello ? 'b-domani' : 'b-pass'}">${esc(LIVELLI[u.livello])}</span>${u.haPassword ? '<span class="badge b-fut">🔑 password</span>' : ''}</div>${ruoliDi(u).length ? `
+    <div class="t"><h4>${esc(u.nome)}</h4><span class="badge ${u.livello >= 2 ? 'b-oggi' : u.livello ? 'b-domani' : 'b-pass'}">${esc(LIVELLI[u.livello])}</span>${u.haPassword ? '<span class="badge b-fut">🔑 password</span>' : ''}</div>${u.fuori ? '<div class="avviso giallo" style="margin:6px 0 0">⚠️ Accesso doppio o vecchio: la persona non risulta (più) in questa sede.</div>' : ''}${ruoliDi(u).length ? `
     <div class="m">🎖️ ${ruoliDi(u).map(x => `<b>${esc(x)}</b>`).join(' · ')}</div>` : ''}
     <div class="m">${u.qual || u.cf ? `${u.qual ? `<b>${esc(u.qual)}</b>` : ''}${u.qual && u.cf ? ' · ' : ''}${u.cf ? `<span class="cf-mono">${esc(u.cf)}</span>` : ''}<br>` : ''}${esc(u.comando)}${r ? `<br>${u.richiesta < u.livello ? '⬇️ chiede di scendere a' : '⬆️ chiede'} <b>${esc(LIVELLI[u.richiesta])}</b>${u.motivo ? ' — ' + esc(u.motivo) : ''}` : ''}</div>
     ${altroLiv(u) > max ? (r ? `<div class="avviso giallo" style="margin:8px 0 0">🔒 Serve un livello superiore: decide ${chiDecide(altroLiv(u))}.</div>` : '') : `${/^(comando|direzione)/i.test(String(u.comando).trim()) ? `<div class="riga-btn">${opz.length > 1 ? `${sel(u, i)}<button class="btn verde pieno piccolo" data-adm-ok="${i}">${r ? 'Approva' : 'Assegna'}</button>` : ''}<button class="btn oro piccolo" data-adm-ruoli="${i}">🎖️ Ruoli</button>${r ? `<button class="btn grigio piccolo" data-adm-no="${i}">Rifiuta</button>` : ''}</div>` : '<div class="nota" style="margin:4px 0">👤 Utente esterno: livello base, non modificabile</div>'}
@@ -5255,7 +5257,28 @@ function leggiCampo(id) {
   salvaWip();
 }
 
+// una persona, un solo Comando: si controlla appena ci sono codice fiscale e sede, senza aspettare l'invio (lo script ricontrolla sempre)
+function profilazioneDoppia(w) {
+  if (!w || w.m !== 'profilazione' || w.perConto || (UTENTE && UTENTE.comandoReale)) return null;
+  const v = re => { const it = tutteItems(w).find(i => eDomanda(i) && re.test(i.titolo || '') && !vuota(w.risposte[i.id])); return it ? String([].concat(w.risposte[it.id])[0]).trim() : ''; };
+  const cf = v(/codice\s*fiscale/i).toUpperCase(), com = v(/direzione\s*\/\s*comando appartenenza|comando\s*\/\s*direzione appartenenza/i); if (!cf) return null;
+  let e = null; [PERSONE, PERSONE_NV, PERSONE_T].forEach((g, i) => (g || []).forEach(c => c.persone.forEach(p => { if (!e && String(p[5] || '').trim().toUpperCase() === cf) e = { nome: p[0], comando: c.comando, tolto: i === 2, altro: i === 1 }; })));
+  if (!e) return null;
+  if (!UTENTE) return 'GIÀ PRESENTE: ' + e.nome + ' è già registrato in P.U.M.A. (' + e.comando + '). ' + (e.tolto ? 'Accedi con il tuo nome e indica il nuovo Comando.' : 'Non serve registrarsi di nuovo: accedi con il tuo nome.');
+  if (com && !e.altro && !e.tolto && com !== e.comando) return 'CAMBIO SEDE: Risulti in ' + e.comando + ' e non puoi stare anche in ' + com + '. Il trasferimento lo fa il Referente di ' + e.comando + ' (o un livello superiore) da Personale del Comando → Sistema.';
+  return null;
+}
+function avvisoDoppia(m) {
+  const t = esc(m.replace(/^[A-ZÀ ]+:\s*/, ''));
+  if (/^GIÀ PRESENTE/.test(m) && !UTENTE) {
+    const nome = (m.match(/^GIÀ PRESENTE:\s*(.+?) è già/) || [])[1] || '';
+    lsDel(LS.wip); W = null; mostraLogin(); if ($('lg-diretto') && nome) { $('lg-diretto').value = nome; cercaDiretto(); }
+    return alertBox('👤 Sei già registrato', t + '<br><br>Se non ricordi la password usa <b>Password dimenticata</b>. Se hai cambiato sede avvisa il Referente: password e storico ti seguono.');
+  }
+  alertBox(/^CAMBIO SEDE/.test(m) ? '🏢 Un solo Comando per persona' : /^CODICE FISCALE/.test(m) ? '🪪 Codice fiscale' : '👤 Persona già registrata', t);
+}
 function avanti() {
+  { const dp = profilazioneDoppia(W); if (dp) return avvisoDoppia(dp); }
   const err = errorePagina(W.cur);
   document.querySelectorAll('.dom.errore').forEach(d => d.classList.remove('errore'));
   if (err.length) {
@@ -5797,6 +5820,7 @@ async function invia() {
       alertBox('✅ Sei già registrato', esc(e.message.replace(/^GIÀ REGISTRATO:\s*/, '')) + '<br><br>La <b>funzione ICS</b> te la assegna il Responsabile in Compila.');
       const pp = (typeof PIANI !== 'undefined' && PIANI || []).find(x => x.codice === cod); if (pp) { pp.iscritto = true; return pp.daConfermare ? confermaPresenza(cod) : vediPiano(cod); } return vaiHome();
     }
+    if (/^(GIÀ PRESENTE|CAMBIO SEDE|CODICE FISCALE):/.test(e.message)) return avvisoDoppia(e.message);   // una persona, un solo Comando
     toast('Invio non riuscito: ' + e.message, 8000);
   }
 }

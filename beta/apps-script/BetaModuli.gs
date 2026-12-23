@@ -161,7 +161,8 @@ function doPost(e) {
       case 'mioTurno': return betaMioTurno_(d);
       case 'quiescenzaImposta': return betaQuiescenzaImposta_(d);
       case 'quiescenzaDecidi': return betaQuiescenzaDecidi_(d);
-      case 'sessione': { const x = betaSessione_(d.token);   // sessione rinnovata a ogni apertura: chi usa l'app resta dentro
+      case 'sessione': { let x = betaSessione_(d.token);
+        try { const sede = betaSedeAttuale_(x); if (sede) { betaSpostaAccount_(x.nome, x.comando, sede, x.k); x = betaSessione_(betaFirma_(x.nome, sede, x.k)); } } catch (e) { Logger.log('Sede attuale: ' + e); }   // sessione rinnovata a ogni apertura: chi usa l'app resta dentro
         return { sessione: x ? Object.assign(x, { nomeLivello: BETA_LIVELLI[x.livello], token: betaFirma_(x.nome, x.comando, x.k) }) : null }; }
       default:             throw new Error('Azione non valida: ' + d.a);
     }
@@ -1477,6 +1478,12 @@ function betaInvia_(d) {
   }
   const titoli = {}; items.forEach(i => titoli[i.id] = i.titolo);
   const chi = betaSessione_(d.token) || { nome: '', comando: '' };
+  if (d.m === 'profilazione') {   // una persona, un solo Comando: niente registrazioni doppie
+    const val = re => { const it = items.find(i => re.test(i.titolo || '') && String([].concat(risposte[i.id] == null ? '' : risposte[i.id])[0] || '').trim()); return it ? String([].concat(risposte[it.id])[0]).trim() : ''; };
+    const lockP = LockService.getScriptLock(); lockP.waitLock(20000);
+    try { betaControllaDoppia_(chi, { cf: val(/codice\s*fiscale/i), nome: (val(/^\s*cognome\s*$/i) + ' ' + val(/^\s*nome\s*$/i)).trim(), ente: val(/amministrazione\s*\/\s*ente/i), comando: val(/direzione\s*\/\s*comando appartenenza|comando\s*\/\s*direzione appartenenza/i) }); }
+    finally { lockP.releaseLock(); }
+  }
   // SEDE FITTIZIA (solo Super amministratori): si registra "come se" fosse in un altro Comando; resta sempre segnato
   const fitt = d.sedeFittizia && chi.livello >= BETA_SUPER ? String(d.sedeFittizia) : '';
   const chiNome = chi.nome + (fitt ? ' [SEDE FITTIZIA: ' + fitt + ' · reale: ' + chi.comando + ']' : '');
@@ -2306,9 +2313,11 @@ function betaUtenti_(d) {
   const v = betaFoglioUtenti_().getDataRange().getValues().slice(1);
   const visibili = v.filter(r => r[0] && (a.livello >= BETA_GEN || betaPuoGestire_(a, r[0], r[1], 1)));
   let an = {}; try { an = betaAnagrafica_(); } catch (e) {}
+  const inElenco = new Set(); try { const p = betaPersone_(); [p.comandi, p.nonvvf, p.tolti].forEach(g => (g || []).forEach(c => c.persone.forEach(x => inElenco.add(x[0] + '|' + c.comando)))); } catch (e) {}
   const ruoli = {}; try { const m = betaMatriceRuoli_(), h = m[0].map(x => String(x).trim());   // ruoli di ogni persona: nome -> [{ ruolo, settore, ente }]
     m.slice(1).forEach(r => { if (r[0] && r[1]) r.forEach((c, i) => { if (i > 1 && c) String(c).split(/\n|,(?=\s*[A-Z])/).forEach(n => { n = n.split(' - ')[0].trim(); if (n) (ruoli[n] = ruoli[n] || []).push({ ruolo: r[0], settore: r[1], ente: h[i] }); }); }); }); } catch (e) {}
   return { admin: { livello: a.livello }, assistenza: betaElencoAssistenza_(a), utenti: visibili.map(r => ({
+    fuori: inElenco.size > 0 && !inElenco.has(String(r[0]).trim() + '|' + String(r[1]).trim()),
     ruoli: (ruoli[String(r[0]).trim()] || []).filter(x => x.ente === String(r[1]).trim() || /^direzione/i.test(x.ente)),
     nome: r[0], comando: r[1], livello: betaSuper_(r[0]) ? BETA_SUPER : Number(r[2]) || 0, richiesta: r[3] === '' ? null : Number(r[3]), motivo: r[4],
     dataRichiesta: r[5] instanceof Date ? r[5].toISOString() : r[5], decisoDa: r[6], haPassword: !!r[9], k: r[15] || '',
@@ -3291,6 +3300,46 @@ function betaPersonaleComando_(d) {
   let nonIdonei = [], refTurno = {}, refTurnoTurni = {}; try { nonIdonei = betaNonIdonei_(comando); refTurno = betaRefTurniComando_(comando); refTurnoTurni = betaTurniRefComando_(comando); } catch (e) {}
   return { comando, persone: g ? g.persone : [], richieste: q.richieste, attive: q.attive, qualifiche: qual, tolti, turni, nonIdonei, refTurno, refTurnoTurni, puoRefTurno: betaPuoRuoli_(a, comando) };
 }
+// ================= UNA PERSONA, UN SOLO COMANDO =================
+// Il codice fiscale identifica la persona: può stare in un solo Comando o Direzione. Chi c'è già non si registra di nuovo;
+// il cambio di sede lo fa il Referente (Personale del Comando → Sistema) e l'account con la password segue la persona.
+function betaCercaCF_(cf) {   // dove risulta: [{ nome, comando, tipo: 'VVF' | 'ALTRO' | 'TOLTO', k }]
+  cf = String(cf || '').trim().toUpperCase(); if (!cf) return [];
+  const p = betaPersone_(), out = [];
+  [['comandi', 'VVF'], ['nonvvf', 'ALTRO'], ['tolti', 'TOLTO']].forEach(([g, tipo]) => (p[g] || []).forEach(c => c.persone.forEach(x => { if (String(x[5] || '').trim().toUpperCase() === cf) out.push({ nome: x[0], comando: c.comando, tipo, k: x[3] || '' }); })));
+  return out;
+}
+function betaControllaDoppia_(chi, x) {   // x = { cf, nome, comando, ente }; errore se la profilazione creerebbe un doppione
+  const cf = String(x.cf || '').trim().toUpperCase(); if (!cf) return;
+  const vvf = !x.ente || /vigili del fuoco/i.test(x.ente), es = betaCercaCF_(cf);
+  if (!es.length) {
+    if (!betaCfValido_(cf)) throw new Error('CODICE FISCALE: ' + cf + ' non è valido, controlla di averlo scritto bene');
+    if (chi.nome && chi.nome.toLowerCase() === String(x.nome || '').trim().toLowerCase()) {   // la stessa persona con un altro codice fiscale
+      const g = (betaPersone_().comandi || []).find(c => c.comando === chi.comando), io = g && g.persone.find(p => p[0] === chi.nome && (!chi.k || p[3] === chi.k));
+      if (io && betaCfValido_(io[5])) throw new Error('CODICE FISCALE: è diverso da quello con cui sei registrato. Se quello registrato è sbagliato avvisa un amministratore');
+    }
+    return;
+  }
+  const e = es.find(p => p.tipo !== 'TOLTO') || es[0];
+  const mio = !!chi.nome && es.some(p => p.nome === chi.nome && (p.comando === chi.comando || (chi.k && p.k === chi.k)));
+  const gestisce = !!chi.nome && (chi.livello >= BETA_SUPER || es.some(p => p.tipo === 'VVF' && betaPuoQuiescenza_(chi, p.comando)));
+  if (!mio && !gestisce) throw new Error('GIÀ PRESENTE: ' + e.nome + ' è già registrato in P.U.M.A. (' + e.comando + ')' + (e.tipo === 'TOLTO' ? ', che però lo ha tolto dal suo personale: accedi con il tuo nome e indica il nuovo Comando' : '. Non serve registrarsi di nuovo: accedi con il tuo nome'));
+  if (vvf && x.comando && e.tipo === 'VVF' && !es.some(p => p.comando === x.comando))
+    throw new Error('CAMBIO SEDE: ' + e.nome + ' risulta in ' + e.comando + ' e non può stare anche in ' + x.comando + '. Il trasferimento lo fa il Referente di ' + e.comando + ' (o un livello superiore) da Personale del Comando → Sistema');
+  if (chi.livello < BETA_SUPER && ((e.tipo === 'VVF' && !vvf && !/quiescenza/i.test(x.ente)) || (e.tipo === 'ALTRO' && vvf)))
+    throw new Error('CAMBIO SEDE: ' + e.nome + ' è già registrato in ' + e.comando + '. Per passare da altro ente a Vigili del fuoco (o viceversa) avvisa un amministratore');
+}
+function betaSpostaAccount_(nome, da, a, k) {   // trasferimento: password e turno seguono la persona, il livello riparte da base
+  const nuovo = betaTrovaUtente_(nome, a, false, k), u = betaTrovaUtente_(nome, da, false, k);
+  if (u.riga && !nuovo.riga) u.sh.getRange(u.riga, 2, 1, 5).setValues([[a, 0, '', '', '']]);
+  try { const p = betaLeggiProfilo_(nome, da); if (p && p.turno && !betaLeggiProfilo_(nome, a)) betaSalvaProfilo_({ nome, comando: a, turno: p.turno, salto: p.salto }); } catch (e) {}
+}
+// chi è stato trasferito e ha ancora l'accesso aperto con la vecchia sede: si passa a quella giusta
+function betaSedeAttuale_(s) {
+  if (!s || !s.k) return null;
+  const com = (betaPersone_().comandi || []).filter(c => c.persone.some(p => p[3] === s.k && p[0] === s.nome)).map(c => c.comando);
+  return com.length === 1 && com[0] !== s.comando ? com[0] : null;
+}
 function betaPersonaleModifica_(d) {   // { azione: AGGIUNTO|TOLTO|SISTEMATO|RIPRISTINATO, nome, cf, comando, qual, nuovoNome, nuovoComando, motivo }
   const a = betaRichiedi_(d.token, 0), comando = String(d.comando || '').trim(), az = String(d.azione || '');
   if (!/^(AGGIUNTO|TOLTO|SISTEMATO|RIPRISTINATO)$/.test(az)) throw new Error('Azione non valida');
@@ -3299,11 +3348,15 @@ function betaPersonaleModifica_(d) {   // { azione: AGGIUNTO|TOLTO|SISTEMATO|RIP
   const nome = pulisci(d.nome).replace(/\s+/g, ' '), cf = String(d.cf || '').trim().toUpperCase();
   if (!nome) throw new Error('Nominativo obbligatorio');
   if (az === 'AGGIUNTO' && !betaCfValido_(cf)) throw new Error('Codice fiscale non valido');
+  if (az === 'AGGIUNTO') { const gia = betaCercaCF_(cf).find(p => p.tipo === 'VVF'); if (gia) throw new Error(gia.nome + ' è già in ' + gia.comando + ': una persona sta in un solo Comando. Il trasferimento lo fa il Referente di ' + gia.comando + ' da Sistema'); }
   if (cf && az !== 'AGGIUNTO' && !/^[A-Z0-9]{16}$/.test(cf)) throw new Error('Codice fiscale non valido');
   const nc = String(d.nuovoComando || '').trim();
   if (nc && !/^(comando|direzione)/i.test(nc)) throw new Error('Nuovo Comando non valido');
   if (az === 'TOLTO' && !String(d.motivo || '').trim()) throw new Error('Indica il motivo (trasferito, cessato, doppione…)');
+  let kSposta = '';
+  if (az === 'SISTEMATO' && nc && nc !== comando) { const g = (betaPersone_().comandi || []).find(c => c.comando === comando), p = g && g.persone.find(x => x[0] === nome && (!cf || String(x[5]).toUpperCase() === cf)); kSposta = p ? p[3] || '' : ''; }
   betaFoglioPersCom_().appendRow([new Date(), az, nome, cf, comando, pulisci(d.qual), pulisci(d.nuovoNome), nc, pulisci(d.motivo), a.nome]);
+  if (az === 'SISTEMATO' && nc && nc !== comando && !pulisci(d.nuovoNome)) try { betaSpostaAccount_(nome, comando, nc, kSposta); } catch (e) { Logger.log('Account non spostato: ' + e); }
   if (az === 'AGGIUNTO' && d.turno) betaSalvaProfilo_({ nome, comando, turno: d.turno, salto: /^[ABCD]$/.test(d.turno) ? d.salto : '' });
   try { betaRegistro_(a, 'PERSONALE ' + az, '', 'personale', nome + ' · ' + comando + (d.motivo ? ' · ' + d.motivo : '')); } catch (e) {}
   betaPersoneSvuota_();
