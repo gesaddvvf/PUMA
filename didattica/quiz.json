@@ -7843,5 +7843,1016 @@
 "OSO"
 ]
 ]
+},
+"CFBT": {
+"facile": [
+[
+"Che cosa significa la sigla CFBT?",
+[
+"Compartment Fire Behavior Training",
+"Confined Fire Brigade Team",
+"Controlled Fire Burning Test",
+"Compartment Flashover Base Training"
+],
+"CFBT è la formazione sul comportamento dell'incendio in ambienti confinati."
+],
+[
+"Quali sono i tre lati del triangolo del fuoco?",
+[
+"Combustibile, comburente e calore",
+"Combustibile, acqua e ossigeno",
+"Fumo, fiamma e calore",
+"Ossigeno, azoto e calore"
+],
+"Il triangolo del fuoco unisce combustibile, comburente e una fonte di energia di attivazione."
+],
+[
+"Quale quarto elemento trasforma il triangolo nel tetraedro del fuoco?",
+[
+"La reazione a catena",
+"Il fumo",
+"La pressione",
+"Il vapore acqueo"
+],
+"La reazione a catena è il quarto fattore che permette la progressione spontanea dell'incendio."
+],
+[
+"Qual è il comburente più comune negli incendi?",
+[
+"L'ossigeno dell'aria",
+"L'azoto",
+"L'anidride carbonica",
+"Il vapore acqueo"
+],
+"L'ossigeno, presente nell'aria al 21% circa, è il comburente più comune."
+],
+[
+"In quale fase brucia sempre un combustibile per produrre fiamma?",
+[
+"Fase gassosa",
+"Fase solida",
+"Fase liquida",
+"Fase plasma"
+],
+"Solidi e liquidi devono passare allo stato gassoso: le fiamme si producono sempre in fase gas."
+],
+[
+"Quali sono i tre modi di trasmissione del calore?",
+[
+"Conduzione, convezione e irraggiamento",
+"Conduzione, evaporazione e pirolisi",
+"Convezione, diluizione e irraggiamento",
+"Combustione, conduzione e diffusione"
+],
+"Il calore si trasmette per conduzione, convezione e irraggiamento."
+],
+[
+"Come si chiama la decomposizione chimica di un solido per effetto del calore, senza ossigeno?",
+[
+"Pirolisi",
+"Ossidazione",
+"Evaporazione",
+"Condensazione"
+],
+"Nella pirolisi il calore decompone il solido liberando gas combustibili."
+],
+[
+"Qual è il gas che molto spesso è la principale causa di morte negli incendi?",
+[
+"Monossido di carbonio (CO)",
+"Azoto (N2)",
+"Ossigeno (O2)",
+"Elio (He)"
+],
+"Il CO è il gas più comune dopo CO2 e vapore ed è spesso la principale causa di morte."
+],
+[
+"Che cosa indica la sigla ILC?",
+[
+"Incendio limitato dal combustibile",
+"Incendio a lenta combustione",
+"Incendio in locale chiuso",
+"Indice di limite di combustione"
+],
+"ILC: la crescita dell'incendio è limitata da quantità e distribuzione del combustibile."
+],
+[
+"Che cosa indica la sigla ILV?",
+[
+"Incendio limitato dalla ventilazione",
+"Incendio a lenta velocità",
+"Incendio in locale ventilato",
+"Indice di limite del vapore"
+],
+"ILV: crescita e potenza sono limitate dalla quantità di ossigeno disponibile."
+],
+[
+"Quali sono le tre fasi classiche di sviluppo di un incendio confinato?",
+[
+"Crescita, pieno sviluppo e decadimento",
+"Innesco, flashover e backdraft",
+"Accensione, fiamma e brace",
+"Pirolisi, combustione e spegnimento"
+],
+"Lo studio classico mostra crescita, pieno sviluppo e decadimento."
+],
+[
+"Come si chiama il limite orizzontale tra lo strato dei gas caldi e lo strato d'aria fredda?",
+[
+"Piano neutro",
+"Piano di fuoco",
+"Linea di fiamma",
+"Soglia termica"
+],
+"Al piano neutro la pressione interna è uguale a quella esterna."
+],
+[
+"Che cos'è il flashover?",
+[
+"Lo stadio in cui le superfici esposte raggiungono quasi insieme la temperatura di accensione",
+"L'esplosione di una bombola nel locale",
+"Lo spegnimento improvviso dell'incendio",
+"L'uscita del fumo dalle finestre"
+],
+"Nel flashover l'incendio si generalizza a tutto il compartimento."
+],
+[
+"Che cos'è il backdraft?",
+[
+"Una deflagrazione dovuta a un apporto d'aria repentino in un incendio carente di ossigeno",
+"Un ritorno di fiamma nella manichetta",
+"Il raffreddamento rapido dei gas",
+"Il crollo del soffitto"
+],
+"Il backdraft parte da un incendio sottoventilato con molti prodotti incompleti della combustione."
+],
+[
+"Che cosa significa l'acronimo B-SAHF per la lettura dell'incendio?",
+[
+"Edificio, fumo, flusso d'aria, calore, fiamme",
+"Base, sicurezza, acqua, fuoco, fumo",
+"Backdraft, squadra, attacco, fiamma, flusso",
+"Bombole, scale, attrezzi, idranti, funi"
+],
+"B-SAHF (Building, Smoke, Air, Heat, Flames) si pronuncia «Be Safe»."
+],
+[
+"Qual è l'indicatore più importante da considerare nella lettura dell'incendio?",
+[
+"Il fumo",
+"Il colore delle pareti",
+"Il rumore",
+"L'odore"
+],
+"Il manuale definisce il fumo il più importante indicatore da considerare.",
+"CFBT"
+],
+[
+"Quale strumento è indicato come molto efficace per esaminare il calore dell'edificio?",
+[
+"La termocamera",
+"Il manometro",
+"L'esplosimetro",
+"Il fonometro"
+],
+"La termocamera va usata dall'esterno e durante le operazioni interne.",
+"CFBT"
+],
+[
+"Quali sono i due effetti dell'acqua applicata in un compartimento incendiato?",
+[
+"Raffreddamento e diluizione",
+"Soffocamento e inibizione chimica",
+"Ventilazione e pressurizzazione",
+"Isolamento e catalisi"
+],
+"L'acqua raffredda assorbendo calore e diluisce con il vapore prodotto.",
+"CFBT"
+],
+[
+"L'attacco diretto raggiunge il focolaio...",
+[
+"In modo diretto, con il getto sui combustibili in fiamme",
+"Solo con il vapore",
+"Passando dal tetto",
+"Solo con la schiuma"
+],
+"Nell'attacco diretto il getto colpisce direttamente il focolaio.",
+"CFBT"
+],
+[
+"L'attacco indiretto si esegue con il personale...",
+[
+"All'esterno del compartimento in cui si applica",
+"Al centro del locale",
+"Sul tetto dell'edificio",
+"Dietro il focolaio"
+],
+"Il personale deve stare all'esterno del compartimento inondato di vapore.",
+"CFBT"
+],
+[
+"Il raffreddamento dei gas è una tecnica di estinzione?",
+[
+"No, è una tecnica di controllo che rende più sicura la progressione",
+"Sì, spegne sempre l'incendio",
+"Sì, ma solo all'aperto",
+"No, serve solo a ventilare"
+],
+"Non produce l'estinzione ma condizioni più sicure per avanzare.",
+"CFBT"
+],
+[
+"Quali lettere si tracciano con il getto nell'attacco massivo?",
+[
+"T, Z, O",
+"A, B, C",
+"X, Y, W",
+"L, M, N"
+],
+"L'attacco massivo consiste nel tracciare una T, una Z o una O ad alta portata.",
+"CFBT"
+],
+[
+"Perché nell'attacco indiretto la lancia si chiude lentamente?",
+[
+"Per evitare il colpo d'ariete alla pompa",
+"Per risparmiare acqua",
+"Per non bagnare il pavimento",
+"Per aumentare la pressione"
+],
+"Apertura veloce e chiusura lenta evitano il colpo d'ariete.",
+"CFBT"
+],
+[
+"Che cosa misura il tasso di emissione del calore (HRR)?",
+[
+"Il calore rilasciato dalla combustione per unità di tempo",
+"La temperatura massima della fiamma",
+"Il volume di fumo prodotto",
+"La quantità di ossigeno consumato"
+],
+"L'HRR è una potenza e si esprime in watt."
+],
+[
+"In quale unità si misura il flusso di calore?",
+[
+"kW/m²",
+"MJ/kg",
+"litri/minuto",
+"Pascal"
+],
+"Il flusso di calore è l'energia trasferita per unità di superficie e di tempo."
+],
+[
+"Con poca aria (ossigeno basso), di che colore sono generalmente le fiamme?",
+[
+"Arancio/rosso",
+"Azzurro",
+"Verde",
+"Bianco brillante"
+],
+"Con poco ossigeno le fiamme sono arancio/rosse; con molto ossigeno azzurre."
+],
+[
+"Di solito il fumo nero indica...",
+[
+"Grande carico termico e poco ossigeno, con sintetici o derivati del petrolio",
+"Combustione di soli vegetali all'aperto",
+"Vapore acqueo puro",
+"Incendio ormai spento"
+],
+"Il fumo nero è tipico di polimeri e derivati del petrolio con scarso ossigeno."
+],
+[
+"In che direzione propaga sempre gli incendi la convezione?",
+[
+"Verso l'alto",
+"Verso il basso",
+"Solo orizzontalmente",
+"In nessuna direzione"
+],
+"I fluidi caldi si espandono e salgono."
+],
+[
+"Che cos'è il carico d'incendio?",
+[
+"La quantità di energia dei combustibili per unità di superficie",
+"Il peso dell'acqua usata",
+"Il numero di focolai",
+"La pressione nel locale"
+],
+"Il carico d'incendio misura l'energia dei combustibili per unità di superficie."
+],
+[
+"Quanti stendimenti principali si possono predisporre per le operazioni offensive?",
+[
+"Fino a tre",
+"Uno solo",
+"Fino a cinque",
+"Due sempre esterni"
+],
+"Linea primaria interna, linea secondaria di backup interna, linea esterna di contenimento.",
+"CFBT"
+],
+[
+"Che cos'è un incendio confinato?",
+[
+"Un fuoco che si sviluppa fuori controllo in uno spazio fisico limitato",
+"Un incendio boschivo circondato",
+"Un fuoco controllato in un camino",
+"Un incendio già spento"
+],
+"Definizione data dal manuale CFBT."
+],
+[
+"Che cosa sono i rollover?",
+[
+"Lingue di gas infiammati localizzate nello strato dei gas di combustione",
+"Rotolamenti della manichetta",
+"Crolli del pavimento",
+"Getti d'acqua circolari"
+],
+"I rollover sono infiammazioni localizzate dello strato dei gas.",
+"CFBT"
+]
+],
+"medio": [
+[
+"Nella fase di crescita, da che cosa è limitata la potenza dell'incendio?",
+[
+"Dal combustibile (ILC)",
+"Dalla ventilazione (ILV)",
+"Dalla pressione esterna",
+"Dall'umidità"
+],
+"In crescita c'è ossigeno sufficiente: la potenza dipende da quantità e natura del combustibile."
+],
+[
+"Rispetto all'esterno, che pressione ha lo strato superiore dei gas di combustione?",
+[
+"Superiore",
+"Inferiore",
+"Sempre uguale",
+"Nulla"
+],
+"Sopra il piano neutro la pressione è positiva, sotto negativa."
+],
+[
+"Che cosa accade al piano neutro in un incendio a limitata ventilazione pienamente sviluppato?",
+[
+"Scende praticamente fino a terra",
+"Sale fino al soffitto",
+"Resta a metà altezza",
+"Scompare il fumo"
+],
+"Senza flusso di ventilazione lo strato inferiore scompare e la visibilità è nulla."
+],
+[
+"Che cos'è un incendio sottoventilato?",
+[
+"Un incendio confinato arrivato in regime ILV senza passare dal flashover",
+"Un incendio all'aperto con poco vento",
+"Un incendio spento dalla VPP",
+"Un incendio che ha già avuto il flashover"
+],
+"È lo scenario più frequente all'arrivo sulla scena."
+],
+[
+"Che cosa distingue il backdraft dal flashover indotto dalla ventilazione?",
+[
+"Nel backdraft l'aumento di potenza è repentino, per una deflagrazione",
+"Nel backdraft non serve ossigeno",
+"Il flashover indotto avviene solo all'aperto",
+"Non c'è differenza"
+],
+"Nel flashover indotto l'aumento di potenza è graduale, nel backdraft repentino."
+],
+[
+"Quale tra questi è un indicatore di backdraft?",
+[
+"Pulsazioni: l'incendio sembra «respirare ed esalare»",
+"Fiamme gialle vivaci e fumo bianco",
+"Porte e finestre aperte e buona visibilità",
+"Assenza di calore sulla porta"
+],
+"Le pressioni passano da negative a positive in breve tempo."
+],
+[
+"Che cos'è l'esplosione di fumo?",
+[
+"La deflagrazione dovuta a una fonte d'ignizione in una miscela gas-aria nel campo di esplosività",
+"L'uscita violenta di fumo da una finestra",
+"L'aumento graduale di potenza dopo la ventilazione",
+"La combustione lenta senza fiamma"
+],
+"La causa non è l'apporto di aria ma la fonte d'ignizione nella miscela già pronta."
+],
+[
+"L'assenza di fumo all'esterno significa che non c'è incendio?",
+[
+"No: un incendio sottoventilato può avere pressione negativa e non mostrare fumo",
+"Sì, sempre",
+"Sì, se le finestre sono chiuse",
+"No, significa che è già spento"
+],
+"Se ventilato, può reagire violentemente.",
+"CFBT"
+],
+[
+"Qual è la regolazione della lancia per il raffreddamento dei gas?",
+[
+"Portata bassa 50/150 l/min, cono 30°/45°",
+"Portata 400/500 l/min, getto pieno",
+"Portata 250/500 l/min, cono 15°/30°",
+"Portata 100/250 l/min, cono 0°/15°"
+],
+"Bassa portata, cono 30°/45°, lancia a 30°/45° rispetto al suolo.",
+"CFBT"
+],
+[
+"Qual è la regolazione della lancia per l'attacco indiretto?",
+[
+"Portata 250/500 l/min, cono tra 15° e 30°",
+"Portata 50/150 l/min, cono 30°/45°",
+"Portata 100/250 l/min, cono 0°/15°",
+"Portata 50/100 l/min, getto pieno"
+],
+"Portata medio-alta e angolo relativamente stretto per dare profondità al getto.",
+"CFBT"
+],
+[
+"Qual è la regolazione della lancia per l'attacco diretto?",
+[
+"Portata 100/250 l/min, cono tra 0° e 15°",
+"Portata 400/500 l/min, cono 30°/45°",
+"Portata 50/150 l/min, cono 30°/45°",
+"Portata 250/500 l/min, cono 15°/30°"
+],
+"Portata medio-bassa e getto stretto o dritto per bagnare i combustibili.",
+"CFBT"
+],
+[
+"Qual è la portata dell'attacco massivo?",
+[
+"Elevata, 400-500 l/min",
+"Bassa, 50-100 l/min",
+"Media, 100-250 l/min",
+"Minima, sotto 50 l/min"
+],
+"Grande portata per un tempo molto breve.",
+"CFBT"
+],
+[
+"Quale movimento della lancia si usa nell'attacco indiretto?",
+[
+"Movimento a «O»",
+"Movimento a «Z»",
+"Getto fisso al centro",
+"Movimento a «X»"
+],
+"Il movimento circolare a O distribuisce meglio il vapore.",
+"CFBT"
+],
+[
+"Durante il raffreddamento dei gas con impulso lungo, verso dove si dirige la spazzata?",
+[
+"Verso l'angolo superiore del fondo del compartimento",
+"Verso il pavimento davanti ai piedi",
+"Verso la porta d'ingresso",
+"Verso le pareti laterali vicine"
+],
+"Si cerca profondità, lontano dagli operatori.",
+"CFBT"
+],
+[
+"Che effetto ha l'impatto delle gocce sulle pareti durante il raffreddamento dei gas?",
+[
+"Negativo: si raffreddano le pareti, non i gas, con squilibrio termico",
+"Positivo: aumenta la contrazione dei gas",
+"Nessuno",
+"Fa salire il piano neutro"
+],
+"Il vapore si espande con contrazione minima dei gas e il piano neutro scende.",
+"CFBT"
+],
+[
+"Quale condizione è indispensabile per l'attacco massivo?",
+[
+"Aperture sufficienti per far uscire vapore e gas di combustione",
+"Locale completamente sigillato",
+"Presenza di occupanti da proteggere col vapore",
+"Operatori nel flusso di uscita dei gas"
+],
+"Senza aperture il vapore bollente torna sugli operatori.",
+"CFBT"
+],
+[
+"Qual è il compito della linea esterna tra gli stendimenti principali?",
+[
+"Evitare la propagazione sopra le aperture verso il piano superiore",
+"Fare l'attacco primario interno",
+"Proteggere l'autopompa",
+"Alimentare la linea secondaria"
+],
+"La linea esterna contiene la propagazione verso l'alto.",
+"CFBT"
+],
+[
+"A che cosa serve la linea secondaria interna?",
+[
+"A proteggere l'uscita e fare da backup alla linea primaria",
+"A riempire l'autobotte",
+"A ventilare il locale",
+"A spegnere i focolai all'esterno"
+],
+"Può intervenire in emergenza se la linea primaria va in crisi.",
+"CFBT"
+],
+[
+"Qual è la differenza tra calore e temperatura secondo il manuale?",
+[
+"Il calore è energia che si trasferisce; la temperatura è lo stato termico del corpo",
+"Sono la stessa cosa",
+"La temperatura si misura in joule",
+"Il calore si misura in gradi"
+],
+"I corpi non possiedono calore ma temperatura."
+],
+[
+"Che cos'è la temperatura di infiammabilità (flash point)?",
+[
+"La minima temperatura a cui un combustibile emette vapori che possono infiammarsi con un innesco",
+"La temperatura a cui il combustibile si accende da solo",
+"La temperatura massima della fiamma",
+"La temperatura di ebollizione dell'acqua"
+],
+"Il flash point richiede una fonte d'ignizione esterna."
+],
+[
+"Che cos'è la temperatura di autoaccensione?",
+[
+"La minima temperatura a cui il combustibile si accende senza fonte d'ignizione esterna",
+"La temperatura del flash point",
+"La temperatura della brace",
+"La temperatura di fusione"
+],
+"Oltre quella temperatura la combustione parte e si mantiene da sola."
+],
+[
+"Che cosa succede sopra il limite superiore di infiammabilità (LSI)?",
+[
+"Non si ha combustione per mancanza di comburente",
+"Si ha la combustione più violenta",
+"Non si ha combustione per mancanza di combustibile",
+"La miscela diventa stechiometrica"
+],
+"Sopra l'LSI la miscela è troppo ricca."
+],
+[
+"Come varia il campo di infiammabilità quando la temperatura aumenta?",
+[
+"Si allarga",
+"Si restringe",
+"Resta uguale",
+"Scompare"
+],
+"Con la temperatura il campo d'infiammabilità si allarga."
+],
+[
+"Quale gas si produce quando lana, seta, nylon e poliuretano non bruciano completamente?",
+[
+"Acido cianidrico (HCN)",
+"Elio",
+"Ozono",
+"Metano"
+],
+"L'HCN è incolore, molto infiammabile e tossico."
+],
+[
+"Che cosa si intende per «frazione combustibile»?",
+[
+"La percentuale di combustibile disponibile nello strato dei gas",
+"La parte di combustibile solido rimasta",
+"La quantità d'acqua evaporata",
+"La percentuale di ossigeno nel locale"
+],
+"È composta da gas di pirolisi e prodotti di combustione incompleta."
+],
+[
+"Rispetto a un ILC, un ILV ha...",
+[
+"Poca visibilità e alta concentrazione di gas tossici",
+"Buona visibilità e strato d'aria fresca in basso",
+"Combustione completa",
+"Focolaio facile da localizzare"
+],
+"L'ILV è un ambiente decisamente pericoloso con difficoltà specifiche."
+],
+[
+"Che effetto ha un alto isolamento termico del compartimento sull'incendio?",
+[
+"Temperature più alte, sviluppo più rapido e meno ossigeno",
+"Temperature più basse",
+"Sviluppo più lento",
+"Più ossigeno disponibile"
+],
+"L'isolamento ostacola la dispersione del calore."
+],
+[
+"In un incendio di contenuto...",
+[
+"Bruciano solo i combustibili all'interno, il contenitore non partecipa",
+"Brucia anche la struttura",
+"Non c'è fumo",
+"Il fuoco è sempre all'aperto"
+],
+"È tipico di edifici in laterizi e calcestruzzo."
+],
+[
+"Un flusso bidirezionale si forma in un'apertura che...",
+[
+"Comprende sia la zona sopra sia quella sotto il piano neutro",
+"Sta tutta sopra il piano neutro",
+"Sta tutta sotto il piano neutro",
+"È chiusa"
+],
+"Sopra escono i gas, sotto entra l'aria."
+],
+[
+"In che senso va messa in atto la ventilazione rispetto al vento?",
+[
+"Nel senso della direzione del vento",
+"Contro vento",
+"Perpendicolare al vento",
+"Indifferentemente"
+],
+"Così si sfruttano i suoi effetti ed evitano conseguenze spiacevoli.",
+"CFBT"
+],
+[
+"Che caratteristiche ha il flusso freddo rispetto al flusso caldo?",
+[
+"Buona visibilità, bassa temperatura, alto O2",
+"Bassa visibilità e gas tossici",
+"Gas potenzialmente infiammabile",
+"Sopravvivenza critica"
+],
+"Le aree di flusso freddo sono zone dove il personale è più protetto."
+],
+[
+"Perché è sconsigliato il «test del soffitto» per valutare il raffreddamento dei gas?",
+[
+"Non ha base scientifica: misura al più l'evaporazione, non l'infiammabilità",
+"Consuma troppa acqua",
+"È vietato dalla legge",
+"Danneggia la lancia"
+],
+"Le gocce possono precipitare anche ad alta temperatura.",
+"CFBT"
+]
+],
+"difficile": [
+[
+"Qual è, secondo il manuale, la massima temperatura dell'aria respirata che permette di sopravvivere?",
+[
+"140 °C",
+"60 °C",
+"300 °C",
+"600 °C"
+],
+"Dato del National Research Council del Canada, tollerabile solo brevemente e senza umidità."
+],
+[
+"Qual è la soglia limite di irraggiamento per un vigile del fuoco completamente equipaggiato?",
+[
+"10 kW/m²",
+"1 kW/m²",
+"2,5 kW/m²",
+"80 kW/m²"
+],
+"A 20 kW/m² nella maggior parte dei casi si hanno danni a DPI e persona."
+],
+[
+"Qual è il flusso medio di una stanza in flashover indicato in tabella?",
+[
+"20 kW/m²",
+"1 kW/m²",
+"5 kW/m²",
+"200 kW/m²"
+],
+"Tabella dei flussi di calore tipici del manuale."
+],
+[
+"Quale potenza (HRR) indica il manuale per una stanza arredata?",
+[
+"5 MW",
+"1,5 MW",
+"50 MW",
+"Oltre 100 MW"
+],
+"Il simulatore CFBT è indicato a 1,5 MW, un grande ufficio a 50 MW."
+],
+[
+"Quale potenza approssimativa indica il manuale per il simulatore CFBT?",
+[
+"1,5 MW",
+"5 MW",
+"15 MW",
+"50 MW"
+],
+"Tabella 2 del manuale.",
+"CFBT"
+],
+[
+"Quale percentuale del calore della fiamma va per convezione nel pennacchio?",
+[
+"65%",
+"35%",
+"90%",
+"10%"
+],
+"Il resto, circa il 35%, è ceduto per irraggiamento."
+],
+[
+"Qual è il campo di infiammabilità del monossido di carbonio indicato nel manuale?",
+[
+"12,5% - 74%",
+"5,6% - 40%",
+"4,5% - 45%",
+"15% - 28%"
+],
+"Il CO è altamente infiammabile con un ampio campo d'infiammabilità."
+],
+[
+"Quanto calore assorbe 1 litro d'acqua a 18 °C trasformato completamente in vapore?",
+[
+"Circa 2,6 MJ",
+"Circa 343 kJ",
+"Circa 818 kJ",
+"Circa 13,1 MJ"
+],
+"343 kJ per scaldarla a 100 °C più 2.257 kJ di calore latente.",
+"CFBT"
+],
+[
+"Qual è il calore latente di vaporizzazione dell'acqua indicato nel manuale?",
+[
+"2.257 kJ/kg",
+"343 kJ/kg",
+"4,183 kJ/kg",
+"818 kJ/kg"
+],
+"È il calore per trasformare 1 kg d'acqua in vapore senza variare la temperatura.",
+"CFBT"
+],
+[
+"Quanti litri di vapore produce circa 1 litro d'acqua a 100 °C?",
+[
+"1.600",
+"160",
+"3.900",
+"16.000"
+],
+"A 600 °C l'espansione arriva a 3.900 litri.",
+"CFBT"
+],
+[
+"Qual è la dimensione ottimale della goccia stimata dal manuale per gli ambienti abituali?",
+[
+"Tra 0,3 e 0,7 mm",
+"Tra 3 e 7 mm",
+"Sotto 0,01 mm",
+"Oltre 1 cm"
+],
+"È l'equilibrio ideale tra gittata e assorbimento di energia.",
+"CFBT"
+],
+[
+"Riducendo del 50% il diametro delle goccioline, la superficie di contatto...",
+[
+"Aumenta di quattro volte",
+"Si dimezza",
+"Resta uguale",
+"Raddoppia soltanto"
+],
+"Gocce più fini assorbono meglio il calore.",
+"CFBT"
+],
+[
+"Quanti secondi devono restare in sospensione le goccioline per raffreddare efficacemente i gas?",
+[
+"4 - 5 secondi",
+"Meno di 1 secondo",
+"20 - 30 secondi",
+"Oltre un minuto"
+],
+"Così vaporizzano nello strato dei gas.",
+"CFBT"
+],
+[
+"Quale portata minima per la progressione interna ha stabilito per legge la Francia?",
+[
+"500 l/min",
+"378 l/min",
+"100 l/min",
+"1.000 l/min"
+],
+"La NFPA 1410 negli USA indica invece 378 l/min (100 galloni).",
+"CFBT"
+],
+[
+"Che cos'è la «portata critica»?",
+[
+"La minima portata disponibile per ottenere l'estinzione",
+"La massima portata della lancia",
+"La portata media dell'intervento",
+"La portata col minimo consumo d'acqua"
+],
+"Sotto la portata critica l'incendio decade solo quando finisce il combustibile.",
+"CFBT"
+],
+[
+"Che cos'è la «portata ottimale»?",
+[
+"Quella con cui si estingue l'incendio con il minimo consumo d'acqua",
+"La massima disponibile alla lancia",
+"La minima per l'estinzione",
+"Il consumo totale diviso per il tempo"
+],
+"Da qui la massima «molta portata e poca acqua».",
+"CFBT"
+],
+[
+"Entro quale portata regolabile devono arrivare le lance delle linee primaria e secondaria?",
+[
+"Fino a 400/500 l/min",
+"Fino a 100 l/min",
+"Fino a 1.000 l/min",
+"Fino a 150 l/min"
+],
+"Entrambe le linee devono avere una lancia a getto cavo regolabile fino a 400/500 l/min.",
+"CFBT"
+],
+[
+"Prima di qualunque azione interna, di quale linea deve disporre la squadra d'attacco?",
+[
+"Una linea in pressione da 45 mm",
+"Una linea da 25 mm non in pressione",
+"Una linea da 70 mm a schiuma",
+"Nessuna linea, basta l'estintore"
+],
+"Nessuna azione interna senza linea da 45 mm in pressione.",
+"CFBT"
+],
+[
+"Quanti litri d'acqua servono per saturare di vapore una stanza di 30 m² alta 2,5 m (espansione 1:1500)?",
+[
+"50 litri",
+"75 litri",
+"20 litri",
+"500 litri"
+],
+"Volume 75 m³ diviso 1,5 = 50 litri.",
+"CFBT"
+],
+[
+"Con 500 l/min, quanti secondi di erogazione servono per 50 litri nell'attacco indiretto?",
+[
+"6 secondi",
+"30 secondi",
+"15 secondi",
+"60 secondi"
+],
+"50 l x 60 s / 500 l/min = 6 s.",
+"CFBT"
+],
+[
+"Qual è la durata degli impulsi nel raffreddamento dei gas secondo le tendenze più recenti?",
+[
+"Da 1 a 5 secondi",
+"Da 15 a 45 secondi",
+"Oltre 20 secondi",
+"Esattamente 10 secondi"
+],
+"La tecnica originale usava impulsi di 1 secondo, oggi allungati fino a 5.",
+"CFBT"
+],
+[
+"Nell'attacco indiretto, quanto dura il periodo di pausa tra le applicazioni?",
+[
+"Relativamente lungo, 15-45 secondi",
+"Nessuna pausa",
+"1-2 secondi",
+"Oltre 5 minuti"
+],
+"La pausa permette al vapore di distribuirsi.",
+"CFBT"
+],
+[
+"Quale lettera dell'attacco massivo si può usare in un corridoio?",
+[
+"La T",
+"La O",
+"La Z",
+"Nessuna"
+],
+"La Z in un volume medio, la O per spazzare fuoco, gas e pareti.",
+"CFBT"
+],
+[
+"Quale frazione combustibile è necessaria, secondo molti autori, per un backdraft?",
+[
+"Superiore al 15%",
+"Inferiore all'1%",
+"Esattamente il 5%",
+"Superiore al 75%"
+],
+"Serve una frazione combustibile realmente alta."
+],
+[
+"Perché ridurre la temperatura sotto i 609 °C del CO non basta a evitare il backdraft?",
+[
+"Il CO raramente supera il 5%, sotto il suo limite inferiore del 12%",
+"Il CO non è infiammabile",
+"Il CO brucia solo sotto 100 °C",
+"Il CO è più pesante dell'aria"
+],
+"Il backdraft non dipende dal solo monossido di carbonio."
+],
+[
+"Dopo quanto tempo dall'apertura gli esperimenti UL indicano circa il flashover indotto dalla ventilazione?",
+[
+"Circa due minuti",
+"Circa trenta minuti",
+"Circa dieci secondi",
+"Circa un'ora"
+],
+"In abitazioni reali con arredamento moderno."
+],
+[
+"Quale range di sopravvivenza hanno stabilito gli studi UL per vittime in un soggiorno con porta aperta?",
+[
+"6-12 minuti dall'inizio dell'incendio",
+"30-60 minuti",
+"1-2 minuti",
+"Oltre 2 ore"
+],
+"I parametri respiratori sono risultati più critici di quelli termici."
+],
+[
+"Quale carico di combustibile si è dimostrato sufficiente per raggiungere il regime ILV?",
+[
+"200 MJ/m²",
+"20 MJ/m²",
+"2.000 MJ/m²",
+"2 MJ/m²"
+],
+"Con poco carico l'ossigeno basta a consumare tutto il combustibile."
+],
+[
+"Secondo la regola di Thornton, quanta energia libera circa la combustione dell'ossigeno di 1 m³ d'aria?",
+[
+"3,6 MJ",
+"13,1 MJ",
+"1,2 MJ",
+"36 MJ"
+],
+"1,2 kg/m³ x 3,0 MJ/kg di aria = 3,6 MJ/m³.",
+"CFBT"
+],
+[
+"Quali valori di portata specifica indicano gli studi di Grimwood e Barnett?",
+[
+"Da 4 a 8 l/min/m²",
+"Da 40 a 80 l/min/m²",
+"Da 0,4 a 0,8 l/min/m²",
+"Da 400 a 800 l/min/m²"
+],
+"Analisi su oltre 5.000 incendi.",
+"CFBT"
+],
+[
+"Con una velocità del vento di 6 m/s, che differenziale di pressione si genera tra facciate opposte?",
+[
+"25-30 Pa",
+"1-2 Pa",
+"250-300 Pa",
+"2.500 Pa"
+],
+"Valori simili a quelli di un incendio in fase di sviluppo."
+],
+[
+"Nell'esempio del manuale, quale potenza ha l'incendio di legno alimentato da una porta di 2 x 0,8 m?",
+[
+"4,16 MW",
+"0,52 MW",
+"1,99 MW",
+"41,6 MW"
+],
+"Equazione di Kawagoe: 0,092 x 16 x 1,6 x √2.",
+"CFBT"
+]
+]
 }
 }
