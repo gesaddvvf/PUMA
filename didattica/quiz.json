@@ -8004,8 +8004,7 @@
 "Il rumore",
 "L'odore"
 ],
-"Il manuale definisce il fumo il più importante indicatore da considerare.",
-"CFBT"
+"Il manuale definisce il fumo il più importante indicatore da considerare."
 ],
 [
 "Quale strumento è indicato come molto efficace per esaminare il calore dell'edificio?",
@@ -8015,8 +8014,7 @@
 "L'esplosimetro",
 "Il fonometro"
 ],
-"La termocamera va usata dall'esterno e durante le operazioni interne.",
-"CFBT"
+"La termocamera va usata dall'esterno e durante le operazioni interne."
 ],
 [
 "Quali sono i due effetti dell'acqua applicata in un compartimento incendiato?",
@@ -8026,8 +8024,7 @@
 "Ventilazione e pressurizzazione",
 "Isolamento e catalisi"
 ],
-"L'acqua raffredda assorbendo calore e diluisce con il vapore prodotto.",
-"CFBT"
+"L'acqua raffredda assorbendo calore e diluisce con il vapore prodotto."
 ],
 [
 "L'attacco diretto raggiunge il focolaio...",
@@ -8037,8 +8034,7 @@
 "Passando dal tetto",
 "Solo con la schiuma"
 ],
-"Nell'attacco diretto il getto colpisce direttamente il focolaio.",
-"CFBT"
+"Nell'attacco diretto il getto colpisce direttamente il focolaio."
 ],
 [
 "L'attacco indiretto si esegue con il personale...",
@@ -8048,8 +8044,7 @@
 "Sul tetto dell'edificio",
 "Dietro il focolaio"
 ],
-"Il personale deve stare all'esterno del compartimento inondato di vapore.",
-"CFBT"
+"Il personale deve stare all'esterno del compartimento inondato di vapore."
 ],
 [
 "Il raffreddamento dei gas è una tecnica di estinzione?",
@@ -8059,8 +8054,7 @@
 "Sì, ma solo all'aperto",
 "No, serve solo a ventilare"
 ],
-"Non produce l'estinzione ma condizioni più sicure per avanzare.",
-"CFBT"
+"Non produce l'estinzione ma condizioni più sicure per avanzare."
 ],
 [
 "Quali lettere si tracciano con il getto nell'attacco massivo?",
@@ -8070,8 +8064,7 @@
 "X, Y, W",
 "L, M, N"
 ],
-"L'attacco massivo consiste nel tracciare una T, una Z o una O ad alta portata.",
-"CFBT"
+"L'attacco massivo consiste nel tracciare una T, una Z o una O ad alta portata."
 ],
 [
 "Perché nell'attacco indiretto la lancia si chiude lentamente?",
@@ -8081,8 +8074,7 @@
 "Per non bagnare il pavimento",
 "Per aumentare la pressione"
 ],
-"Apertura veloce e chiusura lenta evitano il colpo d'ariete.",
-"CFBT"
+"Apertura veloce e chiusura lenta evitano il colpo d'ariete."
 ],
 [
 "Che cosa misura il tasso di emissione del calore (HRR)?",
@@ -8152,8 +8144,7 @@
 "Fino a cinque",
 "Due sempre esterni"
 ],
-"Linea primaria interna, linea secondaria di backup interna, linea esterna di contenimento.",
-"CFBT"
+"Linea primaria interna, linea secondaria di backup interna, linea esterna di contenimento."
 ],
 [
 "Che cos'è un incendio confinato?",
@@ -8173,8 +8164,607 @@
 "Crolli del pavimento",
 "Getti d'acqua circolari"
 ],
-"I rollover sono infiammazioni localizzate dello strato dei gas.",
-"CFBT"
+"I rollover sono infiammazioni localizzate dello strato dei gas."
+],
+[
+"Che cosa significa la regola anglosassone «two in, two out»?",
+[
+"Due vigili dentro e due fuori pronti a intervenire",
+"Due lance dentro e due fuori",
+"Due minuti dentro e due fuori",
+"Due porte aperte e due chiuse"
+],
+"Chi entra in atmosfera IDLH ha sempre almeno due colleghi fuori pronti al soccorso."
+],
+[
+"Se un componente del binomio deve cambiare la bombola, che cosa si fa?",
+[
+"Si sostituiscono entrambi",
+"Esce solo lui, l'altro resta dentro",
+"Continua senza bombola",
+"Si chiama un terzo che resta solo"
+],
+"Nessuno deve restare da solo, nemmeno per un istante, in ambiente ostile."
+],
+[
+"Che cos'è un'atmosfera IDLH?",
+[
+"Un ambiente con pericolo immediato per la vita e la salute",
+"Un locale ben ventilato",
+"Una zona di decontaminazione",
+"Un'area di attesa dei mezzi"
+],
+"IDLH indica il pericolo immediato per la vita e la salute."
+],
+[
+"Quale scala va posizionata come via di fuga alternativa per chi lavora ai piani?",
+[
+"Autoscala o scala italiana a un balcone o finestra",
+"Nessuna, basta la scala interna",
+"Una scala a pioli in cantina",
+"Solo il telo di salto"
+],
+"Va messa sul lato meno esposto, vicino all'area di lavoro."
+],
+[
+"Quando si sente dolore per il calore, che cosa si deve presumere?",
+[
+"Di aver già subito un'ustione di primo grado o superiore",
+"Che non ci sia alcun danno",
+"Che il DPI funzioni perfettamente",
+"Che si possa restare ancora a lungo"
+],
+"Da quel momento il tempo diventa un fattore critico."
+],
+[
+"Qual è la prima causa di patologie da calore per il vigile del fuoco?",
+[
+"La disidratazione",
+"Il freddo",
+"Il rumore",
+"La fame"
+],
+"La disidratazione è sempre in agguato durante il lavoro con DPI completo."
+],
+[
+"Se durante il lavoro si ha sete, che cosa significa?",
+[
+"Che si è già disidratati",
+"Che si è perfettamente idratati",
+"Che si è bevuto troppo",
+"Niente di particolare"
+],
+"Bisogna bere prima, durante e dopo lo sforzo."
+],
+[
+"Quale acqua è consigliata per reidratarsi?",
+[
+"Acqua a temperatura ambiente",
+"Acqua ghiacciata",
+"Caffè caldo",
+"Bibite gassate"
+],
+"È assorbita più rapidamente dei fluidi caldi o molto freddi."
+],
+[
+"Perché vanno evitati caffè, tè e soda per reidratarsi?",
+[
+"Agiscono come diuretici",
+"Sono troppo dolci",
+"Fanno venire freddo",
+"Non contengono acqua"
+],
+"Riducono ulteriormente i liquidi del corpo."
+],
+[
+"Che cosa sono le lance a getto cavo?",
+[
+"Lance in cui si regolano forma del getto, portata e dimensione delle gocce",
+"Lance che producono solo schiuma",
+"Lance senza leva di apertura",
+"Lance per monitori fissi"
+],
+"Permettono al pompiere di controllare lui stesso l'acqua di estinzione."
+],
+[
+"A che cosa serve la tenda bloccafumo portatile?",
+[
+"A confinare l'incendio e impedire che i gas invadano le vie di fuga",
+"A spegnere il fuoco",
+"A proteggere il pompiere dal calore",
+"A raccogliere l'acqua"
+],
+"Si installa su una porta o un'apertura per controllare il flusso dei gas."
+],
+[
+"Che cosa si intende per antiventilazione?",
+[
+"Privare l'incendio dell'accesso all'aria fresca",
+"Aprire tutte le finestre",
+"Usare un ventilatore",
+"Bagnare il pavimento"
+],
+"È il confinamento dell'incendio chiudendo porte e finestre."
+],
+[
+"Nella ventilazione verticale, dove si trovano ingresso dell'aria e uscita dei gas?",
+[
+"Su livelli diversi",
+"Sullo stesso livello",
+"Sempre nella stessa apertura",
+"Sotto il pavimento"
+],
+"Così si ottiene un flusso unidirezionale."
+],
+[
+"Nella ventilazione orizzontale, che tipo di flusso si stabilisce nelle aperture?",
+[
+"Bidirezionale",
+"Unidirezionale",
+"Nessun flusso",
+"Solo in entrata"
+],
+"Ingresso e uscita sono sullo stesso livello."
+],
+[
+"Che cos'è la ventilazione idraulica?",
+[
+"Usare il getto nebulizzato di una lancia verso una finestra per trascinare fuori fumo e calore",
+"Ventilare con un ventilatore ad acqua",
+"Allagare il locale",
+"Aprire gli idranti"
+],
+"Si fa appena terminata l'estinzione, con la squadra ancora all'interno."
+],
+[
+"Quando si mette in atto la ventilazione idraulica?",
+[
+"Appena terminata l'estinzione",
+"Prima di entrare nel locale",
+"Durante il flashover",
+"Solo all'aperto"
+],
+"Serve a migliorare visibilità e condizioni nel locale già spento."
+],
+[
+"Nell'accesso attraverso una porta chiusa, come si percepisce il calore sulla porta?",
+[
+"Sfiorandola con il dorso della mano guantata dal basso verso l'alto",
+"Appoggiando l'orecchio",
+"Con il palmo nudo",
+"Dando un calcio alla porta"
+],
+"Si parte dalla parte inferiore per percepire il calore."
+],
+[
+"Nell'accesso attraverso una porta, in che posizione stanno gli operatori?",
+[
+"In ginocchio, ai lati della porta",
+"In piedi davanti alla porta",
+"Sdraiati dietro la porta",
+"Uno sul tetto e uno davanti"
+],
+"Lancista e assistente si mettono in ginocchio a sinistra e a destra."
+],
+[
+"Perché si bagna la porta prima di aprirla?",
+[
+"Per creare una zona fredda, aumentarne la tenuta e individuare il piano neutro",
+"Per pulirla",
+"Per farla aprire più facilmente",
+"Per spegnere l'incendio"
+],
+"L'evaporazione mostra dove la porta è più calda."
+],
+[
+"A che cosa serve la posizione di protezione?",
+[
+"A proteggersi dall'irraggiamento creando uno schermo d'acqua in caso di forte peggioramento",
+"A riposare durante l'intervento",
+"A ventilare il locale",
+"A cercare le vittime"
+],
+"Si usa quando è troppo tardi per fuggire."
+],
+[
+"Nella posizione di protezione come si dispongono gli operatori?",
+[
+"Stesi faccia a terra ai lati opposti del tubo, lancia verso l'alto",
+"In piedi con la lancia verso il fuoco",
+"In ginocchio dietro la porta",
+"Seduti contro la parete"
+],
+"Il getto aperto al massimo crea uno schermo di protezione."
+],
+[
+"Che cosa protegge la manichetta in pressione durante la progressione?",
+[
+"Protegge dall'evoluzione dell'incendio e segna la via di fuga",
+"Solo l'autopompa",
+"Nulla, serve solo a spegnere",
+"Le finestre"
+],
+"È anche un elemento guida per tornare all'esterno."
+],
+[
+"In assenza di visibilità, come ci si orienta con le pareti?",
+[
+"Tenendo il riferimento sempre con la stessa mano",
+"Cambiando mano a ogni angolo",
+"Staccandosi dalla parete",
+"Camminando al centro della stanza"
+],
+"Invertendo il riferimento si ripercorre la strada al contrario."
+],
+[
+"Quanti mezzi di orientamento dovrebbe avere il pompiere senza visibilità, se possibile?",
+[
+"Almeno due",
+"Nessuno",
+"Solo uno",
+"Almeno cinque"
+],
+"Tra manichetta in pressione, pareti, termocamera e fune guida."
+],
+[
+"Nella ricerca delle vittime, quale piano si perlustra per primo?",
+[
+"Il piano in cui è in atto l'incendio",
+"Il piano più alto",
+"La cantina",
+"Il piano terra sempre"
+],
+"Poi il piano sopra l'incendio, il piano più alto e il resto dell'edificio."
+],
+[
+"In un incendio, i vigili del fuoco possono correre rischi per salvare ciò che è già perduto?",
+[
+"No, mai",
+"Sì, sempre",
+"Sì, se il ROS lo chiede",
+"Solo di notte"
+],
+"Principio della NFPA 1500 sulla gestione del rischio."
+],
+[
+"Per quale motivo si possono correre rischi importanti secondo la NFPA 1500?",
+[
+"Solo per salvare una vita salvabile",
+"Per salvare le proprietà",
+"Per fare prima",
+"Mai, in nessun caso"
+],
+"Per le proprietà salvabili si accettano solo rischi leggeri e calcolati."
+],
+[
+"Che cosa indica il fumo bianco, in genere?",
+[
+"Combustione all'aperto con fumo composto soprattutto da vapore acqueo",
+"Incendio di plastica con poco ossigeno",
+"Esplosione imminente",
+"Incendio elettrico"
+],
+"Può derivare da vegetali o dall'evaporazione dell'acqua dei combustibili."
+],
+[
+"Con ossigeno elevato, di che colore diventano le fiamme?",
+[
+"Azzurro",
+"Arancio",
+"Rosso scuro",
+"Nero"
+],
+"Con molto ossigeno le fiamme sono azzurre e più energetiche."
+],
+[
+"Che cos'è la combustione incandescente?",
+[
+"Combustione senza fiamma, con luce visibile sotto forma di braci",
+"Combustione con grandi fiamme",
+"Combustione che non produce calore",
+"Esplosione di un gas"
+],
+"Avviene in fase solida con emissione di luce."
+],
+[
+"Che cos'è la combustione spontanea?",
+[
+"Una combustione che inizia senza apporto di calore esterno",
+"Una combustione accesa con un fiammifero",
+"Una combustione che si spegne da sola",
+"Una combustione sott'acqua"
+],
+"Definizione del manuale CFBT."
+],
+[
+"Il CO2 (anidride carbonica) è infiammabile?",
+[
+"No, non è infiammabile ma è asfissiante",
+"Sì, molto",
+"Sì, ma solo sopra 600 °C",
+"Sì, come il CO"
+],
+"È più pesante dell'aria, incolore e inodore."
+],
+[
+"Quale gas ha il tipico odore di uova marce?",
+[
+"Acido solfidrico (H2S)",
+"Monossido di carbonio",
+"Anidride carbonica",
+"Azoto"
+],
+"È chiamato comunemente gas di fogna."
+],
+[
+"Quale gas si forma dalla pirolisi del PVC e dei cavi elettrici ed è molto corrosivo?",
+[
+"Acido cloridrico (HCl)",
+"Elio",
+"Ossigeno",
+"Metano"
+],
+"È incolore e non infiammabile."
+],
+[
+"Quale proprietà è nota dell'acido fluoridrico?",
+[
+"Attacca il vetro",
+"Spegne il fuoco",
+"È profumato",
+"È un ottimo combustibile"
+],
+"Attacca anche smalti, cemento, cuoio e metalli."
+],
+[
+"Che cos'è il limite inferiore di infiammabilità (LII)?",
+[
+"La minima concentrazione di vapori in aria che può bruciare",
+"La massima concentrazione che può bruciare",
+"La temperatura minima di accensione",
+"La pressione minima per bruciare"
+],
+"Sotto il LII manca combustibile."
+],
+[
+"Come si chiama l'intervallo tra limite inferiore e superiore di infiammabilità?",
+[
+"Campo d'infiammabilità",
+"Piano neutro",
+"Punto di fiamma",
+"Carico d'incendio"
+],
+"Al suo interno c'è il punto stechiometrico."
+],
+[
+"Il fumo può essere infiammabile?",
+[
+"Sì, con un'adeguata proporzione di calore e ossigeno",
+"No, mai",
+"Solo se è bianco",
+"Solo all'aperto"
+],
+"Il fumo contiene particelle e gas non completamente bruciati."
+],
+[
+"Quale tra questi è un'origine meccanica dell'energia di attivazione?",
+[
+"Lo sfregamento tra materiali",
+"Un fulmine",
+"La fermentazione",
+"Un corto circuito"
+],
+"Lo sfregamento genera calore e scintille."
+],
+[
+"Che cosa si intende per incendio ventilato?",
+[
+"Un incendio confinato con porte o finestre aperte o rotte e scambio di gas con l'esterno",
+"Un incendio all'aperto con vento",
+"Un incendio spento da un ventilatore",
+"Un incendio senza fumo"
+],
+"Lo scambio gassoso con l'esterno è agevolato."
+],
+[
+"Che cosa si intende per incendio con limitata ventilazione?",
+[
+"Un incendio con porte e finestre chiuse e intatte",
+"Un incendio con tutte le finestre aperte",
+"Un incendio all'aperto",
+"Un incendio in un capannone aperto"
+],
+"Lo scambio gassoso con l'esterno è praticamente inesistente."
+],
+[
+"In quale fase dell'incendio la temperatura aumenta in modo esponenziale?",
+[
+"Fase di crescita",
+"Fase di decadimento",
+"Dopo l'estinzione",
+"Mai"
+],
+"In crescita la pirolisi avanza e la temperatura sale rapidamente."
+],
+[
+"Perché l'incendio decade?",
+[
+"Perché il combustibile si consuma o la potenza non compensa le perdite di calore",
+"Perché aumenta l'ossigeno",
+"Perché sale la temperatura",
+"Perché si apre una finestra"
+],
+"Il compartimento perde temperatura nel tempo."
+],
+[
+"Che cos'è l'incendio di struttura?",
+[
+"Un incendio in cui brucia anche il contenitore, cioè l'edificio",
+"Un incendio limitato agli arredi",
+"Un incendio all'aperto",
+"Un incendio di un'auto"
+],
+"È tipico di edifici in legno o materiali combustibili."
+],
+[
+"La convezione è il trasferimento di calore attraverso...",
+[
+"Un liquido o un gas in movimento",
+"Il contatto diretto tra solidi",
+"Le onde elettromagnetiche",
+"Il vuoto"
+],
+"I fluidi caldi si espandono e salgono."
+],
+[
+"L'irraggiamento trasmette il calore attraverso...",
+[
+"Onde elettromagnetiche in tutte le direzioni",
+"Il contatto diretto",
+"Il movimento dell'aria",
+"L'acqua"
+],
+"Le onde possono essere riflesse o assorbite da una superficie."
+],
+[
+"I metalli, rispetto al calcestruzzo, sono...",
+[
+"Ottimi conduttori di calore",
+"Ottimi isolanti",
+"Non conducono il calore",
+"Uguali al calcestruzzo"
+],
+"Calcestruzzo e plastiche sono conduttori scadenti."
+],
+[
+"Che cosa succede al vapore acqueo prodotto da un getto su superfici calde che torna sugli operatori?",
+[
+"Può causare ustioni da vapore",
+"Li rinfresca",
+"Non ha effetti",
+"Spegne il fuoco alle loro spalle"
+],
+"Il vapore passa anche attraverso le parti permeabili dei DPI."
+],
+[
+"Perché il sistema di apertura antipanico del giaccone richiede formazione?",
+[
+"Perché attivato per errore potrebbe aprire il giaccone nel locale in fiamme",
+"Perché è difficile da indossare",
+"Perché pesa molto",
+"Perché si rompe facilmente"
+],
+"Serve per togliere velocemente il giaccone una volta all'esterno."
+],
+[
+"Che cosa riduce il potere isolante del completo antifiamma quando ci si inginocchia?",
+[
+"La compressione degli strati d'aria",
+"Il colore del tessuto",
+"L'altezza dell'operatore",
+"La luce"
+],
+"Le ustioni da compressione possono essere causate anche dall'autorespiratore."
+],
+[
+"Che cosa è il B-SAHF?",
+[
+"Un metodo per leggere l'incendio",
+"Un tipo di lancia",
+"Un DPI",
+"Una tecnica di ventilazione"
+],
+"Proposto dall'ufficiale australiano Shan Raffael, si pronuncia «Be Safe»."
+],
+[
+"Durante la progressione, se la situazione peggiora, che cosa si fa?",
+[
+"Si arretra continuando a dare impulsi nello strato dei gas",
+"Si corre verso il focolaio",
+"Si chiude la lancia e si aspetta",
+"Si toglie la maschera"
+],
+"Se la cappa diventa arancione o crolla a terra è troppo tardi per fuggire: ci si protegge."
+],
+[
+"L'attacco di transizione si esegue...",
+[
+"Dall'esterno, con getto dritto contro il soffitto attraverso un'apertura",
+"Dall'interno con getto nebulizzato largo",
+"Dal tetto con la schiuma",
+"Solo con l'estintore"
+],
+"Riduce la potenza dell'incendio prima dell'ingresso."
+],
+[
+"Che effetto ha un getto a cono largo diretto dall'esterno in una finestra da cui escono i gas?",
+[
+"Blocca l'uscita dei gas e li spinge verso l'interno",
+"Migliora l'uscita dei gas",
+"Non ha effetto",
+"Spegne subito l'incendio"
+],
+"I gas e il vapore cercano un'altra uscita, mettendo a rischio chi è dentro."
+],
+[
+"In un incendio di contenuto, dove si propaga il fuoco?",
+[
+"Negli spazi che collegano un vano all'altro",
+"Nella struttura dell'edificio",
+"Solo all'esterno",
+"Nel terreno"
+],
+"Il contenitore non partecipa alla combustione."
+],
+[
+"Durante l'intervento, chi stabilisce il progetto tattico secondo il manuale?",
+[
+"Il ROS dell'intervento",
+"L'autista dell'autopompa",
+"Il primo cittadino",
+"Il proprietario dell'edificio"
+],
+"Lo fa dopo aver valutato la situazione del sinistro."
+],
+[
+"Qual è il modo più importante per controllare lo stress da calore?",
+[
+"Reintegrare i liquidi persi con la sudorazione",
+"Togliere il casco",
+"Lavorare più veloce",
+"Mangiare zuccheri"
+],
+"L'indumento antincendio riduce la dissipazione del calore."
+],
+[
+"La leva della lancia a getto cavo va tenuta...",
+[
+"Tutta aperta o tutta chiusa",
+"Sempre a metà",
+"Socchiusa per regolare la portata",
+"Bloccata con il nastro"
+],
+"La portata si regola con il selettore, non chiudendo parzialmente la leva."
+],
+[
+"Quale fenomeno ha origine in un locale diverso, attiguo a quello dell'incendio?",
+[
+"L'esplosione dei fumi",
+"Il backdraft",
+"Il flashover",
+"Il rollover"
+],
+"I gas filtrano nei locali adiacenti e si miscelano con l'aria."
+],
+[
+"Con quale tecnica si riduce il flusso d'aria verso il fuoco mantenendo la porta socchiusa per la manichetta?",
+[
+"Il controllo della porta di accesso",
+"La ventilazione idraulica",
+"L'attacco massivo",
+"La VPP"
+],
+"Un pompiere all'esterno tiene la porta socchiusa alla larghezza della manichetta."
 ]
 ],
 "medio": [
@@ -8256,8 +8846,7 @@
 "Sì, se le finestre sono chiuse",
 "No, significa che è già spento"
 ],
-"Se ventilato, può reagire violentemente.",
-"CFBT"
+"Se ventilato, può reagire violentemente."
 ],
 [
 "Qual è la regolazione della lancia per il raffreddamento dei gas?",
@@ -8267,8 +8856,7 @@
 "Portata 250/500 l/min, cono 15°/30°",
 "Portata 100/250 l/min, cono 0°/15°"
 ],
-"Bassa portata, cono 30°/45°, lancia a 30°/45° rispetto al suolo.",
-"CFBT"
+"Bassa portata, cono 30°/45°, lancia a 30°/45° rispetto al suolo."
 ],
 [
 "Qual è la regolazione della lancia per l'attacco indiretto?",
@@ -8278,8 +8866,7 @@
 "Portata 100/250 l/min, cono 0°/15°",
 "Portata 50/100 l/min, getto pieno"
 ],
-"Portata medio-alta e angolo relativamente stretto per dare profondità al getto.",
-"CFBT"
+"Portata medio-alta e angolo relativamente stretto per dare profondità al getto."
 ],
 [
 "Qual è la regolazione della lancia per l'attacco diretto?",
@@ -8289,8 +8876,7 @@
 "Portata 50/150 l/min, cono 30°/45°",
 "Portata 250/500 l/min, cono 15°/30°"
 ],
-"Portata medio-bassa e getto stretto o dritto per bagnare i combustibili.",
-"CFBT"
+"Portata medio-bassa e getto stretto o dritto per bagnare i combustibili."
 ],
 [
 "Qual è la portata dell'attacco massivo?",
@@ -8300,8 +8886,7 @@
 "Media, 100-250 l/min",
 "Minima, sotto 50 l/min"
 ],
-"Grande portata per un tempo molto breve.",
-"CFBT"
+"Grande portata per un tempo molto breve."
 ],
 [
 "Quale movimento della lancia si usa nell'attacco indiretto?",
@@ -8311,8 +8896,7 @@
 "Getto fisso al centro",
 "Movimento a «X»"
 ],
-"Il movimento circolare a O distribuisce meglio il vapore.",
-"CFBT"
+"Il movimento circolare a O distribuisce meglio il vapore."
 ],
 [
 "Durante il raffreddamento dei gas con impulso lungo, verso dove si dirige la spazzata?",
@@ -8322,8 +8906,7 @@
 "Verso la porta d'ingresso",
 "Verso le pareti laterali vicine"
 ],
-"Si cerca profondità, lontano dagli operatori.",
-"CFBT"
+"Si cerca profondità, lontano dagli operatori."
 ],
 [
 "Che effetto ha l'impatto delle gocce sulle pareti durante il raffreddamento dei gas?",
@@ -8333,8 +8916,7 @@
 "Nessuno",
 "Fa salire il piano neutro"
 ],
-"Il vapore si espande con contrazione minima dei gas e il piano neutro scende.",
-"CFBT"
+"Il vapore si espande con contrazione minima dei gas e il piano neutro scende."
 ],
 [
 "Quale condizione è indispensabile per l'attacco massivo?",
@@ -8344,8 +8926,7 @@
 "Presenza di occupanti da proteggere col vapore",
 "Operatori nel flusso di uscita dei gas"
 ],
-"Senza aperture il vapore bollente torna sugli operatori.",
-"CFBT"
+"Senza aperture il vapore bollente torna sugli operatori."
 ],
 [
 "Qual è il compito della linea esterna tra gli stendimenti principali?",
@@ -8355,8 +8936,7 @@
 "Proteggere l'autopompa",
 "Alimentare la linea secondaria"
 ],
-"La linea esterna contiene la propagazione verso l'alto.",
-"CFBT"
+"La linea esterna contiene la propagazione verso l'alto."
 ],
 [
 "A che cosa serve la linea secondaria interna?",
@@ -8366,8 +8946,7 @@
 "A ventilare il locale",
 "A spegnere i focolai all'esterno"
 ],
-"Può intervenire in emergenza se la linea primaria va in crisi.",
-"CFBT"
+"Può intervenire in emergenza se la linea primaria va in crisi."
 ],
 [
 "Qual è la differenza tra calore e temperatura secondo il manuale?",
@@ -8487,8 +9066,7 @@
 "Perpendicolare al vento",
 "Indifferentemente"
 ],
-"Così si sfruttano i suoi effetti ed evitano conseguenze spiacevoli.",
-"CFBT"
+"Così si sfruttano i suoi effetti ed evitano conseguenze spiacevoli."
 ],
 [
 "Che caratteristiche ha il flusso freddo rispetto al flusso caldo?",
@@ -8508,8 +9086,607 @@
 "È vietato dalla legge",
 "Danneggia la lancia"
 ],
-"Le gocce possono precipitare anche ad alta temperatura.",
-"CFBT"
+"Le gocce possono precipitare anche ad alta temperatura."
+],
+[
+"Qual è la regolazione della lancia per il contenimento della propagazione?",
+[
+"Portata bassa 50/100 l/min",
+"Portata 400/500 l/min",
+"Portata 250/500 l/min",
+"Getto pieno a 1.000 l/min"
+],
+"Si raffreddano le superfici con angolo stretto (0/15°)."
+],
+[
+"Che differenza c'è tra contenimento della propagazione e attacco diretto?",
+[
+"Il contenimento evita che materiali non ancora accesi si inneschino",
+"Il contenimento spegne superfici già in fiamme",
+"Non c'è differenza",
+"Il contenimento si fa solo con schiuma"
+],
+"L'attacco diretto agisce sulle superfici già incendiate."
+],
+[
+"Qual è la regolazione dell'attacco di transizione?",
+[
+"Portata media, getto dritto contro il soffitto, lancia statica",
+"Portata bassa, cono 30°/45°, impulsi brevi",
+"Portata alta, lettere T, Z, O",
+"Portata bassa, cono 120°"
+],
+"La lancia rimane puntata su un punto fisso del soffitto."
+],
+[
+"Quanto durano gli impulsi nell'attacco di transizione?",
+[
+"Da 5 a 30 secondi",
+"Da 1 a 3 secondi",
+"Meno di 1 secondo",
+"Oltre 2 minuti"
+],
+"Seguono pause di 15-45 secondi."
+],
+[
+"Quando l'attacco di transizione NON va eseguito?",
+[
+"Quando il punto del focolaio è sconosciuto",
+"Quando le fiamme escono da una finestra",
+"Quando l'incendio è in fase avanzata",
+"Quando si prepara la VPP offensiva"
+],
+"Dirigere un getto nel fumo senza fiamme visibili ha effetti sconosciuti."
+],
+[
+"Che cosa hanno dimostrato gli studi UL e NIST sull'attacco di transizione?",
+[
+"Riduce la temperatura anche nelle stanze collegate da porte aperte",
+"Aumenta sempre la temperatura interna",
+"Non ha effetti sulle vittime",
+"Funziona solo con la schiuma"
+],
+"Contribuisce alla sopravvivenza delle vittime."
+],
+[
+"Nell'attacco di transizione, perché non bisogna colpire il davanzale?",
+[
+"Perché si rompe il getto prima del soffitto e si riduce l'efficacia",
+"Perché si rovina la lancia",
+"Perché aumenta la portata",
+"Perché si spegne la pompa"
+],
+"Crea anche condizioni di pericolo per chi è all'interno."
+],
+[
+"Qual è la regolazione della lancia per l'accesso attraverso una porta?",
+[
+"Portata bassa 50/150 l/min, getto 30/45°",
+"Portata 400/500 l/min, getto pieno",
+"Portata media, getto dritto",
+"Portata alta, cono 120°"
+],
+"Le stesse regolazioni del raffreddamento dei gas."
+],
+[
+"Con una porta che si apre spingendo, dove si mette il lancista?",
+[
+"Lato cerniere",
+"Lato maniglia",
+"Davanti alla porta",
+"Dietro l'assistente"
+],
+"L'assistente sta dal lato maniglia; per tirare le posizioni si invertono."
+],
+[
+"Con una porta che si apre tirando, dove si mette l'assistente?",
+[
+"Lato cerniere",
+"Lato maniglia",
+"Davanti alla porta",
+"Sul pianerottolo superiore"
+],
+"Il lancista sta dal lato maniglia."
+],
+[
+"Durante l'apertura della porta, che cosa fa il lancista?",
+[
+"Un impulso in profondità verso l'angolo superiore del locale",
+"Un getto pieno a terra",
+"Nessuna erogazione",
+"Un getto verso l'assistente"
+],
+"Così valuta temperatura dello strato dei gas ed evaporazione."
+],
+[
+"Se l'ambiente termico è molto pericoloso, come si spinge la porta?",
+[
+"Con il manico di un attrezzo, per non portare il braccio nella zona calda",
+"Con un calcio",
+"Con la lancia",
+"Con la spalla"
+],
+"Si può usare anche un cordino o una fettuccia per trattenere la porta."
+],
+[
+"Qual è la regolazione della lancia nella posizione di protezione?",
+[
+"Portata alta 400/500 l/min, cono alla massima apertura (120°)",
+"Portata bassa, getto dritto",
+"Portata media, cono 30°",
+"Lancia chiusa"
+],
+"«Tutte le regolazioni a sinistra!»"
+],
+[
+"Quale vantaggio ha l'antiventilazione?",
+[
+"Riduce la potenza dell'incendio ed evita che i gas invadano altri comparti",
+"Migliora sempre la visibilità",
+"Fa salire il piano neutro",
+"Raffredda l'ambiente all'istante"
+],
+"Proteggere scale e corridoi comuni deve essere prioritario."
+],
+[
+"Quale inconveniente ha l'antiventilazione?",
+[
+"Il piano neutro scende fino al suolo ostacolando la visibilità",
+"Aumenta la potenza dell'incendio",
+"Spinge i gas sulle scale",
+"Consuma molta acqua"
+],
+"Negli incendi sottoventilati questo effetto è già presente."
+],
+[
+"Qual è uno dei vantaggi delle tende bloccafumo?",
+[
+"Rendono unidirezionale un flusso bidirezionale",
+"Spengono l'incendio",
+"Sostituiscono la manichetta",
+"Aumentano l'ossigeno"
+],
+"Limitano anche l'accesso di ossigeno e lasciano passare la manichetta in basso."
+],
+[
+"Quale percentuale dei gas combustibili può evacuare la ventilazione naturale?",
+[
+"Fino al 50%",
+"Fino al 5%",
+"Il 100%",
+"Nessuna"
+],
+"Mira anche a recuperare visibilità e ridurre la temperatura."
+],
+[
+"Perché oggi la ventilazione naturale ha efficienza limitata?",
+[
+"Le pressioni dell'incendio sono ridotte e i combustibili moderni reagiscono rapidamente alla ventilazione",
+"Perché le finestre sono troppo grandi",
+"Perché manca il vento",
+"Perché è vietata"
+],
+"Il tempo per evacuare i gas prima della crescita è poco."
+],
+[
+"Quale tipo di ventilazione naturale è più efficiente?",
+[
+"Verticale",
+"Orizzontale",
+"Sono uguali",
+"Nessuna delle due"
+],
+"L'orizzontale ha efficienza molto limitata."
+],
+[
+"Nella ventilazione verticale, dove va fatta l'apertura di uscita?",
+[
+"Il più vicino possibile al focolaio, nel punto più alto",
+"Il più lontano possibile dal fuoco",
+"Al piano terra",
+"In cantina"
+],
+"Lì le pressioni generate dall'incendio sono massime."
+],
+[
+"Perché la ventilazione verticale del tetto è difficile in Europa?",
+[
+"Molte strutture non sono perforabili",
+"È vietata dalla legge",
+"Mancano le autoscale",
+"Il clima è troppo freddo"
+],
+"È molto usata in Nordamerica con coperture in legno."
+],
+[
+"Quale rapporto tra entrata e uscita è consigliato nella ventilazione naturale verticale?",
+[
+"Entrata almeno uguale all'uscita e fino al doppio",
+"Entrata metà dell'uscita",
+"Entrata chiusa",
+"Uscita doppia dell'entrata"
+],
+"Non si deve mai ridurre l'uscita per ottenere il rapporto."
+],
+[
+"Nella ventilazione orizzontale, quale apertura di uscita rende di più a parità di dimensione?",
+[
+"Quella posta più in alto",
+"Quella posta più in basso",
+"Quella più lontana dal focolaio",
+"Sono tutte uguali"
+],
+"In alto il differenziale di pressione è maggiore."
+],
+[
+"Quale rischio è sempre presente nella ventilazione orizzontale?",
+[
+"L'innesco dei gas alle spalle della squadra",
+"Il crollo del tetto",
+"L'allagamento",
+"La mancanza di acqua"
+],
+"La squadra avanza sotto una cappa di gas caldi."
+],
+[
+"Nella ventilazione idraulica, che angolo del getto si usa?",
+[
+"70° - 100°",
+"0° - 15°",
+"Getto pieno",
+"30° - 45°"
+],
+"Il getto deve coprire l'85-90% dell'apertura."
+],
+[
+"Nella ventilazione idraulica, a che distanza si tiene la lancia dall'apertura?",
+[
+"Circa 60 cm all'interno",
+"Circa 5 m",
+"A contatto con il vetro",
+"Dal piano di sotto"
+],
+"Il getto deve coprire gran parte della finestra."
+],
+[
+"Che cosa prevede il metodo finlandese di ventilazione idraulica?",
+[
+"Lancia fuori dalla finestra, cono aperto, poi arretrare finché il getto lambisce i bordi",
+"Lancia al centro della stanza puntata a terra",
+"Getto pieno contro il soffitto",
+"Lancia chiusa e ventilatore"
+],
+"Riduce i danni d'acqua secondari all'interno."
+],
+[
+"Qual è un rischio della ventilazione idraulica usata più volte?",
+[
+"Mettere in crisi le risorse idriche",
+"Provocare un flashover",
+"Bloccare la porta",
+"Spegnere la pompa"
+],
+"Se mal utilizzata aumenta anche i danni d'acqua."
+],
+[
+"Perché nelle comunicazioni radio va limitato il traffico non necessario?",
+[
+"Può ostacolare le comunicazioni essenziali, come una richiesta di soccorso",
+"Consuma le batterie",
+"È vietato di notte",
+"Disturba la termocamera"
+],
+"Il ricevente deve sempre confermare le informazioni importanti."
+],
+[
+"Chi ha pubblicato la regola «due dentro, due fuori»?",
+[
+"L'OSHA",
+"Il NIST",
+"La NFPA 921",
+"L'UL"
+],
+"Occupational Safety and Health Administration."
+],
+[
+"Quale norma NFPA stabilisce i principi di sicurezza dei vigili del fuoco citati nel manuale?",
+[
+"NFPA 1500",
+"NFPA 921",
+"NFPA 1410",
+"NFPA 1964"
+],
+"Ruota intorno a tre concetti di gestione del rischio."
+],
+[
+"Quale norma europea riguarda le lance a mano?",
+[
+"EN 15182",
+"EN 13565",
+"NFPA 1964",
+"UNI EN ISO 13943"
+],
+"Emanata nel 2007 e aggiornata nel 2010."
+],
+[
+"Quale norma statunitense riguarda le lance a mano nebulizzate?",
+[
+"NFPA 1964",
+"NFPA 1500",
+"NFPA 921",
+"EN 15182"
+],
+"Prima edizione 1988, rivista ogni 5 anni."
+],
+[
+"Secondo la NFPA 1964, una lancia a mano ha portata nominale...",
+[
+"Minore di 1.350 l/min",
+"Maggiore di 1.350 l/min",
+"Esattamente 500 l/min",
+"Minore di 100 l/min"
+],
+"Sopra 1.350 l/min si parla di monitore."
+],
+[
+"A che cosa serve la posizione «spurgo» (flush) della lancia?",
+[
+"Ad aprire completamente l'ugello per far passare piccoli detriti",
+"A chiudere la lancia",
+"A ridurre la portata al minimo",
+"A scaricare la pressione dalla pompa"
+],
+"Evita interruzioni del getto e variazioni di portata."
+],
+[
+"Che cosa succede alle goccioline se la leva della lancia è in posizione intermedia?",
+[
+"Il getto si perturba e le gocce perdono qualità",
+"Il getto migliora",
+"La portata aumenta",
+"Non succede nulla"
+],
+"Il rendimento della lancia diminuisce."
+],
+[
+"Quale indicatore suggerisce un flashover imminente?",
+[
+"Lingue di gas infiammati (rollover) nello strato dei gas",
+"Fumo bianco leggero",
+"Locale freddo",
+"Piano neutro alto e stabile"
+],
+"Altri segni: fumo denso e scuro, alte temperature, superfici che pirolizzano."
+],
+[
+"Quale indicatore precede un'esplosione di fumo?",
+[
+"Fumo caldo non troppo denso in uno spazio fuori dalla zona dell'incendio",
+"Fiamme vivaci nel locale di origine",
+"Fumo nero denso con pulsazioni",
+"Assenza di fumo ovunque"
+],
+"C'è anche una miscela omogenea di gas di combustione e aria."
+],
+[
+"Come si previene un'esplosione di fumo?",
+[
+"Ventilando, evitando fonti d'ignizione e raffreddando la miscela",
+"Chiudendo tutte le aperture e aspettando",
+"Entrando con una torcia a fiamma",
+"Aprendo il gas"
+],
+"Bisogna impedire l'accumulo di gas ed espellerli."
+],
+[
+"Quale soluzione operativa è indicata quando il backdraft è imminente?",
+[
+"Lasciare che si produca con il personale all'esterno in posizione difensiva",
+"Entrare subito con la lancia",
+"Aprire tutte le finestre basse",
+"Accendere i ventilatori dentro"
+],
+"Il backdraft va evitato a ogni costo."
+],
+[
+"Perché un'apertura nella parte alta del compartimento aiuta a prevenire il backdraft?",
+[
+"Non si crea la corrente di convezione che miscela gas e aria",
+"Fa entrare più aria in basso",
+"Aumenta la temperatura",
+"Fa scendere il piano neutro"
+],
+"È applicabile soprattutto in strutture leggere in legno."
+],
+[
+"Che cosa significa che il flashover è un «processo»?",
+[
+"È una condizione a cui si arriva al termine di un'evoluzione dell'incendio",
+"È un evento senza cause",
+"È un'esplosione istantanea senza preavviso",
+"È una tecnica di estinzione"
+],
+"Se non si interviene, quando si vedono i segni è spesso troppo tardi."
+],
+[
+"Che cosa crea il flusso freddo entrante in un compartimento ventilato?",
+[
+"Una zona dove il personale è protetto dall'esposizione termica",
+"Una zona di gas infiammabili",
+"Un aumento di temperatura",
+"Un'atmosfera tossica"
+],
+"Le aree di flusso freddo sono le più sicure."
+],
+[
+"Entrare da un'apertura con flusso esclusivamente in uscita è...",
+[
+"Una scelta sconsiderata: espone a calore, fenomeni rapidi e visibilità nulla",
+"La scelta migliore",
+"Indifferente",
+"Obbligatorio"
+],
+"Meglio entrare da un'apertura con flusso unidirezionale in entrata."
+],
+[
+"Se fumo o fiamme escono da tutta l'altezza di un'apertura, che cosa indica di solito?",
+[
+"Un punto di uscita in un flusso unidirezionale, con ingresso dell'aria altrove",
+"Un ingresso dell'aria",
+"Un incendio spento",
+"Un flusso bidirezionale"
+],
+"L'ingresso dell'aria si trova in un'altra parte della struttura."
+],
+[
+"Nella fase di pieno sviluppo, come si comporta la curva di temperatura?",
+[
+"Raggiunge il limite e resta stabile per un certo tempo",
+"Scende rapidamente",
+"Sale in modo esponenziale",
+"Oscilla senza regola"
+],
+"La potenza è determinata dalla mancanza di ossigeno."
+],
+[
+"Una maggiore altezza del soffitto, a parità di combustibile, comporta...",
+[
+"Più ossigeno disponibile e minore irraggiamento ai combustibili",
+"Meno ossigeno disponibile",
+"Temperature più alte",
+"Flashover più rapido"
+],
+"Aumentano anche le perdite di calore e il volume da scaldare."
+],
+[
+"Che cosa significa inerzia termica dell'ambiente?",
+[
+"La capacità di accumulare calore, che influisce sulla durata delle fasi",
+"La velocità del vento",
+"La resistenza della porta",
+"Il peso dei mobili"
+],
+"In crescita l'ambiente assorbe energia, poi la restituisce."
+],
+[
+"Come si comportano i flussi caldo e freddo in termini di massa e volume?",
+[
+"Massa simile, ma il flusso caldo ha volume maggiore",
+"Massa e volume identici",
+"Il flusso freddo ha volume maggiore",
+"Il flusso caldo ha massa doppia"
+],
+"Principio di conservazione della massa: i gas caldi sono dilatati."
+],
+[
+"Quale legge descrive il rapporto tra temperatura assoluta, volume e pressione di un gas?",
+[
+"Le leggi dei gas perfetti",
+"La regola di Thornton",
+"L'equazione di Kawagoe",
+"Il principio di Le Chatelier"
+],
+"Spiegano il comportamento di fumo e vapore."
+],
+[
+"A pressione costante, il volume di un gas rispetto alla temperatura assoluta è...",
+[
+"Direttamente proporzionale",
+"Inversamente proporzionale",
+"Indipendente",
+"Sempre costante"
+],
+"Per questo i gas caldi si espandono."
+],
+[
+"Che cosa causa la forza di galleggiamento termico in un incendio?",
+[
+"Esclusivamente la temperatura",
+"Il colore del fumo",
+"La composizione dei mobili",
+"La pressione dell'acqua"
+],
+"I gas caldi sono meno densi e salgono."
+],
+[
+"Che effetto ha il vento su un incendio con finestre esposte?",
+[
+"Lo sovralimenta e ne favorisce la propagazione",
+"Lo spegne sempre",
+"Non ha effetti",
+"Fa scendere la temperatura"
+],
+"L'aria turbolenta miscela gas e aria con combustione quasi completa."
+],
+[
+"Un tetto piano, in presenza di vento, è sottoposto a...",
+[
+"Pressione negativa su tutta la superficie",
+"Pressione positiva su tutta la superficie",
+"Nessuna pressione",
+"Pressione positiva solo al centro"
+],
+"Le pareti hanno pressione positiva sopravento e negativa sottovento."
+],
+[
+"In un ILV, aumentando la ventilazione, che cosa accade?",
+[
+"L'incendio aumenta potenza fino al flashover indotto dalla ventilazione",
+"L'incendio si spegne",
+"Il fumo diventa bianco",
+"La temperatura scende subito"
+],
+"I gas troppo ricchi rientrano nel campo d'infiammabilità."
+],
+[
+"Durante il flashover, che cosa si produce?",
+[
+"Un picco di potenza, una leggera sovrappressione e forte irraggiamento",
+"Un calo di temperatura",
+"La scomparsa delle fiamme",
+"Un forte calo di pressione"
+],
+"Va evitato con i pompieri all'interno."
+],
+[
+"Che cosa può fare lo stress da calore in meno di un'ora di lavoro con caldo umido?",
+[
+"Ridurre notevolmente resistenza muscolare, attenzione e lucidità",
+"Migliorare la concentrazione",
+"Nessun effetto",
+"Aumentare la forza"
+],
+"Dopo 2 ore possono comparire crampi, nausea e vertigini."
+],
+[
+"Nell'attacco massivo, da dove comincia sempre l'erogazione?",
+[
+"Dall'alto",
+"Dal basso",
+"Dal centro",
+"Da destra"
+],
+"Si tratta prima la zona gassosa e poi la zona solida."
+],
+[
+"Quale tecnica si preferisce in genere se un incendio non ha ancora rotto la maggior parte delle finestre?",
+[
+"L'attacco interno",
+"L'attacco di transizione",
+"L'attacco massivo dall'esterno",
+"Attendere senza intervenire"
+],
+"Probabilmente è ancora in fase di crescita."
+],
+[
+"Che cosa permette l'organizzazione in binomi?",
+[
+"Sicurezza e facile rotazione delle squadre",
+"Di lavorare da soli",
+"Di usare meno acqua",
+"Di evitare le radio"
+],
+"Una coppia può sostituirne un'altra, ad esempio per il cambio bombole."
 ]
 ],
 "difficile": [
@@ -8561,8 +9738,7 @@
 "15 MW",
 "50 MW"
 ],
-"Tabella 2 del manuale.",
-"CFBT"
+"Tabella 2 del manuale."
 ],
 [
 "Quale percentuale del calore della fiamma va per convezione nel pennacchio?",
@@ -8592,8 +9768,7 @@
 "Circa 818 kJ",
 "Circa 13,1 MJ"
 ],
-"343 kJ per scaldarla a 100 °C più 2.257 kJ di calore latente.",
-"CFBT"
+"343 kJ per scaldarla a 100 °C più 2.257 kJ di calore latente."
 ],
 [
 "Qual è il calore latente di vaporizzazione dell'acqua indicato nel manuale?",
@@ -8603,8 +9778,7 @@
 "4,183 kJ/kg",
 "818 kJ/kg"
 ],
-"È il calore per trasformare 1 kg d'acqua in vapore senza variare la temperatura.",
-"CFBT"
+"È il calore per trasformare 1 kg d'acqua in vapore senza variare la temperatura."
 ],
 [
 "Quanti litri di vapore produce circa 1 litro d'acqua a 100 °C?",
@@ -8614,8 +9788,7 @@
 "3.900",
 "16.000"
 ],
-"A 600 °C l'espansione arriva a 3.900 litri.",
-"CFBT"
+"A 600 °C l'espansione arriva a 3.900 litri."
 ],
 [
 "Qual è la dimensione ottimale della goccia stimata dal manuale per gli ambienti abituali?",
@@ -8625,8 +9798,7 @@
 "Sotto 0,01 mm",
 "Oltre 1 cm"
 ],
-"È l'equilibrio ideale tra gittata e assorbimento di energia.",
-"CFBT"
+"È l'equilibrio ideale tra gittata e assorbimento di energia."
 ],
 [
 "Riducendo del 50% il diametro delle goccioline, la superficie di contatto...",
@@ -8636,8 +9808,7 @@
 "Resta uguale",
 "Raddoppia soltanto"
 ],
-"Gocce più fini assorbono meglio il calore.",
-"CFBT"
+"Gocce più fini assorbono meglio il calore."
 ],
 [
 "Quanti secondi devono restare in sospensione le goccioline per raffreddare efficacemente i gas?",
@@ -8647,8 +9818,7 @@
 "20 - 30 secondi",
 "Oltre un minuto"
 ],
-"Così vaporizzano nello strato dei gas.",
-"CFBT"
+"Così vaporizzano nello strato dei gas."
 ],
 [
 "Quale portata minima per la progressione interna ha stabilito per legge la Francia?",
@@ -8658,8 +9828,7 @@
 "100 l/min",
 "1.000 l/min"
 ],
-"La NFPA 1410 negli USA indica invece 378 l/min (100 galloni).",
-"CFBT"
+"La NFPA 1410 negli USA indica invece 378 l/min (100 galloni)."
 ],
 [
 "Che cos'è la «portata critica»?",
@@ -8669,8 +9838,7 @@
 "La portata media dell'intervento",
 "La portata col minimo consumo d'acqua"
 ],
-"Sotto la portata critica l'incendio decade solo quando finisce il combustibile.",
-"CFBT"
+"Sotto la portata critica l'incendio decade solo quando finisce il combustibile."
 ],
 [
 "Che cos'è la «portata ottimale»?",
@@ -8680,8 +9848,7 @@
 "La minima per l'estinzione",
 "Il consumo totale diviso per il tempo"
 ],
-"Da qui la massima «molta portata e poca acqua».",
-"CFBT"
+"Da qui la massima «molta portata e poca acqua»."
 ],
 [
 "Entro quale portata regolabile devono arrivare le lance delle linee primaria e secondaria?",
@@ -8691,8 +9858,7 @@
 "Fino a 1.000 l/min",
 "Fino a 150 l/min"
 ],
-"Entrambe le linee devono avere una lancia a getto cavo regolabile fino a 400/500 l/min.",
-"CFBT"
+"Entrambe le linee devono avere una lancia a getto cavo regolabile fino a 400/500 l/min."
 ],
 [
 "Prima di qualunque azione interna, di quale linea deve disporre la squadra d'attacco?",
@@ -8702,8 +9868,7 @@
 "Una linea da 70 mm a schiuma",
 "Nessuna linea, basta l'estintore"
 ],
-"Nessuna azione interna senza linea da 45 mm in pressione.",
-"CFBT"
+"Nessuna azione interna senza linea da 45 mm in pressione."
 ],
 [
 "Quanti litri d'acqua servono per saturare di vapore una stanza di 30 m² alta 2,5 m (espansione 1:1500)?",
@@ -8713,8 +9878,7 @@
 "20 litri",
 "500 litri"
 ],
-"Volume 75 m³ diviso 1,5 = 50 litri.",
-"CFBT"
+"Volume 75 m³ diviso 1,5 = 50 litri."
 ],
 [
 "Con 500 l/min, quanti secondi di erogazione servono per 50 litri nell'attacco indiretto?",
@@ -8724,8 +9888,7 @@
 "15 secondi",
 "60 secondi"
 ],
-"50 l x 60 s / 500 l/min = 6 s.",
-"CFBT"
+"50 l x 60 s / 500 l/min = 6 s."
 ],
 [
 "Qual è la durata degli impulsi nel raffreddamento dei gas secondo le tendenze più recenti?",
@@ -8735,8 +9898,7 @@
 "Oltre 20 secondi",
 "Esattamente 10 secondi"
 ],
-"La tecnica originale usava impulsi di 1 secondo, oggi allungati fino a 5.",
-"CFBT"
+"La tecnica originale usava impulsi di 1 secondo, oggi allungati fino a 5."
 ],
 [
 "Nell'attacco indiretto, quanto dura il periodo di pausa tra le applicazioni?",
@@ -8746,8 +9908,7 @@
 "1-2 secondi",
 "Oltre 5 minuti"
 ],
-"La pausa permette al vapore di distribuirsi.",
-"CFBT"
+"La pausa permette al vapore di distribuirsi."
 ],
 [
 "Quale lettera dell'attacco massivo si può usare in un corridoio?",
@@ -8757,8 +9918,7 @@
 "La Z",
 "Nessuna"
 ],
-"La Z in un volume medio, la O per spazzare fuoco, gas e pareti.",
-"CFBT"
+"La Z in un volume medio, la O per spazzare fuoco, gas e pareti."
 ],
 [
 "Quale frazione combustibile è necessaria, secondo molti autori, per un backdraft?",
@@ -8818,8 +9978,7 @@
 "1,2 MJ",
 "36 MJ"
 ],
-"1,2 kg/m³ x 3,0 MJ/kg di aria = 3,6 MJ/m³.",
-"CFBT"
+"1,2 kg/m³ x 3,0 MJ/kg di aria = 3,6 MJ/m³."
 ],
 [
 "Quali valori di portata specifica indicano gli studi di Grimwood e Barnett?",
@@ -8829,8 +9988,7 @@
 "Da 0,4 a 0,8 l/min/m²",
 "Da 400 a 800 l/min/m²"
 ],
-"Analisi su oltre 5.000 incendi.",
-"CFBT"
+"Analisi su oltre 5.000 incendi."
 ],
 [
 "Con una velocità del vento di 6 m/s, che differenziale di pressione si genera tra facciate opposte?",
@@ -8850,8 +10008,607 @@
 "1,99 MW",
 "41,6 MW"
 ],
-"Equazione di Kawagoe: 0,092 x 16 x 1,6 x √2.",
-"CFBT"
+"Equazione di Kawagoe: 0,092 x 16 x 1,6 x √2."
+],
+[
+"Fino a quanti litri l'ora può sudare un vigile del fuoco durante un'operazione faticosa?",
+[
+"Fino a 1,8 litri",
+"Fino a 0,2 litri",
+"Fino a 10 litri",
+"Fino a 5 litri"
+],
+"Con la sudorazione aumenta rapidamente il rischio di lesioni da umidità."
+],
+[
+"Dopo quanto tempo, con caldo umido, gli effetti dello stress da calore possono diventare gravi (mal di testa, nausea, vertigini)?",
+[
+"Dopo circa 2 ore",
+"Dopo 5 minuti",
+"Dopo 12 ore",
+"Mai"
+],
+"Nei casi più gravi l'ipertermia porta a collasso e perdita di coscienza."
+],
+[
+"Fino a quando ci si deve reidratare dopo lo sforzo, secondo il manuale?",
+[
+"Fino alla comparsa dello stimolo della minzione",
+"Fino a quando passa la sete",
+"Per 5 minuti",
+"Non serve reidratarsi dopo"
+],
+"Bisogna bere prima, durante e dopo."
+],
+[
+"In che anni l'OSHA ha pubblicato la regola «due dentro, due fuori»?",
+[
+"Intorno agli anni '90",
+"Negli anni '50",
+"Nel 2015",
+"Nel 1917"
+],
+"Le grandi città hanno iniziato così oltre 20 anni fa."
+],
+[
+"Secondo la NFPA 1964, fino a quale portata e pressione si considerano le lance a mano?",
+[
+"1.325 l/min a 6,9 bar",
+"500 l/min a 3 bar",
+"7.570 l/min a 10 bar",
+"100 l/min a 1 bar"
+],
+"I monitori manuali arrivano fino a 7.570 l/min."
+],
+[
+"A quanti litri corrisponde 1 gallone americano?",
+[
+"3,785 litri",
+"4,546 litri",
+"1 litro",
+"10 litri"
+],
+"Nota della NFPA 1964 nel manuale."
+],
+[
+"In che anno è stata emanata la prima versione della EN 15182?",
+[
+"2007",
+"1988",
+"2017",
+"1995"
+],
+"Primo aggiornamento nel 2010."
+],
+[
+"Nella ventilazione naturale verticale a 500 °C, che rendimento si ha con R = 0,5 (entrata doppia dell'uscita)?",
+[
+"90%",
+"50%",
+"71%",
+"10%"
+],
+"Con R = 1 il rendimento è 71%, con R = 2 il 50%."
+],
+[
+"Nella ventilazione verticale a 500 °C, che rendimento si ha con R = 1?",
+[
+"71%",
+"90%",
+"50%",
+"100%"
+],
+"R è il rapporto tra uscita dei gas e entrata dell'aria."
+],
+[
+"Nella ventilazione idraulica, quanta parte dell'apertura deve coprire il getto?",
+[
+"L'85-90%",
+"Il 10-20%",
+"Il 50%",
+"Il 100% con getto pieno"
+],
+"Con angolo di 70°-100° e lancia a circa 60 cm."
+],
+[
+"In un edificio tipico con incendio ventilato in pieno sviluppo, che differenziali di pressione si hanno?",
+[
+"Da -15 Pa in basso a +30 Pa in alto",
+"Da -1.000 a +1.000 Pa",
+"Da 0 a +5 Pa",
+"Da -100 a 0 Pa"
+],
+"Sotto il piano neutro la pressione è negativa."
+],
+[
+"Quanto vale la pressione atmosferica in condizioni ideali?",
+[
+"101.325 Pa",
+"1.013 Pa",
+"10.000 Pa",
+"1.000.000 Pa"
+],
+"1 Pa equivale circa alla pressione di un foglio A4 su un tavolo."
+],
+[
+"Se la velocità del vento passa da 1 a 10 m/s, la pressione sul lato sopravento aumenta di circa...",
+[
+"100 volte",
+"10 volte",
+"2 volte",
+"1.000 volte"
+],
+"La pressione del vento è proporzionale al quadrato della velocità."
+],
+[
+"Che cosa succede ai segni esterni di fumo quando un incendio raggiunge il regime ILV?",
+[
+"Spariscono, perché la pressione interna diventa negativa",
+"Aumentano molto",
+"Diventano bianchi",
+"Diventano fiamme"
+],
+"L'assenza di fumo non significa assenza di incendio."
+],
+[
+"Nell'esempio di Kawagoe con porta aperta solo 10 cm, che potenza ha l'incendio?",
+[
+"0,52 MW",
+"4,16 MW",
+"1,99 MW",
+"5,2 MW"
+],
+"L'area dell'apertura scende a 0,2 m²."
+],
+[
+"Che potenza ha l'esempio di polistirene che brucia a 50 g/s (39,85 MJ/kg)?",
+[
+"Circa 1,99 MW",
+"Circa 0,5 MW",
+"Circa 20 MW",
+"Circa 4,16 MW"
+],
+"Q = 0,05 kg/s x 39,85 MJ/kg."
+],
+[
+"Quanta acqua serve, con rendimento 100%, per raffreddare da 500 a 200 °C i gas dello strato superiore di un locale 5x5x2,5 m con piano neutro a 1,25 m?",
+[
+"Circa 1,43 litri",
+"Circa 14,3 litri",
+"Circa 50 litri",
+"Circa 0,1 litri"
+],
+"Massa dei gas 14,375 kg x 1,0 kJ/kg x 300 °C / 3.000 kJ/kg."
+],
+[
+"Quanta acqua serve per raffreddare da 500 a 200 °C i 5 mm superficiali di 250 kg di pannelli di legno (esempio del manuale)?",
+[
+"Circa 10,2 litri",
+"Circa 1,4 litri",
+"Circa 100 litri",
+"Circa 50 litri"
+],
+"250 kg x 0,49 kJ/kg x 300 °C = 36.750 kJ, diviso 2.600 kJ."
+],
+[
+"Quanto vale il calore specifico dei gas di combustione indicato nel manuale?",
+[
+"1,0 kJ/kg°C",
+"4,183 kJ/kg°C",
+"0,49 kJ/kg°C",
+"2.257 kJ/kg°C"
+],
+"È circa quattro volte inferiore a quello dell'acqua."
+],
+[
+"Quanta energia serve per portare 1 litro d'acqua da 18 a 100 °C?",
+[
+"343 kJ",
+"2.257 kJ",
+"818 kJ",
+"4,183 kJ"
+],
+"Calore specifico dell'acqua a 18 °C: 4,183 kJ/kg."
+],
+[
+"Qual è l'efficienza del raffreddamento dello strato dei gas con lance a getto cavo indicata da diversi autori?",
+[
+"Tra il 50 e il 70%",
+"Tra il 5 e il 10%",
+"Il 100%",
+"Tra il 90 e il 99%"
+],
+"Dipende da ambiente, addestramento e altre condizioni."
+],
+[
+"Raddoppiando la dimensione della goccia, che cosa succede alla superficie di contatto rispetto all'acqua contenuta?",
+[
+"Diminuisce di quattro volte",
+"Raddoppia",
+"Resta uguale",
+"Diminuisce della metà"
+],
+"Una goccia fine assorbe energia meglio."
+],
+[
+"Nel raffreddamento dei gas, che cosa succede se meno del 30% dell'acqua evapora nello strato dei gas?",
+[
+"Si ha una chiara espansione e si perde l'equilibrio termico",
+"I gas si contraggono molto",
+"Il piano neutro sale",
+"Non cambia nulla"
+],
+"Tra il 30 e il 100% il volume finale resta uguale o minore."
+],
+[
+"Nella tecnica originale svedese di raffreddamento dei gas, quali parametri si usavano?",
+[
+"Impulsi di 1 secondo, cono 45° e angolo di 75° sull'orizzontale",
+"Impulsi di 20 secondi, getto dritto",
+"Impulsi di 5 secondi, cono 120°",
+"Getto continuo a 0°"
+],
+"Oggi si allungano gli impulsi e si chiude il cono a 30°."
+],
+[
+"Nella spazzata del raffreddamento dei gas aggiornato, di quanto si muove la lancia?",
+[
+"Da 1 a 5 metri",
+"Da 10 a 20 centimetri",
+"Oltre 10 metri",
+"La lancia è ferma"
+],
+"Con impulsi da 1 a 5 secondi."
+],
+[
+"Perché le misure di temperatura dei gas legate al CO sono screditate come metodo di valutazione?",
+[
+"Il CO raramente supera il 5% e non condiziona tutta la massa dei gas",
+"Il CO non si misura con la termocamera",
+"Il CO è sempre al 50%",
+"Il CO non brucia mai"
+],
+"L'infiammabilità dipende da molte variabili non misurabili sul posto."
+],
+[
+"Che durata hanno gli impulsi nell'attacco massivo?",
+[
+"1 - 3 secondi",
+"15 - 45 secondi",
+"5 - 30 secondi",
+"Oltre un minuto"
+],
+"Grande portata per tempo molto breve, poi rifinitura."
+],
+[
+"Quale inconveniente ha l'attacco massivo legato alle gocce?",
+[
+"Zona gassosa e zona solida si raffreddano con gocce della stessa taglia",
+"Usa gocce troppo piccole ovunque",
+"Non produce vapore",
+"Richiede schiuma"
+],
+"Inoltre la chiusura veloce provoca forti colpi d'ariete."
+],
+[
+"Quale lettera dell'attacco massivo è probabilmente la più utilizzata?",
+[
+"La O",
+"La T",
+"La Z",
+"La X"
+],
+"Permette di spazzare fuoco, gas di combustione e pareti."
+],
+[
+"In quale tipo di volume si usa la «Z» nell'attacco massivo?",
+[
+"Un volume medio, con spazzata centrata sul focolaio",
+"Un corridoio",
+"Un capannone enorme",
+"Una cantina allagata"
+],
+"La T è per i corridoi."
+],
+[
+"Per saturare di vapore un locale di 75 m³, con 300 l/min quanti secondi di erogazione servono?",
+[
+"10 secondi",
+"30 secondi",
+"6 secondi",
+"15 secondi"
+],
+"50 litri x 60 / 300 l/min = 10 s."
+],
+[
+"A che percentuale di ossigeno, secondo l'articolo sui fenomeni, cominciano a sparire le fiamme vive?",
+[
+"Intorno al 12-15%",
+"Intorno al 30%",
+"Intorno al 21%",
+"Intorno al 2%"
+],
+"Le braci resistono a livelli di ossigeno molto più bassi."
+],
+[
+"Secondo l'articolo sui fenomeni, in quanto tempo un incendio apparentemente calmo può arrivare alle condizioni di flashover?",
+[
+"15-20 secondi",
+"15-20 minuti",
+"2-3 ore",
+"1 secondo"
+],
+"Per questo il flashover va considerato un processo."
+],
+[
+"Quale temperatura dello strato dei fumi si usa in genere come riferimento per il flashover?",
+[
+"Circa 600 °C",
+"Circa 100 °C",
+"Circa 1.500 °C",
+"Circa 50 °C"
+],
+"Insieme all'irraggiamento delle fiamme."
+],
+[
+"Nell'esempio dell'hotel di Londra, dove si accumulò il fumo che causò l'esplosione?",
+[
+"Nell'intercapedine del controsoffitto della sala conferenze",
+"Nella sauna stessa",
+"Nel vano scala",
+"Nel garage"
+],
+"La miscela si innescò pochi minuti dopo l'allarme."
+],
+[
+"Che percentuale di ossigeno nella miscela con i gas di combustione cita l'articolo come miscela «perfetta» per l'esplosione dei fumi?",
+[
+"Circa il 10%",
+"Circa il 50%",
+"Circa il 21%",
+"Circa l'1%"
+],
+"Raffreddandosi, la miscela richiama aria fresca dall'esterno."
+],
+[
+"Che cosa distingue il backdraft dall'esplosione dei fumi riguardo al luogo d'origine?",
+[
+"Il backdraft nasce nel locale dell'incendio, l'esplosione dei fumi in un locale attiguo",
+"Nascono entrambi nel locale attiguo",
+"Il backdraft nasce sempre all'aperto",
+"Non c'è differenza"
+],
+"Definizioni dall'articolo di Johan Jigensted."
+],
+[
+"Di chi è la definizione di esplosione dei gas di combustione citata dall'articolo?",
+[
+"Lars-Göran Bengtsson, «The enclosure fire» (2001)",
+"Shan Raffael",
+"W.M. Thornton",
+"ISO 13943"
+],
+"L'ISO non dà una definizione di questo fenomeno."
+],
+[
+"Nel caso tipico di backdraft della casa a tre piani, che cosa avvertirono i pompieri aprendo la porta?",
+[
+"Un forte flusso d'aria verso l'interno seguito da aria calda verso l'esterno",
+"Nessun movimento d'aria",
+"Solo fumo bianco freddo",
+"Un forte odore di gas"
+],
+"Subito dopo la pressione aumentò e le fiamme invasero il piano."
+],
+[
+"Quale portata specifica minima stabilisce la NFPA 1410 per la progressione interna?",
+[
+"378 l/min (100 galloni)",
+"500 l/min",
+"1.000 l/min",
+"150 l/min"
+],
+"La Francia ha fissato per legge 500 l/min."
+],
+[
+"Che rapporto di espansione del vapore si usa per stimare i litri necessari a saturare un volume?",
+[
+"1:1500",
+"1:15",
+"1:15000",
+"1:150"
+],
+"Litri = volume in m³ diviso 1,5."
+],
+[
+"Per i combustibili della tabella del manuale, quale ha il calore di combustione più alto?",
+[
+"Idrogeno, 141 MJ/kg",
+"Gasolio, 43 MJ/kg",
+"Poliuretano, 38 MJ/kg",
+"Legno, 16 MJ/kg"
+],
+"Il pneumatico è indicato a 25 MJ/kg, il carbone a 35."
+],
+[
+"Qual è il calore di combustione del legno indicato nel manuale?",
+[
+"16 MJ/kg",
+"38 MJ/kg",
+"43 MJ/kg",
+"141 MJ/kg"
+],
+"Il legno ha potere calorifico inferiore ai derivati degli idrocarburi."
+],
+[
+"Quale flusso di calore provoca dolore in pochi secondi senza protezione?",
+[
+"3-5 kW/m²",
+"1 kW/m²",
+"20 kW/m²",
+"80 kW/m²"
+],
+"La tipica esposizione di un vigile del fuoco è 2,5 kW/m²."
+],
+[
+"A quale flusso di calore si eseguono i test sui DPI antincendio secondo la tabella del manuale?",
+[
+"80 kW/m²",
+"10 kW/m²",
+"2,5 kW/m²",
+"1 kW/m²"
+],
+"Le fiamme su tutte le superfici vanno da 60 a 200 kW/m²."
+],
+[
+"Quale temperatura possono superare facilmente le zone superiori di un compartimento incendiato?",
+[
+"600 °C",
+"60 °C",
+"2.000 °C",
+"100 °C"
+],
+"Lo strato inferiore può restare intorno ai 100 °C o meno."
+],
+[
+"Fino a quali temperature può arrivare la fiamma secondo il manuale?",
+[
+"1.800 - 2.200 °C",
+"300 - 500 °C",
+"5.000 - 6.000 °C",
+"100 - 200 °C"
+],
+"Solo la fiamma ossiacetilenica supera queste temperature."
+],
+[
+"Quanto vale 1 caloria in joule?",
+[
+"4,1868 J",
+"0,24 J",
+"1.000 J",
+"41,868 J"
+],
+"1 joule vale circa 0,24 calorie."
+],
+[
+"Qual è il campo d'infiammabilità dell'acido cianidrico (HCN) indicato nel manuale?",
+[
+"5,6% - 40%",
+"12,5% - 74%",
+"15% - 28%",
+"4,5% - 45%"
+],
+"È incolore, molto infiammabile e tossico."
+],
+[
+"Qual è il campo d'infiammabilità dell'ammoniaca indicato nel manuale?",
+[
+"15% - 28%",
+"5,6% - 40%",
+"12,5% - 74%",
+"1% - 2%"
+],
+"È poco infiammabile e di solito prodotta in basse concentrazioni."
+],
+[
+"A quale temperatura di accensione del CO si riferiva la vecchia idea per evitare il backdraft?",
+[
+"609 °C",
+"100 °C",
+"1.200 °C",
+"300 °C"
+],
+"Studi successivi hanno smentito questa idea."
+],
+[
+"Nella tabella dell'espansione del vapore, quanti litri produce 1 litro d'acqua a 300 °C?",
+[
+"2.520",
+"1.600",
+"3.900",
+"4.900"
+],
+"A 800 °C si arriva a 4.900 litri."
+],
+[
+"Che potenza stimata ha l'incendio in un compartimento piccolo da 10 m² nella tabella del manuale?",
+[
+"4,4 MW",
+"6,1 MW",
+"5,3 MW",
+"1,5 MW"
+],
+"Pari a 440 kW/m²."
+],
+[
+"In un compartimento 2 x 2 m, quanto vale il rapporto perimetro/area?",
+[
+"2:1",
+"1:1",
+"1:2",
+"4:1"
+],
+"Perimetro 8 m, area 4 m²; nel 4 x 4 m il rapporto è 1:1."
+],
+[
+"Secondo la regola di Thornton, quanta energia libera 1 kg di ossigeno puro?",
+[
+"13,1 MJ",
+"3,0 MJ",
+"3,6 MJ",
+"1,2 MJ"
+],
+"Equivalgono a circa 3,0 MJ per kg di aria (SFPE)."
+],
+[
+"Che densità ha l'aria secca a livello del mare a 20 °C?",
+[
+"1,2 kg/m³",
+"0,18 kg/m³",
+"12 kg/m³",
+"0,46 kg/m³"
+],
+"L'elio, per confronto, ha 0,18 kg/m³."
+],
+[
+"Quale percentuale massima della massa in uscita è dovuta al combustibile gassificato, secondo il manuale?",
+[
+"Non più del 10%",
+"Circa il 50%",
+"Circa il 90%",
+"Il 100%"
+],
+"Per questo si equipara la massa in uscita a quella dell'aria in entrata."
+],
+[
+"Su quante analisi di incendi si basano i dati di Grimwood (2014) sulla portata?",
+[
+"Più di 5.000",
+"Circa 50",
+"Esattamente 100",
+"Più di 1 milione"
+],
+"Indicano valori da 4 a 8 l/min/m²."
+],
+[
+"A quale pressione di esercizio le lance moderne ottengono ottime gocce senza alta pressione?",
+[
+"6-7 bar",
+"40 bar",
+"1 bar",
+"100 bar"
+],
+"Non serve l'alta pressione per un raffreddamento efficace."
+],
+[
+"Che durata ha il periodo di pausa nell'attacco diretto?",
+[
+"Relativamente lungo, 15-45 secondi",
+"Nessuna pausa",
+"1 secondo",
+"5 minuti"
+],
+"Serve a recuperare equilibrio termico e visibilità."
 ]
 ]
 }
