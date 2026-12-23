@@ -149,7 +149,7 @@ function doPost(e) {
       case 'mieiRuoli': { const a = betaRichiedi_(d.token, 0); let rt = null; try { rt = betaRefTurno_(a.nome, a.comando); } catch (e) {} return { ruoli: betaRuoliUtente_(a), settori: betaSettori_(), tipologie: betaTipologiePerSettore_(), refTurno: rt }; }
       case 'assistenza': return betaAssistenza_(d);
       case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
-      case 'invita': { const a = betaRichiedi_(d.token, 2); if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito'); return betaInvita_(d.nome, d.comando, a.nome); }
+      case 'invita': { const a = betaRichiedi_(d.token, 2); betaVerificaSuperiore_(a, d.nome, d.comando); return betaInvita_(d.nome, d.comando, a.nome); }
       case 'quiescenze': return betaQuiescenze_(d);
       case 'personaleComando': return betaPersonaleComando_(d);
       case 'personaleModifica': return betaPersonaleModifica_(d);
@@ -1198,12 +1198,12 @@ function betaAvvisiComando_(d) {
 }
 function betaPuoCancellareTutto_(a, ev) {   // Super amministratore, Referente di Comando / Direzione / nazionale (non ROR)
   if (a.livello >= BETA_SUPER) return true;
-  if (a.livello < 2 || a.livello === 3) return false;
+  if (a.livello < 2 || (a.livello === 3 && !(a.base >= 2))) return false;
   return betaPuoRuoli_(a, String(ev.r[4] || '').trim()) || betaPuoRuoli_(a, String(ev.r[5] || '').trim());
 }
 function betaEventiComando_(d) {   // registrazioni del Comando (appartenenza o organizzatore) per chi può cancellarle
   const a = betaRichiedi_(d.token, 2), tz = Session.getScriptTimeZone(), q = String(d.q || '').toLowerCase().trim();
-  if (a.livello === 3) throw new Error('🔒 Solo Referenti e Super amministratori');
+  if (a.livello === 3 && !(a.base >= 2)) throw new Error('🔒 Solo Referenti e Super amministratori');
   const ev = betaEventi_().righe.filter(x => x.r[2] !== 'CANCELLATO' && betaPuoCancellareTutto_(a, x)
     && (!q || [x.r[0], x.r[3], x.r[5], x.r[8], x.r[6]].join(' ').toLowerCase().indexOf(q) >= 0)).slice(-400).reverse();
   return { eventi: ev.map(x => ({ id: x.r[0], tipo: x.r[1], stato: x.r[2], nominativi: String(x.r[3]).split('\n').filter(Boolean), appartenenza: x.r[4], organizzatore: x.r[5], squadra: x.r[6],
@@ -2076,14 +2076,17 @@ function betaMigraLivelli_(sh) {
   } finally { lock.releaseLock(); }
 }
 const betaSuper_ = nome => BETA_SUPER_ADMIN.some(n => n.toLowerCase() === String(nome).trim().toLowerCase());
-function betaLivello_(nome, comando, k) {
-  if (betaSuper_(nome)) return BETA_SUPER;
-  if (betaQuiescente_(nome, comando)) return 0;   // in quiescenza: come un utente esterno
+// Livello assegnato (base: 0, 2, 4, 5, 6) e ruoli (ROP, Funzionario di Settore, ROR, regionale) si SOMMANO:
+// livello = il più alto dei due; base = solo quello assegnato (un Referente di Comando che è anche ROR ha livello 3 e base 2)
+function betaLivello_(nome, comando, k) { return betaLivelli_(nome, comando, k).livello; }
+function betaLivelli_(nome, comando, k) {
+  if (betaSuper_(nome)) return { livello: BETA_SUPER, base: BETA_SUPER };
+  if (betaQuiescente_(nome, comando)) return { livello: 0, base: 0 };   // in quiescenza: come un utente esterno
   const u = betaTrovaUtente_(nome, comando, false, k), dato = u.r ? Number(u.r[2]) || 0 : 0;
   let daRuolo = 0;
   try { const r = betaRuoliUtente_({ nome, comando }).filter(x => x.ruolo !== 'Staff');
         daRuolo = r.some(x => x.regionale) ? 3 : r.length ? 1 : 0; } catch (e) {}
-  return Math.max(dato, daRuolo);
+  return { livello: Math.max(dato, daRuolo), base: dato };
 }
 function betaImpronta_(sale, pw) {
   let h = sale + '|' + pw;
@@ -2112,7 +2115,8 @@ function betaSessione_(token) {   // { nome, comando, livello } oppure null
   if (/[?\uFFFD]/.test(o.n + o.c)) { const g = betaRiparaNomi_(o.n, o.c); o.n = g.n; o.c = g.c; }   // token firmati prima della correzione UTF-8
   BETA_K_SESS = { nome: String(o.n).trim(), comando: String(o.c).trim(), k: o.k || '' };
   if (!BETA_K_REQ && o.k) BETA_K_REQ = o.k;   // la chiave della persona viaggia nel token
-  return { nome: o.n, comando: o.c, k: o.k || '', livello: betaLivello_(o.n, o.c, o.k || ''), quiescenza: betaQuiescente_(o.n, o.c), quiescenzaDal: betaQuiescProgrammata_(o.n, o.c), tolto: betaTolto_(o.n, o.c) };
+  const lv = betaLivelli_(o.n, o.c, o.k || '');
+  return { nome: o.n, comando: o.c, k: o.k || '', livello: lv.livello, base: lv.base, quiescenza: betaQuiescente_(o.n, o.c), quiescenzaDal: betaQuiescProgrammata_(o.n, o.c), tolto: betaTolto_(o.n, o.c) };
 }
 function betaRiparaNomi_(n, c) {   // "Comando Forl?-Cesena" -> "Comando Forlì-Cesena" (cerca tra gli utenti registrati)
   const re = x => new RegExp('^' + String(x).replace(/[.*+^${}()|[\]\\]/g, '\\$&').replace(/[?\uFFFD]/g, '.{1,2}') + '$');
@@ -2182,12 +2186,22 @@ function betaPuoGestire_(admin, nome, comando, livello) {   // può decidere su 
   if (admin.livello >= 2) return livello <= 1 && String(comando).trim() === String(admin.comando).trim();   // solo il suo Comando
   return false;
 }
+// Una richiesta la decide (approva o rifiuta) SOLO chi ha un livello superiore a quello chiesto; lo stesso per chi ha già un livello:
+// conta il più alto tra livello attuale e livello chiesto. Vale anche per inviti e password temporanee (solo il livello attuale).
+function betaLivelloFoglio_(nome, r) { return betaSuper_(nome) ? BETA_SUPER : (r ? Number(r[2]) || 0 : 0); }
+function betaChiDecide_(liv) { return liv >= BETA_GEN ? 'un Super amministratore' : liv >= BETA_DIR ? 'il Referente nazionale o un Super amministratore'
+  : liv >= 2 ? 'il Referente di Direzione, il Referente nazionale o un Super amministratore' : 'il Referente di Comando o un livello superiore'; }
+function betaVerificaSuperiore_(admin, nome, comando) {   // inviti e password: mai su chi ha un livello pari o superiore
+  if (!betaPuoGestire_(admin, nome, comando, 0)) throw new Error('Utente fuori dal tuo ambito');
+  const l = betaLivelloFoglio_(nome, betaTrovaUtente_(nome, comando, false).r);
+  if (l > 0 && !betaPuoGestire_(admin, nome, comando, l)) throw new Error('🔒 ' + nome + ' ha il livello ' + l + ' · ' + BETA_LIVELLI[l] + ': serve un livello superiore al suo');
+}
 
 // ---- stato di un utente all'accesso
 function betaStatoUtente_(nome, comando) {
   const u = betaTrovaUtente_(nome, comando, false);
-  const livello = betaLivello_(nome, comando);
-  return { livello, nomeLivello: BETA_LIVELLI[livello], haPassword: !!(u.r && u.r[9]), quiescenza: betaQuiescente_(nome, comando), quiescenzaRichiesta: betaQuiescenzaRichiesta_(nome, comando), quiescenzaDal: betaQuiescProgrammata_(nome, comando), tolto: betaTolto_(nome, comando),
+  const { livello, base } = betaLivelli_(nome, comando);
+  return { livello, base, nomeLivello: BETA_LIVELLI[livello], haPassword: !!(u.r && u.r[9]), quiescenza: betaQuiescente_(nome, comando), quiescenzaRichiesta: betaQuiescenzaRichiesta_(nome, comando), quiescenzaDal: betaQuiescProgrammata_(nome, comando), tolto: betaTolto_(nome, comando),
            richiesta: u.r && u.r[3] !== '' ? { livello: Number(u.r[3]), motivo: u.r[4], data: u.r[5] } : null,
            email: betaMaschera_(betaEmail_(nome, comando) || '') };
 }
@@ -2240,8 +2254,9 @@ const betaEsterno_ = comando => !!comando && !/^(comando|direzione)/i.test(Strin
 function betaRichiediLivello_(d) {
   const liv = Number(d.livello);
   if (betaEsterno_(d.comando) || betaQuiescente_(d.nome, d.comando)) throw new Error('Gli utenti esterni (altri enti) e il personale in quiescenza non possono cambiare livello');
-  if (!(liv >= 1 && liv <= BETA_GEN)) throw new Error('Livello non valido');
+  if ([0, 2, BETA_DIR, BETA_GEN].indexOf(liv) < 0) throw new Error('ROP, ROR e Funzionario di Settore non si chiedono come livello: li nomina il Referente da Gestione ruoli');
   const u = betaTrovaUtente_(d.nome, d.comando, true);
+  if (liv === betaLivelloFoglio_(d.nome, u.r)) throw new Error('Hai già questo livello');   // si può chiedere anche di scendere: decide sempre chi è sopra
   u.sh.getRange(u.riga, 4, 1, 3).setValues([[liv, String(d.motivo || '').slice(0, 300), new Date()]]);
   return { richiesta: liv };
 }
@@ -2262,7 +2277,10 @@ function betaUtenti_(d) {
   const v = betaFoglioUtenti_().getDataRange().getValues().slice(1);
   const visibili = v.filter(r => r[0] && (a.livello >= BETA_GEN || betaPuoGestire_(a, r[0], r[1], 1)));
   let an = {}; try { an = betaAnagrafica_(); } catch (e) {}
+  const ruoli = {}; try { const m = betaMatriceRuoli_(), h = m[0].map(x => String(x).trim());   // ruoli di ogni persona: nome -> [{ ruolo, settore, ente }]
+    m.slice(1).forEach(r => { if (r[0] && r[1]) r.forEach((c, i) => { if (i > 1 && c) String(c).split(/\n|,(?=\s*[A-Z])/).forEach(n => { n = n.split(' - ')[0].trim(); if (n) (ruoli[n] = ruoli[n] || []).push({ ruolo: r[0], settore: r[1], ente: h[i] }); }); }); }); } catch (e) {}
   return { admin: { livello: a.livello }, assistenza: betaElencoAssistenza_(a), utenti: visibili.map(r => ({
+    ruoli: (ruoli[String(r[0]).trim()] || []).filter(x => x.ente === String(r[1]).trim() || /^direzione/i.test(x.ente)),
     nome: r[0], comando: r[1], livello: betaSuper_(r[0]) ? BETA_SUPER : Number(r[2]) || 0, richiesta: r[3] === '' ? null : Number(r[3]), motivo: r[4],
     dataRichiesta: r[5] instanceof Date ? r[5].toISOString() : r[5], decisoDa: r[6], haPassword: !!r[9], k: r[15] || '',
     cf: (an[String(r[0]).trim() + '|' + String(r[1]).trim()] || [])[0] || '', qual: (an[String(r[0]).trim() + '|' + String(r[1]).trim()] || [])[1] || '' })) };
@@ -2271,9 +2289,12 @@ function betaDecidi_(d) {
   const a = betaRichiedi_(d.token, 2);
   const liv = Number(d.livello);
   if (!d.rifiuta && liv > 0 && (betaEsterno_(d.comando) || betaQuiescente_(d.nome, d.comando))) throw new Error('Gli utenti esterni (altri enti) e il personale in quiescenza restano al livello base');
+  if (!d.rifiuta && (liv === 1 || liv === 3)) throw new Error('ROP, ROR e Funzionario di Settore sono ruoli: si nominano da Gestione ruoli e si sommano al livello');
   if (!betaPuoGestire_(a, d.nome, d.comando, isNaN(liv) ? 0 : liv)) throw new Error('Non puoi assegnare questo livello a questo utente');
   if (betaSuper_(d.nome)) throw new Error('I Super amministratori non si modificano da qui');
   const u = betaTrovaUtente_(d.nome, d.comando, true);
+  const alto = Math.max(betaLivelloFoglio_(d.nome, u.r), u.r[3] === '' ? 0 : Number(u.r[3]) || 0);   // livello attuale o chiesto
+  if (alto > 0 && !betaPuoGestire_(a, d.nome, d.comando, alto)) throw new Error('🔒 Serve un livello superiore a ' + alto + ' · ' + BETA_LIVELLI[alto] + ': decide ' + betaChiDecide_(alto));
   // d.livello = nuovo livello (accetta); d.rifiuta = true (respinge la richiesta e lascia il livello)
   const nuovo = d.rifiuta ? (Number(u.r[2]) || 0) : liv;
   u.sh.getRange(u.riga, 3, 1, 6).setValues([[nuovo, '', '', '', a.nome, new Date()]]);
@@ -2315,7 +2336,7 @@ function betaLeggiInvito_(t) {
 }
 function betaPasswordTemporanea_(d) {
   const a = betaRichiedi_(d.token, 2);
-  if (!betaPuoGestire_(a, d.nome, d.comando, 0)) throw new Error('Utente fuori dal tuo ambito');
+  betaVerificaSuperiore_(a, d.nome, d.comando);
   const ch = 'abcdefghjkmnpqrstuvwxyz23456789'; let pw = '';
   for (let i = 0; i < 10; i++) pw += ch[Math.floor(Math.random() * ch.length)];
   const u = betaTrovaUtente_(d.nome, d.comando, true), sale = Utilities.getUuid();
