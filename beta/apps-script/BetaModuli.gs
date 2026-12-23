@@ -77,7 +77,7 @@ function doGet(e) {
       case 'pianiPeriodo': return { piani: betaPianiPeriodo_(p.da, p.al, p.comando) };
       case 'pdfPiano': return betaPdfPiano_(p);
       case 'datiPdf': return betaDatiPdf_(p.comando, p.squadra, String(p.giorni || '').split(',').filter(String), p.tipologia);
-      case 'ping':   { if (p.scalda === '1') try { betaPersone_(); } catch (e) {}   // all'apertura della pagina: prepara l'elenco del personale in cache
+      case 'ping':   { if (p.scalda === '1') try { betaPersoneControlla_(); betaPersone_(); } catch (e) {}   // all'apertura della pagina: prepara l'elenco del personale in cache
         return { ok: true, soloTest: BETA_SOLO_TEST, ora: new Date().toISOString() }; }
       default:       throw new Error('Azione non valida: ' + p.a);
     }
@@ -1348,7 +1348,7 @@ function betaMioTurno_(d) {   // il personale del turno del Referente di turno (
   let settoriDi = null;
   if (settori.length) {
     const tps = betaTipologiePerSettore_(), sett = {}; Object.keys(tps).forEach(k => tps[k].forEach(t => sett[String(t).replace(/\s+/g, ' ').trim().toLowerCase()] = k));
-    const el = {}; try { SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues().slice(1).forEach(r => {
+    const el = {}; try { betaElenco_('Elenco_Filtrato').slice(1).forEach(r => {
       if (String(r[2]).trim() === String(a.comando).trim()) el[String(r[1]).split(' - ')[0].trim()] = betaDividiCorsi_(r[6]).map(c => sett[c.replace(/\s+/g, ' ').trim().toLowerCase()]).filter(Boolean); }); } catch (e) {}
     settoriDi = n => el[n] || [];
   }
@@ -1509,7 +1509,7 @@ function betaInvia_(d) {
     }
   }
   const scritto = betaScriviRisposta_(d.m, risposte, extraReg), ts = scritto.ts;
-  if (d.m === 'profilazione') betaPersoneSvuota_();   // nuovo registrato o dati corretti: l'elenco si rilegge subito
+  if (d.m === 'profilazione') { SpreadsheetApp.flush(); betaPersoneSvuota_(); }   // nuovo registrato o dati corretti: l'elenco si rilegge subito
   let avviso = '';
   if (d.m === 'registrazione') { try { betaScriviSemplificata_(ts, scritto.valori, idEvento); } catch (e) { Logger.log('Semplificata non scritta: ' + e); avviso = 'Registrazione salvata, ma non nel foglio semplificato (' + e.message + '): avvisa l\'amministratore'; } }
 
@@ -1587,12 +1587,45 @@ function betaCfValido_(cf) {
   return String.fromCharCode(65 + t % 26) === cf[15];
 }
 let BETA_PERSONE_MEM = null;
+// ================= ELENCO DEL PERSONALE, letto direttamente da Profilazione =================
+// Stesso risultato delle formule di Elenco_Filtrato ed Elenco_Filtrato_NONVVF (che restano per gli altri fogli), ma senza aspettarne
+// il ricalcolo: chi si registra c'è subito. Verificato il 23/12/2026 sui dati veri: elenchi identici, nello stesso ordine.
+function betaPropria_(s) { return String(s).toLowerCase().replace(/(^|[^\p{L}])(\p{L})/gu, (x, a, b) => a + b.toUpperCase()); }   // come PROPER()
+function betaCalcolaElenchi_(righe, tempi) {   // righe = Profilazione A:K senza intestazione, tempi = millisecondi della colonna A
+  const nomi = righe.map(r => (betaPropria_(r[2] + ' ' + r[1]) + ' |$' + String(r[3]).toUpperCase() + ' £').split('  ').join(' ').split(' |$').join(' - ').split(' £').join(''));
+  const ord = righe.map((r, i) => i).filter(i => righe[i][1] !== '' && righe[i][0] !== '').sort((a, b) => tempi[b] - tempi[a]);
+  const vvf = {}, non = {};
+  ord.forEach(i => { const r = righe[i], n = nomi[i], eVvf = String(r[6]).toLowerCase() === 'vigili del fuoco', ente = betaPropria_(r[6]);
+    // la prima (la più recente) per nominativo+CF vince; chi è passato «In Quiescenza» esce dall'elenco VVF
+    if (eVvf || ente === 'In Quiescenza') { if (!(n in vvf)) vvf[n] = eVvf ? [r[0], n, r[8], r[7], r[4], r[5], r[10]] : null; }
+    if (!eVvf && !(n in non)) non[n] = [r[0], n, '', '', r[4], r[5], '', ente]; });
+  return { vvf: Object.keys(vvf).filter(n => vvf[n]).sort((a, b) => a.localeCompare(b, 'it')).map(n => vvf[n]), nonvvf: Object.values(non) };
+}
+let BETA_ELENCHI_MEM = null;   // una lettura sola per richiesta
+function betaElenco_(f) {   // f = 'Elenco_Filtrato' o 'Elenco_Filtrato_NONVVF'; righe come getDisplayValues() (la prima è l'intestazione)
+  if (!BETA_ELENCHI_MEM) {
+    try {
+      const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Profilazione'), n = sh.getLastRow() - 1;
+      if (n < 1) throw new Error('foglio vuoto');
+      const o = betaCalcolaElenchi_(sh.getRange(2, 1, n, 11).getDisplayValues(), sh.getRange(2, 1, n, 1).getValues().map(r => r[0] instanceof Date ? r[0].getTime() : 0));
+      if (!o.vvf.length) throw new Error('elenco vuoto');
+      const h = ['Informazioni cronologiche', 'Cognome Nome - Codice Fiscale', 'Direzione/Comando Appartenenza', 'Qualifica', 'e-mail', 'Cellulare', 'Corsi in possesso', ''];
+      BETA_ELENCHI_MEM = { Elenco_Filtrato: [h].concat(o.vvf), Elenco_Filtrato_NONVVF: [h].concat(o.nonvvf) };
+    } catch (e) {   // riserva: i fogli con le formule
+      Logger.log('Elenco da Profilazione non riuscito, uso le formule: ' + e);
+      const ss = SpreadsheetApp.openById(BETA_DB_ID), leggi = x => { const q = ss.getSheetByName(x); return q ? q.getDataRange().getDisplayValues() : [[]]; };
+      BETA_ELENCHI_MEM = { Elenco_Filtrato: leggi('Elenco_Filtrato'), Elenco_Filtrato_NONVVF: leggi('Elenco_Filtrato_NONVVF') };
+    }
+  }
+  return BETA_ELENCHI_MEM[f];
+}
 function betaPersone_() {
   if (BETA_PERSONE_MEM) return BETA_PERSONE_MEM;
   const c = betaCacheLeggi_('persone7');
   if (c) return (BETA_PERSONE_MEM = JSON.parse(c));
+  const gen = CacheService.getScriptCache().get('persone7_gen');   // se qualcuno si registra mentre si legge, questa copia non si conserva
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
-  const el = ss.getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues();
+  const el = betaElenco_('Elenco_Filtrato');
   const ord = {}; ss.getSheetByName('Qualifiche').getDataRange().getDisplayValues().forEach(r => ord[String(r[0]).trim()] = Number(r[1]) || 99);
   // alias (scheda BETA_Alias: Nominativo | Codice fiscale | Comando | Alias): nome alternativo, utile per gli omonimi
   const alias = {}; const shA = ss.getSheetByName('BETA_Alias');
@@ -1629,8 +1662,7 @@ function betaPersone_() {
       return [p.nome, p.qual, p.alias || '', p.k || '', betaQuiescente_(p.nome, cm) ? 'Q' : '', String(key.split('|')[1] || '').trim().toUpperCase()]; }) }));
   // Personale non VVF: raggruppato per ente (ultima colonna), altrimenti per appartenenza
   const nv = {};
-  const shN = ss.getSheetByName('Elenco_Filtrato_NONVVF');
-  if (shN) shN.getDataRange().getDisplayValues().slice(1).forEach(r => {
+  betaElenco_('Elenco_Filtrato_NONVVF').slice(1).forEach(r => {
     const nome = String(r[1] || '').split(' - ')[0].trim(); if (!nome) return;
     const ente = String(r[7] || '').trim() || String(r[2] || '').trim() || 'Altri enti';
     const cfN = String(String(r[1] || '').split(' - ')[1] || '').trim().toUpperCase();
@@ -1640,7 +1672,7 @@ function betaPersone_() {
   const tolti = {}; Object.keys(via).forEach(kk => { const com = kk.split('|')[0], t = via[kk]; (tolti[com] = tolti[com] || []).push([t.p.nome, t.p.qual, t.p.alias || '', t.p.k || '', 'T', String(String(t.key || '').split('|')[1] || '').trim().toUpperCase(), t.motivo || '']); });
   const out = { comandi: gruppi(per), nonvvf: gruppi(nv), tolti: Object.keys(tolti).map(c => ({ comando: c, persone: tolti[c] })) };
   out.v = betaVersioneElenco_(out);   // la versione viaggia con l'elenco in cache
-  betaCacheScrivi_('persone7', JSON.stringify(out));
+  if (CacheService.getScriptCache().get('persone7_gen') === gen) betaCacheScrivi_('persone7', JSON.stringify(out));
   return (BETA_PERSONE_MEM = out);
 }
 
@@ -1668,8 +1700,7 @@ function betaMieiDati_(d) {
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   let r = null, fonte = '';
   for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
-    const sh = ss.getSheetByName(f); if (!sh) continue;
-    const v = sh.getDataRange().getDisplayValues();
+    const v = betaElenco_(f);
     for (let i = v.length - 1; i >= 1; i--) {
       if (String(v[i][1]).split(' - ')[0].trim() !== nome) continue;
       if (f === 'Elenco_Filtrato' && String(v[i][2]).trim() !== comando) continue;
@@ -1864,7 +1895,7 @@ function betaDatiPdf_(comando, squadra, giorni, tipologia) {
       if (visti[chiave]) continue;
       visti[chiave] = { chiave, funzione: String(x[iIcs] || ''), appartenenza: String(x[iApp] || '') };
     }
-    const el = ss.getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues();
+    const el = betaElenco_('Elenco_Filtrato');
     const per = {}; el.slice(1).forEach(r => per[String(r[1]).trim()] = { comando: r[2], qual: r[3], cell: r[5] });
     const ord = {}; ss.getSheetByName('Qualifiche').getDataRange().getDisplayValues().forEach(r => ord[String(r[0]).trim()] = Number(r[1]) || 99);
     out.personale = Object.values(visti).map(v => {
@@ -2141,8 +2172,7 @@ function betaEmail_(nome, comando) {
 function betaRigaArchivio_(nome, comando) {   // riga di Elenco_Filtrato / _NONVVF della persona
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
-    const sh = ss.getSheetByName(f); if (!sh) continue;
-    const v = sh.getDataRange().getDisplayValues();
+    const v = betaElenco_(f);
     for (let r = v.length - 1; r >= 1; r--) {
       if (String(v[r][1]).split(' - ')[0].trim() !== String(nome).trim()) continue;
       if (f === 'Elenco_Filtrato' && String(v[r][2]).trim() !== String(comando).trim()) continue;
@@ -2154,8 +2184,7 @@ function betaRigaArchivio_(nome, comando) {   // riga di Elenco_Filtrato / _NONV
 function betaEmailArchivio_(nome, comando) {
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
-    const sh = ss.getSheetByName(f); if (!sh) continue;
-    const v = sh.getDataRange().getDisplayValues();
+    const v = betaElenco_(f);
     for (let r = v.length - 1; r >= 1; r--) {
       if (String(v[r][1]).split(' - ')[0].trim() !== String(nome).trim()) continue;
       if (f === 'Elenco_Filtrato' && String(v[r][2]).trim() !== String(comando).trim()) continue;
@@ -2264,7 +2293,7 @@ function betaRichiediLivello_(d) {
 // codice fiscale e qualifica per nome+Comando (da Elenco_Filtrato), per le schermate di gestione (livelli, ruoli)
 function betaAnagrafica_() {
   const c = CacheService.getScriptCache(), x = c.get('anagr1'); if (x) return JSON.parse(x);
-  const o = {}; SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Elenco_Filtrato').getDataRange().getDisplayValues().slice(1).forEach(r => {
+  const o = {}; betaElenco_('Elenco_Filtrato').slice(1).forEach(r => {
     const nome = String(r[1] || '').split(' - ')[0].trim(), cf = String(String(r[1] || '').split(' - ')[1] || '').trim().toUpperCase(), com = String(r[2] || '').trim();
     if (nome && com) o[nome + '|' + com] = [cf, String(r[3] || '').trim()];
     if (nome && cf) o[nome + '|' + cf] = [cf, String(r[3] || '').trim()];
@@ -2386,8 +2415,7 @@ function betaFoglioAssistenza_() {
 function betaDestinatariAdmin_(nome, comando) {
   const out = new Set();
   BETA_SUPER_ADMIN.forEach(n => {
-    const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Elenco_Filtrato');
-    const v = sh ? sh.getDataRange().getDisplayValues() : [];
+    const v = betaElenco_('Elenco_Filtrato');
     for (let r = v.length - 1; r >= 1; r--) if (String(v[r][1]).split(' - ')[0].trim().toLowerCase() === n.toLowerCase()) { const m = betaEmail_(n, v[r][2]); if (m) out.add(m); break; }
   });
   const dir = betaDirezione_(comando);
@@ -2597,8 +2625,7 @@ function betaPersonaDaMail_(email) {
   for (let i = uv.length - 1; i >= 1; i--) if (String(uv[i][13] || '').trim().toLowerCase() === m) return { nome: uv[i][0], comando: uv[i][1] };
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
-    const sh = ss.getSheetByName(f); if (!sh) continue;
-    const v = sh.getDataRange().getDisplayValues();
+    const v = betaElenco_(f);
     for (let r = v.length - 1; r >= 1; r--) if (String(v[r][4] || '').trim().toLowerCase() === m)
       return { nome: String(v[r][1]).split(' - ')[0].trim(), comando: f === 'Elenco_Filtrato' ? String(v[r][2]).trim() : (String(v[r][7] || '').trim() || String(v[r][2]).trim()) };
   }
@@ -2675,7 +2702,7 @@ function betaRuoli_(d) {
 // persona "Cognome Nome - CF" del Comando, o di un Comando della Direzione
 function betaPersonaRuolo_(nome, ente) {
   if (!/^direzione/i.test(ente)) { const r = betaRigaArchivio_(nome, ente); return r ? { tutto: String(r[1]).trim(), comando: ente } : null; }
-  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Elenco_Filtrato'), v = sh.getDataRange().getDisplayValues();
+  const v = betaElenco_('Elenco_Filtrato');
   for (let r = v.length - 1; r >= 1; r--) {
     if (String(v[r][1]).split(' - ')[0].trim() !== String(nome).trim()) continue;
     const c = String(v[r][2]).trim();
@@ -2825,8 +2852,7 @@ function betaEmailDaNome_(nome, comando) {
   if (m) return m;
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
-    const sh = ss.getSheetByName(f); if (!sh) continue;
-    const v = sh.getDataRange().getDisplayValues();
+    const v = betaElenco_(f);
     for (let r = v.length - 1; r >= 1; r--) if (String(v[r][1]).split(' - ')[0].trim() === String(nome).trim() && BETA_EMAIL_RE.test(String(v[r][4]).trim())) return String(v[r][4]).trim();
   }
   return '';
@@ -3213,7 +3239,13 @@ function betaQuiescenzaDecidi_(d) {   // { nome, comando, ok }
   return { stato: d.ok ? 'ATTIVA' : 'ANNULLATA' };
 }
 
-function betaPersoneSvuota_() { BETA_PERSONE_MEM = null; try { CacheService.getScriptCache().remove('persone7_n'); } catch (e) {} }
+function betaPersoneSvuota_() { BETA_PERSONE_MEM = null; BETA_ELENCHI_MEM = null;
+  try { const c = CacheService.getScriptCache(); c.put('persone7_gen', Utilities.getUuid(), 21600); c.removeAll(['persone7_n', 'anagr1']); } catch (e) {} }
+// all'apertura della pagina, in sottofondo: se in Profilazione ci sono righe nuove arrivate da un'altra strada (es. il vecchio Modulo Google) l'elenco si rifà
+function betaPersoneControlla_() {
+  const c = CacheService.getScriptCache(), n = String(SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Profilazione').getLastRow());
+  if (c.get('persone7_righe') !== n) { betaPersoneSvuota_(); c.put('persone7_righe', n, 21600); }
+}
 
 // ================= PERSONALE DEL COMANDO (aggiungere, togliere, sistemare) =================
 // L'elenco viene da Elenco_Filtrato (le profilazioni); le modifiche del Comando stanno in BETA_Personale_Comando
@@ -3364,8 +3396,7 @@ function betaChiaveNominativo_(nome, comando, k) {
   nome = String(nome || '').trim(); comando = String(comando || '').trim(); if (!nome) return '';
   const ss = SpreadsheetApp.openById(BETA_DB_ID), trovati = [];
   ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF'].forEach(f => {
-    const sh = ss.getSheetByName(f); if (!sh) return;
-    sh.getRange(2, 2, Math.max(1, sh.getLastRow() - 1), 2).getDisplayValues().forEach(r => {
+    betaElenco_(f).slice(1).map(x => [x[1], x[2]]).forEach(r => {
       if (String(r[0]).split(' - ')[0].trim() === nome && (f !== 'Elenco_Filtrato' || String(r[1]).trim() === comando)) trovati.push(String(r[0]).trim());
     });
   });

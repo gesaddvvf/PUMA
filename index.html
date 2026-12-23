@@ -1356,6 +1356,16 @@ async function aggiornaPersone() {   // in sottofondo: elenco nuovo (solo se è 
     PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; salvaPersoneLocali(j);
     if ($('lg-diretto') && document.querySelector('#v-login.on') && $('lg-diretto').value.trim().length >= 2 && !document.querySelector('.pwd-linea')) cercaDiretto(); } catch (e) {}
 }
+// P.U.M.A. già aperta: prima di scegliere un nominativo si controlla se si è registrato qualcuno (al massimo una volta ogni 30 s, e senza aspettare più di 2,5 s)
+let PERS_VISTE = 0;
+async function rinfrescaPersone() {
+  if (DEMO || !PERSONE || Date.now() - PERS_VISTE < 30000) return;
+  PERS_VISTE = Date.now();
+  const legge = (async () => { let c = null; try { c = JSON.parse(localStorage.getItem('puma_persone') || 'null'); } catch (e) {}
+    try { const j = await apiGet(c && c.v && c.comandi ? { a: 'persone', v: c.v } : { a: 'persone' }), n = j.uguale ? c : j;
+      if (n && n.comandi) { PERSONE = n.comandi; PERSONE_NV = n.nonvvf || []; PERSONE_T = n.tolti || []; if (!j.uguale) salvaPersoneLocali(j); } } catch (e) { PERS_VISTE = 0; } })();
+  await Promise.race([legge, new Promise(ok => setTimeout(ok, 2500))]);
+}
 // ricerca del nominativo in tutti i Comandi (o enti non VVF) senza scegliere prima il Comando
 function alzaRicerca() {
   const el = $('lg-diretto'); if (!el) return;
@@ -1683,6 +1693,7 @@ async function pwTemporanea(u) {
   catch (e) { attesa(); toast(e.message, 6000); }
 }
 async function assegnaNuovo() {
+  await rinfrescaPersone();
   if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) { return toast(e.message); } }
   const tutti = PERSONE.concat(PERSONE_NV), max = maxAssegnabile();
   // Referente Comando: solo il suo Comando · Referente Direzione: tutti i Comandi della Direzione del suo Comando
@@ -2681,6 +2692,7 @@ async function apriRuoli(da) {
   {   // si torna da dove si è venuti: Livelli e ruoli oppure Organizzazione
     const org = da === 'orgz', b = document.querySelector('#v-ruoli .briciole');
     if (b) b.innerHTML = `<a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <a href="#" onclick="${org ? 'apriOrganizzazione' : 'apriAccessi'}();return false">${org ? 'Organizzazione' : 'Livelli e ruoli'}</a> › <b>Gestione ruoli</b>`; }
+  await rinfrescaPersone();
   if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }
   const amb = ambitiGestibili();
   if (!RUOLI_COM || !amb.some(x => x.ambito === RUOLI_COM)) RUOLI_COM = (amb.find(x => x.ambito === UTENTE.comando) || amb[0] || {}).ambito || UTENTE.comando;
@@ -5360,6 +5372,7 @@ async function apriAggiungi(i, ctx, boxEl) {
   const p = i >= 0 ? NOMINATIVI[i] : null;
   box.innerHTML = '<div class="vuoto-el" style="padding:12px">Carico…</div>';
   try {
+    await rinfrescaPersone();   // chi si è registrato da poco c'è già
     if (!PERSONE) { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; }
     const gruppi = PERSONE.concat(PERSONE_NV || []);
     const rs = await schema('registrazione');
@@ -5772,7 +5785,7 @@ async function invia() {
       if (u) {
         UTENTE = u; lsSet(LS.utente, u); PERSONE = null;
         $('fine-corpo').innerHTML = `<div class="avviso verde" style="font-size:15px">✅ <b>Benvenuto in P.U.M.A., ${esc(u.nome)}!</b><br>Profilazione inviata (${esc(u.comando)}).</div>
-          <p class="intro">Sei già dentro con il tuo nome. Nei report e negli elenchi del personale comparirai appena il database ti avrà elaborato (di solito pochi minuti).</p>
+          <p class="intro">Sei già dentro con il tuo nome. Sei già nell'elenco del personale. Nei report comparirai appena il database ti avrà elaborato (di solito pochi minuti).</p>
           <button class="btn oro pieno" style="width:100%" onclick="vaiHome()">Entra in P.U.M.A. ›</button>`;
         $('utente').hidden = false; etichettaUtente(u);
       }
