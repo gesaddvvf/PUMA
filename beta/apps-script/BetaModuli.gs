@@ -2019,6 +2019,7 @@ const BETA_COL_UTENTI = ['Nome', 'Comando', 'Livello', 'Richiesta', 'Motivo', 'D
 // OMONIMI: la persona è riconosciuta anche dal codice fiscale, tramite una chiave non reversibile ("Chiave persona",
 // 10 caratteri ricavati dal codice fiscale con il segreto dello script). Il CF non esce mai dal server.
 let BETA_K_REQ = '';
+let BETA_K_SESS = null;   // { nome, comando, k } di chi ha fatto l'accesso: la SUA chiave non va mai usata per un'altra persona
 function betaChiavePersona_(cf) { cf = String(cf || '').trim().toUpperCase(); return cf ? b64u(Utilities.computeHmacSha256Signature('cf:' + cf, betaSegreto_())).slice(0, 10) : ''; }
 function betaOmonimi_(nome, comando) {   // quante persone con lo stesso nome nello stesso Comando
   try { const c = (betaPersone_().comandi || []).concat(betaPersone_().nonvvf || []).find(x => x.comando === String(comando).trim());
@@ -2041,10 +2042,16 @@ function betaTrovaUtente_(nome, comando, crea, k) {
   const sh = betaFoglioUtenti_(), v = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), BETA_COL_UTENTI.length).getValues();
   if (String(v[0][15] || '') !== 'Chiave persona') sh.getRange(1, 16).setValue('Chiave persona').setFontWeight('bold');
   const stessi = []; for (let r = 1; r < v.length; r++) if (String(v[r][0]).trim() === String(nome).trim() && String(v[r][1]).trim() === String(comando).trim()) stessi.push(r);
+  // chiave scritta anche sulla riga di una persona con un altro nome: non è di questa persona
+  const diAltri = x => !!x && v.some((q, i) => i > 0 && String(q[15] || '') === x && String(q[0]).trim() !== String(nome).trim());
+  // un Referente che lavora sulla riga di un altro: la chiave di chi ha fatto l'accesso non vale (prima finiva sulla riga dell'altro,
+  // che al rientro si ritrovava con una riga nuova a livello 0)
+  if (k && BETA_K_SESS && k === BETA_K_SESS.k && (BETA_K_SESS.nome !== String(nome).trim() || BETA_K_SESS.comando !== String(comando).trim())) k = '';
+  if (k && !stessi.some(r => String(v[r][15] || '') === k) && diAltri(k)) k = '';
   if (k) {
     const x = stessi.find(r => String(v[r][15] || '') === k); if (x != null) return { sh, riga: x + 1, r: v[x] };
     // utente creato prima della chiave: lo si lega alla persona se non ci sono omonimi nel Comando
-    const libero = stessi.find(r => !v[r][15]);
+    const libero = stessi.find(r => !v[r][15] || diAltri(String(v[r][15])));   // senza chiave, o con la chiave di un altro scritta per errore
     if (libero != null && betaOmonimi_(nome, comando) <= 1) { sh.getRange(libero + 1, 16).setValue(k); v[libero][15] = k; return { sh, riga: libero + 1, r: v[libero] }; }
   } else if (stessi.length) return { sh, riga: stessi[0] + 1, r: v[stessi[0]] };
   if (!crea) return { sh, riga: 0, r: null };
@@ -2103,6 +2110,7 @@ function betaSessione_(token) {   // { nome, comando, livello } oppure null
   let o; try { o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(dati)).getDataAsString('UTF-8')); } catch (e) { return null; }
   if (!o || o.e < Date.now()) return null;
   if (/[?\uFFFD]/.test(o.n + o.c)) { const g = betaRiparaNomi_(o.n, o.c); o.n = g.n; o.c = g.c; }   // token firmati prima della correzione UTF-8
+  BETA_K_SESS = { nome: String(o.n).trim(), comando: String(o.c).trim(), k: o.k || '' };
   if (!BETA_K_REQ && o.k) BETA_K_REQ = o.k;   // la chiave della persona viaggia nel token
   return { nome: o.n, comando: o.c, k: o.k || '', livello: betaLivello_(o.n, o.c, o.k || ''), quiescenza: betaQuiescente_(o.n, o.c), quiescenzaDal: betaQuiescProgrammata_(o.n, o.c), tolto: betaTolto_(o.n, o.c) };
 }
@@ -3164,7 +3172,7 @@ function betaQuiescenzaImposta_(d) {   // { nome, comando, dal, rientro? }
     if (d.rientro) {   // rientro in servizio (errore o richiesta ritirata)
       if (!q || q.stato === 'ANNULLATA') throw new Error('Nessuna quiescenza da annullare');
       if (!puo && !(se && q.stato === 'RICHIESTA')) throw new Error('Solo il Referente, il ROP o il Funzionario di Settore possono annullarla');
-      betaQuiescScrivi_(q.riga, [nome, comando, BETA_K_REQ || '', 'ANNULLATA', q.dal, q.da, q.il, a.nome, ora]);
+      betaQuiescScrivi_(q.riga, [nome, comando, se ? (BETA_K_REQ || '') : '', 'ANNULLATA', q.dal, q.da, q.il, a.nome, ora]);
       try { betaRegistro_(a, 'QUIESCENZA ANNULLATA', '', 'quiescenza', nome + ' · ' + comando); } catch (e) {}
       return { stato: 'ANNULLATA' };
     }
