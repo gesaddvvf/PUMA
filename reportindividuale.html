@@ -84,12 +84,12 @@
     }
     #print-btn:hover { background: var(--gold); color: #1e1e1e; }
     #print-btn:disabled { opacity: .4; cursor: default; background: #2a2a2a; color: var(--gold); }
-    #mail-btn {
+    #pdf-btn, #mail-btn {
       background: #2a2a2a; color: var(--gold); border: 1px solid var(--gold); border-radius: 4px;
       padding: 6px 12px; font-family: 'Inter', sans-serif; font-weight: bold; font-size: 12.5px; cursor: pointer;
     }
-    #mail-btn:hover { background: var(--gold); color: #1e1e1e; }
-    #mail-btn:disabled { opacity: .4; cursor: default; background: #2a2a2a; color: var(--gold); }
+    #pdf-btn:hover, #mail-btn:hover { background: var(--gold); color: #1e1e1e; }
+    #pdf-btn:disabled, #mail-btn:disabled { opacity: .4; cursor: default; background: #2a2a2a; color: var(--gold); }
 
     /* Finestra di invio */
     .dlg-bg { position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 500; display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -471,6 +471,7 @@
   <label class="lbl" for="anno-select">Anno di riferimento</label>
   <select id="anno-select" aria-label="Anno di riferimento"></select>
   <button id="print-btn" type="button" disabled>🖨 Stampa</button>
+  <button id="pdf-btn" type="button" disabled title="Scarica il libretto in PDF">⬇ Scarica PDF</button>
   <button id="mail-btn" type="button" disabled>✉ Invia</button>
 </div>
 
@@ -1153,6 +1154,7 @@ const refreshBtn = document.getElementById('refresh-btn');
 const nomeInput = document.getElementById('nome-input');
 const annoSelect = document.getElementById('anno-select');
 const printBtn = document.getElementById('print-btn');
+const pdfBtn = document.getElementById('pdf-btn');
 const mailBtn = document.getElementById('mail-btn');
 const report = document.getElementById('report');
 let loading = false;
@@ -1533,6 +1535,7 @@ function disegna() {
   preparaAnni();
   const p = state.persona, y = state.anno;
   printBtn.disabled = !p;
+  pdfBtn.disabled = !p;
   mailBtn.disabled = !p;
   document.getElementById('periodo-label').textContent = p ? `${p.etichetta} – ${y}` : String(y);
   document.title = p ? `P.U.M.A. - Report ${p.nome} ${y}` : 'P.U.M.A. - Report individuale';
@@ -1973,7 +1976,7 @@ async function creaPdfLibretto() {
   await caricaJsPdf();
   const p = state.persona, y = state.anno;
   const cats = costruisciLibretto(p.att, y);
-  if (!cats.length) throw new Error('nessuna attività da inviare per questo anno');
+  if (!cats.length) throw new Error('nessuna attività registrata per questo anno');
   const A = riepilogoAnno(p.att, y);
   const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   const W = 210, H = 297, M = 5;
@@ -2080,8 +2083,21 @@ async function creaPdfLibretto() {
       doc.setTextColor(0);
     }
   });
-  return doc.output('datauristring').split(',')[1];
+  return doc;
 }
+// Scarica PDF: lo stesso libretto della mail, salvato direttamente sul dispositivo
+function nomeFileLibretto(p, y) {   // senza codice fiscale nel nome del file
+  const nome = String(p.nome || p.etichetta).split(' - ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  return `Libretto_Formazione_${y}_${nome}.pdf`;
+}
+pdfBtn.addEventListener('click', async () => {
+  const p = state.persona, y = state.anno, t = pdfBtn.textContent;
+  if (!p) return;
+  pdfBtn.disabled = true; pdfBtn.textContent = '⏳ PDF…';
+  try { (await creaPdfLibretto()).save(nomeFileLibretto(p, y)); }
+  catch (err) { console.error(err); alert('PDF non creato: ' + (err && err.message ? err.message : err)); }
+  finally { pdfBtn.textContent = t; pdfBtn.disabled = !state.persona; }
+});
 
 async function inviaLibretto() {
   const p = state.persona;
@@ -2094,7 +2110,7 @@ async function inviaLibretto() {
   invInvia.disabled = true; invInvia.dataset.busy = '1';
   try {
     stato('Preparo il PDF…', 'wip');
-    const pdf = await creaPdfLibretto();
+    const pdf = (await creaPdfLibretto()).output('datauristring').split(',')[1];
     stato('Invio in corso…', 'wip');
     const r = await fetch(URL_INVIO_LIBRETTO, {
       method: 'POST',
@@ -2102,7 +2118,7 @@ async function inviaLibretto() {
       body: JSON.stringify({ cf: cfDi(p), anno: state.anno, nominativo: p.nome, persona, altro, pdf })
     });
     const j = await r.json();
-    if (j.ok) stato('Inviato a: ' + (j.destinatari || []).join(', '), 'ok');
+    if (j.ok) stato('Spedito a: ' + (j.destinatari || []).join(', ') + ". Se non lo vedi, controlla l'indirizzo e la cartella Spam, oppure usa «⬇ Scarica PDF».", 'ok');
     else stato(j.errore || 'Invio non riuscito.', 'ko');
   } catch (err) {
     console.error(err);
