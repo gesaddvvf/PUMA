@@ -10611,5 +10611,1184 @@
 "Serve a recuperare equilibrio termico e visibilità."
 ]
 ]
+},
+"PAT": {
+"facile": [
+[
+"Di norma, per quanti anni è valida una patente VF CARD dalla data del rilascio?",
+[
+"5 anni",
+"2 anni",
+"10 anni",
+"3 anni"
+],
+"Sia la terrestre sia la nautica valgono cinque anni dal rilascio, salvo durate inferiori indicate dal medico."
+],
+[
+"Quale ufficio emette le nuove patenti VF CARD e i duplicati?",
+[
+"L'Area Pianificazione e Controllo della Formazione della Direzione Centrale per la Formazione",
+"Il Comando Provinciale di appartenenza",
+"La Motorizzazione Civile",
+"La Prefettura"
+],
+"Nuove patenti e duplicati sono emessi esclusivamente dall'Area Pianificazione e Controllo della Formazione."
+],
+[
+"Chi produce la tessera (card) su cui viene stampata la patente VF?",
+[
+"L'Istituto Poligrafico e Zecca dello Stato",
+"La Motorizzazione Civile",
+"Il Comando Provinciale",
+"Una tipografia scelta dalla Direzione Regionale"
+],
+"La card è emessa dal Poligrafico e ha un proprio numero progressivo."
+],
+[
+"Con che cosa il titolare firma la nuova patente VF CARD al momento della consegna?",
+[
+"Con un pennarello indelebile",
+"Con una penna a sfera qualsiasi",
+"Con una firma digitale",
+"Non deve firmarla"
+],
+"La firma va apposta nell'apposito spazio con pennarello indelebile."
+],
+[
+"Quale documento firma il dipendente quando riceve la nuova patente VF CARD?",
+[
+"L'Attestazione di avvenuta consegna",
+"Il Verbale di Distruzione",
+"Il Verbale di Esame",
+"La Denuncia di smarrimento"
+],
+"L'Attestazione di consegna si stampa direttamente dal Programma Patenti."
+],
+[
+"Come deve essere vestito il personale operativo nella foto della patente VF CARD?",
+[
+"In divisa da intervento, a capo scoperto",
+"In camicia e cravatta",
+"In maglietta di servizio",
+"Con il casco indossato"
+],
+"Giacca e pantaloni da intervento, con fregi, cognome e Comando ben visibili."
+],
+[
+"Su quale sfondo va scattata la foto per la patente VF CARD?",
+[
+"Su sfondo chiaro",
+"Su sfondo scuro",
+"Davanti a un automezzo VF",
+"Su sfondo rosso"
+],
+"Lo sfondo chiaro mette meglio in evidenza la persona e la divisa."
+],
+[
+"Per quanto tempo è valido il certificato medico usato per le pratiche delle patenti VF?",
+[
+"Tre mesi",
+"Un anno",
+"Sei mesi",
+"Cinque anni"
+],
+"Il certificato medico per rilascio, rinnovo o passaggio di categoria vale tre mesi."
+],
+[
+"A chi va riconsegnata la patente VF alla cessazione definitiva dal servizio?",
+[
+"All'Ufficio di appartenenza",
+"Alla Prefettura",
+"Alla Motorizzazione Civile",
+"La si tiene come ricordo"
+],
+"L'Ufficio di appartenenza la distrugge alla data della sua scadenza."
+],
+[
+"Il volontario che presta servizio presso un Comando Provinciale quando ha con sé la patente VF?",
+[
+"Solo durante i periodi di richiamo",
+"Sempre, anche fuori servizio",
+"Mai: la tiene sempre il Comando",
+"Solo durante gli esami"
+],
+"Al termine di ogni periodo di richiamo la patente va riconsegnata al Comando o alla Direzione Regionale."
+],
+[
+"Chi decide sui ricorsi contro la sospensione o la revoca della patente VF?",
+[
+"Il Capo del Corpo Nazionale dei Vigili del Fuoco",
+"Il Prefetto",
+"Il Comandante Provinciale",
+"Il Giudice di pace"
+],
+"L'opposizione si presenta al Capo del Corpo, che decide nei sessanta giorni successivi."
+],
+[
+"In caso di smarrimento o furto della patente VF, quale documento è necessario?",
+[
+"La denuncia di smarrimento o di furto",
+"Un nuovo verbale d'esame",
+"Una lettera del Capo Squadra",
+"Nessun documento"
+],
+"La denuncia serve per registrare l'annullamento e chiedere il duplicato."
+],
+[
+"Dove vanno archiviati i documenti originali dopo la scansione nel Programma Patenti?",
+[
+"Nel fascicolo personale del dipendente",
+"Presso la Motorizzazione Civile",
+"Vanno distrutti",
+"Vanno consegnati al dipendente"
+],
+"Gli originali restano nel fascicolo personale presso la sede di appartenenza."
+],
+[
+"In quante categorie è articolata la patente VF CARD TERRESTRE?",
+[
+"Quattro",
+"Due",
+"Tre",
+"Cinque"
+],
+"Le categorie vanno dalla 1^ alla 4^.",
+"TER"
+],
+[
+"Qual è la massa complessiva massima degli autoveicoli della 1^ categoria?",
+[
+"3,5 t",
+"7,5 t",
+"1,5 t",
+"12 t"
+],
+"La 1^ categoria riguarda autoveicoli fino a 3,5 t.",
+"TER"
+],
+[
+"La patente VF di 1^ categoria abilita alla guida in servizio di soccorso?",
+[
+"No, mai",
+"Sì, sempre",
+"Sì, ma solo di notte",
+"Sì, se il mezzo è sotto 3,5 t"
+],
+"La 1^ categoria esclude espressamente il servizio di soccorso.",
+"TER"
+],
+[
+"Che cosa si intende per 'servizio di soccorso' nella circolare sulle patenti terrestri?",
+[
+"La marcia con i dispositivi supplementari acustici e ottici inseriti",
+"Qualsiasi spostamento in orario di servizio",
+"Il trasporto di materiali al magazzino",
+"La guida durante le esercitazioni"
+],
+"Il servizio di soccorso è la marcia con sirena e lampeggianti accesi.",
+"TER"
+],
+[
+"Che cosa comporta la limitazione 'L' sulla patente VF terrestre?",
+[
+"L'esclusione della guida in servizio di soccorso",
+"L'obbligo di guidare con le lenti",
+"Il divieto di guidare di notte",
+"La guida solo su strade locali"
+],
+"La 'L' (limitata) esclude la condotta di automezzi in servizio di soccorso.",
+"TER"
+],
+[
+"Di che colore è la scritta del contrassegno 'SCUOLA GUIDA' sui mezzi per le esercitazioni?",
+[
+"Nera su fondo bianco retroriflettente",
+"Bianca su fondo rosso",
+"Gialla su fondo nero",
+"Rossa su fondo bianco"
+],
+"Pannello rettangolare ad angoli arrotondati, applicato davanti e dietro.",
+"TER"
+],
+[
+"Chi deve sedere a fianco dell'allievo durante le esercitazioni di guida?",
+[
+"Un Istruttore di guida abilitato",
+"Un qualsiasi collega patentato",
+"Il Capo Turno",
+"Nessuno"
+],
+"L'allievo deve avere al fianco un Istruttore con i requisiti previsti.",
+"TER"
+],
+[
+"Il vigile comandato alla guida di un veicolo VF, che cosa diventa rispetto al mezzo?",
+[
+"Affidatario del veicolo",
+"Proprietario del veicolo",
+"Collaudatore del veicolo",
+"Nessuna responsabilità particolare"
+],
+"Chi è comandato alla guida è anche affidatario del veicolo.",
+"TER"
+],
+[
+"Di che colore era la copertina della vecchia patente cartacea VF1?",
+[
+"Marrone",
+"Bianca",
+"Rossa",
+"Verde"
+],
+"La VF1 aveva copertina marrone, la VF1 MEC bianca.",
+"TER"
+],
+[
+"Quale patente civile si può ottenere convertendo la patente VF terrestre di 1^ categoria?",
+[
+"Categoria B",
+"Categoria C",
+"Categoria D",
+"Categoria A"
+],
+"Dalla 1^ categoria VF si ottiene la patente civile B.",
+"TER"
+],
+[
+"Il titolare di patente VF a cui è stato prescritto l'uso delle lenti che cosa deve fare?",
+[
+"Usarle sempre alla guida",
+"Usarle solo di notte",
+"Usarle solo in servizio di soccorso",
+"Può scegliere se usarle"
+],
+"La prescrizione delle lenti è un obbligo.",
+"TER"
+],
+[
+"Chi ha l'obbligo di provvedere agli interventi ordinari di manutenzione del mezzo VF?",
+[
+"L'autista VF",
+"Solo l'officina esterna",
+"Solo il magazziniere",
+"Il Capo Squadra"
+],
+"Controllo e mantenimento in efficienza del mezzo sono compiti dell'autista.",
+"TER"
+],
+[
+"Che cosa si intende per 'natante a motore'?",
+[
+"Un'unità lunga fuori tutto non più di 7,50 m",
+"Un'unità lunga più di 7,50 m",
+"Un mezzo anfibio",
+"Qualsiasi unità a vela"
+],
+"Oltre i 7,50 m si parla di imbarcazione.",
+"NAU"
+],
+[
+"Quante categorie ha la nuova patente nautica VF CARD?",
+[
+"Una sola (categoria unica)",
+"Due",
+"Tre",
+"Quattro"
+],
+"La patente nautica VF CARD è di categoria unica.",
+"NAU"
+],
+[
+"Entro quale distanza dalla costa abilita la patente nautica VF CARD?",
+[
+"12 miglia, oltre alle acque interne",
+"3 miglia",
+"6 miglia",
+"Senza limiti"
+],
+"Abilita entro le dodici miglia dalla costa e nelle acque interne.",
+"NAU"
+],
+[
+"La patente nautica VF CARD abilita da sola alla condotta di moto d'acqua, hovercraft e anfibi?",
+[
+"No, serve un'apposita estensione con corso abilitante",
+"Sì, sempre",
+"Sì, ma solo in acque interne",
+"Solo per gli hovercraft"
+],
+"I mezzi speciali richiedono un corso e l'annotazione dell'estensione.",
+"NAU"
+],
+[
+"A chi è affidato di norma il comando di un'unità nautica VF?",
+[
+"Al patentato nautico di grado più alto",
+"Al più giovane dell'equipaggio",
+"Al Capo Turno rimasto in sede",
+"A chi ha la patente da più tempo"
+],
+"Il nominativo del comandante va indicato nel giornale di bordo, ove previsto.",
+"NAU"
+],
+[
+"Dove si annotano le esercitazioni pratiche di condotta del patentato nautico?",
+[
+"Nel libretto personale di navigazione VF",
+"Sulla patente stessa",
+"Nel registro dell'autorimessa",
+"Non vanno annotate"
+],
+"Il libretto è conservato a cura dell'ufficio di appartenenza.",
+"NAU"
+],
+[
+"Che cosa devono indossare i terzi trasportati su un mezzo nautico VF?",
+[
+"Il giubbotto di salvataggio o altri DPI idonei",
+"Il casco da intervento",
+"Nulla di particolare",
+"Gli stivali da intervento"
+],
+"Chiunque sia trasportato, a qualsiasi titolo, deve indossare il giubbotto di salvataggio.",
+"NAU"
+],
+[
+"Che cosa indica la sigla PWC nelle estensioni della patente nautica?",
+[
+"La moto d'acqua",
+"L'hovercraft",
+"Il mezzo anfibio",
+"Il gommone di soccorso"
+],
+"L'estensione è chiamata 'moto d'acqua-PWC'.",
+"NAU"
+],
+[
+"Che cosa deve saper fare il personale imbarcato sui mezzi nautici VF?",
+[
+"Saper nuotare (o aver superato l'autoprotezione in ambito acquatico)",
+"Saper pilotare un elicottero",
+"Avere il brevetto da sommozzatore",
+"Niente di particolare"
+],
+"Equipaggio e squadra imbarcata devono saper nuotare e indossare DPI idonei.",
+"NAU"
+]
+],
+"medio": [
+[
+"Chi dispone la sospensione della patente VF?",
+[
+"Il Dirigente dell'Area Pianificazione e Controllo della Formazione o il Direttore Regionale",
+"Il Capo Squadra",
+"Il Comandante Provinciale da solo",
+"La Motorizzazione Civile"
+],
+"Può farlo anche un altro Dirigente da essi delegato, su segnalazione dell'ufficio di appartenenza."
+],
+[
+"Chi dispone il provvedimento di revoca della patente VF?",
+[
+"Il Dirigente dell'Area Pianificazione e Controllo della Formazione",
+"Il Prefetto",
+"Il Capo Distaccamento",
+"L'Ufficio Sanitario"
+],
+"La revoca è disposta dall'Area, anche su segnalazione dell'Ufficio Sanitario o del Direttore Regionale."
+],
+[
+"Quali sono i motivi principali della revoca della patente VF?",
+[
+"Perdita dei requisiti psico-fisici o cessazione del rapporto di lavoro",
+"Un ritardo nel rinnovo",
+"Il cambio di sede di servizio",
+"Il passaggio a una categoria superiore"
+],
+"Si revoca anche per colpa grave o dolo accertati con inchiesta amministrativa."
+],
+[
+"In quale caso la patente VF viene sospesa per comportamento in servizio?",
+[
+"Se l'autista ha causato danni a persone o cose per imperizia, negligenza o grave inosservanza delle norme",
+"Se arriva in ritardo al turno",
+"Se cambia Comando",
+"Se non partecipa a un'esercitazione"
+],
+"La sospensione scatta dopo gli accertamenti, su segnalazione del Dirigente dell'ufficio."
+],
+[
+"Quando la patente VF può essere sospesa in via cautelativa?",
+[
+"Quando sorgono dubbi sulla persistenza dei requisiti fisici e psichici",
+"Quando il mezzo è in officina",
+"Durante le ferie del titolare",
+"Quando scade il certificato di revisione del mezzo"
+],
+"In tal caso va disposto subito l'accertamento dei requisiti."
+],
+[
+"Con quale cadenza gli uffici devono controllare le patenti VF prossime alla scadenza?",
+[
+"Trimestrale",
+"Annuale",
+"Mensile",
+"Quinquennale"
+],
+"Servono per richiedere in tempo le visite mediche per i rinnovi."
+],
+[
+"Chi deve verificare i dati e la foto della nuova patente VF CARD al momento della consegna?",
+[
+"Il titolare e l'operatore del Comando o della Direzione Regionale",
+"Solo il titolare",
+"Solo il Comandante",
+"Nessuno, sono già verificati"
+],
+"La verifica è congiunta, prima di firmare l'Attestazione di consegna."
+],
+[
+"Che cosa si fa se la nuova patente VF CARD arriva con dati errati?",
+[
+"Si distrugge, si correggono i dati e si chiede un duplicato",
+"La si corregge a penna",
+"La si usa lo stesso fino al rinnovo",
+"La si rispedisce alla Motorizzazione"
+],
+"La distruzione va verbalizzata e registrata nel Programma Patenti."
+],
+[
+"Che cosa succede alla patente VF in caso di variazione di ruolo (gruppo di qualifica)?",
+[
+"Si distrugge e se ne rilascia una nuova con il nuovo ruolo",
+"Si aggiunge un adesivo",
+"Non cambia nulla",
+"Viene sospesa per sei mesi"
+],
+"La nuova patente deve riportare il ruolo aggiornato."
+],
+[
+"Quale numero inserisce l'operatore nel Programma Patenti dopo la consegna della nuova patente?",
+[
+"Il NUMERO CARD del Poligrafico",
+"Il numero di matricola del dipendente",
+"Il numero di targa del mezzo",
+"Il codice fiscale"
+],
+"L'inserimento del NUMERO CARD conclude le operazioni di emissione."
+],
+[
+"Chi dà il consenso alla stampa di una nuova patente VF CARD?",
+[
+"Esclusivamente il Dirigente dell'Area Pianificazione e Controllo della Formazione",
+"L'operatore del Comando",
+"Il Capo Turno",
+"Il Direttore Regionale da solo"
+],
+"Il consenso si dà collegandosi con la propria utenza al Programma Patenti."
+],
+[
+"Chi può dare il consenso alla stampa di un rinnovo o di una nuova estensione sulla patente VF CARD?",
+[
+"Il Direttore Regionale o il Dirigente dell'Area Pianificazione e Controllo della Formazione",
+"L'operatore del Comando Provinciale",
+"Il titolare della patente",
+"L'istruttore di guida"
+],
+"In caso di impedimento può farlo un altro Dirigente da essi delegato."
+],
+[
+"Chi rilascia il certificato medico per le patenti VF del personale permanente?",
+[
+"I medici del CNVVF o degli enti convenzionati",
+"Il medico di famiglia",
+"Qualsiasi struttura privata",
+"Il Comandante Provinciale"
+],
+"Non sono validi certificati di altre strutture, salvo i casi previsti per i volontari terrestri."
+],
+[
+"Quali veicoli si possono guidare con la patente VF di 2^ categoria?",
+[
+"Autoveicoli di 1^ categoria in soccorso e autoveicoli oltre 3,5 t",
+"Solo autoveicoli fino a 3,5 t non in soccorso",
+"Autoarticolati e autosnodati",
+"Solo motocicli"
+],
+"La 2^ categoria comprende anche le macchine operatrici non in soccorso.",
+"TER"
+],
+[
+"Quale categoria VF serve per guidare autobus con più di otto posti oltre al conducente?",
+[
+"La 3^ categoria",
+"La 1^ categoria",
+"La 2^ categoria",
+"Basta la patente civile B"
+],
+"La 3^ categoria comprende motocicli, autobus e condotta su strada dei mezzi anfibi.",
+"TER"
+],
+[
+"Quale categoria VF serve per autoarticolati e autosnodati?",
+[
+"La 4^ categoria",
+"La 2^ categoria",
+"La 3^ categoria",
+"La 1^ categoria"
+],
+"La 4^ comprende anche i rimorchi non previsti nelle categorie inferiori.",
+"TER"
+],
+[
+"Da quanto tempo si deve avere la categoria inferiore per accedere al passaggio di categoria con corso normale?",
+[
+"Da almeno 6 mesi",
+"Da almeno 1 mese",
+"Da almeno 2 anni",
+"Da almeno 5 anni"
+],
+"Il passaggio richiede la categoria precedente da almeno sei mesi e il superamento dell'esame.",
+"TER"
+],
+[
+"Quali sono le due tipologie di corsi per le patenti VF terrestri?",
+[
+"Corsi Normali e Corsi Speciali",
+"Corsi Base e Corsi Avanzati",
+"Corsi Teorici e Corsi Pratici",
+"Corsi Brevi e Corsi Lunghi"
+],
+"I corsi speciali sono per chi ha già una patente civile C o D.",
+"TER"
+],
+[
+"A chi è destinato il Corso Speciale per la patente VF di 2^ categoria?",
+[
+"A chi ha la patente civile C o D da almeno 6 mesi",
+"A chi non ha nessuna patente",
+"A chi ha solo la patente civile B",
+"A chi ha appena preso la 1^ VF"
+],
+"Con la C o D civile si accede alla 2^ VF con un corso speciale.",
+"TER"
+],
+[
+"Quale di questi mezzi richiede un'ESTENSIONE obbligatoria sulla patente VF terrestre?",
+[
+"Mezzi anfibi",
+"Autoscale",
+"Autogrù",
+"Quadricicli QUAD"
+],
+"Autoscale, autogrù e QUAD richiedono invece un addestramento specifico.",
+"TER"
+],
+[
+"Come si viene abilitati alla guida di autoscale, autogrù e QUAD?",
+[
+"Con un apposito addestramento specifico",
+"Con l'estensione ADR",
+"Basta la 1^ categoria",
+"Con la patente nautica"
+],
+"Non sono estensioni obbligatorie: serve un addestramento specifico.",
+"TER"
+],
+[
+"Quali prove comprende l'esame per la patente VF terrestre?",
+[
+"Teoria, guida, manutenzione ordinaria e uso delle attrezzature speciali",
+"Solo una prova di guida",
+"Solo un quiz teorico",
+"Teoria e prova di nuoto"
+],
+"Sono quattro prove, ciascuna valutata in trentesimi.",
+"TER"
+],
+[
+"Chi fa parte della commissione d'esame per la prova pratica di guida?",
+[
+"Un Istruttore iscritto negli albi di Scuola Guida",
+"Un agente della Polizia Stradale",
+"Un funzionario della Motorizzazione",
+"Il medico competente"
+],
+"Con lui ci sono il Presidente e un funzionario del ruolo tecnico.",
+"TER"
+],
+[
+"Quale documento deve avere con sé l'allievo durante le esercitazioni di guida?",
+[
+"L'Autorizzazione all'esercitazione di guida rilasciata dal Dirigente",
+"La patente civile C",
+"Il libretto di navigazione",
+"Nessun documento"
+],
+"Insieme a un documento di riconoscimento o tessera Mod. AT valida.",
+"TER"
+],
+[
+"La mancanza del gruppo sanguigno nei dati impedisce l'emissione della patente VF CARD terrestre?",
+[
+"No, non la impedisce",
+"Sì, sempre",
+"Sì, ma solo per la 4^ categoria",
+"Sì, per il personale volontario"
+],
+"Il dato è facoltativo, ma il titolare deve verificarne la correttezza se riportato.",
+"TER"
+],
+[
+"Il volontario può fare la visita medica per la patente VF terrestre presso strutture esterne?",
+[
+"Sì, presso i soggetti previsti dall'art. 119 del Codice della Strada",
+"No, mai",
+"Solo presso il medico di famiglia",
+"Solo all'estero"
+],
+"Questa possibilità vale solo per il personale volontario.",
+"TER"
+],
+[
+"Che cosa deve fare chi si vede sospendere la patente civile?",
+[
+"Comunicarlo subito al Dirigente, che ritira la patente VF",
+"Nulla, la patente VF resta valida",
+"Aspettare il rinnovo",
+"Avvisare solo i colleghi"
+],
+"La sospensione VF dura quanto quella della patente civile.",
+"TER"
+],
+[
+"Qual è la lunghezza massima delle unità conducibili con la patente nautica VF CARD?",
+[
+"14 m fuori tutto",
+"7,50 m",
+"10 m",
+"24 m"
+],
+"Il limite di lunghezza è 14 metri fuori tutto.",
+"NAU"
+],
+[
+"Quanto dura il corso per conseguire la patente nautica VF CARD?",
+[
+"Quattro settimane",
+"Una settimana",
+"Due settimane",
+"Tre mesi"
+],
+"Il corso segue il programma minimo dell'Allegato 2.",
+"NAU"
+],
+[
+"Quanto dura il corso per l'estensione alla condotta del mezzo anfibio?",
+[
+"Due settimane",
+"Quattro settimane",
+"Tre giorni",
+"Sei mesi"
+],
+"Il programma è nell'Allegato 2-ter.",
+"NAU"
+],
+[
+"Quale requisito serve per l'estensione alla condotta del mezzo anfibio?",
+[
+"La patente terrestre VF di 3^ categoria",
+"La patente civile B",
+"Il brevetto da sommozzatore",
+"La patente VF di 1^ categoria"
+],
+"La 3^ categoria terrestre è un prerequisito necessario.",
+"NAU"
+],
+[
+"Quali capacità vanno verificate prima di accedere ai corsi per la patente nautica?",
+[
+"Nuoto e voga",
+"Arrampicata e corda",
+"Guida fuoristrada",
+"Primo soccorso sanitario"
+],
+"Il personale deve dimostrare di saper nuotare e di saper vogare.",
+"NAU"
+],
+[
+"Quali prove comprende l'esame per la patente nautica VF CARD?",
+[
+"Una prova teorica e una prova pratica di condotta",
+"Solo una prova di nuoto",
+"Solo una prova teorica",
+"Teoria, guida su strada e manutenzione"
+],
+"La prova pratica si svolge su diversi scenari operativi.",
+"NAU"
+],
+[
+"Chi può ottenere la patente nautica VF CARD per conversione diretta?",
+[
+"Chi ha la vecchia VF2 MEC di 2^ categoria o un brevetto superiore",
+"Chi ha la patente civile B",
+"Chi ha la VF terrestre di 4^ categoria",
+"Chiunque ne faccia richiesta"
+],
+"La conversione diretta non richiede il corso.",
+"NAU"
+],
+[
+"A chi può essere rilasciata direttamente la patente nautica VF CARD?",
+[
+"Agli istruttori nautici VF, ai sommozzatori e agli specialisti nautici",
+"A tutti gli autisti VF",
+"Ai funzionari amministrativi",
+"A chi ha l'estensione ADR"
+],
+"Agli specialisti nautici con brevetto di condotta la card serve solo per annotare estensioni.",
+"NAU"
+],
+[
+"Quale prescrizione si annota sulla patente nautica di chi deve usare lenti correttive?",
+[
+"Condotta con obbligo di lenti, con esclusione di lenti a contatto",
+"Patente limitata 'L'",
+"Condotta solo diurna",
+"Condotta solo in acque interne"
+],
+"Si usano gli occhiali di protezione con lenti correttive forniti dal Corpo.",
+"NAU"
+],
+[
+"Che cos'è un 'mezzo anfibio' secondo la circolare sulle patenti nautiche?",
+[
+"Un fuoristrada chiuso sul fondo, omologato per la strada e dotato di propulsore per l'acqua",
+"Un gommone con ruote smontabili",
+"Un hovercraft",
+"Una moto d'acqua"
+],
+"Può avere elica, pump-jet o altro propulsore.",
+"NAU"
+],
+[
+"Esiste ancora la patente nautica VF limitata?",
+[
+"No, è stata abrogata",
+"Sì, per il personale amministrativo",
+"Sì, per le acque interne",
+"Sì, per chi usa le lenti"
+],
+"Chi non ha più i requisiti viene sospeso, non limitato.",
+"NAU"
+]
+],
+"difficile": [
+[
+"Entro quanti giorni dalla notifica si può fare opposizione contro la sospensione della patente VF?",
+[
+"30 giorni",
+"10 giorni",
+"60 giorni",
+"90 giorni"
+],
+"Il Capo del Corpo decide poi nei sessanta giorni successivi."
+],
+[
+"Entro quanti giorni dalla comunicazione si può ricorrere contro la revoca della patente VF?",
+[
+"20 giorni",
+"30 giorni",
+"60 giorni",
+"5 giorni"
+],
+"Per la revoca il termine è più breve che per la sospensione."
+],
+[
+"Entro quanti giorni il Capo del Corpo decide sui ricorsi contro sospensione o revoca?",
+[
+"60 giorni",
+"20 giorni",
+"30 giorni",
+"120 giorni"
+],
+"Se il ricorso è accolto la patente viene restituita."
+],
+[
+"Quali dimensioni deve avere la foto in formato jpg o gif per la patente VF CARD?",
+[
+"200 x 240 pixel",
+"100 x 100 pixel",
+"640 x 480 pixel",
+"35 x 45 pixel"
+],
+"In alternativa stesso rapporto larghezza/altezza con risoluzione maggiore."
+],
+[
+"Qual è il peso massimo del file della foto per la patente VF CARD?",
+[
+"500 Kb",
+"50 Kb",
+"5 Mb",
+"2 Mb"
+],
+"La foto non deve superare i 500 Kb."
+],
+[
+"Qual è il rapporto larghezza/altezza richiesto per la foto della patente VF CARD?",
+[
+"Da 1 a 1,2",
+"Da 1 a 1",
+"Da 4 a 3",
+"Da 16 a 9"
+],
+"Corrisponde al formato 200 x 240 pixel."
+],
+[
+"Da quanti membri è composta la commissione che redige il Verbale di Distruzione delle patenti VF?",
+[
+"Tre",
+"Due",
+"Cinque",
+"Uno"
+],
+"Un Presidente e due membri."
+],
+[
+"Quale qualifica minima deve avere il Presidente della commissione di distruzione delle patenti VF?",
+[
+"Funzionario Operativo",
+"Capo Squadra",
+"Vigile Coordinatore",
+"Dirigente Generale"
+],
+"Il Presidente deve avere qualifica almeno pari a Funzionario Operativo."
+],
+[
+"Quando l'ufficio distrugge la patente VF riconsegnata alla cessazione dal servizio?",
+[
+"Alla data della sua scadenza",
+"Subito, il giorno stesso",
+"Dopo dieci anni",
+"Mai: la conserva"
+],
+"La distruzione va poi registrata nel Programma Patenti."
+],
+[
+"Per le vecchie patenti cartacee distrutte, che cosa va inviato all'Area Pianificazione e Controllo della Formazione?",
+[
+"Una copia del Verbale di Distruzione",
+"La patente originale",
+"Una foto del titolare",
+"Nulla"
+],
+"Serve ad aggiornare i vecchi archivi."
+],
+[
+"Che cosa serve per il duplicato se la patente VF CARD originale è scaduta o prossima alla scadenza?",
+[
+"Un nuovo certificato medico",
+"Un nuovo esame di guida",
+"Solo la denuncia",
+"Una lettera del Capo Squadra"
+],
+"Altrimenti il duplicato ha la stessa validità dell'originale."
+],
+[
+"Quale validità ha un'estensione annotata sulla patente VF CARD?",
+[
+"Segue il periodo di validità della patente",
+"Un anno, poi va ripetuta",
+"È valida a vita",
+"Due anni dal corso"
+],
+"Vale per le estensioni terrestri e per quelle nautiche."
+],
+[
+"Quali dati si registrano nel Programma Patenti in caso di sospensione?",
+[
+"Data di inizio e di fine, causale e verbale di sospensione scansionato",
+"Solo il nome del titolare",
+"Solo la targa del mezzo",
+"Nessun dato: basta ritirare la patente"
+],
+"La registrazione si fa presso la sede di appartenenza del titolare."
+],
+[
+"Qual è il peso massimo del rimorchio leggero trainabile con la 1^ categoria VF?",
+[
+"0,75 t",
+"1,5 t",
+"3,5 t",
+"0,5 t"
+],
+"In alternativa, un rimorchio entro la massa a vuoto del trainante e 3,5 t in totale.",
+"TER"
+],
+[
+"Qual è il peso massimo del rimorchio trainabile con la 2^ categoria VF?",
+[
+"1,5 t",
+"0,75 t",
+"3,5 t",
+"5 t"
+],
+"Rimorchi più pesanti richiedono la 4^ categoria.",
+"TER"
+],
+[
+"Quanti posti a sedere, escluso il conducente, può avere al massimo un autoveicolo di 1^ categoria?",
+[
+"Otto",
+"Quattro",
+"Nove",
+"Sedici"
+],
+"Oltre otto posti serve la 3^ categoria.",
+"TER"
+],
+[
+"Quale categoria minima serve per condurre le macchine operatrici in servizio di soccorso?",
+[
+"La 3^ categoria, con relativa estensione",
+"La 1^ categoria",
+"La 2^ categoria senza estensione",
+"Basta l'estensione"
+],
+"Non in soccorso basta la 2^ categoria con estensione.",
+"TER"
+],
+[
+"Quale categoria serve per condurre su strada i mezzi anfibi in servizio di soccorso?",
+[
+"La 4^ categoria, con relativa estensione",
+"La 2^ categoria",
+"La 3^ categoria senza estensione",
+"La 1^ categoria"
+],
+"Non in soccorso basta la 3^ categoria con estensione.",
+"TER"
+],
+[
+"Quando si è idonei all'esame per la patente VF terrestre?",
+[
+"Se in nessuna delle quattro prove si prende meno di 18/30",
+"Se la media è almeno 15/30",
+"Se si supera almeno la prova di guida",
+"Se in nessuna prova si prende meno di 21/30"
+],
+"I voti in trentesimi fanno media, ma nessuno può essere sotto 18.",
+"TER"
+],
+[
+"Quali requisiti servono per diventare Istruttore di guida VF terrestre?",
+[
+"Qualifica almeno Capo Squadra e patente VF almeno di 3^ da almeno cinque anni",
+"Qualifica di Vigile e patente civile B",
+"Qualsiasi qualifica e patente di 1^ da un anno",
+"Solo la patente civile D"
+],
+"Serve anche il superamento di un apposito corso teorico-pratico.",
+"TER"
+],
+[
+"Quale patente civile si può ottenere convertendo la patente VF di 3^ categoria?",
+[
+"A, e C congiuntamente a D",
+"Solo B",
+"Solo C",
+"C+E"
+],
+"La conversione segue la tabella della circolare.",
+"TER"
+],
+[
+"Dopo una sospensione per violazione degli artt. 186, 187 o 222 del Codice della Strada, come viene riconsegnata la patente VF?",
+[
+"Dopo una nuova valutazione psico-fisica con accertamenti tossicologici e neuropsicodiagnostici",
+"Automaticamente a fine periodo",
+"Dopo un nuovo esame di guida",
+"Mai: è sempre revocata"
+],
+"La valutazione la fanno sanitari del CNVVF o degli enti convenzionati.",
+"TER"
+],
+[
+"Prima di che cosa il volontario corsista non può guidare mezzi con targa VF?",
+[
+"Del superamento dell'esame finale del corso iniziale di 120 ore",
+"Del primo anno di servizio",
+"Del passaggio a Capo Squadra",
+"Della visita medica annuale"
+],
+"Vale anche se ha già abilitazioni alla guida dei mezzi VF.",
+"TER"
+],
+[
+"Un permanente in pensione con patente VF di 4^ categoria rientra come volontario: che categoria avrà sul duplicato?",
+[
+"Ancora la 4^ categoria",
+"La 1^ categoria",
+"La 2^ categoria",
+"Nessuna: deve rifare tutto"
+],
+"Il duplicato riporta la stessa categoria, la qualità di volontario e la nuova qualifica.",
+"TER"
+],
+[
+"Se la 1^ categoria VF viene rinnovata con una patente civile valida ancora 2 anni, quando scade la patente VF?",
+[
+"Alla scadenza della patente civile",
+"Dopo 5 anni",
+"Dopo 3 mesi",
+"Dopo 10 anni"
+],
+"Scadenza legata alla patente civile e comunque non oltre 5 anni.",
+"TER"
+],
+[
+"Da quando decorrono i 5 anni di validità dopo un passaggio di categoria?",
+[
+"Dalla data del certificato medico per la nuova categoria",
+"Dalla data del primo rilascio",
+"Dalla data dell'esame teorico",
+"Dal 1° gennaio dell'anno successivo"
+],
+"Salvo durate inferiori riportate sul certificato medico.",
+"TER"
+],
+[
+"A quale personale è riservato il passaggio alla 4^ categoria con corso normale?",
+[
+"Al personale permanente",
+"Al personale amministrativo",
+"A tutti i volontari",
+"Al personale del servizio civile"
+],
+"Serve la 3^ categoria da almeno 6 mesi.",
+"TER"
+],
+[
+"Quali limiti di potenza ha la patente nautica VF CARD?",
+[
+"900 kW complessivi e massimo 450 kW per asse",
+"450 kW complessivi",
+"1500 kW complessivi",
+"Nessun limite"
+],
+"Oltre alla lunghezza massima di 14 m.",
+"NAU"
+],
+[
+"Quale prova di nuoto serve per accedere ai corsi di patente nautica VF?",
+[
+"50 m a stile libero in non più di un minuto",
+"100 m a rana in due minuti",
+"25 m in apnea",
+"200 m a stile libero senza limite di tempo"
+],
+"Lo stile deve essere corretto e sicuro.",
+"NAU"
+],
+[
+"Quale prova di galleggiamento serve per accedere ai corsi di patente nautica VF?",
+[
+"Restare a galla con un peso di 3 kg per almeno 30 secondi",
+"Restare a galla senza peso per 10 secondi",
+"Restare a galla con 10 kg per 5 minuti",
+"Galleggiare sul dorso per 1 minuto"
+],
+"Serve a dimostrare di 'saper nuotare'.",
+"NAU"
+],
+[
+"Quando si è idonei all'esame per la patente nautica VF CARD?",
+[
+"Se in nessuna delle due prove si prende meno di 21/30",
+"Se in nessuna prova si prende meno di 18/30",
+"Se la media è almeno 18/30",
+"Se si supera la sola prova pratica"
+],
+"Le prove sono una teorica e una pratica, valutate in trentesimi.",
+"NAU"
+],
+[
+"Oltre quale velocità a pieno carico serve una specifica abilitazione per la condotta di imbarcazioni?",
+[
+"40 nodi",
+"20 nodi",
+"30 nodi",
+"60 nodi"
+],
+"Senza abilitazione non si può superare quel limite.",
+"NAU"
+],
+[
+"Quanto vale l'autorizzazione provvisoria di condotta rilasciata dal Dirigente al patentato nautico?",
+[
+"120 giorni, rinnovabile",
+"30 giorni, non rinnovabile",
+"Un anno",
+"Fino al rinnovo successivo"
+],
+"Si rilascia in attesa della patente o dell'annotazione di un'estensione.",
+"NAU"
+],
+[
+"Per partecipare alla selezione per istruttore di patenti nautiche, da quanto tempo serve la patente nautica VF?",
+[
+"Da almeno 3 anni",
+"Da almeno 1 anno",
+"Da almeno 10 anni",
+"Basta averla"
+],
+"In alternativa il brevetto di specialista da almeno 3 anni o titoli professionali marittimi.",
+"NAU"
+],
+[
+"Da chi è composta, oltre al Presidente, la commissione d'esame per la patente nautica?",
+[
+"Due funzionari tecnici (uno segretario) e un istruttore nautico per la prova pratica",
+"Tre medici",
+"Un solo istruttore",
+"Un ufficiale di polizia"
+],
+"Di norma è opportuno integrarla con un rappresentante delle Capitanerie di porto.",
+"NAU"
+],
+[
+"Che cosa succede alla patente nautica VF se il titolare passa dal personale operativo a quello amministrativo?",
+[
+"Deve essere revocata",
+"Diventa limitata",
+"Resta valida senza cambiamenti",
+"Viene sospesa per un anno"
+],
+"La patente nautica VF è riservata al personale operativo.",
+"NAU"
+],
+[
+"Quali medici NON possono rilasciare il certificato per la patente nautica VF?",
+[
+"I medici convenzionati in servizio presso i Comandi Provinciali",
+"I medici del ruolo sanitario del CNVVF",
+"I medici degli enti convenzionati con l'Amministrazione",
+"Tutti possono rilasciarlo"
+],
+"Sono esclusi espressamente i medici convenzionati dei Comandi.",
+"NAU"
+],
+[
+"Quale certificato medico terrestre si può usare per il rilascio o il rinnovo della patente nautica?",
+[
+"Quello per la 3^ categoria terrestre o superiore, ancora valido",
+"Quello per la 1^ categoria",
+"Qualsiasi certificato, anche scaduto",
+"Nessuno: serve sempre una visita dedicata"
+],
+"Il certificato deve essere rilasciato dagli enti preposti e in corso di validità.",
+"NAU"
+]
+]
 }
 }
