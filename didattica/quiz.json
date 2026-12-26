@@ -429,6 +429,200 @@
 ],
 "Il manuale ne rende obbligatorio l'impiego nella versione intera.",
 "BAS"
+],
+[
+"Con quante mani va sempre impugnata la motosega durante il lavoro?",
+[
+"Con tutte e due",
+"Con la sola mano destra",
+"Con la sola mano sinistra",
+"Con una mano, a scelta dell'operatore"
+],
+"La motosega va sempre afferrata con entrambe le mani.",
+"ARB"
+],
+[
+"Quale mano va sull'impugnatura posteriore della motosega, anche per i mancini?",
+[
+"La destra",
+"La sinistra",
+"Quella che si preferisce",
+"Nessuna, si impugna solo il manico tubolare"
+],
+"La destra sta sempre sull'impugnatura posteriore, anche per i mancini.",
+"ARB"
+],
+[
+"Che cos'è il rimbalzo (kickback) della motosega?",
+[
+"La motosega proiettata all'improvviso e in modo incontrollabile verso l'operatore",
+"La catena che esce dalla spranga di guida",
+"Il motore che si spegne di colpo",
+"Il tronco che rotola verso l'operatore"
+],
+"Nel rimbalzo la motosega viene proiettata verso l'operatore e può causare ferite mortali.",
+"ARB"
+],
+[
+"Prima di trasportare la motosega, anche per brevi distanze, che cosa si fa?",
+[
+"Si spegne, si blocca il freno catena e si monta il riparo catena",
+"La si lascia al minimo",
+"Si toglie solo la catena",
+"Si svuota il serbatoio del carburante"
+],
+"Così si evita l'avvio accidentale della catena.",
+"ARB"
+],
+[
+"Che cosa va fatto prima del rifornimento della motosega?",
+[
+"Spegnere il motore",
+"Portare il motore al minimo",
+"Bloccare solo il freno catena",
+"Smontare la catena"
+],
+"Il rifornimento si fa solo a motore spento.",
+"ARB"
+],
+[
+"Quali calzature servono per lavorare con la motosega?",
+[
+"Con riparo antitaglio, suola antiscivolo e punta d'acciaio",
+"Scarpe da ginnastica leggere",
+"Stivali di gomma senza protezioni",
+"Qualsiasi calzatura chiusa"
+],
+"Le calzature devono avere riparo antitaglio, suola antiscivolo e punta d'acciaio.",
+"ARB"
+],
+[
+"Per tagliare che cosa si può usare la motosega?",
+[
+"Solo legno e oggetti di legno",
+"Anche lamiere sottili",
+"Anche materiali plastici",
+"Anche per fare leva sui rami"
+],
+"La motosega si usa solo per tagliare legno e oggetti di legno.",
+"ARB"
+],
+[
+"Nell'abbattimento di un albero, che cosa determina la tacca?",
+[
+"La direzione di caduta",
+"La velocità di caduta",
+"L'altezza del ceppo",
+"Il punto in cui inizia la sramatura"
+],
+"La tacca di abbattimento stabilisce la direzione di caduta.",
+"ARB"
+],
+[
+"Prima di iniziare il taglio di abbattimento, quale avvertimento si lancia?",
+[
+"«Attenti!»",
+"«Via!»",
+"«Libero!»",
+"«Pronti!»"
+],
+"Prima del taglio, e di nuovo subito prima della caduta, si grida «attenti!».",
+"ARB"
+],
+[
+"Si può lavorare da soli con la motosega?",
+[
+"No, bisogna stare a portata di voce di persone addestrate a prestare aiuto",
+"Sì, se si ha con sé il telefono",
+"Sì, se il lavoro è breve",
+"Sì, purché si indossi il casco"
+],
+"Non si lavora mai soli: serve qualcuno in grado di portare aiuto.",
+"ARB"
+],
+[
+"Come si estrae la motosega dal legno?",
+[
+"Solo con la catena in movimento",
+"Solo a motore spento",
+"Con la catena ferma e il freno inserito",
+"Facendo leva con la spranga"
+],
+"La motosega si estrae dal legno solo con la catena in movimento.",
+"ARB"
+],
+[
+"Quale protezione per gli occhi serve lavorando con la motosega?",
+[
+"Occhiali di protezione ben aderenti: la visiera da sola non basta",
+"Basta la visiera del casco",
+"Nessuna, se si lavora a terra",
+"Occhiali da sole"
+],
+"La visiera non è una protezione sufficiente per gli occhi.",
+"ARB"
+],
+[
+"Il corso Soccorritore SAF Basico in quali corsi è inserito, secondo la Circolare DCF 01/2020?",
+[
+"Nei corsi di ingresso per Allievi Vigili del Fuoco",
+"Solo nei corsi per capi squadra",
+"Solo nei corsi di specializzazione",
+"In nessun corso: è facoltativo"
+],
+"Le competenze SAF Basico sono obbligatorie per il Vigile del Fuoco."
+],
+[
+"Dove si registrano le attività di mantenimento SAF Basico?",
+[
+"Nel libretto personale",
+"Nel registro dell'automezzo",
+"Nel foglio di servizio del turno",
+"Non vanno registrate"
+],
+"Il mantenimento si registra nel libretto personale previsto dalla Circolare DCF 01/2020."
+],
+[
+"Gli interventi di soccorso svolti con tecniche SAF Basico valgono come mantenimento?",
+[
+"Sì, annotando sul libretto le manovre effettuate",
+"No, mai",
+"Sì, anche senza annotare nulla",
+"Solo se durano più di otto ore"
+],
+"Valgono, specificando sul libretto le manovre eseguite."
+],
+[
+"Secondo l'Appendice SAF 1A, quale dispositivo ha sostituito lo Zipper nella vestizione tecnica?",
+[
+"Una doppia longe di sicurezza",
+"Il GRI GRI",
+"Il bloccante ventrale",
+"Il discensore autofrenante"
+],
+"Lo Zipper, fuori produzione, è stato sostituito dalla doppia longe Dynavario Double."
+],
+[
+"Di che colore è il logo SAF Basico stampato sui sacchi?",
+[
+"Verde",
+"Rosso",
+"Blu",
+"Giallo"
+],
+"Il Capitolato indica il logo S.A.F. Basico di colore verde.",
+"BAS"
+],
+[
+"Di che colore sono le maniglie di trasporto e di sollevamento dei sacchi SAF Basico?",
+[
+"Gialle",
+"Nere",
+"Rosse",
+"Blu"
+],
+"Tutte le maniglie sono in nastro poliammidico giallo.",
+"BAS"
 ]
 ],
 "medio": [
@@ -852,6 +1046,220 @@
 "Il carico deve essere in movimento"
 ],
 "Se la direzione cambia, il carico non è più ripartito come previsto."
+],
+[
+"A che distanza minima dal luogo di rifornimento si avvia la motosega?",
+[
+"Almeno 3 metri",
+"Almeno 1 metro",
+"Almeno 10 metri",
+"Nessuna distanza minima"
+],
+"Il motore si avvia ad almeno 3 m dal rifornimento e mai in ambienti chiusi.",
+"ARB"
+],
+[
+"Di che materiale devono essere i cunei usati nell'abbattimento?",
+[
+"Alluminio o plastica",
+"Acciaio",
+"Ferro zincato",
+"Qualsiasi materiale"
+],
+"I cunei di acciaio possono danneggiare la catena e causare un rimbalzo.",
+"ARB"
+],
+[
+"Come vanno predisposte le vie di scampo nell'abbattimento di un albero?",
+[
+"Obliquamente all'indietro, a circa 45° dalla direzione di caduta",
+"Nella stessa direzione di caduta",
+"Esattamente all'indietro, a 180°",
+"Perpendicolari, a 90°, sulla linea della tacca"
+],
+"Ogni addetto ha una via di scampo obliqua a circa 45°, opposta alla direzione di caduta.",
+"ARB"
+],
+[
+"Durante la caduta dell'albero, dove deve stare l'operatore?",
+[
+"Di lato al tronco, indietreggiando lateralmente sulla via di scampo",
+"Davanti al tronco, per vedere la caduta",
+"Esattamente dietro il tronco",
+"Vicino alla base, sul lato della tacca"
+],
+"Ci si tiene di lato e si indietreggia solo lateralmente sulla via di scampo.",
+"ARB"
+],
+[
+"Con legname in tensione, in che ordine si eseguono i tagli?",
+[
+"Prima sul lato in pressione, poi sul lato in trazione",
+"Prima sul lato in trazione, poi sul lato in pressione",
+"Con un unico taglio passante",
+"Solo sul lato in trazione"
+],
+"Invertendo l'ordine il dispositivo di taglio può bloccarsi o rimbalzare.",
+"ARB"
+],
+[
+"Tronchi in tensione caduti male tra altri alberi o abbattuti dal vento: come si lavorano?",
+[
+"Con paranco, verricello o trattore invece della motosega",
+"Con la motosega, tagliando di punta",
+"Con la motosega senza artiglio",
+"Con un taglio a tuffo immediato"
+],
+"In questi casi non si lavora con la motosega ma con mezzi ausiliari.",
+"ARB"
+],
+[
+"Sui pendii, dove si sta rispetto al tronco o all'albero disteso?",
+[
+"Al di sopra o di fianco",
+"Al di sotto",
+"Davanti, nel senso della pendenza",
+"Indifferentemente"
+],
+"Sui pendii si sta sopra o di fianco: attenzione ai tronchi che rotolano.",
+"ARB"
+],
+[
+"Durante la sramatura, quale comportamento è corretto?",
+[
+"Appoggiare possibilmente la motosega e non stare sul tronco",
+"Stare sopra il tronco per vedere meglio",
+"Tagliare più rami insieme per fare prima",
+"Tagliare con la punta della spranga"
+],
+"Non si srama stando sul tronco, né con la punta, né più rami insieme.",
+"ARB"
+],
+[
+"Quale zona della spranga, se urta legno o un ostacolo, provoca il rimbalzo?",
+[
+"Il quarto superiore della punta",
+"Il lato inferiore, vicino al corpo motore",
+"La parte centrale del lato inferiore",
+"Il rocchetto catena"
+],
+"Il rimbalzo nasce quando il quarto superiore della punta tocca un ostacolo.",
+"ARB"
+],
+[
+"Che cosa fa il freno catena Quickstop?",
+[
+"Riduce il pericolo di lesioni, ma non può impedire il rimbalzo",
+"Impedisce sempre il rimbalzo",
+"Serve solo durante l'avviamento",
+"Riduce i giri del motore al minimo"
+],
+"Il freno ferma la catena in una frazione di secondo, ma il rimbalzo può avvenire comunque.",
+"ARB"
+],
+[
+"Nell'abbattimento, a che cosa serve la cerniera?",
+[
+"A guidare l'albero durante la caduta al suolo",
+"A sostenere l'albero fino al taglio finale",
+"A impedire che si scheggi l'alburno",
+"A inserire i cunei"
+],
+"La cerniera guida l'albero nella caduta: non va mai intaccata.",
+"ARB"
+],
+[
+"Lavorando con la motosega compaiono nausea, mal di testa e vertigini. Che cosa si fa?",
+[
+"Si sospende subito il lavoro: possono essere i gas di scarico",
+"Si continua a metà gas",
+"Si fa una breve pausa e si riprende nello stesso punto",
+"Si indossa la cuffia antirumore"
+],
+"Sono sintomi di eccessiva concentrazione di gas di scarico: pericolo d'infortunio.",
+"ARB"
+],
+[
+"In quali condizioni meteo va rimandato il lavoro con la motosega?",
+[
+"Pioggia, neve, ghiaccio o vento",
+"Solo con temperature sotto zero",
+"Solo con nebbia fitta",
+"Mai: il meteo non conta"
+],
+"Con tempo sfavorevole il rischio d'infortunio aumenta.",
+"ARB"
+],
+[
+"Che cosa deve frequentare il personale con qualificazione SAF 1A per diventare Soccorritore SAF Basico?",
+[
+"Un apposito corso (Allegato IIa della Circolare DCF 01/2020)",
+"Niente: è già abilitato",
+"Il corso SAF Avanzato",
+"Solo una verifica scritta"
+],
+"Per il SAF 1A è previsto un corso apposito; per il SAF 1B una sessione di aggiornamento."
+],
+[
+"Qual è il numero minimo di discenti per un corso SAF Basico organizzato sul territorio?",
+[
+"12",
+"5",
+"8",
+"20"
+],
+"Minimo 12 discenti; oltre 20 servono più classi."
+],
+[
+"Al corso SAF Basico un discente non supera una delle prove d'esame. Che cosa succede?",
+[
+"Ripete l'intero corso",
+"Ripete solo la prova non superata",
+"È promosso con riserva",
+"Fa un colloquio orale integrativo"
+],
+"In caso di esito non favorevole di una o più prove si ripete tutto il corso."
+],
+[
+"Secondo l'Appendice SAF 1A, quale sistema di sicura gestito da terzi ha la priorità?",
+[
+"Quello con discensore autofrenante",
+"Quello con nodo mezzo barcaiolo protetto",
+"Quello con GRI GRI",
+"Quello con nodo a otto"
+],
+"Il mezzo barcaiolo protetto è l'alternativa in caso di malfunzionamento del discensore."
+],
+[
+"Per che cosa si usa il nodo mezzo barcaiolo, secondo l'Appendice SAF 1A?",
+[
+"Per l'assicurazione dinamica su ancoraggio fisso",
+"Per la risalita autonoma su corda",
+"Per unire due corde",
+"Per accorciare la longe"
+],
+"Il mezzo barcaiolo lavora con scorrimento controllato della corda nel connettore."
+],
+[
+"Come può bloccarsi sulla corda il nodo autobloccante Machard?",
+[
+"In modo unidirezionale o bidirezionale, secondo come si collegano le asole",
+"Solo in modo unidirezionale",
+"Solo in modo bidirezionale",
+"Non si blocca: serve solo da guida"
+],
+"Dipende da come le asole sono collegate al moschettone."
+],
+[
+"Quale attrezzo per la discesa in corda doppia si trova nel sacco imbraco SAF Basico?",
+[
+"Una piastrina multiuso",
+"Un discensore antipanico per il soccorso",
+"Un paranco preconfezionato",
+"Una carrucola a flange mobili"
+],
+"Il sacco imbraco contiene una piastrina (multiuso) discensore per corda doppia.",
+"BAS"
 ]
 ],
 "difficile": [
@@ -1301,6 +1709,267 @@
 "500 kg"
 ],
 "La scheda indica una capacità non inferiore a 270 kg.",
+"BAS"
+],
+[
+"Durante l'abbattimento, a che distanza minima deve stare il posto di lavoro più vicino?",
+[
+"Almeno due lunghezze e mezza dell'albero",
+"Almeno una lunghezza dell'albero",
+"Almeno una lunghezza e mezza dell'albero",
+"Almeno cinque lunghezze dell'albero"
+],
+"La distanza minima è di 2,5 volte la lunghezza dell'albero.",
+"ARB"
+],
+[
+"Quanto deve essere profonda la tacca di abbattimento?",
+[
+"Da 1/5 fino al massimo a circa 1/3 del diametro del tronco",
+"Circa 1/10 del diametro",
+"Circa metà del diametro",
+"Da metà a 2/3 del diametro"
+],
+"La tacca si incide da 1/5 a circa 1/3 del diametro, il più vicino possibile al terreno.",
+"ARB"
+],
+[
+"Con quale angolo si esegue il taglio di tetto rispetto al taglio di base della tacca?",
+[
+"Circa 45°-60°",
+"Circa 10°-20°",
+"Circa 90°",
+"Circa 120°"
+],
+"Il taglio di tetto è obliquo, a circa 45°-60° dal taglio di base.",
+"ARB"
+],
+[
+"Quanto deve essere larga la cerniera?",
+[
+"Circa 1/10 del diametro del tronco",
+"Circa 1/3 del diametro",
+"Circa metà del diametro",
+"Sempre 1 cm"
+],
+"La cerniera è larga circa 1/10 del diametro; sui tronchi marci va lasciata più larga.",
+"ARB"
+],
+[
+"Quanto deve essere larga la fascia di sostegno o di sicurezza?",
+[
+"Da circa 1/10 a 1/5 del diametro del tronco",
+"Circa 1/3 del diametro",
+"Circa metà del diametro",
+"Meno di 1/20 del diametro"
+],
+"La fascia sostiene l'albero e lo protegge dalla caduta anticipata.",
+"ARB"
+],
+[
+"A che cosa servono i tagli dell'alburno?",
+[
+"A impedire che l'alburno si scheggi durante la caduta, nelle essenze a fibra lunga",
+"A stabilire la direzione di caduta",
+"A inserire i cunei più facilmente",
+"A ridurre il rimbalzo della catena"
+],
+"Si fanno ai due lati del tronco, all'altezza del fondo della tacca.",
+"ARB"
+],
+[
+"Con legno malato, che cosa si fa dei tagli dell'alburno?",
+[
+"Si rinuncia a farli",
+"Si fanno più profondi",
+"Si fanno solo da un lato",
+"Si fanno prima della tacca"
+],
+"Con legno malato i tagli dell'alburno non si eseguono.",
+"ARB"
+],
+[
+"Per quali alberi si usa il taglio di abbattimento con fascia di sostegno?",
+[
+"Per alberi inclinati in avanti",
+"Per alberi verticali con chioma uniforme",
+"Solo per alberi morti",
+"Solo per tronchi sotto i 10 cm"
+],
+"L'albero normale si abbatte con fascia di sicurezza, quello inclinato in avanti con fascia di sostegno.",
+"ARB"
+],
+[
+"Quando un tronco si considera «sottile» nella scelta del taglio di abbattimento?",
+[
+"Quando il diametro è inferiore alla lunghezza di taglio della motosega",
+"Quando il diametro è sotto i 20 cm",
+"Quando l'albero è più basso di 10 m",
+"Quando si può abbracciare il tronco"
+],
+"Se il diametro supera la lunghezza di taglio della motosega il tronco è «grosso».",
+"ARB"
+],
+[
+"Nell'albero normale, come si seziona la fascia di sicurezza alla fine?",
+[
+"Dall'esterno, a braccia distese, orizzontalmente al livello del taglio di abbattimento",
+"Dall'interno, verso la cerniera",
+"Dall'alto verso il basso, con la punta della spranga",
+"Obliquamente verso il basso, vicino al corpo"
+],
+"La fascia di sostegno degli alberi inclinati invece si seziona obliquamente in alto.",
+"ARB"
+],
+[
+"Nel taglio d'incisione, con quale parte della spranga si incide il tronco?",
+[
+"Con il lato inferiore della punta",
+"Con il lato superiore della punta",
+"Con la parte centrale del lato superiore",
+"Con il lato inferiore vicino al corpo motore"
+],
+"Incidere con il lato superiore della punta espone al rimbalzo.",
+"ARB"
+],
+[
+"Come si tagliano le grosse cordonature delle radici prima dell'abbattimento?",
+[
+"Prima la più grande: incisione verticale, poi orizzontale, solo con legno sano",
+"Prima la più piccola, con un solo taglio orizzontale",
+"Tutte insieme, con taglio obliquo",
+"Non si tagliano mai"
+],
+"La procedura vale solo con legno sano.",
+"ARB"
+],
+[
+"Quale disturbo può causare l'uso prolungato della motosega per le vibrazioni?",
+[
+"Disturbi circolatori alle mani («malattia della mano bianca»)",
+"Perdita della vista",
+"Dolori solo alla schiena",
+"Nessun disturbo, grazie agli antivibranti"
+],
+"Freddo, presa forte e predisposizione riducono il tempo di impiego sicuro.",
+"ARB"
+],
+[
+"Secondo l'opuscolo, ogni quante ore di esercizio si sostituisce la candela della motosega?",
+[
+"Ogni 100 ore",
+"Ogni 10 ore",
+"Ogni 50 ore",
+"Ogni 500 ore"
+],
+"La tabella di manutenzione indica la sostituzione dopo ogni 100 ore d'esercizio.",
+"ARB"
+],
+[
+"Secondo la Circolare DCF 01/2020, quanti Formatori SAF Basico servono?",
+[
+"Uno ogni 50 unità di personale operativo, con almeno due per Comando",
+"Uno ogni 10 unità, con almeno uno per Comando",
+"Uno ogni 100 unità, senza minimo",
+"Due per ogni turno"
+],
+"L'organico è fissato a 1/50 del personale operativo, minimo due per Comando.",
+"BAS"
+],
+[
+"Quale punteggio minimo serve nella prova preselettiva per il corso Formatori SAF Basico?",
+[
+"80/100",
+"60/100",
+"70/100",
+"90/100"
+],
+"La prova corrisponde a quella finale del corso Soccorritore SAF Basico.",
+"BAS"
+],
+[
+"Quanto durano le graduatorie provinciali per l'accesso al corso Formatori SAF Basico?",
+[
+"Ventiquattro mesi",
+"Dodici mesi",
+"Sei mesi",
+"Trentasei mesi"
+],
+"Le graduatorie hanno validità di ventiquattro mesi.",
+"BAS"
+],
+[
+"Secondo l'Appendice SAF 1A, quale carico di rottura statico minimo ha il discensore assicuratore con funzione antipanico?",
+[
+"20 kN",
+"4 kN",
+"15 kN",
+"22 kN"
+],
+"La scheda indica un carico di rottura non inferiore a 20 kN."
+],
+[
+"Secondo l'Appendice SAF 1A, in quale materiale è costruito il bloccante con camma apribile Rescuecender?",
+[
+"Acciaio",
+"Lega leggera",
+"Poliammide",
+"Titanio"
+],
+"La scheda materiali indica l'acciaio come materiale costruttivo."
+],
+[
+"Il discensore assicuratore antipanico dell'Appendice SAF 1A è conforme alla EN 341/2 di quale classe?",
+[
+"Classe A",
+"Classe B",
+"Classe C",
+"Classe D"
+],
+"EN 341/2 classe A: discensore per il soccorso."
+],
+[
+"Qual è il volume minimo dei sacchi SAF Basico n° 1 e n° 2, secondo il Capitolato?",
+[
+"Circa 50/55 litri",
+"Circa 30 litri",
+"Circa 80 litri",
+"Circa 100 litri"
+],
+"Entrambi i sacchi hanno un volume minimo di circa 50/55 litri.",
+"BAS"
+],
+[
+"Quanto è lungo il cordino alpinistico nella borsa rossa Ancoraggi - Attrezzi del sacco n° 1?",
+[
+"10 metri",
+"6 metri",
+"8 metri",
+"20 metri"
+],
+"Il caricamento prevede un cordino alpinistico da 10 m.",
+"BAS"
+],
+[
+"Quale lunghezza minima ha il cavo antitaglio con asole in acciaio del sacco n° 2?",
+[
+"1 metro",
+"50 centimetri",
+"2 metri",
+"3 metri"
+],
+"Cavo antitaglio CE EN 358 con asole in acciaio, lunghezza minima 1 m.",
+"BAS"
+],
+[
+"Quante ore dura il modulo di Metodologie didattiche di base del corso Formatori SAF Basico?",
+[
+"36 ore",
+"12 ore",
+"24 ore",
+"72 ore"
+],
+"Il modulo standard di Metodologie didattiche di base è di 36 ore.",
 "BAS"
 ]
 ]
