@@ -4366,7 +4366,7 @@ async function apriBozza(id, modo) {
     attesa('Apro il piano…');
     const b = (await apiGet({ a: 'bozza', id })).bozza;
     attesa();
-    await avviaWizard('piano', modo, b.risposte || {}, b.id);
+    await avviaWizard('piano', modo, b.risposte || {}, b.id); if (W) W.uid = b.uid || '';
   } catch (e) { attesa(); toast('Errore: ' + e.message, 5000); }
 }
 async function eliminaBozza(id) {
@@ -4489,7 +4489,7 @@ async function confermaPresenza(codice) {
   box.innerHTML = `<div class="briciole"><a href="#" class="indietro" onclick="apriScelta();return false">‹ Indietro</a></div>
     <div class="scheda" style="border:2px solid var(--gold)"><div class="t"><span class="codice">${esc(p.codice)}</span></div>
       <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4><div class="m">${p.tipologia ? '🏷️ ' + esc(p.tipologia) : ''}${p.descrizione ? '<br>📝 ' + esc(p.descrizione) : ''}</div></div>
-    <div class="avviso giallo">👋 Sei stato aggiunto a questo addestramento${p.daConfermare.da ? ' da <b>' + esc(p.daConfermare.da) + '</b>' : ''}. Leggi e conferma: non serve registrarti di nuovo. La <b>funzione ICS</b> te la assegna il Responsabile in Compila.</div>
+    <div class="avviso giallo">👋 Sei stato aggiunto a questo addestramento${p.daConfermare.da ? ' da <b>' + esc(p.daConfermare.da) + '</b>' : ''}. Leggi e conferma: non serve registrarti di nuovo. ${sonoIo(icDelPiano(p)) ? 'Sei il <b>Responsabile Addestramento (IC)</b>.' : 'La <b>funzione ICS</b> te la assegna il Responsabile in Compila.'}</div>
     ${COMPITI_HTML}
     ${doc ? `<div class="riga-btn" style="margin:8px 0">${linkPdf(d)}${linkDocPiano(d.docPiano)}</div>` : ''}
     <label class="sito-opz" style="margin-top:8px"><input type="checkbox" id="cp-letto"><span><b>Dichiaro di aver letto</b> i compiti dei partecipanti${doc ? ' e ' + (d.soloDoc ? 'il documento dell\'addestramento' : 'i documenti') : ''}<small>Obbligatorio per confermare</small></span></label>
@@ -4619,6 +4619,11 @@ async function avviaWizard(m, modo, risposte, bozzaId, piano) {
   BLOCCA_AVVIO.forEach(id => W.bloccati.add(id)); BLOCCA_AVVIO = [];
   if (piano && piano.appenaPianificato) W.dopoPianifica = piano.codice || piano.appenaPianificato;
   if (piano) { W.piano = piano; precompilaDaPiano(W, piano); W.impianto = await impiantoDelPiano(piano); }
+  if (m === 'piano' && bozzaId) W.icPrima = icDi(W);
+  if (m === 'registrazione' && piano && sonoIo(icDelPiano(piano))) {   // l'IC indicato in Pianifica trova la sua funzione già scelta
+    const it = trovaItem(/incident command/i), c = it && (it.scelte || []).map(x => x.v).find(v => RE_IC.test(v));
+    if (c && vuota(W.risposte[it.id])) W.risposte[it.id] = it.tipo === 'CHECKBOX' ? [c] : c;
+  }
   precompila(W);
   // collaudo: Compilazione forzata a "Test" e mail di test ricordata
   if (s.soloTest) {
@@ -4945,24 +4950,33 @@ addEventListener('message', e => { if (e.origin === location.origin && e.data ==
 // in Compila: chi è il Responsabile Addestramento (IC) nominato in Pianifica e, se è assente, il sostituto (riceve la mail)
 function boxIC(w) {
   const it = tutteItems(w).find(x => /^x_ic/.test(x.id)); if (!it) return '';
-  const v = w.risposte[it.id];
-  return `<div class="avviso blu" style="margin-top:6px">👤 <b>Responsabile Addestramento (IC)</b>: ${v && v.nome ? esc(v.nome) : '<i>non indicato</i>'}
-    <button type="button" class="btn grigio piccolo" style="margin-left:6px" onclick="sostituisciIC()">🔁 ${v && v.nome ? 'Sostituisci' : 'Indica'}</button>
-    <div style="font-size:12px;color:var(--tenue);margin-top:3px">Se è assente (malattia, servizio…), nomina chi lo sostituisce: gli arriva la mail per compilare il Piano.</div></div>`;
+  const v = icDi(w), tit = `👤 <b>Responsabile Addestramento (IC)</b>: ${v ? esc(v.nome) : '<i>non indicato</i>'}`;
+  const nota = t => `<div style="font-size:12px;color:var(--tenue);margin-top:3px">${t}</div>`;
+  if (!v) return `<div class="avviso blu" style="margin-top:6px">${tit} <button type="button" class="btn grigio piccolo" style="margin-left:6px" onclick="sostituisciIC()">👤 Indica</button></div>`;
+  if (w.risposte.x_tolto_ic === v.nome) return `<div class="avviso rosso" style="margin-top:6px">${tit}${nota('È stato tolto dai partecipanti: <a href="#" onclick="sostituisciIC();return false">🔁 indica chi fa l\'IC</a>.')}</div>`;
+  if (sonoIo(v)) return `<div class="avviso blu" style="margin-top:6px">${tit}${nota('Sei tu: risulti già tra i partecipanti con la funzione IC. Compila e invia.')}</div>`;
+  return `<div class="avviso blu" style="margin-top:6px">${tit}${nota('È già tra i partecipanti e resta IC anche se compili tu. Solo se è assente: <a href="#" onclick="sostituisciIC();return false">🔁 indica un sostituto</a>.')}</div>`;
 }
 function sostituisciIC() {
-  const w = W, it = tutteItems(w).find(x => /^x_ic/.test(x.id)); if (!it) return;
-  const vecchio = w.risposte[it.id];
-  alertBox('🔁 Responsabile Addestramento (IC)', `Scrivi il cognome del sostituto e sceglilo dall'elenco.<br><br><input type="search" id="ic-sost" placeholder="Cognome e nome…" autocomplete="off" style="width:100%">`);
+  const w = W, it = itemIC(w); if (!it) return;
+  const vecchio = icDi(w);
+  alertBox('👤 Responsabile Addestramento (IC)', `Scrivi il cognome ${vecchio ? 'del sostituto' : 'dell\'IC'} e sceglilo dall'elenco.<br><br><input type="search" id="ic-sost" placeholder="Cognome e nome…" autocomplete="off" style="width:100%">
+    ${vecchio ? `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;text-align:left"><input type="checkbox" id="ic-togli" checked style="width:20px;height:20px;flex:none"><span>${esc(vecchio.nome)} è assente: toglilo dai partecipanti<small style="display:block;color:var(--tenue)">Senza spunta resta tra i partecipanti, non più come IC.</small></span></label>` : ''}`);
+  const okB = [...document.querySelectorAll('#box-avviso .ba-in > .btn')].pop(); if (okB) okB.textContent = 'Annulla';
   const inp = $('ic-sost'); inp.dataset.persona = 'x_ic_sost'; inp.focus();
   collegaPersone([inp], async v => {
-    if (vecchio && vecchio.nome === v.nome) return;
-    w.risposte[it.id] = v; salvaWip(); $('box-avviso') && $('box-avviso').remove();
-    if (W === w) disegnaPagina();
-    try { const j = await chiamaSalvaBozza(w, metaBozza(w), false, true); if (j && j.id) w.bozzaId = j.id;
+    if (vecchio && vecchio.nome === v.nome && vecchio.comando === v.comando) return;
+    const togli = !!($('ic-togli') && $('ic-togli').checked);
+    w.risposte[it.id] = v; delete w.risposte.x_tolto_ic; w.icVisto = false; salvaWip(); $('box-avviso') && $('box-avviso').remove();
+    try {
+      attesa('Aggiorno l\'IC…');
+      const j = await chiamaSalvaBozza(w, metaBozza(w), false, true); if (j && j.id) w.bozzaId = j.id; if (j && j.uid) w.uid = j.uid;
+      if (vecchio) await liberaIC(w, vecchio, v, togli);
+      await assicuraIC(w, (await datiPdf(w)).personale || []); w.icPrima = v; attesa();
       const pm = j.promemoria || {};
       toast(pm.stato === 'inviato' ? '✅ IC: ' + v.nome + ' — mail per compilare il Piano inviata' : pm.stato === 'programmato' ? '✅ IC: ' + v.nome + ' — riceverà la mail un\'ora prima dell\'inizio' : '✅ IC: ' + v.nome, 6000); }
-    catch (e) { toast('IC cambiato qui, ma non salvato: ' + e.message, 7000); }
+    catch (e) { attesa(); toast('IC cambiato, ma non tutto è aggiornato: ' + e.message, 7000); }
+    if (W === w) { if (w.cur === 'FINE') caricaNominativi(); else disegnaPagina(); }
   });
 }
 // campi «persona» (es. Responsabile Addestramento in Pianifica): elenco a comparsa con il personale registrato
@@ -5525,6 +5539,7 @@ async function togliPartecipante(p, ctx) {
     attesa('Tolgo ' + p.nome + '…');
     const mp = ctx || metaBozza(W), giorni = new Set([oggiISO(), String(mp.inizio || '').slice(0, 10)]);
     await apiPost({ a: 'togliPartecipante', nome: p.nome, comando: mp.comando, squadra: mp.squadra, giorni: [...giorni], motivo: m.trim() });
+    if (!ctx && W && W.m === 'piano' && icDi(W) && icDi(W).nome === p.nome) { W.risposte.x_tolto_ic = p.nome; salvaWip(); chiamaSalvaBozza(W, metaBozza(W)).catch(() => {}); }   // tolto a mano: non si rimette da solo
     attesa(); toast('🗑️ ' + p.nome + ' tolto dall\'addestramento', 4000);
     if (ctx && ctx.dopo) setTimeout(ctx.dopo, 400); else setTimeout(() => caricaNominativi(true), 400);
   } catch (e) { attesa(); toast('Non tolto: ' + e.message, 7000); }
@@ -5533,35 +5548,39 @@ function metaPianoCorrente() {
   if (W.piano) return { comando: W.piano.comando, squadra: W.piano.squadra, tipologia: W.piano.tipologia, inizio: W.piano.inizio, fine: W.piano.fine };
   const mp = metaBozza(W); return { comando: mp.comando, squadra: mp.squadra, tipologia: mp.tipologia, inizio: mp.inizio, fine: valore(RE.fine) };
 }
+async function inviaPerConto(persona, fz, mp) {   // mp: { codice, uid, comando, squadra, tipologia, inizio, fine }
+  const rs = await schema('registrazione');
+  const w = nuovoStato(rs, 'semplice', {});
+  precompilaDaPiano(w, mp);
+  const pe = ((PERSONE || []).concat(PERSONE_NV || []).find(c => c.comando === persona.comando) || { persone: [] }).persone.find(x => x[0] === persona.nome);
+  const salva = UTENTE; UTENTE = { comando: persona.comando, nome: persona.nome, qual: pe ? pe[1] : '', k: pe ? pe[3] : '' };   // precompila come se fosse lui
+  try { precompila(w); } finally { UTENTE = salva; }
+  const it = tutteItems(w).find(x => /incident command/i.test(x.titolo || ''));
+  if (it && fz.length) w.risposte[it.id] = it.tipo === 'CHECKBOX' ? fz : fz.join(', ');
+  percorsoCompleto(w);
+  // chi compila il piano registra in autonomia: ciò che manca si ricava dal piano; quello che resta vuoto non blocca
+  const vuote = () => [].concat(...w.storia.map(i => errorePagina(i, w))).map(e => tutteItems(w).find(x => x.id === e.id)).filter(Boolean);
+  const indizi = [persona.comando, mp.comando, mp.squadra, mp.tipologia, mp.settore, UTENTE && UTENTE.comando, pe && pe[1]].filter(Boolean).map(x => String(x).toLowerCase());
+  vuote().forEach(it => {
+    const sc = (it.scelte || []).map(c => c.v || c);
+    if (sc.length) { const v = sc.find(c => indizi.includes(String(c).toLowerCase())) || sc.find(c => indizi.some(x => String(c).toLowerCase().includes(x) || x.includes(String(c).toLowerCase())));
+      if (v) w.risposte[it.id] = it.tipo === 'CHECKBOX' ? [v] : v; }
+    else if (/DATE/.test(it.tipo || '') && mp.inizio) w.risposte[it.id] = /ora.*fine|fine/i.test(it.titolo || '') && mp.fine ? mp.fine : mp.inizio;
+    else if (!it.tipo || it.tipo === 'TEXT' || it.tipo === 'PARAGRAPH_TEXT') w.risposte[it.id] = /qualifica/i.test(it.titolo || '') && pe ? pe[1] : /nominativ|personale|cognome|nome/i.test(it.titolo || '') ? persona.nome : '';
+  });
+  percorsoCompleto(w);
+  const restano = vuote().filter(it => !/incident command/i.test(it.titolo || '')).map(it => it.titolo);   // la funzione ICS si assegna in Compila
+  const jr = await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, persona: { nome: persona.nome, comando: persona.comando, k: persona.k || (pe ? pe[3] : '') }, risposte: risposteDelPercorso(w),
+    piano: { codice: mp.codice || '', uid: mp.uid || '', tipologia: mp.tipologia || '', comando: mp.comando, squadra: mp.squadra, inizio: mp.inizio } });
+  return { jr, restano };
+}
 async function registraPer(persona, funzione) {
   if (!persona.nome) return toast('Scegli il nominativo');
   try {
     attesa('Registro ' + persona.nome + '…');
-    const ctx = AGG_CTX, rs = await schema('registrazione'), mp = ctx || metaPianoCorrente();
-    const w = nuovoStato(rs, 'semplice', {});
-    precompilaDaPiano(w, mp);
-    const pe = ((PERSONE || []).concat(PERSONE_NV || []).find(c => c.comando === persona.comando) || { persone: [] }).persone.find(x => x[0] === persona.nome);
-    const salva = UTENTE; UTENTE = { comando: persona.comando, nome: persona.nome, qual: pe ? pe[1] : '', k: pe ? pe[3] : '' };   // precompila come se fosse lui
-    try { precompila(w); } finally { UTENTE = salva; }
-    const it = tutteItems(w).find(x => /incident command/i.test(x.titolo || ''));
-    const fz = [].concat(funzione || []).filter(Boolean);
-    if (it && fz.length) w.risposte[it.id] = it.tipo === 'CHECKBOX' ? fz : fz.join(', ');
-    percorsoCompleto(w);
-    // chi compila il piano registra in autonomia: ciò che manca si ricava dal piano; quello che resta vuoto non blocca
-    const vuote = () => [].concat(...w.storia.map(i => errorePagina(i, w))).map(e => tutteItems(w).find(x => x.id === e.id)).filter(Boolean);
-    const indizi = [persona.comando, mp.comando, mp.squadra, mp.tipologia, mp.settore, UTENTE && UTENTE.comando, pe && pe[1]].filter(Boolean).map(x => String(x).toLowerCase());
-    vuote().forEach(it => {
-      const sc = (it.scelte || []).map(c => c.v || c);
-      if (sc.length) { const v = sc.find(c => indizi.includes(String(c).toLowerCase())) || sc.find(c => indizi.some(x => String(c).toLowerCase().includes(x) || x.includes(String(c).toLowerCase())));
-        if (v) w.risposte[it.id] = it.tipo === 'CHECKBOX' ? [v] : v; }
-      else if (/DATE/.test(it.tipo || '') && mp.inizio) w.risposte[it.id] = /ora.*fine|fine/i.test(it.titolo || '') && mp.fine ? mp.fine : mp.inizio;
-      else if (!it.tipo || it.tipo === 'TEXT' || it.tipo === 'PARAGRAPH_TEXT') w.risposte[it.id] = /qualifica/i.test(it.titolo || '') && pe ? pe[1] : /nominativ|personale|cognome|nome/i.test(it.titolo || '') ? persona.nome : '';
-    });
-    percorsoCompleto(w);
-    const restano = vuote().filter(it => !/incident command/i.test(it.titolo || '')).map(it => it.titolo);   // la funzione ICS si assegna in Compila
-    const jr = await apiPost({ a: 'invia', m: 'registrazione', perAltri: true, persona: { nome: persona.nome, comando: persona.comando, k: pe ? pe[3] : '' }, risposte: risposteDelPercorso(w),
-      piano: ctx ? { codice: ctx.codice, uid: ctx.uid || '', tipologia: ctx.tipologia || '', comando: ctx.comando, squadra: ctx.squadra, inizio: ctx.inizio }
-        : { codice: (W.piano && W.piano.codice) || W.bozzaId || '', uid: (W.piano && W.piano.uid) || '', tipologia: mp.tipologia || '', comando: mp.comando, squadra: mp.squadra, inizio: mp.inizio } });
+    const ctx = AGG_CTX, fz = [].concat(funzione || []).filter(Boolean);
+    const mp = ctx || Object.assign(metaPianoCorrente(), { codice: (W.piano && W.piano.codice) || W.bozzaId || '', uid: (W.piano && W.piano.uid) || '' });
+    const { jr, restano } = await inviaPerConto(persona, fz, mp);
     attesa(); toast('✅ ' + persona.nome + ' registrato' + (restano.length ? ' (campi lasciati vuoti: ' + restano.join(', ') + ')' : '') + (jr && jr.avviso ? ' · ⚠️ ' + jr.avviso : ''), jr && jr.avviso || restano.length ? 8000 : 3000);
     const fatti = (AGG_BOX && AGG_BOX.nextElementSibling && AGG_BOX.nextElementSibling.classList.contains('agg-fatti')) ? AGG_BOX.nextElementSibling : $('agg-fatti');
     if (AGG_BOX) AGG_BOX.innerHTML = '';
@@ -5569,6 +5588,47 @@ async function registraPer(persona, funzione) {
     if (fatti) fatti.insertAdjacentHTML('beforeend', `<div style="font-size:13px;margin-top:6px">✅ ${esc(persona.nome)}${fz.length ? ' · ' + esc(fz.join(', ').replace(/^[^\p{L}]+/u, '')) : ''}</div>`);
     if (!ctx && $('conf-nomi')) setTimeout(caricaNominativi, 600);
   } catch (e) { attesa(); toast(/^GIÀ REGISTRATO/.test(e.message) ? 'ℹ️ ' + e.message.replace(/^GIÀ REGISTRATO:\s*/, '') : 'Non registrato: ' + e.message, 7000); }
+}
+// ===== RESPONSABILE ADDESTRAMENTO (IC) indicato in Pianifica: è sempre tra i partecipanti, con la sua funzione =====
+const RE_IC = /responsabile addestramento/i;
+const itemIC = w => tutteItems(w).find(x => /^x_ic/.test(x.id));
+function icDi(w) { const it = itemIC(w), v = it && w.risposte[it.id]; return v && v.nome ? v : null; }
+function icDelPiano(p) { const r = (p && p.risposte) || {}, k = Object.keys(r).find(k => /^x_ic/.test(k) && r[k] && r[k].nome); return k ? r[k] : null; }
+const sonoIo = v => !!(v && UTENTE && v.nome === UTENTE.nome && (!v.comando || v.comando === UTENTE.comando || v.comando === UTENTE.comandoReale));
+const elencoFunzioni = p => String((p && p.funzione) || '').split(/,\s*(?=[^\p{L}]*\s*Funzione)/u).map(x => x.trim()).filter(Boolean);
+async function funzioneICS(re) {
+  const it = tutteItems(nuovoStato(await schema('registrazione'), 'semplice', {})).find(x => /incident command/i.test(x.titolo || '') && x.scelte);
+  return it ? it.scelte.map(c => c.v).find(v => re.test(v)) || '' : '';
+}
+const pianoDi = w => { const m = metaBozza(w); return { codice: w.bozzaId || '', uid: w.uid || '', comando: m.comando, squadra: m.squadra, tipologia: m.tipologia, inizio: m.inizio, fine: valore(RE.fine, w) || '' }; };
+const giorniPiano = mp => [...new Set([oggiISO(), String(mp.inizio || '').slice(0, 10)])];
+// pers = chi è già registrato. Se l'IC manca si registra; se c'è ma nessuno ha la funzione IC gli si assegna. Non toglie mai nessuno.
+async function assicuraIC(w, pers) {
+  const ic = icDi(w); if (!ic || w.risposte.x_tolto_ic === ic.nome) return false;
+  const mp = pianoDi(w), p = pers.find(x => x.nome === ic.nome);
+  if (p && pers.some(x => RE_IC.test(x.funzione || ''))) return false;
+  const f = await funzioneICS(RE_IC); if (!f) return false;
+  if (p) await apiPost({ a: 'cambiaFunzione', nome: p.nome, comando: mp.comando, squadra: mp.squadra, giorni: giorniPiano(mp), funzione: [f].concat(elencoFunzioni(p)).join(', ') });
+  else try { await inviaPerConto(ic, [f], mp); } catch (e) { if (!/^GIÀ REGISTRATO/.test(e.message)) throw e; }
+  return true;
+}
+// l'IC di prima lascia il posto: tolto dai partecipanti (assente) oppure resta con le altre funzioni
+async function liberaIC(w, vecchio, nuovo, togli) {
+  const mp = pianoDi(w), p = ((await datiPdf(w)).personale || []).find(x => x.nome === vecchio.nome); if (!p) return;
+  const base = { nome: p.nome, comando: mp.comando, squadra: mp.squadra, giorni: giorniPiano(mp) };
+  if (togli) return void await apiPost(Object.assign({ a: 'togliPartecipante', motivo: 'IC sostituito da ' + nuovo.nome }, base));
+  if (!RE_IC.test(p.funzione || '')) return;
+  const resto = elencoFunzioni(p).filter(x => !RE_IC.test(x));
+  await apiPost(Object.assign({ a: 'cambiaFunzione', funzione: (resto.length ? resto : [await funzioneICS(/operazion/i)]).filter(Boolean).join(', ') }, base));
+}
+// a fine Pianifica: l'IC entra subito tra i partecipanti. Se è chi pianifica e l'addestramento è oggi, si registra lui al passaggio Presenza
+async function icDopoPianifica(w, oggi) {
+  const ic = icDi(w); if (!ic) return;
+  try {
+    const prima = w.icPrima; if (prima && prima.nome !== ic.nome) { await liberaIC(w, prima, ic, true); w.icPrima = ic; }
+    if (oggi && sonoIo(ic)) return;
+    if (await assicuraIC(w, (await datiPdf(w)).personale || [])) { toast('👤 ' + ic.nome + ' (IC) aggiunto ai partecipanti', 4000); return ic.nome; }
+  } catch (e) { toast('IC non ancora tra i partecipanti (' + e.message + '): si aggiunge da solo in Compila', 7000); }
 }
 // Firme grafiche del Responsabile Addestramento e del Responsabile Manovre (campi della beta x_firma_*)
 function disegnaFirme(pers) {
@@ -5692,11 +5752,18 @@ let NOM_NOMI = null;
 async function caricaNominativi(auto) {
   const box = $('conf-nomi'); if (!box) return;
   if (!auto) { box.innerHTML = 'Carico i nominativi registrati…'; NOM_NOMI = null; }
-  const d = await datiPdf(W), pers = d.personale || [];
+  const w = W; let pers = (await datiPdf(w)).personale || [], avvisoIC = '';
+  if (w.icPronto) { await w.icPronto; w.icPronto = null; }
+  if (!w.icVisto) {   // una volta per apertura: l'IC indicato in Pianifica compare da solo tra i partecipanti
+    w.icVisto = true;
+    try { if (await assicuraIC(w, pers)) pers = (await datiPdf(w)).personale || []; }
+    catch (e) { avvisoIC = `<div class="avviso rosso" style="margin:4px 0 8px">⚠️ IC non aggiunto ai partecipanti: ${esc(e.message)}. Aggiungilo con ➕ qui sotto.</div>`; }
+    if (W !== w || !$('conf-nomi')) return;
+  }
   if (auto && (!$('conf-nomi') || document.querySelector('#agg-box .conf-nomi, input[name^="tieni"]:checked') || ($('conf-ok') && $('conf-ok').checked))) return;
   const nuovi = new Set(NOM_NOMI ? pers.map(x => x.nome).filter(n => !NOM_NOMI.has(n)) : []); NOM_NOMI = new Set(pers.map(x => x.nome));
   const fun = f => String(f || '').replace(/^[^\p{L}]+/u, '').replace(/\s*\(per la maggioranza.*\)$/i, '').trim();
-  box.innerHTML = `<b style="font-family:var(--ft)">👥 Nominativi registrati: ${pers.length}</b>
+  box.innerHTML = `<b style="font-family:var(--ft)">👥 Nominativi registrati: ${pers.length}</b>${avvisoIC}
     ${pers.length ? `<div class="spi-nota">🚑 Spunta <b>SPI</b> per chi fa parte della <b>Squadra di Pronto Intervento</b> · scelti: <b id="spi-n">${spiScelti().length || 'nessuno'}</b></div>
       <ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><label class="spi-chk" title="Squadra di Pronto Intervento"><input type="checkbox" data-spi="${esc(p.nome)}"${spiScelti().includes(p.nome) ? ' checked' : ''}>SPI</label><span style="flex:1"${nuovi.has(p.nome) ? ' class="chi-nuovo"' : ''}>${nuovi.has(p.nome) ? '<small class="chi-badge">NUOVO</small> ' : ''}${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small${fun(p.funzione) ? '' : ' style="color:#ef5350;font-weight:700"'}>${esc(fun(p.funzione) || '⚠️ manca la funzione ICS: tocca ✏️')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="togliPartecipante(NOMINATIVI[${i}])" title="Togli dall'addestramento">🗑️</button></div></li>`).join('')}</ol>`
       : '<div class="avviso giallo" style="margin:8px 0">Nessuno si è ancora registrato a questo addestramento. Il Piano può partire lo stesso: le regole di invio aspettano i registrati e mandano gli aggiornamenti.</div>'}
@@ -5756,7 +5823,8 @@ async function concludiPianifica(meta) {
   const salva = chiamaSalvaBozza(wp, meta, true).then(j => {
     wp.bozzaId = j.id;
     if (itSq && j.squadra && j.squadra !== wp.risposte[itSq.id]) { wp.risposte[itSq.id] = j.squadra; meta.squadra = j.squadra; }
-    PIAN_SOSPESA = null;
+    PIAN_SOSPESA = null; wp.uid = j.uid || wp.uid || '';
+    wp.icPronto = icDopoPianifica(wp, giorniOrario({ inizio: meta.inizio, risposte: wp.risposte }).includes(oggiISO()));
     const pm = j.promemoria || {};
     setTimeout(() => toast(pm.stato === 'inviato' ? '📧 Mail per compilare il Piano inviata a ' + (pm.a || []).join(', ')
       : pm.stato === 'programmato' ? '📧 Il giorno dell\'addestramento, un\'ora prima dell\'inizio, a te e all\'IC arriva la mail per compilare il Piano'
@@ -5791,6 +5859,7 @@ async function concludiPianifica(meta) {
       $('condividi-box').insertAdjacentHTML('afterend', `<div class="conf-nomi" style="margin-top:12px"><b style="font-family:var(--ft)">👥 Partecipanti</b><div style="font-size:12.5px;color:var(--tenue);margin:4px 0 8px">Puoi già registrare tu chi parteciperà, scegliendolo dal personale registrato.</div>
         <button class="btn blu piccolo" style="width:100%" id="b-agg-pian">➕ Aggiungi partecipante</button><div id="agg-box-pian"></div><div class="agg-fatti"></div></div>`);
       const ctxP = { codice: j.id, uid: j.uid || '', comando: meta.comando, squadra: meta.squadra, tipologia: meta.tipologia, inizio: meta.inizio, fine: meta.fine };
+      if (wp.icPronto) wp.icPronto.then(n => { const f = document.querySelector('#fine-corpo .agg-fatti'); if (n && f) f.insertAdjacentHTML('beforeend', `<div style="font-size:13px;margin-top:6px">✅ ${esc(n)} · Responsabile Addestramento (IC), aggiunto in automatico</div>`); });
       $('b-agg-pian').onclick = () => apriAggiungi(-1, ctxP, $('agg-box-pian'));
       navDopoInvio();
 }
@@ -6233,7 +6302,8 @@ const lat2y = (la, z) => { const r = la * Math.PI / 180; return (1 - Math.log(Ma
 // sede VVF operativa più vicina (archivio sedi di FireOps, convalidate)
 const SEDI_URL = 'https://vvfsendwhatsapp.github.io/FireOps/db/sedi/sedi_vvf_convalidate.geojson';
 const SEDI_TIPI = { centrale: 'Sede centrale', permanente: 'Distaccamento permanente', volontario: 'Distaccamento volontario', portuale: 'Distaccamento portuale', sommozzatori: 'Nucleo sommozzatori', stagionale: 'Presidio stagionale', rurale: 'Presidio rurale', presidio: 'Presidio' };
-const SEDE_MAX_MAPPA_KM = 12;   // oltre questa distanza la sede non va sulla mappa (la mappa diventerebbe illeggibile)
+const SEDE_MAX_MAPPA_KM = 1;   // oltre questa distanza la sede non allarga la mappa: al bordo una freccia ne indica direzione e distanza
+const testoKm = k => (k < 10 ? k.toFixed(1).replace('.', ',') : Math.round(k)) + ' km';
 let SEDI_VVF = null;
 async function sediVicine(ll) {   // la più vicina, più la seconda se quasi alla stessa distanza (< 500 m di differenza)
   if (!ll) return null;
@@ -6251,7 +6321,7 @@ async function sediVicine(ll) {   // la più vicina, più la seconda se quasi al
     return out;
   } catch (e) { return null; }
 }
-async function mappaStatica(punti, larg, alt) {   // mappa su canvas dai tile OSM, con punti e scala
+async function mappaStatica(punti, larg, alt, lontani) {   // mappa su canvas dai tile OSM, con punti, scala e frecce verso le sedi lontane ({ ll, nome, km })
   let z = 17;
   if (punti.length > 1) {
     for (z = 17; z > 5; z--) {
@@ -6276,6 +6346,24 @@ async function mappaStatica(punti, larg, alt) {   // mappa su canvas dai tile OS
     g.fillStyle = p.col; g.strokeStyle = '#1b1b1b'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.fill(); g.stroke();
     g.fillStyle = p.txt || '#fff'; g.font = 'bold 15px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.sigla, 0, -22);
     g.font = 'bold 14px Arial'; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(p.nome, 16, -26); g.fillStyle = '#111'; g.fillText(p.nome, 16, -26);
+    g.restore();
+  });
+  // sedi oltre 1 km: punta di freccia al bordo, nella direzione della sede vista dall'area, con la distanza
+  const messe = [];
+  (lontani || []).forEach(p => {
+    const ax = lon2x(punti[0].ll[1], z) - x0, ay = lat2y(punti[0].ll[0], z) - y0, dx = lon2x(p.ll[1], z) - x0 - ax, dy = lat2y(p.ll[0], z) - y0 - ay, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
+    const lim = [ux > 0 ? (larg - 14 - ax) / ux : ux < 0 ? (14 - ax) / ux : Infinity, uy > 0 ? (alt - 44 - ay) / uy : uy < 0 ? (14 - ay) / uy : Infinity];
+    let t = Math.max(0, Math.min(...lim)), tx = ax + ux * t, ty = ay + uy * t;
+    while (messe.some(m => Math.hypot(m[0] - tx, m[1] - ty) < 128) && t > 80) { t -= 20; tx = ax + ux * t; ty = ay + uy * t; }   // due sedi nella stessa direzione: una dietro l'altra
+    messe.push([tx, ty]);
+    g.save(); g.translate(tx, ty); g.rotate(Math.atan2(uy, ux));
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(-40, -19); g.lineTo(-29, 0); g.lineTo(-40, 19); g.closePath();
+    g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 7; g.stroke(); g.fillStyle = p.col; g.fill(); g.strokeStyle = '#1b1b1b'; g.lineWidth = 1.5; g.stroke(); g.restore();
+    const righe = [testoKm(p.km), p.nome]; g.save(); g.font = 'bold 20px Arial'; const l1 = g.measureText(righe[0]).width; g.font = 'bold 13px Arial';
+    const lw = Math.max(l1, g.measureText(righe[1]).width) + 14, lh = 44, cx2 = tx - ux * (48 + lw / 2 * Math.abs(ux)), cy2 = ty - uy * (48 + lh / 2 * Math.abs(uy));
+    const bx = Math.min(Math.max(cx2 - lw / 2, 6), larg - lw - 6), by = Math.min(Math.max(cy2 - lh / 2, 6), alt - lh - 40);
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.strokeStyle = p.col; g.lineWidth = 1.5; g.fillRect(bx, by, lw, lh); g.strokeRect(bx, by, lw, lh);
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = p.col; g.font = 'bold 20px Arial'; g.fillText(righe[0], bx + lw / 2, by + 20); g.fillStyle = '#111'; g.font = 'bold 13px Arial'; g.fillText(righe[1], bx + lw / 2, by + 37);
     g.restore();
   });
   // scala grafica [m]
@@ -6417,12 +6505,13 @@ async function creaPDF(w, comeDati, opz) {
   const meta = metaBozza(w), dati = await datiPdf(w);
   const C = dati.comando || {};
   const nomeCom = meta.comando || C['Sigla Estesa'] || '';
-  const test = /test/i.test(valore(RE.compilazione, w) || '');
+  const test = /test/i.test(valore(RE.compilazione, w) || '') || !!w.s.soloTest || /TEST/.test(w.bozzaId || '');
   const pian = w.modo === 'pianifica';
   const area = puntiPiano(w).find(p => p.sigla === 'A');
   const luogo = area ? await luogoDa(area.ll) : { comune: '', indirizzo: '', nomeComune: '' };
   const sediVvf = (area ? await sediVicine(area.ll) : null) || [];
-  const puntiSedi = sediVvf.filter(x => x.km <= SEDE_MAX_MAPPA_KM).map((x, i, l) => ({ ll: x.ll, nome: l.length > 1 ? x.nome.replace(/^Vigili del fuoco\s*-\s*/i, '') : 'Sede VVF più vicina', sigla: 'VF', col: '#b71c1c', rgb: [183, 28, 28] }));
+  const sediMappa = sediVvf.map((x, i, l) => ({ ll: x.ll, km: x.km, nome: l.length > 1 ? x.nome.replace(/^Vigili del fuoco\s*-\s*/i, '') : 'Sede VVF più vicina', sigla: 'VF', col: '#b71c1c', rgb: [183, 28, 28] }));
+  const puntiSedi = sediMappa.filter(x => x.km <= SEDE_MAX_MAPPA_KM), sediLontane = sediMappa.filter(x => x.km > SEDE_MAX_MAPPA_KM);
   const pers = dati.personale || [];
   const resp = re => { const p = pers.find(x => re.test(x.funzione)); return p ? `${p.qual} ${p.nome}${p.cell ? ' (' + p.cell + ')' : ''}` : ''; };
   const respAdd = resp(/responsabile addestramento/i), respMan = resp(/responsabile tecnico manovre/i);
@@ -6442,7 +6531,7 @@ async function creaPDF(w, comeDati, opz) {
     doc.setFont('times', 'bold'); doc.setFontSize(9.5); doc.text('DIPARTIMENTO DEI VIGILI DEL FUOCO DEL SOCCORSO PUBBLICO E DELLA DIFESA CIVILE', 105, y + 7, { align: 'center' });
     doc.setFont('times', 'normal'); doc.setFontSize(10.5); doc.text(nomeCom.replace(/^Comando\s+/i, 'Comando di '), 105, y + 12, { align: 'center' });
     if (titolo2) { doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(titolo2, 105, y + 20, { align: 'center', maxWidth: LW }); }
-    if (test || pian) { doc.setTextColor(198, 40, 40); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text([test ? 'TEST' : '', pian ? 'PIANIFICATO' : ''].filter(Boolean).join(' · '), R0, 14, { align: 'right' }); doc.setTextColor(20); }
+    if (pian) { doc.setTextColor(198, 40, 40); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('PIANIFICATO', R0, 14, { align: 'right' }); doc.setTextColor(20); }
     return y + (titolo2 ? 26 : 16);
   };
   const etichetta = (t, x, y) => { doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(90); doc.text(t, x, y); doc.setTextColor(20); };
@@ -6450,7 +6539,7 @@ async function creaPDF(w, comeDati, opz) {
 
   // ---- pagina di pianificazione (stampata due volte) ----
   const puntiMappa = puntiPiano(w).concat(puntiSedi);
-  const mappaImg = !ridotto && puntiPiano(w).length ? await mappaStatica(puntiMappa, 1100, 520).catch(() => null) : null;
+  const mappaImg = !ridotto && puntiPiano(w).length ? await mappaStatica(puntiMappa, 1100, 520, sediLontane).catch(() => null) : null;
   const paginaPianificazione = () => {
     let y = testata() + 1;
     // fascia del titolo: tipologia ben leggibile
@@ -6476,7 +6565,7 @@ async function creaPDF(w, comeDati, opz) {
       ['Ritrovo Ambulanza', v(/ambulanza/i), 'Ritrovo Elicottero', v(/elicottero/i)]
     ];
     sediVvf.forEach((x, i) => righe.push([x.permanente ? 'Sede permanente più vicina' : sediVvf.filter(y => !y.permanente).length > 1 ? 'Sede VVF più vicina (' + (i + 1) + ')' : 'Sede VVF più vicina', x.nome + (x.comune && !x.nome.includes(x.comune) ? ' – ' + x.comune : '') + (x.sigla ? ' (' + x.sigla + ')' : '') + (x.telefono ? ' · tel. ' + x.telefono : ''),
-      'Distanza (in linea d’aria)', (x.km < 10 ? x.km.toFixed(1).replace('.', ',') : Math.round(x.km)) + ' km' + (x.km <= SEDE_MAX_MAPPA_KM ? ' – VF sulla mappa' : '')]));
+      'Distanza (in linea d’aria)', testoKm(x.km) + (!mappaImg ? '' : x.km <= SEDE_MAX_MAPPA_KM ? ' – VF sulla mappa' : ' – freccia sulla mappa')]));
     if (w.risposte.x_doc_pdf && w.risposte.x_doc_pdf.url) righe.push(["Documento dell'addestramento", w.risposte.x_doc_pdf.nome || 'PDF', 'Link', w.risposte.x_doc_pdf.url]);
     if (w.risposte.x_impianto) { const zs = (w.risposte.x_impianto_siti || [])[w.risposte.x_sito]; righe.push(["Documento d'impianto", w.risposte.x_impianto_titolo || w.risposte.x_impianto, 'Sito', zs ? [zs.nome, zs.meteo ? 'consigliato in caso di ' + zs.meteo.toLowerCase() : ''].filter(Boolean).join(' – ') : '—']); }
     { const gp = (() => { const o = orarioDi(w); return o && programmaDi(w.risposte) ? giornoCompila(o) : null; })(); if (gp && (gp.attivita || gp.luogo)) righe.push(['Attività del giorno', gp.attivita || '', 'Luogo del giorno', gp.luogo || '']); }
@@ -6683,6 +6772,11 @@ async function creaPDF(w, comeDati, opz) {
   pagine.forEach((p, i) => {
     if (i) doc.addPage();
     p.disegna();
+    if (test) {   // piano di prova: su OGNI pagina, fascia in alto e scritta grande in trasparenza
+      doc.setFillColor(198, 40, 40); doc.rect(0, 0, 210, 7.5, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5);
+      doc.text('TEST  ·  PIANO DI PROVA, NON VALIDO COME ADDESTRAMENTO', 105, 5.2, { align: 'center' });
+      doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: 0.13 })); doc.setTextColor(198, 40, 40); doc.setFontSize(170); doc.text('TEST', 72, 212, { angle: 45 }); doc.restoreGraphicsState(); doc.setTextColor(20);
+    }
     doc.setDrawColor(150); doc.line(L0, 272, R0, 272);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.8); doc.setTextColor(70);
     doc.text(piede, L0, 275.5, { lineHeightFactor: 1.25 });
@@ -6694,7 +6788,7 @@ async function creaPDF(w, comeDati, opz) {
     doc.setTextColor(20);
   });
   const dataNome = (meta.inizio || '').slice(0, 10).replace(/-/g, '');
-  const nome = (pian ? 'PIANIFICATO_' : '') + (w.bozzaId || ((test ? 'TEST_' : '') + dataNome + '_' + (meta.squadra || '').slice(0, 3))).replace(/[^\w\-]+/g, '_') + '.pdf';
+  const nome = (test && !/TEST/.test(w.bozzaId || '') ? 'TEST_' : '') + (pian ? 'PIANIFICATO_' : '') + (w.bozzaId || (dataNome + '_' + (meta.squadra || '').slice(0, 3))).replace(/[^\w\-]+/g, '_') + '.pdf';
   if (opz && opz.soloFirme) { const nf = 'Foglio firme ' + nome; if (opz.blob) return { nome: nf, blob: doc.output('blob') }; doc.save(nf); return; }
   if (comeDati) return { nome, dati: doc.output('datauristring') };
   doc.save(nome);

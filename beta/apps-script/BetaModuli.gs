@@ -1940,6 +1940,11 @@ function betaDatiPdf_(comando, squadra, giorni, tipologia) {
 
 // Cambia la funzione ICS di un partecipante già registrato a un piano (corregge la sua ultima registrazione,
 // senza crearne un'altra: niente doppioni nel libretto).
+// la registrazione è di uno di quei giorni? Vale la data dell'addestramento (chi è aggiunto in Pianifica lo è anche giorni prima), altrimenti quella dell'invio
+function betaRegNeiGiorni_(x, h, giorni, tz) {
+  const k = h.indexOf('Data Addestramento Collettivo'), g = k >= 0 && x[k] instanceof Date ? x[k] : x[0];
+  return g instanceof Date && giorni.indexOf(Utilities.formatDate(g, tz, 'yyyy-MM-dd')) >= 0;
+}
 function betaCambiaFunzione_(d) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -1953,7 +1958,7 @@ function betaCambiaFunzione_(d) {
       if (String(x[iNom]).split(' - ')[0].trim() !== String(d.nome).trim()) continue;
       if (String(x[iOrg]).trim() !== String(d.comando).trim()) continue;
       if (d.squadra && String(x[iTeam]).trim() !== String(d.squadra).trim()) continue;
-      if (!(x[0] instanceof Date) || giorni.indexOf(Utilities.formatDate(x[0], tz, 'yyyy-MM-dd')) < 0) continue;
+      if (!betaRegNeiGiorni_(x, h, giorni, tz)) continue;
       sh.getRange(r + 1, iIcs + 1).setValue(d.funzione || '');
       Logger.log('Funzione ICS di ' + d.nome + ' (riga ' + (r + 1) + '): ' + d.funzione);
       return { riga: r + 1 };
@@ -1978,7 +1983,7 @@ function betaTogliPartecipante_(d) {
       if (String(x[iNom]).split(' - ')[0].trim() !== String(d.nome).trim()) continue;
       if (String(x[iOrg]).trim() !== String(d.comando).trim()) continue;
       if (d.squadra && String(x[iTeam]).trim() !== String(d.squadra).trim()) continue;
-      if (!(x[0] instanceof Date) || giorni.indexOf(Utilities.formatDate(x[0], tz, 'yyyy-MM-dd')) < 0) continue;
+      if (!betaRegNeiGiorni_(x, h, giorni, tz)) continue;
       const id = iId >= 0 ? String(x[iId] || '').trim() : '';
       if (id) {
         const { sh: shE, righe } = betaEventi_(), ev = righe.find(y => y.r[0] === id);
