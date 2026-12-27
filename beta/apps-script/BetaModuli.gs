@@ -158,6 +158,7 @@ function doPost(e) {
       case 'trasfChiedi': return betaTrasfChiedi_(d);
       case 'trasfDecidi': return betaTrasfDecidi_(d);
       case 'trasfAnnulla': return betaTrasfAnnulla_(d);
+      case 'trasfMio': return betaTrasfMio_(betaRichiedi_(d.token, 0));
       case 'mioComando': return betaMioComando_(d);
       case 'nonIdoneo': return betaNonIdoneo_(d);
       case 'refTurno': return betaRefTurnoImposta_(d);
@@ -3354,7 +3355,7 @@ function betaControllaDoppia_(chi, x) {   // x = { cf, nome, comando, ente }; er
   const gestisce = !!chi.nome && (chi.livello >= BETA_SUPER || es.some(p => p.tipo === 'VVF' && betaPuoQuiescenza_(chi, p.comando)));
   if (!mio && !gestisce) throw new Error('GIÀ PRESENTE: ' + e.nome + ' è già registrato in P.U.M.A. (' + e.comando + ')' + (e.tipo === 'TOLTO' ? ', che però lo ha tolto dal suo personale: accedi con il tuo nome e indica il nuovo Comando' : '. Non serve registrarsi di nuovo: accedi con il tuo nome'));
   if (vvf && x.comando && e.tipo === 'VVF' && !es.some(p => p.comando === x.comando))
-    throw new Error('CAMBIO SEDE: ' + e.nome + ' risulta in ' + e.comando + ' e non può stare anche in ' + x.comando + '. Il Referente di ' + x.comando + ' può chiedere il trasferimento da Personale del Comando → Chiedi trasferimento: lo approva il Referente di ' + e.comando + ' (o un livello superiore)');
+    throw new Error('CAMBIO SEDE: ' + e.nome + ' risulta in ' + e.comando + ' e non può stare anche in ' + x.comando + '. Il cambio di Comando si chiede da Area personale → I miei dati e lo approva il Referente di ' + x.comando);
   if (chi.livello < BETA_SUPER && ((e.tipo === 'VVF' && !vvf && !/quiescenza/i.test(x.ente)) || (e.tipo === 'ALTRO' && vvf)))
     throw new Error('CAMBIO SEDE: ' + e.nome + ' è già registrato in ' + e.comando + '. Per passare da altro ente a Vigili del fuoco (o viceversa) avvisa un amministratore');
 }
@@ -3369,10 +3370,10 @@ function betaSedeAttuale_(s) {
   const com = (betaPersone_().comandi || []).filter(c => c.persone.some(p => p[3] === s.k && p[0] === s.nome)).map(c => c.comando);
   return com.length === 1 && com[0] !== s.comando ? com[0] : null;
 }
-function betaPersonaleModifica_(d) {   // { azione: AGGIUNTO|TOLTO|SISTEMATO|RIPRISTINATO, nome, cf, comando, qual, nuovoNome, nuovoComando, motivo }
+function betaPersonaleModifica_(d, giaApprovato) {   // { azione: AGGIUNTO|TOLTO|SISTEMATO|RIPRISTINATO, nome, cf, comando, qual, nuovoNome, nuovoComando, motivo }
   const a = betaRichiedi_(d.token, 0), comando = String(d.comando || '').trim(), az = String(d.azione || '');
   if (!/^(AGGIUNTO|TOLTO|SISTEMATO|RIPRISTINATO)$/.test(az)) throw new Error('Azione non valida');
-  if (!betaPuoQuiescenza_(a, comando)) throw new Error('🔒 Non puoi gestire il personale di ' + comando);
+  if (giaApprovato !== true && !betaPuoQuiescenza_(a, comando)) throw new Error('🔒 Non puoi gestire il personale di ' + comando);
   const pulisci = x => String(x || '').replace(/^[=+\-@]/, "'").trim().slice(0, 120);
   const nome = pulisci(d.nome).replace(/\s+/g, ' '), cf = String(d.cf || '').trim().toUpperCase();
   if (!nome) throw new Error('Nominativo obbligatorio');
@@ -3393,9 +3394,10 @@ function betaPersonaleModifica_(d) {   // { azione: AGGIUNTO|TOLTO|SISTEMATO|RIP
 }
 
 // ================= RICHIESTA DI TRASFERIMENTO DA UN ALTRO COMANDO =================
-// La chiede il Referente del Comando di arrivo; l'approva il Referente del Comando dove la persona risulta (o un livello superiore).
+// La chiede la persona stessa → decide il Referente del Comando di ARRIVO (colonna Decide = A), e quello di partenza è avvisato;
+// oppure la chiede il Referente del Comando di arrivo → decide quello del Comando dove la persona risulta (Decide = DA). Sempre anche un livello superiore.
 // All'approvazione vale come un «Sistema»: password, turno e storico seguono la persona, il livello riparte da base.
-const BETA_TRASF_COL = ['ID', 'Chiesto il', 'Nominativo', 'Codice fiscale', 'Da', 'A', 'Stato', 'Nota', 'Chiesto da', 'Comando di chi chiede', 'Deciso da', 'Deciso il', 'Motivo'];
+const BETA_TRASF_COL = ['ID', 'Chiesto il', 'Nominativo', 'Codice fiscale', 'Da', 'A', 'Stato', 'Nota', 'Chiesto da', 'Comando di chi chiede', 'Deciso da', 'Deciso il', 'Motivo', 'Decide'];
 function betaFoglioTrasf_() { return betaFoglio_('BETA_Trasferimenti', BETA_TRASF_COL); }
 function betaPuoTrasf_(a, ente) { return betaPuoRuoli_(a, ente) && !(a.livello === 3 && !(a.base >= 2)); }   // Referenti e amministratori, non i soli ruoli regionali
 function betaTrasfRighe_() {
@@ -3406,43 +3408,52 @@ function betaInComando_(nome, cf, comando) {
   const g = (betaPersone_().comandi || []).find(c => c.comando === comando);
   return !!g && g.persone.some(p => p[0] === nome && (!cf || String(p[5] || '').trim().toUpperCase() === cf));
 }
-function betaTrasfOggetto_(x) { const r = x.r, iso = v => v instanceof Date ? v.toISOString() : ''; return { id: r[0], il: iso(r[1]), nome: r[2], da: r[4], a: r[5], stato: r[6], nota: r[7], chi: r[8], decisoDa: r[10], decisoIl: iso(r[11]), motivo: r[12] }; }
+const betaTrasfEnte_ = r => r[13] === 'A' ? r[5] : r[4];   // Comando che decide
+function betaTrasfOggetto_(x) { const r = x.r, iso = v => v instanceof Date ? v.toISOString() : ''; return { id: r[0], il: iso(r[1]), nome: r[2], da: r[4], a: r[5], stato: r[6], nota: r[7], chi: r[8], persona: r[13] === 'A', decide: betaTrasfEnte_(r), decisoDa: r[10], decisoIl: iso(r[11]), motivo: r[12] }; }
 // per un Comando: richieste ricevute da decidere e richieste fatte (in attesa, o decise negli ultimi 30 giorni)
 function betaTrasfElenco_(a, comando) {
   if (!betaPuoTrasf_(a, comando)) return { ricevute: [], fatte: [] };
   const v = betaTrasfRighe_(), lim = Date.now() - 30 * 864e5, viva = x => x.r[6] !== 'IN ATTESA' || betaInComando_(x.r[2], String(x.r[3]), x.r[4]);
-  return { ricevute: v.filter(x => x.r[4] === comando && x.r[6] === 'IN ATTESA' && viva(x)).map(betaTrasfOggetto_),
-    fatte: v.filter(x => x.r[5] === comando && viva(x) && (x.r[6] === 'IN ATTESA' || (x.r[6] !== 'ANNULLATA' && x.r[11] instanceof Date && x.r[11].getTime() > lim))).reverse().map(betaTrasfOggetto_) };
+  return { ricevute: v.filter(x => betaTrasfEnte_(x.r) === comando && x.r[6] === 'IN ATTESA' && viva(x)).map(betaTrasfOggetto_),
+    fatte: v.filter(x => x.r[5] === comando && x.r[13] !== 'A' && viva(x) && (x.r[6] === 'IN ATTESA' || (x.r[6] !== 'ANNULLATA' && x.r[11] instanceof Date && x.r[11].getTime() > lim))).reverse().map(betaTrasfOggetto_) };
+}
+function betaTrasfReferenti_(comando) {   // e-mail dei Referenti con sede in quel Comando
+  return betaFoglioUtenti_().getDataRange().getValues().slice(1).filter(r => String(r[1]).trim() === comando && Number(r[2]) >= 2).map(r => betaEmailDaNome_(String(r[0]).trim(), comando));
+}
+function betaTrasfMio_(a) {   // la richiesta che riguarda chi ha fatto l'accesso: quella in attesa, o l'ultima decisa negli ultimi 30 giorni
+  const lim = Date.now() - 30 * 864e5, l = betaTrasfRighe_().filter(x => x.r[2] === a.nome && (x.r[4] === a.comando || x.r[5] === a.comando) && x.r[6] !== 'ANNULLATA');
+  const x = l.find(x => x.r[6] === 'IN ATTESA' && betaInComando_(x.r[2], String(x.r[3]), x.r[4])) || l.filter(x => x.r[11] instanceof Date && x.r[11].getTime() > lim).pop();
+  return { trasf: x ? betaTrasfOggetto_(x) : null };
 }
 function betaTrasfMail_(dest, oggetto, testo) {
   const u = dest.filter((x, i, l) => BETA_EMAIL_RE.test(String(x || '')) && l.indexOf(x) === i); if (!u.length) return 0;
   MailApp.sendEmail({ to: u.join(','), subject: 'P.U.M.A. - ' + oggetto, body: testo + '\n\n' + BETA_URL_PAGINA + '\n(Area Comando → Personale del Comando)\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti' });
   return u.length;
 }
-function betaTrasfChiedi_(d) {   // { nome, kPersona, da, verso, nota }
-  const a = betaRichiedi_(d.token, 2), nome = String(d.nome || '').trim(), da = String(d.da || '').trim(), verso = String(d.verso || '').trim();
+function betaTrasfChiedi_(d) {   // { nome, kPersona, da, verso, nota } oppure { persona: 1, verso, nota }: la chiede l'interessato
+  const persona = !!d.persona, a = betaRichiedi_(d.token, persona ? 0 : 2), nome = persona ? a.nome : String(d.nome || '').trim(), da = persona ? a.comando : String(d.da || '').trim(), verso = String(d.verso || '').trim();
   const nota = String(d.nota || '').replace(/^[=+\-@]/, "'").trim().slice(0, 300);
-  if (!betaPuoTrasf_(a, verso)) throw new Error('🔒 Puoi chiedere trasferimenti solo verso il tuo Comando');
-  if (da === verso) throw new Error(nome + ' è già in ' + verso);
+  if (!persona && !betaPuoTrasf_(a, verso)) throw new Error('🔒 Puoi chiedere trasferimenti solo verso il tuo Comando');
+  if (da === verso) throw new Error(persona ? 'Sei già in ' + verso : nome + ' è già in ' + verso);
   const comandi = betaPersone_().comandi || []; if (!comandi.some(c => c.comando === verso)) throw new Error('Comando di arrivo non valido');
-  const tutti = ((comandi.find(c => c.comando === da) || {}).persone || []).filter(p => p[0] === nome), p = tutti.find(x => d.kPersona && x[3] === d.kPersona) || (tutti.length === 1 ? tutti[0] : null);
+  const tutti = ((comandi.find(c => c.comando === da) || {}).persone || []).filter(p => p[0] === nome), kP = persona ? a.k : d.kPersona, p = tutti.find(x => kP && x[3] === kP) || (tutti.length === 1 ? tutti[0] : null);
   if (!p) throw new Error(nome + ' non risulta in ' + da + ': aggiorna l\'elenco e riprova');
+  if (persona && p[4] === 'Q') throw new Error('Risulti in quiescenza: per il rientro avvisa il Referente');
   const cf = String(p[5] || '').trim().toUpperCase(), lock = LockService.getScriptLock(); lock.waitLock(20000);
   let id;
   try {
     const gia = betaTrasfRighe_().find(x => x.r[6] === 'IN ATTESA' && x.r[2] === nome && String(x.r[3]) === cf && x.r[4] === da);
     if (gia) throw new Error('C\'è già una richiesta in attesa per ' + nome + ' (verso ' + gia.r[5] + ')');
     id = 'TR-' + Utilities.getUuid().slice(0, 8).toUpperCase();
-    betaFoglioTrasf_().appendRow([id, new Date(), nome, cf, da, verso, 'IN ATTESA', nota, a.nome, a.comando, '', '', '']);
+    betaFoglioTrasf_().appendRow([id, new Date(), nome, cf, da, verso, 'IN ATTESA', nota, a.nome, a.comando, '', '', '', persona ? 'A' : 'DA']);
   } finally { lock.releaseLock(); }
   betaRegistro_(a, 'TRASFERIMENTO CHIESTO', id, 'personale', nome + ' · ' + da + ' → ' + verso + (nota ? ' · ' + nota : ''));
   let avvisati = 0;
   try {
-    const testo = a.nome + ' (' + a.comando + ') chiede il trasferimento di ' + nome + ' da ' + da + ' a ' + verso + '.' + (nota ? '\nNota: ' + nota : '') + '\n\nLa richiesta si approva o si rifiuta in P.U.M.A.';
-    const ref = betaFoglioUtenti_().getDataRange().getValues().slice(1).filter(r => String(r[1]).trim() === da && Number(r[2]) >= 2).map(r => betaEmailDaNome_(String(r[0]).trim(), da));
-    avvisati = betaTrasfMail_(ref, 'richiesta di trasferimento: ' + nome, testo) || betaAvvisaAdmin_(nome, da, 'Richiesta di trasferimento', testo, false);
+    const decide = persona ? verso : da, testo = (persona ? nome + ' chiede di passare da ' + da + ' a ' + verso + '.' : a.nome + ' (' + a.comando + ') chiede il trasferimento di ' + nome + ' da ' + da + ' a ' + verso + '.') + (nota ? '\nNota: ' + nota : '') + '\n\nLa richiesta si approva o si rifiuta in P.U.M.A.';
+    avvisati = betaTrasfMail_(betaTrasfReferenti_(decide), 'richiesta di trasferimento: ' + nome, testo) || betaAvvisaAdmin_(nome, decide, 'Richiesta di trasferimento', testo, false);
   } catch (e) { Logger.log('Mail trasferimento: ' + e); }
-  return { ok: true, id, avvisati, trasf: betaTrasfElenco_(a, verso) };
+  return persona ? Object.assign({ ok: true, avvisati }, betaTrasfMio_(a)) : { ok: true, id, avvisati, trasf: betaTrasfElenco_(a, verso) };
 }
 function betaTrasfDecidi_(d) {   // { id, ok, motivo }
   const a = betaRichiedi_(d.token, 2), lock = LockService.getScriptLock(); let r;
@@ -3451,7 +3462,7 @@ function betaTrasfDecidi_(d) {   // { id, ok, motivo }
   try {
     const x = betaTrasfRighe_().find(x => x.r[0] === d.id); if (!x) throw new Error('Richiesta non trovata');
     r = x.r; if (r[6] !== 'IN ATTESA') throw new Error('Richiesta già ' + String(r[6]).toLowerCase());
-    if (!betaPuoTrasf_(a, r[4])) throw new Error('🔒 Decide il Referente di ' + r[4] + ' (o un livello superiore)');
+    if (!betaPuoTrasf_(a, betaTrasfEnte_(r))) throw new Error('🔒 Decide il Referente di ' + betaTrasfEnte_(r) + ' (o un livello superiore)');
     if (!d.ok && !motivo) throw new Error('Scrivi il motivo del rifiuto');
     if (d.ok && !betaInComando_(r[2], String(r[3]), r[4])) throw new Error(r[2] + ' non risulta più in ' + r[4]);
     betaFoglioTrasf_().getRange(x.riga, 7).setValue(d.ok ? 'APPROVATA' : 'RIFIUTATA');
@@ -3459,18 +3470,26 @@ function betaTrasfDecidi_(d) {   // { id, ok, motivo }
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   if (d.ok) {
-    try { betaPersonaleModifica_({ token: d.token, azione: 'SISTEMATO', nome: r[2], cf: String(r[3]), comando: r[4], nuovoComando: r[5], motivo: 'Richiesta ' + r[0] + ' di ' + r[8] }); }
+    try { betaPersonaleModifica_({ token: d.token, azione: 'SISTEMATO', nome: r[2], cf: String(r[3]), comando: r[4], nuovoComando: r[5], motivo: 'Richiesta ' + r[0] + ' di ' + r[8] }, true); }
     catch (e) { const x = betaTrasfRighe_().find(x => x.r[0] === d.id); if (x) { betaFoglioTrasf_().getRange(x.riga, 7).setValue('IN ATTESA'); betaFoglioTrasf_().getRange(x.riga, 11, 1, 3).setValues([['', '', '']]); } throw e; }   // non riuscito: la richiesta resta aperta
   }
   betaRegistro_(a, d.ok ? 'TRASFERIMENTO APPROVATO' : 'TRASFERIMENTO RIFIUTATO', r[0], 'personale', r[2] + ' · ' + r[4] + ' → ' + r[5] + (motivo ? ' · ' + motivo : ''));
-  try { betaTrasfMail_([betaEmailDaNome_(r[8], r[9])], 'trasferimento ' + (d.ok ? 'approvato' : 'rifiutato') + ': ' + r[2], a.nome + ' (' + r[4] + ') ha ' + (d.ok ? 'approvato' : 'rifiutato') + ' il trasferimento di ' + r[2] + ' a ' + r[5] + '.' + (motivo ? '\nMotivo: ' + motivo : '')); } catch (e) { Logger.log('Mail trasferimento: ' + e); }
+  if (r[13] === 'A') {   // chiesta dalla persona: mail con cosa fare dopo, e avviso al Comando di partenza
+    try {
+      const mio = betaEmailDaNome_(r[2], d.ok ? r[5] : r[4]) || betaEmailDaNome_(r[2], '');
+      if (BETA_EMAIL_RE.test(String(mio || ''))) MailApp.sendEmail({ to: mio, subject: 'P.U.M.A. - cambio Comando ' + (d.ok ? 'approvato' : 'non approvato'),
+        body: 'Ciao ' + r[2] + ',\n\n' + (d.ok ? 'il tuo passaggio a ' + r[5] + ' è stato approvato da ' + a.nome + '. Password, turno e storico ti seguono.\n\nAncora un passo: rientra in P.U.M.A. e reinvia la Profilazione (Area personale → I miei dati → Aggiorna i miei dati), così si aggiorna anche l\'elenco usato dai report.'
+          : 'il passaggio a ' + r[5] + ' non è stato approvato da ' + a.nome + '.\nMotivo: ' + motivo) + '\n\n' + BETA_URL_PAGINA + '\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti' });
+      if (d.ok) betaTrasfMail_(betaTrasfReferenti_(r[4]), 'trasferimento in uscita: ' + r[2], r[2] + ' è passato da ' + r[4] + ' a ' + r[5] + ': l\'ha chiesto la persona e l\'ha approvato ' + a.nome + '. Se è un errore, avvisa il Referente di ' + r[5] + '.');
+    } catch (e) { Logger.log('Mail cambio Comando: ' + e); }
+  } else try { betaTrasfMail_([betaEmailDaNome_(r[8], r[9])], 'trasferimento ' + (d.ok ? 'approvato' : 'rifiutato') + ': ' + r[2], a.nome + ' (' + r[4] + ') ha ' + (d.ok ? 'approvato' : 'rifiutato') + ' il trasferimento di ' + r[2] + ' a ' + r[5] + '.' + (motivo ? '\nMotivo: ' + motivo : '')); } catch (e) { Logger.log('Mail trasferimento: ' + e); }
   return { ok: true };
 }
-function betaTrasfAnnulla_(d) {   // chi l'ha chiesta (il suo Comando) la ritira
-  const a = betaRichiedi_(d.token, 2), lock = LockService.getScriptLock(); lock.waitLock(20000);
+function betaTrasfAnnulla_(d) {   // chi l'ha chiesta (la persona, o il Comando di arrivo) la ritira
+  const a = betaRichiedi_(d.token, 0), lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const x = betaTrasfRighe_().find(x => x.r[0] === d.id); if (!x || x.r[6] !== 'IN ATTESA') throw new Error('Richiesta non più in attesa');
-    if (!betaPuoTrasf_(a, x.r[5])) throw new Error('🔒 La ritira il Comando che l\'ha fatta');
+    if (x.r[13] === 'A' ? !(x.r[2] === a.nome && x.r[4] === a.comando) : !(a.livello >= 2 && betaPuoTrasf_(a, x.r[5]))) throw new Error('🔒 La ritira solo chi l\'ha fatta');
     betaFoglioTrasf_().getRange(x.riga, 7).setValue('ANNULLATA'); betaFoglioTrasf_().getRange(x.riga, 11, 1, 2).setValues([[a.nome, new Date()]]);
     betaRegistro_(a, 'TRASFERIMENTO ANNULLATO', x.r[0], 'personale', x.r[2] + ' · ' + x.r[4] + ' → ' + x.r[5]);
     return { ok: true };

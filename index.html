@@ -2568,7 +2568,7 @@ function disegnaPersonaleComando() {
 function htmlTrasf() {
   const t = PC.trasf || {}, g = x => x ? new Date(x).toLocaleDateString('it-IT') : '', rc = t.ricevute || [], ft = t.fatte || [];
   const st = { 'IN ATTESA': ['⏳ in attesa', 'b-domani'], APPROVATA: ['✅ approvata', 'b-oggi'], RIFIUTATA: ['❌ rifiutata', ''] };
-  return (rc.length ? `<div class="avviso rosso"><b>🔁 Trasferimenti chiesti da altri Comandi</b>${rc.map(x => `<div style="margin-top:8px"><b>${esc(x.nome)}</b> → ${esc(x.a)}<br><small>chiesto da ${esc(x.chi)} il ${esc(g(x.il))}${x.nota ? ' · ' + esc(x.nota) : ''}</small>
+  return (rc.length ? `<div class="avviso rosso"><b>🔁 Trasferimenti da decidere</b>${rc.map(x => `<div style="margin-top:8px"><b>${esc(x.nome)}</b><br>${esc(x.da)} → ${esc(x.a)}<br><small>chiesto ${x.persona ? 'dalla persona stessa' : 'da ' + esc(x.chi)} il ${esc(g(x.il))}${x.nota ? ' · ' + esc(x.nota) : ''}</small>
       <div class="riga-btn" style="margin-top:4px"><button class="btn verde piccolo" data-trok="${esc(x.id)}">✅ Approva</button><button class="btn grigio piccolo" data-trno="${esc(x.id)}">❌ Rifiuta</button></div></div>`).join('')}</div>` : '')
     + (ft.length ? `<details class="scheda" style="padding:8px 10px"${ft.some(x => x.stato === 'IN ATTESA') ? ' open' : ''}><summary style="cursor:pointer;font-weight:600">🔁 Trasferimenti chiesti da noi (${ft.length})</summary>${ft.map(x => `<div class="riga-btn" style="margin-top:6px;align-items:center"><span style="flex:1;font-size:13px"><b>${esc(x.nome)}</b> da ${esc(x.da)} <span class="badge ${(st[x.stato] || [])[1] || ''}">${(st[x.stato] || [esc(x.stato)])[0]}</span><br><small style="color:var(--tenue)">${esc(g(x.il))} · ${esc(x.chi)}${x.motivo ? ' · motivo: ' + esc(x.motivo) : ''}</small></span>${x.stato === 'IN ATTESA' ? `<button class="btn grigio piccolo" data-trann="${esc(x.id)}">Ritira</button>` : ''}</div>`).join('')}</details>` : '');
 }
@@ -2576,7 +2576,7 @@ function collegaTrasf() {
   const box = $('perscom-corpo'), com = PC.comando;
   const manda = async (dati, ok) => { try { attesa('Invio…'); await apiPost(dati); attesa(); toast(ok, 5000); PERSONE = null; avvisiComando(true); apriPersonaleComando(com); } catch (e) { attesa(); toast(e.message, 7000); } };
   const nomeDi = id => ((PC.trasf.ricevute || []).find(x => x.id === id) || {});
-  box.querySelectorAll('[data-trok]').forEach(b => b.onclick = () => { const x = nomeDi(b.dataset.trok); if (confirm(`Trasferire ${x.nome} da ${com} a ${x.a}?\nPassword, turno e storico lo seguono; il livello di accesso riparte da base.`)) manda({ a: 'trasfDecidi', id: x.id, ok: true }, '✅ ' + x.nome + ' trasferito a ' + x.a); });
+  box.querySelectorAll('[data-trok]').forEach(b => b.onclick = () => { const x = nomeDi(b.dataset.trok); if (confirm(`Trasferire ${x.nome} da ${x.da} a ${x.a}?\nPassword, turno e storico lo seguono; il livello di accesso riparte da base.`)) manda({ a: 'trasfDecidi', id: x.id, ok: true }, '✅ ' + x.nome + ' trasferito a ' + x.a); });
   box.querySelectorAll('[data-trno]').forEach(b => b.onclick = () => { const x = nomeDi(b.dataset.trno), m = prompt('Rifiutare il trasferimento di ' + x.nome + '?\nScrivi il motivo:'); if (m == null) return; if (!m.trim()) return toast('Scrivi il motivo'); manda({ a: 'trasfDecidi', id: x.id, ok: false, motivo: m.trim() }, 'Richiesta rifiutata'); });
   box.querySelectorAll('[data-trann]').forEach(b => b.onclick = () => { if (confirm('Ritirare questa richiesta?')) manda({ a: 'trasfAnnulla', id: b.dataset.trann }, 'Richiesta ritirata'); });
   if ($('pc-trasf')) $('pc-trasf').onclick = () => {
@@ -3991,7 +3991,9 @@ async function aggiornaDati() {
     <button class="btn oro pieno" onclick="compilaProfilazione()">✏️ Aggiorna i miei dati</button>
     <p class="nota">I dati arrivano dall'elenco del personale (Elenco_Filtrato), che si aggiorna con le profilazioni inviate.</p>
     ${avv.length ? `<div class="avviso rosso" style="margin-top:14px">⚠️ ${avv.map(esc).join('<br>⚠️ ')}</div>` : ''}
+    ${d.completo && !nonVVF() && !UTENTE.comandoReale ? '<div id="cambio-com" style="margin-top:14px"></div>' : ''}
     ${d.completo && !nonVVF() ? bloccoExtra(d) : ''}`;
+  disegnaCambio();
   if ($('dati-turno')) modificaTurno('dati-turno', aggiornaDati);
   collegaExtra();
 }
@@ -5401,8 +5403,34 @@ function profilazioneDoppia(w) {
   let e = null; [PERSONE, PERSONE_NV, PERSONE_T].forEach((g, i) => (g || []).forEach(c => c.persone.forEach(p => { if (!e && String(p[5] || '').trim().toUpperCase() === cf) e = { nome: p[0], comando: c.comando, tolto: i === 2, altro: i === 1 }; })));
   if (!e) return null;
   if (!UTENTE) return 'GIÀ PRESENTE: ' + e.nome + ' è già registrato in P.U.M.A. (' + e.comando + '). ' + (e.tolto ? 'Accedi con il tuo nome e indica il nuovo Comando.' : 'Non serve registrarsi di nuovo: accedi con il tuo nome.');
-  if (com && !e.altro && !e.tolto && com !== e.comando) return 'CAMBIO SEDE: Risulti in ' + e.comando + ' e non puoi stare anche in ' + com + '. Il Referente di ' + com + ' può chiedere il trasferimento da Personale del Comando → Chiedi trasferimento: lo approva il Referente di ' + e.comando + ' (o un livello superiore).';
+  if (com && !e.altro && !e.tolto && com !== e.comando) return 'CAMBIO SEDE: Risulti in ' + e.comando + ' e non puoi stare anche in ' + com + '. Il cambio di Comando si chiede da Area personale → I miei dati e lo approva il Referente di ' + com + '.';
   return null;
+}
+function comandoScelto(w) { const it = tutteItems(w).find(i => eDomanda(i) && /direzione\s*\/\s*comando appartenenza|comando\s*\/\s*direzione appartenenza/i.test(i.titolo || '') && !vuota(w.risposte[i.id])); return it ? String([].concat(w.risposte[it.id])[0]).trim() : ''; }
+async function chiediCambio(verso, nota, dopo) {
+  try { attesa('Invio la richiesta…'); await apiPost({ a: 'trasfChiedi', persona: 1, verso, nota: nota || '' }); attesa(); toast('📨 Richiesta inviata al Referente di ' + verso + ': ti arriva una mail con la risposta', 7000); dopo && dopo(); }
+  catch (e) { attesa(); toast(e.message, 7000); }
+}
+// Area personale → I miei dati: cambio di Comando chiesto dalla persona, con lo stato della richiesta
+async function disegnaCambio() {
+  const box = $('cambio-com'); if (!box) return;
+  let t = null; try { t = (await apiPost({ a: 'trasfMio' })).trasf; } catch (e) { return; }
+  if ($('cambio-com') !== box) return;
+  if (t && t.stato === 'IN ATTESA') {
+    box.innerHTML = `<div class="avviso giallo">🔁 <b>Passaggio a ${esc(t.a)}</b>: in attesa del Referente di ${esc(t.decide)} (chiesto ${t.persona ? 'da te' : 'da ' + esc(t.chi)} il ${esc(new Date(t.il).toLocaleDateString('it-IT'))}).${t.persona ? '<div class="riga-btn" style="margin-top:8px"><button class="btn grigio piccolo" id="cc-ritira">Ritira la richiesta</button></div>' : ''}</div>`;
+    if ($('cc-ritira')) $('cc-ritira').onclick = async () => { if (!confirm('Ritirare la richiesta di passaggio a ' + t.a + '?')) return; try { attesa('Ritiro…'); await apiPost({ a: 'trasfAnnulla', id: t.id }); attesa(); toast('Richiesta ritirata'); disegnaCambio(); } catch (e) { attesa(); toast(e.message, 6000); } };
+    return;
+  }
+  const esito = t && t.persona && t.stato === 'RIFIUTATA' ? `<div class="avviso rosso">❌ Il passaggio a ${esc(t.a)} non è stato approvato${t.motivo ? ': ' + esc(t.motivo) : ''}.</div>`
+    : t && t.stato === 'APPROVATA' && t.a === UTENTE.comando && MIEI_DATI && MIEI_DATI.comando !== UTENTE.comando ? `<div class="avviso verde">✅ Ora sei in <b>${esc(t.a)}</b>. Ancora un passo: tocca <b>Aggiorna i miei dati</b> qui sopra e reinvia la Profilazione, così si aggiornano anche i report.</div>` : '';
+  if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }
+  if ($('cambio-com') !== box) return;
+  box.innerHTML = esito + `<details class="scheda" style="padding:10px"><summary style="cursor:pointer;font-weight:600">🔁 Cambia Comando</summary>
+    <p class="nota" style="margin:8px 0">Scegli il nuovo Comando: la richiesta arriva al suo Referente, che la approva o la rifiuta. Fino ad allora resti in ${esc(UTENTE.comando)}. Password, turno e storico ti seguono.</p>
+    <select id="cc-com" style="width:100%"><option value="">— scegli il nuovo Comando —</option>${(PERSONE || []).map(c => c.comando).filter(c => c !== UTENTE.comando).map(c => `<option>${esc(c)}</option>`).join('')}</select>
+    <input type="text" id="cc-nota" maxlength="300" placeholder="Nota (facoltativa), es. trasferito dal 1° gennaio" style="width:100%;margin-top:8px">
+    <button class="btn blu" id="cc-ok" style="width:100%;margin-top:8px">📨 Invia richiesta</button></details>`;
+  $('cc-ok').onclick = () => { const c = $('cc-com').value; if (!c) return toast('Scegli il nuovo Comando'); if (confirm('Chiedere il passaggio da ' + UTENTE.comando + ' a ' + c + '?')) chiediCambio(c, $('cc-nota').value.trim(), disegnaCambio); };
 }
 function avvisoDoppia(m) {
   const t = esc(m.replace(/^[A-ZÀ ]+:\s*/, ''));
@@ -5410,6 +5438,14 @@ function avvisoDoppia(m) {
     const nome = (m.match(/^GIÀ PRESENTE:\s*(.+?) è già/) || [])[1] || '';
     lsDel(LS.wip); W = null; mostraLogin(); if ($('lg-diretto') && nome) { $('lg-diretto').value = nome; cercaDiretto(); }
     return alertBox('👤 Sei già registrato', t + '<br><br>Se non ricordi la password usa <b>Password dimenticata</b>. Se hai cambiato sede avvisa il Referente: password e storico ti seguono.');
+  }
+  const w = W, dest = w && w.m === 'profilazione' && !w.perConto && UTENTE && UTENTE.token && !nonVVF() && !UTENTE.comandoReale && /^CAMBIO SEDE/.test(m) ? comandoScelto(w) : '';
+  if (dest && dest !== UTENTE.comando) {   // cambio di Comando: lo chiede la persona, decide il Referente del Comando di arrivo
+    alertBox('🏢 Cambi Comando?', `Risulti in <b>${esc(UTENTE.comando)}</b> e una persona sta in un solo Comando. Puoi chiedere il passaggio a <b>${esc(dest)}</b>: lo approva il Referente di ${esc(dest)}. Password, turno e storico ti seguono.<br><br>
+      <button type="button" class="btn pieno" style="width:100%" id="cc-chiedi">🔁 Chiedi il passaggio a ${esc(dest)}</button>`);
+    const no = [...document.querySelectorAll('#box-avviso .ba-in > .btn')].pop(); if (no) no.textContent = 'Annulla';
+    $('cc-chiedi').onclick = () => { $('box-avviso').remove(); chiediCambio(dest, '', () => { lsDel(LS.wip); W = null; aggiornaDati(); }); };
+    return;
   }
   alertBox(/^CAMBIO SEDE/.test(m) ? '🏢 Un solo Comando per persona' : /^CODICE FISCALE/.test(m) ? '🪪 Codice fiscale' : '👤 Persona già registrata', t);
 }
