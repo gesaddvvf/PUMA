@@ -1610,7 +1610,7 @@ function disegnaChip() {
 function preparaFiltri() {
   // Tipologie (corsi di Formazione), raggruppate per Settore
   const okS = new Set(SETTORI_OK.map(normKey));
-  const tip = tipologieReport().filter(c => !okS.size || okS.has(normKey(c.categoria)));
+  const tip = tipologieReport().filter(c => !okS.size || okS.has(normKey(c.categoria)) || ([...okS].some(k => /negh|neveghiaccio/.test(k)) && /\bNEGH\b|neve\s*ghiaccio/i.test(c.tipologia + ' ' + (c.sigla || ''))));
   const cerca = t => {
     const k = normKey(t);
     if (!k) return null;
