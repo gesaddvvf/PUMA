@@ -1907,7 +1907,9 @@ function disegnaQuiz() {
   const q = QZ.dom[QZ.i];
   box.innerHTML = `<div class="qz-testa"><span>${esc(liv)}</span><span>Domanda ${QZ.i + 1} di ${QZ.dom.length}</span><span>✅ ${QZ.ok}</span></div>
     <div class="qz-bar"><i style="width:${QZ.i / QZ.dom.length * 100}%"></i></div>
-    <h3 class="qz-dom">${esc(q.t)}</h3><div class="qz-op">${q.op.map((o, i) => `<button type="button" data-o="${i}">${esc(o)}</button>`).join('')}</div><div id="qz-sp"></div>`;
+    <h3 class="qz-dom">${esc(q.t)}</h3><div class="qz-op">${q.op.map((o, i) => `<button type="button" data-o="${i}">${esc(o)}</button>`).join('')}</div><div id="qz-sp"></div>
+    <button type="button" class="btn grigio" id="qz-stop" style="width:100%;margin-top:14px">⏹ Interrompi quiz</button>`;
+  $('qz-stop').onclick = interrompiQuiz;
   box.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
     if (q.fatta) return; q.fatta = true;
     const giusta = q.op[b.dataset.o] === q.giusta; if (giusta) QZ.ok++;
@@ -1916,6 +1918,17 @@ function disegnaQuiz() {
     $('qz-sp').innerHTML = `<div class="avviso ${giusta ? 'verde' : 'giallo'}" style="margin-top:10px">${giusta ? '✅ Giusto!' : '❌ Risposta giusta: <b>' + esc(q.giusta) + '</b>'}<br><small>${esc(q.sp)}</small></div>
       <button class="btn pieno" style="width:100%;margin-top:8px" onclick="QZ.i++;disegnaQuiz();window.scrollTo(0,0)">${QZ.i + 1 < QZ.dom.length ? 'Avanti ›' : 'Vedi il risultato'}</button>`;
   });
+}
+// Interrompi quiz: risultato parziale (non vale per il record), con la possibilità di riprendere da dove si era
+function interrompiQuiz() {
+  const box = $('did-tab-corpo'); if (!box || !QZ) return;
+  const q = QZ.dom[QZ.i], date = QZ.i + (q && q.fatta ? 1 : 0);
+  if (!date) { QZ = null; DID_TAB = 'quiz'; return disegnaDidattica(); }   // nessuna risposta: si torna ai livelli
+  box.innerHTML = `<div class="qz-fine"><p style="margin:0"><b>⏹ Quiz interrotto</b></p><div class="qz-voto">${QZ.ok}/${date}</div>
+    <p>Risposte giuste su ${date === 1 ? 'una domanda fatta' : date + ' domande fatte'} (di ${QZ.dom.length}). Il risultato parziale non cambia il tuo record.</p>
+    <div class="riga-btn"><button class="btn pieno" id="qz-riprendi">▶ Riprendi</button><button class="btn grigio" onclick="QZ=null;DID_TAB='quiz';disegnaDidattica()">Esci dal quiz</button></div></div>`;
+  $('qz-riprendi').onclick = () => { if (q && q.fatta) QZ.i++; disegnaQuiz(); };
+  window.scrollTo(0, 0);
 }
 async function caricaDocDidattica() {
   if (DID_DOC) return DID_DOC;
