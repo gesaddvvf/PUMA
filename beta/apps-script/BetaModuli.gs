@@ -155,6 +155,9 @@ function doPost(e) {
       case 'personaleComando': return betaPersonaleComando_(d);
       case 'personaleModifica': return betaPersonaleModifica_(d);
       case 'personaleTurno': return betaPersonaleTurno_(d);
+      case 'trasfChiedi': return betaTrasfChiedi_(d);
+      case 'trasfDecidi': return betaTrasfDecidi_(d);
+      case 'trasfAnnulla': return betaTrasfAnnulla_(d);
       case 'mioComando': return betaMioComando_(d);
       case 'nonIdoneo': return betaNonIdoneo_(d);
       case 'refTurno': return betaRefTurnoImposta_(d);
@@ -1203,7 +1206,8 @@ function betaAvvisiComando_(d) {
   let dc = 0, at = 0;
   try { dc = (betaDaConfermare_(d).eventi || []).length; } catch (e) {}
   try { at = (betaAttestatiPiani_(d).piani || []).reduce((t, p) => t + (p.daScaricare || 0), 0); } catch (e) {}
-  const o = { daConfermare: dc, attestati: at }; c.put(k, JSON.stringify(o), 300); return o;
+  let tr = 0; try { if (a.livello >= 2) tr = betaTrasfElenco_(a, String(a.comando).trim()).ricevute.length; } catch (e) {}   // trasferimenti chiesti da altri Comandi
+  const o = { daConfermare: dc, attestati: at, trasferimenti: tr }; c.put(k, JSON.stringify(o), 300); return o;
 }
 function betaPuoCancellareTutto_(a, ev) {   // Super amministratore, Referente di Comando / Direzione / nazionale (non ROR)
   if (a.livello >= BETA_SUPER) return true;
@@ -3323,7 +3327,7 @@ function betaPersonaleComando_(d) {
   const turni = {};   // turno e salto di ognuno (BETA_Profili)
   try { betaFoglioProfili_().getDataRange().getDisplayValues().slice(1).forEach(r => { if (String(r[1]).trim() === comando) turni[String(r[0]).trim()] = [r[2], r[3]]; }); } catch (e) {}
   let nonIdonei = [], refTurno = {}, refTurnoTurni = {}; try { nonIdonei = betaNonIdonei_(comando); refTurno = betaRefTurniComando_(comando); refTurnoTurni = betaTurniRefComando_(comando); } catch (e) {}
-  return { comando, persone: g ? g.persone : [], richieste: q.richieste, attive: q.attive, qualifiche: qual, tolti, turni, nonIdonei, refTurno, refTurnoTurni, puoRefTurno: betaPuoRuoli_(a, comando) };
+  return { comando, persone: g ? g.persone : [], richieste: q.richieste, attive: q.attive, qualifiche: qual, tolti, turni, nonIdonei, refTurno, refTurnoTurni, puoRefTurno: betaPuoRuoli_(a, comando), puoTrasf: betaPuoTrasf_(a, comando), trasf: (() => { try { return betaTrasfElenco_(a, comando); } catch (e) { return { ricevute: [], fatte: [] }; } })() };
 }
 // ================= UNA PERSONA, UN SOLO COMANDO =================
 // Il codice fiscale identifica la persona: può stare in un solo Comando o Direzione. Chi c'è già non si registra di nuovo;
@@ -3350,7 +3354,7 @@ function betaControllaDoppia_(chi, x) {   // x = { cf, nome, comando, ente }; er
   const gestisce = !!chi.nome && (chi.livello >= BETA_SUPER || es.some(p => p.tipo === 'VVF' && betaPuoQuiescenza_(chi, p.comando)));
   if (!mio && !gestisce) throw new Error('GIÀ PRESENTE: ' + e.nome + ' è già registrato in P.U.M.A. (' + e.comando + ')' + (e.tipo === 'TOLTO' ? ', che però lo ha tolto dal suo personale: accedi con il tuo nome e indica il nuovo Comando' : '. Non serve registrarsi di nuovo: accedi con il tuo nome'));
   if (vvf && x.comando && e.tipo === 'VVF' && !es.some(p => p.comando === x.comando))
-    throw new Error('CAMBIO SEDE: ' + e.nome + ' risulta in ' + e.comando + ' e non può stare anche in ' + x.comando + '. Il trasferimento lo fa il Referente di ' + e.comando + ' (o un livello superiore) da Personale del Comando → Sistema');
+    throw new Error('CAMBIO SEDE: ' + e.nome + ' risulta in ' + e.comando + ' e non può stare anche in ' + x.comando + '. Il Referente di ' + x.comando + ' può chiedere il trasferimento da Personale del Comando → Chiedi trasferimento: lo approva il Referente di ' + e.comando + ' (o un livello superiore)');
   if (chi.livello < BETA_SUPER && ((e.tipo === 'VVF' && !vvf && !/quiescenza/i.test(x.ente)) || (e.tipo === 'ALTRO' && vvf)))
     throw new Error('CAMBIO SEDE: ' + e.nome + ' è già registrato in ' + e.comando + '. Per passare da altro ente a Vigili del fuoco (o viceversa) avvisa un amministratore');
 }
@@ -3373,7 +3377,7 @@ function betaPersonaleModifica_(d) {   // { azione: AGGIUNTO|TOLTO|SISTEMATO|RIP
   const nome = pulisci(d.nome).replace(/\s+/g, ' '), cf = String(d.cf || '').trim().toUpperCase();
   if (!nome) throw new Error('Nominativo obbligatorio');
   if (az === 'AGGIUNTO' && !betaCfValido_(cf)) throw new Error('Codice fiscale non valido');
-  if (az === 'AGGIUNTO') { const gia = betaCercaCF_(cf).find(p => p.tipo === 'VVF'); if (gia) throw new Error(gia.nome + ' è già in ' + gia.comando + ': una persona sta in un solo Comando. Il trasferimento lo fa il Referente di ' + gia.comando + ' da Sistema'); }
+  if (az === 'AGGIUNTO') { const gia = betaCercaCF_(cf).find(p => p.tipo === 'VVF'); if (gia) throw new Error(gia.nome + ' è già in ' + gia.comando + ': una persona sta in un solo Comando. Usa «Chiedi trasferimento»: lo approva il Referente di ' + gia.comando); }
   if (cf && az !== 'AGGIUNTO' && !/^[A-Z0-9]{16}$/.test(cf)) throw new Error('Codice fiscale non valido');
   const nc = String(d.nuovoComando || '').trim();
   if (nc && !/^(comando|direzione)/i.test(nc)) throw new Error('Nuovo Comando non valido');
@@ -3386,6 +3390,91 @@ function betaPersonaleModifica_(d) {   // { azione: AGGIUNTO|TOLTO|SISTEMATO|RIP
   try { betaRegistro_(a, 'PERSONALE ' + az, '', 'personale', nome + ' · ' + comando + (d.motivo ? ' · ' + d.motivo : '')); } catch (e) {}
   betaPersoneSvuota_();
   return { ok: true };
+}
+
+// ================= RICHIESTA DI TRASFERIMENTO DA UN ALTRO COMANDO =================
+// La chiede il Referente del Comando di arrivo; l'approva il Referente del Comando dove la persona risulta (o un livello superiore).
+// All'approvazione vale come un «Sistema»: password, turno e storico seguono la persona, il livello riparte da base.
+const BETA_TRASF_COL = ['ID', 'Chiesto il', 'Nominativo', 'Codice fiscale', 'Da', 'A', 'Stato', 'Nota', 'Chiesto da', 'Comando di chi chiede', 'Deciso da', 'Deciso il', 'Motivo'];
+function betaFoglioTrasf_() { return betaFoglio_('BETA_Trasferimenti', BETA_TRASF_COL); }
+function betaPuoTrasf_(a, ente) { return betaPuoRuoli_(a, ente) && !(a.livello === 3 && !(a.base >= 2)); }   // Referenti e amministratori, non i soli ruoli regionali
+function betaTrasfRighe_() {
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Trasferimenti'); if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, BETA_TRASF_COL.length).getValues().map((r, i) => ({ r, riga: i + 2 }));
+}
+function betaInComando_(nome, cf, comando) {
+  const g = (betaPersone_().comandi || []).find(c => c.comando === comando);
+  return !!g && g.persone.some(p => p[0] === nome && (!cf || String(p[5] || '').trim().toUpperCase() === cf));
+}
+function betaTrasfOggetto_(x) { const r = x.r, iso = v => v instanceof Date ? v.toISOString() : ''; return { id: r[0], il: iso(r[1]), nome: r[2], da: r[4], a: r[5], stato: r[6], nota: r[7], chi: r[8], decisoDa: r[10], decisoIl: iso(r[11]), motivo: r[12] }; }
+// per un Comando: richieste ricevute da decidere e richieste fatte (in attesa, o decise negli ultimi 30 giorni)
+function betaTrasfElenco_(a, comando) {
+  if (!betaPuoTrasf_(a, comando)) return { ricevute: [], fatte: [] };
+  const v = betaTrasfRighe_(), lim = Date.now() - 30 * 864e5, viva = x => x.r[6] !== 'IN ATTESA' || betaInComando_(x.r[2], String(x.r[3]), x.r[4]);
+  return { ricevute: v.filter(x => x.r[4] === comando && x.r[6] === 'IN ATTESA' && viva(x)).map(betaTrasfOggetto_),
+    fatte: v.filter(x => x.r[5] === comando && viva(x) && (x.r[6] === 'IN ATTESA' || (x.r[6] !== 'ANNULLATA' && x.r[11] instanceof Date && x.r[11].getTime() > lim))).reverse().map(betaTrasfOggetto_) };
+}
+function betaTrasfMail_(dest, oggetto, testo) {
+  const u = dest.filter((x, i, l) => BETA_EMAIL_RE.test(String(x || '')) && l.indexOf(x) === i); if (!u.length) return 0;
+  MailApp.sendEmail({ to: u.join(','), subject: 'P.U.M.A. - ' + oggetto, body: testo + '\n\n' + BETA_URL_PAGINA + '\n(Area Comando → Personale del Comando)\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti' });
+  return u.length;
+}
+function betaTrasfChiedi_(d) {   // { nome, kPersona, da, verso, nota }
+  const a = betaRichiedi_(d.token, 2), nome = String(d.nome || '').trim(), da = String(d.da || '').trim(), verso = String(d.verso || '').trim();
+  const nota = String(d.nota || '').replace(/^[=+\-@]/, "'").trim().slice(0, 300);
+  if (!betaPuoTrasf_(a, verso)) throw new Error('🔒 Puoi chiedere trasferimenti solo verso il tuo Comando');
+  if (da === verso) throw new Error(nome + ' è già in ' + verso);
+  const comandi = betaPersone_().comandi || []; if (!comandi.some(c => c.comando === verso)) throw new Error('Comando di arrivo non valido');
+  const tutti = ((comandi.find(c => c.comando === da) || {}).persone || []).filter(p => p[0] === nome), p = tutti.find(x => d.kPersona && x[3] === d.kPersona) || (tutti.length === 1 ? tutti[0] : null);
+  if (!p) throw new Error(nome + ' non risulta in ' + da + ': aggiorna l\'elenco e riprova');
+  const cf = String(p[5] || '').trim().toUpperCase(), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let id;
+  try {
+    const gia = betaTrasfRighe_().find(x => x.r[6] === 'IN ATTESA' && x.r[2] === nome && String(x.r[3]) === cf && x.r[4] === da);
+    if (gia) throw new Error('C\'è già una richiesta in attesa per ' + nome + ' (verso ' + gia.r[5] + ')');
+    id = 'TR-' + Utilities.getUuid().slice(0, 8).toUpperCase();
+    betaFoglioTrasf_().appendRow([id, new Date(), nome, cf, da, verso, 'IN ATTESA', nota, a.nome, a.comando, '', '', '']);
+  } finally { lock.releaseLock(); }
+  betaRegistro_(a, 'TRASFERIMENTO CHIESTO', id, 'personale', nome + ' · ' + da + ' → ' + verso + (nota ? ' · ' + nota : ''));
+  let avvisati = 0;
+  try {
+    const testo = a.nome + ' (' + a.comando + ') chiede il trasferimento di ' + nome + ' da ' + da + ' a ' + verso + '.' + (nota ? '\nNota: ' + nota : '') + '\n\nLa richiesta si approva o si rifiuta in P.U.M.A.';
+    const ref = betaFoglioUtenti_().getDataRange().getValues().slice(1).filter(r => String(r[1]).trim() === da && Number(r[2]) === 2).map(r => betaEmailDaNome_(String(r[0]).trim(), da));
+    avvisati = betaTrasfMail_(ref, 'richiesta di trasferimento: ' + nome, testo) || betaAvvisaAdmin_(nome, da, 'Richiesta di trasferimento', testo, false);
+  } catch (e) { Logger.log('Mail trasferimento: ' + e); }
+  return { ok: true, id, avvisati, trasf: betaTrasfElenco_(a, verso) };
+}
+function betaTrasfDecidi_(d) {   // { id, ok, motivo }
+  const a = betaRichiedi_(d.token, 2), lock = LockService.getScriptLock(); let r;
+  const motivo = String(d.motivo || '').replace(/^[=+\-@]/, "'").trim().slice(0, 300);
+  lock.waitLock(20000);
+  try {
+    const x = betaTrasfRighe_().find(x => x.r[0] === d.id); if (!x) throw new Error('Richiesta non trovata');
+    r = x.r; if (r[6] !== 'IN ATTESA') throw new Error('Richiesta già ' + String(r[6]).toLowerCase());
+    if (!betaPuoTrasf_(a, r[4])) throw new Error('🔒 Decide il Referente di ' + r[4] + ' (o un livello superiore)');
+    if (!d.ok && !motivo) throw new Error('Scrivi il motivo del rifiuto');
+    if (d.ok && !betaInComando_(r[2], String(r[3]), r[4])) throw new Error(r[2] + ' non risulta più in ' + r[4]);
+    betaFoglioTrasf_().getRange(x.riga, 7).setValue(d.ok ? 'APPROVATA' : 'RIFIUTATA');
+    betaFoglioTrasf_().getRange(x.riga, 11, 1, 3).setValues([[a.nome, new Date(), motivo]]);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  if (d.ok) {
+    try { betaPersonaleModifica_({ token: d.token, azione: 'SISTEMATO', nome: r[2], cf: String(r[3]), comando: r[4], nuovoComando: r[5], motivo: 'Richiesta ' + r[0] + ' di ' + r[8] }); }
+    catch (e) { const x = betaTrasfRighe_().find(x => x.r[0] === d.id); if (x) { betaFoglioTrasf_().getRange(x.riga, 7).setValue('IN ATTESA'); betaFoglioTrasf_().getRange(x.riga, 11, 1, 3).setValues([['', '', '']]); } throw e; }   // non riuscito: la richiesta resta aperta
+  }
+  betaRegistro_(a, d.ok ? 'TRASFERIMENTO APPROVATO' : 'TRASFERIMENTO RIFIUTATO', r[0], 'personale', r[2] + ' · ' + r[4] + ' → ' + r[5] + (motivo ? ' · ' + motivo : ''));
+  try { betaTrasfMail_([betaEmailDaNome_(r[8], r[9])], 'trasferimento ' + (d.ok ? 'approvato' : 'rifiutato') + ': ' + r[2], a.nome + ' (' + r[4] + ') ha ' + (d.ok ? 'approvato' : 'rifiutato') + ' il trasferimento di ' + r[2] + ' a ' + r[5] + '.' + (motivo ? '\nMotivo: ' + motivo : '')); } catch (e) { Logger.log('Mail trasferimento: ' + e); }
+  return { ok: true };
+}
+function betaTrasfAnnulla_(d) {   // chi l'ha chiesta (il suo Comando) la ritira
+  const a = betaRichiedi_(d.token, 2), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const x = betaTrasfRighe_().find(x => x.r[0] === d.id); if (!x || x.r[6] !== 'IN ATTESA') throw new Error('Richiesta non più in attesa');
+    if (!betaPuoTrasf_(a, x.r[5])) throw new Error('🔒 La ritira il Comando che l\'ha fatta');
+    betaFoglioTrasf_().getRange(x.riga, 7).setValue('ANNULLATA'); betaFoglioTrasf_().getRange(x.riga, 11, 1, 2).setValues([[a.nome, new Date()]]);
+    betaRegistro_(a, 'TRASFERIMENTO ANNULLATO', x.r[0], 'personale', x.r[2] + ' · ' + x.r[4] + ' → ' + x.r[5]);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
 }
 
 function betaPersonaleTurno_(d) {   // gestione rapida di turno e salto dal Personale del Comando
