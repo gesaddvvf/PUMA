@@ -631,6 +631,26 @@
     const tbody = document.getElementById('tbody');
     const lastUpdateEl = document.getElementById('last-update');
 
+    // ---------- ADDESTRAMENTI DI TEST: non si mostrano ----------
+    // Il foglio raggruppa per Comando + squadra e non dice se il piano è di Test: lo dicono i piani del giorno di P.U.M.A.
+    // Se con lo stesso Comando e squadra c'è anche un piano vero, la riga resta.
+    const API_PUMA = 'https://script.google.com/macros/s/AKfycbySk6cjy41AHL2c9pCMPUNJbZkGNVVglK4z6_7Vt_3hwY6djt8oR17q8j1_430AFDOGyw/exec';
+    const chiaveTest = (comando, squadra) => normKey(comando) + '|' + normKey(squadra);
+    let diTest = new Set(), testLetti = 0;
+    async function leggiTest() {   // al massimo ogni 3 minuti; true se l'elenco è cambiato
+      if (Date.now() - testLetti < 180000) return false;
+      testLetti = Date.now();
+      try {
+        const o = new Date(), g = o.getFullYear() + '-' + String(o.getMonth() + 1).padStart(2, '0') + '-' + String(o.getDate()).padStart(2, '0');
+        const j = await (await fetch(API_PUMA + '?a=pianiGiorno&giorno=' + g)).json();
+        if (!j.ok) throw new Error(j.errore);
+        const veri = new Set(), test = new Set();
+        (j.piani || []).forEach(p => (p.test ? test : veri).add(chiaveTest(p.comando, p.squadra)));
+        const nuovi = new Set([...test].filter(k => !veri.has(k))), cambiato = [...nuovi].sort().join() !== [...diTest].sort().join();
+        diTest = nuovi; return cambiato;
+      } catch (e) { console.warn('Piani di Test non letti:', e); testLetti = 0; return false; }
+    }
+
     // true solo al primo caricamento: nei refresh successivi la tabella resta visibile
     let firstLoad = true;
 
@@ -907,7 +927,8 @@
           // Righe valide: scarta vuote e quelle con errori/assenza dati del foglio (#N/A, #N/D, N/A...)
           const isNA = v => /^#?N\/[AD]$/i.test((v || '').trim());
           const dataRows = rows.slice(HEADER_ROW_INDEX + 1)
-            .filter(r => r[START_COL] && r[START_COL].trim() !== '' && !isNA(r[START_COL]));
+            .filter(r => r[START_COL] && r[START_COL].trim() !== '' && !isNA(r[START_COL]))
+            .filter(r => !diTest.has(chiaveTest(r[START_COL], r[START_COL + 1])));   // colonna C: squadra
 
           const absIdx = (keyword) => {
             const rel = findColIndex(allHeaders, keyword);
@@ -1142,9 +1163,11 @@
 
     setTodayDate();
     // Primo caricamento dopo i loghi (se loghi.json non risponde, la tabella parte comunque senza loghi)
-    loghiReady.then(loadData);
+    const primiTest = leggiTest();
+    loghiReady.then(() => Promise.race([primiTest, new Promise(ok => setTimeout(ok, 6000))])).then(loadData);
+    primiTest.then(cambiato => { if (cambiato && !firstLoad) loadData(); });   // risposta arrivata tardi: si ridisegna
     // Auto-refresh ogni 60 secondi
-    setInterval(loadData, 60000);
+    setInterval(async () => { await Promise.race([leggiTest(), new Promise(ok => setTimeout(ok, 6000))]); loadData(); }, 60000);
   </script>
 </body>
 
