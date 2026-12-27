@@ -3439,7 +3439,7 @@ function betaTrasfChiedi_(d) {   // { nome, kPersona, da, verso, nota }
   let avvisati = 0;
   try {
     const testo = a.nome + ' (' + a.comando + ') chiede il trasferimento di ' + nome + ' da ' + da + ' a ' + verso + '.' + (nota ? '\nNota: ' + nota : '') + '\n\nLa richiesta si approva o si rifiuta in P.U.M.A.';
-    const ref = betaFoglioUtenti_().getDataRange().getValues().slice(1).filter(r => String(r[1]).trim() === da && Number(r[2]) === 2).map(r => betaEmailDaNome_(String(r[0]).trim(), da));
+    const ref = betaFoglioUtenti_().getDataRange().getValues().slice(1).filter(r => String(r[1]).trim() === da && Number(r[2]) >= 2).map(r => betaEmailDaNome_(String(r[0]).trim(), da));
     avvisati = betaTrasfMail_(ref, 'richiesta di trasferimento: ' + nome, testo) || betaAvvisaAdmin_(nome, da, 'Richiesta di trasferimento', testo, false);
   } catch (e) { Logger.log('Mail trasferimento: ' + e); }
   return { ok: true, id, avvisati, trasf: betaTrasfElenco_(a, verso) };
@@ -3567,7 +3567,10 @@ function betaChiaveNominativo_(nome, comando, k) {
       if (String(r[0]).split(' - ')[0].trim() === nome && (f !== 'Elenco_Filtrato' || String(r[1]).trim() === comando)) trovati.push(String(r[0]).trim());
     });
   });
-  if (!trovati.length) return nome;
+  if (!trovati.length) {   // trasferito in P.U.M.A.: nell'elenco ufficiale risulta ancora nel vecchio Comando finché non reinvia la Profilazione
+    const g = (betaPersone_().comandi || []).find(c => c.comando === comando), l = g ? g.persone.filter(p => p[0] === nome) : [], p = l.find(x => k && x[3] === k) || (l.length === 1 ? l[0] : null);
+    return p && p[5] ? nome + ' - ' + p[5] : nome;
+  }
   if (trovati.length > 1 && k) { const x = trovati.find(t => { const cf = (t.split(' - ')[1] || '').trim(); return cf && betaChiavePersona_(cf) === k; }); if (x) return x; }
   return trovati[trovati.length - 1];
 }
