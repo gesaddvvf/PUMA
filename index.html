@@ -503,6 +503,10 @@
   @keyframes pulsa { 50% { box-shadow: 0 0 0 6px rgba(229,57,53,0); } }
   #tendina .t-btn.notifica::after { top: 2px; right: 2px; width: 9px; height: 9px; border-width: 1px; } [data-click].notifica::after, .m-grp > summary.notifica::after { top: 10px; right: 30px; width: 9px; height: 9px; border-width: 1px; }
   #nav .nav-btn.notifica::after { top: 3px; right: 3px; width: 9px; height: 9px; border-width: 1px; } .mt.notifica::after, .grande-att.notifica::after { top: 8px; right: 8px; }
+  .notifica[data-num]::after, #nav .nav-btn.notifica[data-num]::after, #tendina .t-btn.notifica[data-num]::after, [data-click].notifica[data-num]::after, .m-grp > summary.notifica[data-num]::after { content: attr(data-num); box-sizing: border-box; width: auto; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; border: 0; color: #fff; font: 700 11px/18px var(--ff); text-align: center; }
+  .m-grp[open] > summary.notifica[data-num]::after { transform: none !important; rotate: none; }
+  .voce.notifica[data-num]::after { position: static !important; order: 1; flex: none; } .voce.notifica[data-num] .stella { order: 2; }
+  #tendina .t-btn.notifica[data-num], #nav .nav-btn.notifica[data-num] { padding-right: 26px; }
   img.emo { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; }
   .arch-ente { background: var(--t262626); border: 1px solid var(--t3a3a3a); border-radius: 6px; margin-bottom: 8px; overflow: hidden; }
   .arch-ente > summary { padding: 11px 12px; cursor: pointer; font-family: var(--ft); font-weight: 700; font-size: 14px; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -759,7 +763,7 @@
 
   <!-- ===== AREA COMANDO (in base al livello di accesso) ===== -->
   <section class="vista" id="v-com"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Area Comando</b></div>
-    <div id="com-corpo"></div>
+    <div id="com-avvisi"></div><div id="com-corpo"></div>
   </section>
 
   <!-- ===== SAFe (Didattica) ===== -->
@@ -2287,7 +2291,7 @@ async function apriAttestati() {
   const box = $('att-corpo'); box.innerHTML = '<p class="nota">Carico gli addestramenti…</p>';
   let j; try { j = await apiPost({ a: 'attestatiPiani' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   const pi = (j.piani || []).sort((x, y) => (y.daScaricare > 0) - (x.daScaricare > 0));
-  const nDa = pi.reduce((t, p) => t + (p.daScaricare || 0), 0);
+  const nDa = pi.reduce((t, p) => t + (p.daScaricare || 0), 0); COM_AVVISI.attestati = nDa; mostraAvvisiComando();
   box.innerHTML = `${nDa ? `<div class="avviso giallo">📜 <b>${nDa}</b> attestat${nDa === 1 ? 'o' : 'i'} da scaricare</div>` : ''}<p class="intro" style="font-size:13px;margin-top:0">Attestati di partecipazione per il personale di <b>altri enti</b>, in PDF da far firmare al <b>Comandante Provinciale</b> (addestramenti del Comando) o al <b>Comandante Regionale</b> (della Direzione). Scegli l'addestramento.</p>
     ${pi.length ? pi.map((p, i) => `<div class="scheda" style="cursor:pointer" data-att="${i}"><div class="t"><span class="codice">${esc(p.codice)}</span></div>
       <h4>${esc(p.tipologia || '')}${p.daScaricare ? ` <span class="badge b-domani">${p.daScaricare} da scaricare</span>` : ''}</h4><div class="m">📅 ${esc(String(p.inizio).slice(0, 10).split('-').reverse().join('/'))} · ${esc(p.comando)}${p.squadra ? ' · ' + esc(p.squadra) : ''}</div><div id="att-p${i}"></div></div>`).join('')
@@ -2302,7 +2306,7 @@ async function apriAttestati() {
           <span style="flex:1"><b>${esc(x.nome)}</b><br><small>${esc(x.ente)}${x.id ? ' · ' + esc(x.id) : ''}${x.richiesto ? ' · 📩 richiesto' : ''}${x.scaricato ? ' · ✅ già scaricato' : ' · ⏳ da scaricare'}</small></span><button class="btn ${x.scaricato ? 'grigio' : 'blu'} piccolo" data-uno="${k}">📄 Scarica</button></div>`).join('')}
         ${pe.length > 1 ? `<button class="btn oro pieno" data-tutti style="width:100%;margin-top:8px">📄 Scarica tutti (${pe.length}) in un PDF</button>` : ''}</div>`
         : '<div class="vuoto-el" style="padding:8px 0">Nessun partecipante di altri enti.</div>';
-      const scarica = async l => { await pdfAttestati(p, l); try { await apiPost({ a: 'attestatiScaricati', piano: p, persone: l.map(x => ({ nome: x.nome, id: x.id })) }); } catch (e) {}
+      const scarica = async l => { await pdfAttestati(p, l); try { await apiPost({ a: 'attestatiScaricati', piano: p, persone: l.map(x => ({ nome: x.nome, id: x.id })) }); avvisiComando(true); } catch (e) {}
         l.forEach(x => x.scaricato = true); el.innerHTML = ''; c.click(); };
       el.querySelectorAll('[data-uno]').forEach(b => b.onclick = () => scarica([pe[+b.dataset.uno]]));
       const t = el.querySelector('[data-tutti]'); if (t) t.onclick = () => scarica(pe);
@@ -2594,7 +2598,7 @@ async function apriDaConfermare() {
   W = null; mostra('v-daconf'); $('sotto').textContent = 'Da confermare';
   const box = $('daconf-corpo'); box.innerHTML = '<p class="nota">Carico…</p>';
   let j; try { j = await apiPost({ a: 'daConfermare' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
-  const ev = j.eventi || [];
+  const ev = j.eventi || []; COM_AVVISI.daConfermare = ev.length; mostraAvvisiComando();
   box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Addestramenti individuali e interventi del personale del tuo Comando nei tuoi settori (gli interventi: tutti), e le attività con una <b>data dell'anno precedente</b> da convalidare (ROP o ROR). Finché non sono confermate non contano per l'idoneità; se poi vengono modificate tornano qui.</p>
     ${ev.length ? `<label class="spunta" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="dc-tutti"> Seleziona tutti (${ev.length})</label>` + ev.map(x => `<div class="scheda"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer">
         <input type="checkbox" data-dc="${esc(x.id)}" style="width:22px;height:22px;margin-top:2px"><span style="flex:1">${esc(TIPO_EV[x.tipo] || x.tipo)}${x.stato === 'DA CONVALIDARE' ? ' <span class="badge b-domani">📅 data dell\'anno precedente: da convalidare</span>' : ''}<br>
@@ -3503,6 +3507,7 @@ function disegnaPreferiti(giaVoci) {
   $('home-pref').innerHTML = v.map(x => `<a class="mt pref area-${x.area}" style="--c:var(--ac,var(--t9e9e9e))" ${x.azione}><span class="ic">${x.ic || '⭐'}</span><b>${esc(x.testo)}</b>${x.sm ? `<small>${esc(x.sm)}</small>` : ''}${stella(x.k)}</a>`).join('');
   $('home-pref-vuoto').hidden = v.length > 0;
   collegaVoci($('home-pref'), () => {});
+  mostraAvvisiComando();
 }
 function collegaVoci(root, chiudi) {
   collegaStelle(root);
@@ -3535,6 +3540,7 @@ function costruisciMenu() {
   // un gruppo aperto alla volta
   $('menu-corpo').querySelectorAll('details.m-grp').forEach(d => d.addEventListener('toggle', () => { if (d.open) $('menu-corpo').querySelectorAll('details.m-grp[open]').forEach(o => { if (o !== d) o.open = false; }); }));
   collegaVoci($('menu-corpo'), () => apriMenu(false));
+  mostraAvvisiComando();
 }
 /* PC: tendina dei tasti, ogni tasto apre le sue voci */
 function chiudiTendina() { const p = document.querySelector('#tendina .t-pan'); if (p) p.remove(); document.querySelectorAll('#tendina .t-btn.aperto').forEach(b => b.classList.remove('aperto')); }
@@ -3559,6 +3565,7 @@ function costruisciTendina(fuori) {
     t.appendChild(pan); b.classList.add('aperto');
     pan.style.left = Math.max(0, Math.min(b.offsetLeft, t.clientWidth - pan.offsetWidth)) + 'px';
     collegaVoci(pan, chiudiTendina);
+    mostraAvvisiComando();
   });
 }
 document.addEventListener('click', chiudiTendina);
@@ -3705,11 +3712,28 @@ function periodoConferma(d = new Date()) {   // es. "2026-12"; a gennaio vale an
   return a + '-' + String(m).padStart(2, '0');
 }
 const chiaveConferma = () => 'puma_beta_conf_' + (UTENTE ? UTENTE.nome : '');
-function confermaDatiBimestrale(n = 0) {
+// la conferma sta sul server (BETA_Profili): vale su tutti i dispositivi e anche se il browser cancella i suoi dati
+const chiaveConfSrv = () => chiaveConferma() + '_srv';
+function inviaConferma() {
+  if (DEMO || !UTENTE || !UTENTE.token || UTENTE.comandoReale) return;
+  const per = periodoConferma(), k = chiaveConfSrv();
+  apiPost({ a: 'confermaDati', periodo: per }).then(() => { try { localStorage.setItem(k, per); } catch (e) {} }).catch(() => {});   // se non riesce si ritenta alla prossima apertura
+}
+async function confermaDatiBimestrale(n = 0) {
   if (!UTENTE || !UTENTE.token || nonVVF() || altroEnte() || UTENTE.comandoReale) return;
   if (document.querySelector('#box-avviso, #bio-velo')) { if (n < 40) setTimeout(() => confermaDatiBimestrale(n + 1), 3000); return; }   // dopo gli altri avvisi
   if (!$('v-home').classList.contains('on')) return;
-  const per = periodoConferma(); if (localStorage.getItem(chiaveConferma()) === per) return;
+  const per = periodoConferma(), leggi = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  if (leggi(chiaveConferma()) === per) { if (leggi(chiaveConfSrv()) !== per) inviaConferma(); return; }
+  if (Date.now() < Number(leggi(chiaveConferma() + '_dopo') || 0)) return;   // chiuso senza rispondere: si richiede dopo una settimana
+  if (!DEMO) {
+    const chi = UTENTE.nome; let pr;
+    try { pr = (await apiGet({ a: 'profilo', nome: UTENTE.nome, comando: UTENTE.comando })).profilo; } catch (e) { return; }   // senza risposta non si disturba
+    if (!UTENTE || UTENTE.nome !== chi || !UTENTE.token || UTENTE.comandoReale) return;
+    if (pr && pr.turno) { UTENTE.turno = pr.turno; UTENTE.salto = pr.salto; lsSet(LS.utente, UTENTE); }
+    if (pr && pr.confermato === per) { try { localStorage.setItem(chiaveConferma(), per); localStorage.setItem(chiaveConfSrv(), per); } catch (e) {} return; }
+    if (!$('v-home').classList.contains('on') || document.querySelector('#box-avviso, #bio-velo')) return n < 40 ? void setTimeout(() => confermaDatiBimestrale(n + 1), 3000) : undefined;
+  }
   const tur = UTENTE.turno ? (/^[A-D]$/.test(UTENTE.turno) ? 'Turno ' + UTENTE.turno + (UTENTE.salto ? ' · salto ' + UTENTE.salto : ' · salto da indicare') : nomeTurno(UTENTE.turno)) : 'da indicare';
   const manca = !UTENTE.turno || (/^[A-D]$/.test(UTENTE.turno) && !UTENTE.salto) || !UTENTE.qual;
   const riga = (k, v) => `<tr><td style="opacity:.75;padding:3px 10px 3px 0">${k}</td><td><b>${esc(v || 'da indicare')}</b></td></tr>`;
@@ -3718,10 +3742,12 @@ function confermaDatiBimestrale(n = 0) {
     <button type="button" class="btn pieno" style="width:100%;margin-bottom:8px" onclick="confermaDatiOk()">✅ Sì, sono giusti</button>
     <button type="button" class="btn grigio" style="width:100%" onclick="confermaDatiOk(true);aggiornaDati()">✏️ Correggi</button>`);
   const ok = [...document.querySelectorAll('#box-avviso .ba-in > .btn')].pop(); if (ok) ok.hidden = true;   // si sceglie uno dei due pulsanti
+  const velo = $('box-avviso'); velo.onclick = e => { if (e.target !== velo) return; velo.onclick = null; velo.remove(); try { localStorage.setItem(chiaveConferma() + '_dopo', Date.now() + 7 * 86400000); } catch (x) {} };
   if (manca) { const si = document.querySelector('#box-avviso [onclick="confermaDatiOk()"]'); if (si) si.hidden = true; }
 }
 function confermaDatiOk(correggi) {
   try { localStorage.setItem(chiaveConferma(), periodoConferma()); } catch (e) {}
+  inviaConferma();
   const b = $('box-avviso'); if (b) b.remove(); if (!correggi) toast('✅ Dati confermati, grazie');
 }
 function avvisiExtra() {
@@ -3832,15 +3858,19 @@ async function avvisiComando(forza) {
   try { COM_AVVISI = await apiPost({ a: 'avvisiComando', forza: !!forza }); } catch (e) { return; }
   mostraAvvisiComando();
 }
-function mostraAvvisiComando() {
-  const dc = COM_AVVISI.daConfermare || 0, at = COM_AVVISI.attestati || 0;
-  document.querySelectorAll('.mt[onclick="apriDaConfermare()"], [data-click="apriDaConfermare()"]').forEach(e => e.classList.toggle('notifica', !!dc));
-  document.querySelectorAll('.mt[onclick="apriAttestati()"], [data-click="apriAttestati()"]').forEach(e => e.classList.toggle('notifica', !!at));
-  document.querySelectorAll('#nav-com, #nav [data-n=com], #tendina .t-btn[data-tn=com]').forEach(e => { e.classList.toggle('notifica', !!(dc || at)); e.title = dc || at ? [dc ? dc + ' da confermare' : '', at ? at + ' attestati da scaricare' : ''].filter(Boolean).join(' · ') : ''; });
-  document.querySelectorAll('.m-grp.area-com > summary').forEach(e => e.classList.toggle('notifica', !!(dc || at)));
+function mostraAvvisiComando() {   // numero in rosso sul tasto Area Comando e sulla voce giusta (riquadri, menu ☰, tendina, preferiti), più il riepilogo in cima all'area
+  const dc = COM_AVVISI.daConfermare || 0, at = COM_AVVISI.attestati || 0, tot = dc + at;
+  const segna = (sel, n, tit) => document.querySelectorAll(sel).forEach(e => { e.classList.toggle('notifica', !!n); if (n) e.dataset.num = n > 99 ? '99+' : n; else delete e.dataset.num; if (tit != null) e.title = tit; });
+  segna('.mt[onclick="apriDaConfermare()"], [data-click="apriDaConfermare()"]', dc);
+  segna('.mt[onclick="apriAttestati()"], [data-click="apriAttestati()"]', at);
+  const tit = [dc ? dc + (dc === 1 ? ' registrazione' : ' registrazioni') + ' da confermare' : '', at ? at + (at === 1 ? ' attestato' : ' attestati') + ' da scaricare' : ''].filter(Boolean).join(' · ');
+  segna('#nav-com, #nav [data-n=com], #tendina .t-btn[data-tn=com], .m-grp.area-com > summary', tot, tit);
   const t1 = document.querySelector('.mt[onclick="apriDaConfermare()"] small'), t2 = document.querySelector('.mt[onclick="apriAttestati()"] small');
   if (t1) t1.textContent = dc ? '🔴 ' + dc + ' da confermare' : 'Addestramenti individuali e interventi';
   if (t2) t2.textContent = at ? '🔴 ' + at + ' da scaricare' : 'Altri enti, da far firmare al Comandante';
+  const box = $('com-avvisi'); if (!box) return;
+  const riga = (n, ic, uno, piu, f) => n ? `<button type="button" class="btn grigio" style="width:100%;margin-top:8px;text-align:left" onclick="${f}">${ic} <b>${n}</b> ${n === 1 ? uno : piu} ›</button>` : '';
+  box.innerHTML = tot && livEff() >= 1 ? `<div class="avviso rosso"><div style="text-align:left">🔴 <b>Da fare in Area Comando</b></div>${riga(dc, '✅', 'registrazione da confermare', 'registrazioni da confermare', 'apriDaConfermare()')}${riga(at, '📜', 'attestato da scaricare', 'attestati da scaricare', 'apriAttestati()')}</div>` : '';
 }
 setInterval(() => avvisiComando(true), 5 * 60000);
 function aggiornaNotifiche() {
@@ -3942,6 +3972,9 @@ function precompila(w) {
   if (!UTENTE) return;
   const scelta = (it, test) => (it.scelte || []).map(c => c.v).find(test);
   tutteItems(w).forEach(it => {
+    // elenchi del personale del vecchio Modulo (uno per Comando, incompleti): chi si registra è già noto dall'accesso.
+    // Non si mostrano mai; il nominativo con codice fiscale lo scrive lo script
+    if (eElenco(it, w)) return w.bloccati.add(it.id);
     if (!vuota(w.risposte[it.id]) || !eDomanda(it)) return;
     const t = it.titolo || '';
     let v;
@@ -4597,6 +4630,11 @@ async function avviaWizard(m, modo, risposte, bozzaId, piano) {
   $('badge-test').hidden = !s.soloTest;
   if (m === 'piano') { await caricaMatrici(); aggiornaCanali(); }
   if (W.autoSalta) avanzaAuto();
+  if (m === 'registrazione' && !piano) {   // si parte dalla prima domanda vera: Comando e nominativo sono già noti
+    const salt = []; let c = W.cur;
+    while (c !== 'FINE' && paginaSaltata(c) && salt.length < 50) { salt.push(c); c = successivaGrezza(c); }
+    if (c !== 'FINE') { W.cur = c; W.iniSaltate = salt; }
+  }
   disegnaPagina();
 }
 function riprendiWip() {
@@ -4604,15 +4642,17 @@ function riprendiWip() {
   schema(w.m).then(s => {
     W = nuovoStato(s, w.modo, w.risposte, w.bozzaId);
     W.cur = w.cur; W.storia = w.storia || []; W.autoSalta = false;
+    if (w.m === 'registrazione') { W.iniSaltate = w.iniSaltate || []; (w.bloccati || []).forEach(id => W.bloccati.add(id)); tutteItems().forEach(it => { if (eElenco(it)) W.bloccati.add(it.id); }); }
     $('badge-test').hidden = !s.soloTest;
     if (W.cur === 'FINE') mostraFine(); else disegnaPagina();
   }).catch(e => toast('Errore: ' + e.message, 5000));
 }
-function salvaWip() { if (W) lsSet(LS.wip, { m: W.m, modo: W.modo, risposte: W.risposte, bozzaId: W.bozzaId, cur: W.cur, storia: W.storia, t: Date.now() }); }
+function salvaWip() { if (W) lsSet(LS.wip, { m: W.m, modo: W.modo, risposte: W.risposte, bozzaId: W.bozzaId, cur: W.cur, storia: W.storia, iniSaltate: W.iniSaltate, bloccati: [...(W.bloccati || [])], t: Date.now() }); }
 
 const tutteItems = (w = W) => [].concat(...w.s.pagine.map(p => p.items));
 const trovaItem = (re, w = W) => tutteItems(w).find(i => re.test(i.titolo || ''));
 const valore = (re, w = W) => { const i = trovaItem(re, w); return i ? w.risposte[i.id] : undefined; };
+const eElenco = (it, w = W) => !!w && w.m === 'registrazione' && !!it.scelte && /^\s*elenco personale/i.test(it.titolo || '');
 const eDomanda = it => !['SECTION_HEADER', 'IMAGE', 'VIDEO', 'PAGE_BREAK'].includes(it.tipo);
 const eChiusura = it => W && W.m === 'piano' && eDomanda(it) && RE_CHIUSURA.some(r => r.test(it.titolo || ''));
 // Compilazione semplificata: tipologie con "Stampa solo registro" in Formazione (es. TPSS, patenti).
@@ -4643,7 +4683,7 @@ function paginaSaltata(i, w = W) {   // pagina senza domande da mostrare (conclu
 function vuota(v) { return v == null || v === '' || (Array.isArray(v) && (!v.length || v.every(x => x == null || x === '' || (Array.isArray(x) && !x.length)))); }
 
 // pagina successiva, con le regole di Google Moduli: salto per risposta, poi "dopo la sezione", poi la successiva
-function successiva(i, w = W) {
+function successivaGrezza(i, w = W) {   // senza saltare le pagine già compilate dal sistema
   const p = w.s.pagine[i];
   let dest = null;
   itemsVisibili(i, w).forEach(it => {
@@ -4664,14 +4704,24 @@ function successiva(i, w = W) {
     else dest = i + 1;
   }
   if (dest !== 'FINE' && dest >= w.s.pagine.length) dest = 'FINE';
+  return dest;
+}
+function saltateDopo(i, w = W) {   // pagine saltate subito dopo la i (domande già risolte dall'accesso o dalla scelta fatta)
+  const out = []; let d = successivaGrezza(i, w);
+  while (d !== 'FINE' && paginaSaltata(d, w) && out.length < 50) { out.push(d); d = successivaGrezza(d, w); }
+  return out;
+}
+function successiva(i, w = W) {
+  let dest = successivaGrezza(i, w);
   // in pianificazione si saltano le pagine fatte solo di domande "di conclusione"
   let giri = 0;
-  while (dest !== 'FINE' && paginaSaltata(dest, w) && giri++ < 50) dest = successiva(dest, w);
+  while (dest !== 'FINE' && paginaSaltata(dest, w) && giri++ < 50) dest = successivaGrezza(dest, w);
   return dest;
 }
 function errorePagina(i, w = W) {
   const err = [];
   itemsMostrati(i, w).forEach(it => {
+    if (eElenco(it, w) && w.bloccati.has(it.id)) return;
     const v = w.risposte[it.id];
     if (obblDi(it, w) && vuota(v)) err.push({ id: it.id, msg: it.obbl || it.obblPianifica ? (it.persona ? 'Scegli il nominativo dall\'elenco' : 'Risposta obbligatoria') : 'Obbligatorio per il personale non VVF' });
     else if (!vuota(v) && it.tipo === 'TEXT' && RE.tel.test(it.titolo || '') && String(v).replace(/\D/g, '').length < 8) err.push({ id: it.id, msg: 'Numero di telefono non valido' });
@@ -4701,6 +4751,9 @@ function risposteDelPercorso(w = W) {   // solo le pagine davvero visitate, come
   const pag = w.cur === 'FINE' ? w.storia : w.storia.concat([w.cur]);
   const o = {};
   pag.forEach(i => itemsVisibili(i, w).forEach(it => { if (eDomanda(it) && !vuota(w.risposte[it.id])) o[it.id] = w.risposte[it.id]; }));
+  // attività individuali: anche le risposte già note sulle pagine saltate (Comando di appartenenza, che cosa vuoi fare…)
+  if (w.m === 'registrazione' && !w.piano) (w.iniSaltate || []).concat(...pag.map(i => saltateDopo(i, w))).forEach(i => itemsVisibili(i, w).forEach(it => {
+    if (eDomanda(it) && w.bloccati.has(it.id) && !vuota(w.risposte[it.id]) && !(it.id in o)) o[it.id] = w.risposte[it.id]; }));
   return o;
 }
 
@@ -4945,6 +4998,7 @@ function disegnaPagina() {
   $('wiz-modo').innerHTML = w.dopoPianifica ? passiFlusso(2) : modi[w.modo] || '';
   const its = itemsMostrati(i).sort((a, b) => (a.mostraSu === i ? -1 : 0) - (b.mostraSu === i ? -1 : 0));
   let h = w.piano ? `<div class="avviso blu">📌 Ti registri a <span class="codice cod-piano">${esc(w.piano.codice || '⏳ codice in arrivo…')}</span> ${esc(w.piano.comando || '')}${w.piano.squadra ? ' · ' + esc(w.piano.squadra) : ''}${w.piano.tipologia ? '<br>' + esc(w.piano.tipologia) : ''}</div>` : '';
+  if (w.m === 'registrazione' && w.modo === 'semplice' && !w.piano && !w.storia.length && UTENTE) h += `<div class="avviso blu">👤 Registri per <b>${esc(UTENTE.nome)}</b> · ${esc(UTENTE.comando)}</div>`;
   h += `<div class="pag-testa">${p.titolo && !titoloVecchioModulo(p.titolo) ? `<h2>${esc(p.titolo)}</h2>` : ''}${p.descr ? `<div class="descr">${linkify(p.descr)}</div>` : ''}</div>`;
   if (soloRegistro(w)) h += `<div class="avviso blu">📝 <b>Compilazione semplificata</b> per ${esc(valore(RE.tipologia, w))}: niente matrice, mezzi e presidi; il PDF è il solo registro presenze.</div>`;
   if (w.perConto) h += `<div class="avviso blu">✏️ Stai compilando la profilazione <b>per conto di ${esc(w.perConto.nome)}</b> (${esc(w.perConto.comando)}): i dati restano i suoi, tu non cambi profilo.</div>`;
@@ -4982,7 +5036,7 @@ function disegnaItem(it) {
   const v = W.risposte[it.id];
   const chi = eDomandaChiusura(it, W) ? ' chiusura' : '';
   if (W.bloccati && W.bloccati.has(it.id)) return `<div class="dom" id="d${it.id}" style="background:var(--t1b1b1b)"><label class="tit" style="font-size:13px;color:var(--tenue)">${esc(it.titolo)}</label>
-    <div style="font-weight:600">🔒 ${esc([].concat(W.risposte[it.id]).join(', ').split(' - ')[0])} <small style="color:var(--tenue);font-weight:400">· dal tuo accesso</small></div></div>`;
+    <div style="font-weight:600">🔒 ${esc(vuota(W.risposte[it.id]) ? (UTENTE ? UTENTE.nome : '') : [].concat(W.risposte[it.id]).join(', ').split(' - ')[0])} <small style="color:var(--tenue);font-weight:400">· dal tuo accesso</small></div></div>`;
   if (it.tipo === 'SECTION_HEADER') return `<div class="pag-testa" style="margin-top:14px">${titoloVecchioModulo(it.titolo) ? '' : `<h2 style="font-size:16px">${esc(it.titolo)}</h2>`}${it.aiuto ? `<div class="descr">${linkify(it.aiuto)}</div>` : ''}</div>`;
   if (it.tipo === 'IMAGE' || it.tipo === 'VIDEO') return it.titolo ? `<div class="avviso blu">🖼️ ${esc(it.titolo)} <small>(immagine del modulo originale)</small></div>` : '';
   let corpo = '';

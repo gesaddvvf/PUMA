@@ -102,6 +102,7 @@ function doPost(e) {
       case 'avvisiIC': return betaAvvisiIC_(d);
       case 'decidiTardivo': return betaDecidiTardivo_(d);
       case 'salvaProfilo': return betaSalvaProfilo_(d);
+      case 'confermaDati': return betaConfermaDati_(betaRichiedi_(d.token, 0), d.periodo);
       case 'associaStato': return betaAssociaStato_(d);
       case 'associaRichiedi': return betaAssociaRichiedi_(d);
       case 'associaConferma': return betaAssociaConferma_(d);
@@ -1153,7 +1154,14 @@ function betaModificaEvento_(d) {
     const eraConfermato = ev.r[2] === 'CONFERMATO';
     const fRA = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName(BETA_MODULI.registrazione.foglio), rr = betaRighePerId_(fRA, d.id);
     lock.releaseLock();
-    const scritto = betaScriviRisposta_('registrazione', d.risposte || {}, { 'ID evento': d.id }, rr[0] || null);
+    // il nominativo non si chiede più nel modulo: se non arriva resta quello della registrazione
+    const extraM = { 'ID evento': d.id }, itemsM = betaItemsSchema_('registrazione'), eEl = i => /^\s*elenco personale/i.test(i.titolo || '');
+    if (!itemsM.some(i => eEl(i) && String([].concat((d.risposte || {})[i.id] == null ? '' : d.risposte[i.id])[0] || '').trim())) {
+      const chi = String(ev.r[3] || '').split('\n')[0].trim(), sede = String(a.comando).toLowerCase().replace(/^(comando|direzione)\s+/, '');
+      const itE = itemsM.find(i => eEl(i) && String(i.titolo).toLowerCase().indexOf(sede) >= 0);
+      if (chi) extraM[itE ? itE.titolo : 'Elenco personale ' + a.comando] = chi;
+    }
+    const scritto = betaScriviRisposta_('registrazione', d.risposte || {}, extraM, rr[0] || null);
     lock.waitLock(30000);
     const tsPrimo = ev.r[10] instanceof Date ? ev.r[10] : (scritto.ts instanceof Date ? scritto.ts : new Date());   // ora del primo invio
     betaScriviSemplificata_(tsPrimo, scritto.valori, d.id);
@@ -1385,7 +1393,8 @@ function betaAttestatiPiani_(d) {
   // da scaricare: partecipanti di altri enti registrati dalla beta e non ancora scaricati
   const fatti = betaAttestatiFatti_(), ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[2] !== 'CANCELLATO' && x.r[4] && !/^(comando|direzione)/i.test(String(x.r[4]).trim()));
   piani.forEach(p => { p.daScaricare = ev.filter(x => ((p.uid && x.r[17] === p.uid) || x.r[16] === p.codice) && !String(x.r[3]).split('\n').every(n => fatti[p.codice + '|' + betaNomeDi_(n)])).length; });
-  return { piani: piani.slice(0, 200) };
+  // prima quelli con attestati da scaricare: il numero del pallino rosso e l'elenco coincidono sempre
+  return { piani: piani.filter(p => p.daScaricare).concat(piani.filter(p => !p.daScaricare)).slice(0, 200) };
 }
 function betaAttestatiFatti_() {
   const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Attestati'), o = {};
@@ -1779,8 +1788,19 @@ function betaFoglioProfili_() {
 }
 function betaLeggiProfilo_(nome, comando) {
   const v = betaFoglioProfili_().getDataRange().getDisplayValues();
-  for (let r = v.length - 1; r >= 1; r--) if (v[r][0] === String(nome).trim() && v[r][1] === String(comando).trim()) return { turno: v[r][2], salto: v[r][3], aggiornato: v[r][4] };
+  for (let r = v.length - 1; r >= 1; r--) if (v[r][0] === String(nome).trim() && v[r][1] === String(comando).trim()) return { turno: v[r][2], salto: v[r][3], aggiornato: v[r][4], confermato: String(v[r][7] || '').replace(/^P/, '') };
   return null;
+}
+// conferma bimestrale di turno, salto, Comando e qualifica: colonna H, "P2026-12" (la P evita che il foglio lo legga come data)
+function betaConfermaDati_(a, periodo) {
+  if (!/^\d{4}-\d{2}$/.test(String(periodo || ''))) throw new Error('Periodo non valido');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = betaFoglioProfili_(), v = sh.getDataRange().getDisplayValues(), nome = String(a.nome).trim(), comando = String(a.comando).trim();
+    if (sh.getRange(1, 8).getValue() !== 'Dati confermati') sh.getRange(1, 8).setValue('Dati confermati').setFontWeight('bold');
+    for (let r = v.length - 1; r >= 1; r--) if (v[r][0] === nome && v[r][1] === comando) { sh.getRange(r + 1, 8).setValue('P' + periodo); return { confermato: periodo }; }
+    sh.appendRow([nome, comando, '', '', new Date(), '', '', 'P' + periodo]); return { confermato: periodo };
+  } finally { lock.releaseLock(); }
 }
 function betaSalvaProfilo_(d) {
   if (!d.nome || !d.comando) throw new Error('Nome e Comando obbligatori');
