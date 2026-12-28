@@ -1060,7 +1060,7 @@ const PUMA_RELEASE = '2026.12.1', PUMA_RELEASE_DATA = '7 dicembre 2026';
 const LS = { utente: 'puma_beta_utente', api: 'puma_beta_api', wip: 'puma_beta_wip', schema: 'puma_beta_schema_', mailTest: 'puma_beta_mailtest', demo: 'puma_beta_demo' };
 // I Moduli Google non cambiano più: lo schema salvato sul telefono si usa SUBITO, senza aspettare la rete.
 // Si rilegge in silenzio al massimo una volta al giorno; SCHEMA_VER si alza quando va riletto per forza (es. dopo una modifica ai Moduli).
-const CACHE_SCHEMA_MIN = 24 * 60, SCHEMA_VER = 2;
+const CACHE_SCHEMA_MIN = 24 * 60, SCHEMA_VER = 3;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3900,9 +3900,9 @@ const GRUPPI_CORSI = [['SAF', /^(SAF|NEGH|EVAC|ARB|FOR)\b/], ['Soccorso acquatic
    Fonti: circolari DCF 1/2020 e 1/2025 (SAF), EM 12/2016 (SFA, SA), DCFORM 19693/2017 (USAR-M), DCF 2/2021 (TAS2), DCF 1/2021 (CFBT),
    DCFORM 3914/2020 (NBCR), DCFORM 4770/2026 (SAPR), DCF 3899/2020 (Cinofili), patenti nautiche 2022; con NBCR 2 c'è lo 0 per tutti, l'1 solo per i capi squadra (CORSI_CS); patenti terrestri: serve la categoria inferiore. */
 const SIGLE_CORSI = { PRI: /^SAF\b.*competenze primarie/i, BAS: /^SAF\b.*basico/i, AVA: /^SAF\b.*avanzato/i, ATP: /^ATP\b/i, SFA: /^SFA\b/i, SA: /^SA\b/i, SMZT: /^SMZT\b/i, TPSS: /^TPSS\b/i, USL: /^USAR L\b/i, USM: /^USAR M\b/i,
-  TAS1: /^TAS1\b/i, TAS2: /^TAS2\b/i, CFBT: /^CFBT\b/i, N0: /^NBCR 0\b/i, N1: /^NBCR 1\b/i, N2: /^NBCR 2\b/i, N3: /^NBCR 3\b/i, RAD: /^NBCR Radiometria/i, GPL: /^NBCR GPL Light/i, APR: /^APR\b/i, CIN: /^Cinofil/i,
+  TAS1: /^TAS1\b/i, TAS2: /^TAS2\b/i, CFBT: /^CFBT\b/i, N0: /^NBCR 0\b/i, N1: /^NBCR 1\b/i, N2: /^NBCR 2\b/i, N3: /^NBCR 3\b/i, RAD: /^NBCR Radiometria/i, GPL: /^NBCR GPL Light/i, CAMP: /^NBCR Campionamento/i, LPG: /^NBCR LPG/i, TLI: /^NBCR Travaso/i, NAN: /^NBCR Nucleo Avanzato/i, RBIO: /^NBCR Rilevazione/i, APR: /^APR\b/i, CIN: /^Cinofil/i,
   PT1: /^Patente Terrestre I cat/i, PT2: /^Patente Terrestre II cat/i, PT3: /^Patente Terrestre III cat/i, PT4: /^Patente Terrestre IV cat/i, PN1: /^Patente Nautica I cat/i, PN2: /^Patente Nautica II cat/i };
-const RICHIEDE = { BAS: ['PRI'], AVA: ['BAS', 'TPSS'], SFA: ['ATP', 'TPSS', 'BAS'], SA: ['SFA'], SMZT: ['ATP', 'TPSS', 'PRI'], USM: ['USL', 'TPSS', 'BAS', 'TAS1', 'N0'], TAS2: ['TAS1'], CFBT: ['ATP', 'TPSS'], N1: ['N0'], N2: ['N0'], N3: ['N2'], RAD: ['N0'], GPL: ['N0'],
+const RICHIEDE = { BAS: ['PRI'], AVA: ['BAS', 'TPSS'], SFA: ['ATP', 'TPSS', 'BAS'], SA: ['SFA'], SMZT: ['ATP', 'TPSS', 'PRI'], USM: ['USL', 'TPSS', 'BAS', 'TAS1', 'N0'], TAS2: ['TAS1'], CFBT: ['ATP', 'TPSS'], N1: ['N0'], N2: ['N0'], N3: ['N2'], RAD: ['N0'], GPL: ['N0'], CAMP: ['N0'], LPG: ['N2'], TLI: ['N2'], NAN: ['N2'], RBIO: ['N2'],
   APR: ['TAS1', 'ATP', 'TPSS', 'PRI'], CIN: ['ATP', 'TPSS', 'TAS1', 'USL'], PT2: ['PT1'], PT3: ['PT2'], PT4: ['PT3'], PN1: ['ATP', 'TPSS'], PN2: ['PN1'] };
 const CORSI_BASE = ['ATP', 'TPSS', 'PRI', 'USL', 'N0'];   // già segnati per tutto il personale VVF
 const CORSI_CS = ['N1'];   // capi squadra e capi reparto (CS, CSE, CR e volontari CSV): almeno NBCR 1

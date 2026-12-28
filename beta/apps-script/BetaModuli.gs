@@ -291,7 +291,8 @@ function betaSchemaSalva_(m, base) {
 }
 // Corsi aggiunti a «Corsi in possesso» (Profilazione e Verifica iniziale): [dopo quale corso, nome]. Sono abilitazioni della persona,
 // non tipologie di addestramento: per farci registrare ore vanno aggiunti anche al foglio Formazione.
-const BETA_CORSI_NUOVI = [[/^OSO\b/i, 'DOS (Direttore delle Operazioni di Spegnimento)'], [/^NBCR 3\b/i, 'NBCR Radiometria'], [/^NBCR Radiometria/i, 'NBCR GPL Light'], [/^NBCR GPL Light/i, 'NBCR GNL (Gas Naturale Liquefatto)']];
+const BETA_CORSI_NUOVI = [[/^OSO\b/i, 'DOS (Direttore delle Operazioni di Spegnimento)'],
+  [/^NBCR 3\b/i, 'NBCR Campionamento'], [/^NBCR Campionamento/i, 'NBCR Radiometria'], [/^NBCR Radiometria/i, 'NBCR GPL Light'], [/^NBCR GPL Light/i, 'NBCR LPG Transport Emergency'], [/^NBCR LPG Transport Emergency/i, 'NBCR Travaso Liquidi Infiammabili'], [/^NBCR Travaso Liquidi Infiammabili/i, 'NBCR GNL (Gas Naturale Liquefatto)'], [/^NBCR GNL/i, 'NBCR Nucleo Avanzato NR (Nucleare Radiologico)'], [/^NBCR Nucleo Avanzato NR/i, 'NBCR Rilevazione Biologica']];
 function betaCorsiNuovi_(b) {
   b.pagine.forEach(p => p.items.forEach(it => { if (!it.scelte || !/^corsi in possesso/i.test(String(it.titolo || '').trim())) return;
     BETA_CORSI_NUOVI.forEach(x => { if (it.scelte.some(c => c.v === x[1])) return; const i = it.scelte.findIndex(c => x[0].test(String(c.v)));
@@ -307,7 +308,7 @@ function betaSchemaBase_(m, daModulo) {
   return b;
 }
 function betaSchema_(m, nocache) {
-  const chiave = 'schema8_' + m;
+  const chiave = 'schema9_' + m;
   if (!nocache) {
     const c = betaCacheLeggi_(chiave);
     if (c) return { schema: JSON.parse(c), cache: true };
