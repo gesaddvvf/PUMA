@@ -74,7 +74,7 @@
   #inst-bar img { width: 38px; height: 38px; border-radius: 8px; } #inst-bar span { flex: 1; line-height: 1.2; } #inst-bar small { display: block; color: var(--tenue); font-size: 11.5px; }
   #inst-bar .inst-x { background: none; border: 0; color: var(--tenue); font-size: 18px; cursor: pointer; padding: 4px 6px; }
   #liv-rapido small { display: block; color: var(--gold); font-size: 10.5px; } #liv-rapido.ridotto small { color: #ff8a65; } #liv-rapido:hover { border-color: var(--gold); }
-  #liv-pop { position: fixed; z-index: 3000; background: var(--t1e1e1e); border: 1px solid var(--t555555); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.6); padding: 6px; min-width: 230px; }
+  #liv-pop { position: fixed; z-index: 3000; background: var(--t1e1e1e); border: 1px solid var(--t555555); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.6); padding: 6px; min-width: 230px; box-sizing: border-box; max-width: calc(100vw - 16px); max-height: calc(100dvh - 110px); overflow-y: auto; }
   #ute-pop { width: 100%; box-sizing: border-box; max-height: 60dvh; overflow-y: auto; background: var(--t262626); color: var(--teeeeee); border: 1px solid var(--gold); border-radius: 6px; padding: 8px 12px 10px; }
   #ute-pop dl { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; } #ute-pop dl > div { min-width: 0; } #ute-pop dt { font-size: 11px; color: var(--tenue); } #ute-pop dd { margin: 1px 0 0; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; } #ute-pop dd > span:not(.cf-mono) { display: block; }
   #ute-pop .riga-btn { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; } #ute-pop .riga-btn .btn { margin: 0; }
@@ -86,6 +86,8 @@
   @media (max-width: 385px) { #utente .omino { font-size: 23px; } #utente b .fre { display: none; } #utente b { font-size: 11px; } #utente small { font-size: 9px; } }
   #utente b .fre { font-size: .8em; }
   #liv-pop .tit { font-size: 11px; color: var(--tenue); text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px 6px; }
+  #liv-pop .tit.sub { text-transform: none; letter-spacing: 0; padding: 6px 10px 2px; } #liv-pop .lr { padding: 4px 10px; } #liv-pop .lr small { display: block; font-size: 11px; color: var(--tenue); } #liv-pop .lr b { display: block; font-size: 14px; } #liv-pop .lr span { font-size: 13.5px; }
+  #liv-pop .lr-nota { margin: 4px 0 6px; padding: 4px 10px 8px; font-size: 12px; line-height: 1.4; color: var(--tenue); border-bottom: 1px solid var(--bordo); max-width: 290px; }
   #liv-pop button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--teeeeee); padding: 8px 10px; border-radius: 5px; font-size: 13.5px; cursor: pointer; }
   #liv-pop button:hover { background: var(--t333333); } #liv-pop button.on { background: var(--t3a3220); color: var(--gold); font-weight: 700; }
   #utente.attivo { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255,215,0,.35); }
@@ -1660,7 +1662,7 @@ function gruppiUtenti(altri, riga) {
       return `<details class="adm-gr adm-com"${cerca || lc.length <= 6 ? ' open' : ''}><summary>🏢 ${esc(c)} <span class="alb-n">${lc.length}</span></summary>${lc.map(u => riga(u, UTENTI.indexOf(u), false)).join('')}</details>`; }).join('');
     const corpo = dirs.length > 1 ? dirs.map(d => { const ld = el.filter(u => direzioneDi(u.comando) === d);
       return `<details class="adm-gr adm-dir"${cerca || dirs.length <= 2 ? ' open' : ''}><summary>🏛️ ${esc(d)} <span class="alb-n">${ld.length}</span></summary>${perComando(ld)}</details>`; }).join('') : perComando(el);
-    return `<details class="adm-gr"${cerca || l > 0 || el.length <= 8 ? ' open' : ''}><summary>${l} · ${esc(LIVELLI[l])} <span class="alb-n">${el.length}</span></summary>${corpo}</details>`; }).join('');
+    return `<details class="adm-gr"${cerca || l > 0 || el.length <= 8 ? ' open' : ''}><summary>${l === 1 || l === 3 ? '🎖️ 0 · Utente ordinario con ruolo di ' : l + ' · '}${esc(LIVELLI[l])} <span class="alb-n">${el.length}</span></summary>${corpo}</details>`; }).join('');
 }
 function disegnaAdmin() {
   const max = maxAssegnabile();
@@ -1776,9 +1778,9 @@ function menuUtente(ev) {
 }
 function disegnaUtePop() {
   const u = UTENTE, est = nonVVF(), riga = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
-  const ruoli = [...new Set(MIEI_RUOLI.map(x => siglaRuolo(x, x.regionale)))]; if (u.refTurno) ruoli.push('Referente di turno' + (u.refTurno.turno ? ' ' + u.refTurno.turno : ''));
+  const ruoli = mieiRuoliTesto();
   const da = [turnoMancante() ? 'Turno' : '', ...(u.mancanti || [])].filter((x, i, l) => x && l.indexOf(x) === i), av = avvisiExtra();
-  const vero = u.livello || 0, base = MIEI_RUOLI.length ? livBase() : vero, vista = livEff();
+  const vero = u.livello || 0, base = livBase(), vista = livEff();
   $('ute-pop').innerHTML = `${da.length || av.length ? `<div class="avviso rosso" style="margin:0 0 8px">⚠️ ${[da.length ? 'Da completare: ' + da.map(esc).join(', ') : '', ...av.map(esc)].filter(Boolean).join('<br>⚠️ ')}</div>` : ''}
     <dl>${riga('Cognome e nome', esc(u.nome))}${est ? '' : riga('Qualifica', esc(u.qual || '–'))}${riga('Codice fiscale', u.cf ? `<span class="cf-mono">${esc(u.cf)}</span>` : '')}
       ${est ? '' : riga('Turno', esc(u.turno ? nomeTurno(u.turno).replace(/^Turno /, '') : 'da impostare')) + (/^[A-D]$/.test(u.turno || '') ? riga('Salto turno', esc(u.salto || 'da impostare')) : '')}
@@ -2950,7 +2952,7 @@ async function caricaMieiRuoli() {
   if ($('mt-repcoll')) { const l1 = !sc && livEff() >= 1; $('mt-repcoll').hidden = !sc && !l1; $('mt-repcoll-p').textContent = sc ? sc.descrColl : 'Il tuo ambito'; }
   // il menu (☰) e la tendina copiano i pulsanti: se è cambiato cosa si vede, li rifaccio
   const firma = ['mt-imp', 'mt-siti', 'mt-repind', 'mt-repcoll', 'mt-mioturno'].map(id => $(id) && !$(id).hidden ? 1 : 0).join('') + livEff() + JSON.stringify(MIEI_RUOLI);
-  if (UTENTE && firma !== caricaMieiRuoli.firma) { caricaMieiRuoli.firma = firma;
+  if (UTENTE && firma !== caricaMieiRuoli.firma) { caricaMieiRuoli.firma = firma; aggiornaLivRapido();
     { try { costruisciMenu(); costruisciTendina(FUORI_ORA); disegnaPreferiti(); } catch (e) {} } }
 }
 const settoriGestibili = () => livEff() >= 2 ? SETTORI : [...new Set(ruoliImpianto().map(r => r.settore))];
@@ -3444,14 +3446,15 @@ function disegnaLegendaLivelli() {
     ['—', 'Personale in quiescenza', 'Come l\'utente esterno: tiene storico e libretto, partecipa e richiede gli attestati. Lo imposta il Referente di Comando, il ROP, il Funzionario di Settore o un amministratore (o lo chiede la persona)', '—'],
     [0, LIVELLI[0], 'Partecipa, pianifica e conclude gli addestramenti, registra le attività, il proprio libretto', '—'],
     ['ruolo', '🕐 Referente di turno', 'Livello 0 più il ruolo: vede il personale del suo turno con un corso dei suoi settori, i libretti e i non idonei. È un ruolo: lo nomina il Referente di Comando da Gestione ruoli, settore per settore (o da Personale del Comando)', 'Il proprio turno nel proprio Comando'],
-    [1, LIVELLI[1], 'Dalla Gestione ruoli. Report individuali di tutto il personale del Comando, report collettivi (ROP: solo il suo settore), siti e documenti d\'impianto del settore, Archivio, Da confermare, non idonei', 'Il proprio Comando'],
+    ['ruolo', '🎖️ ' + LIVELLI[1], 'Si nomina da Gestione ruoli. Report individuali di tutto il personale del Comando, report collettivi (ROP: solo il suo settore), siti e documenti d\'impianto del settore, Archivio, Da confermare, non idonei', 'Il proprio Comando'],
     [2, LIVELLI[2], 'Area Comando: livelli, personale, ruoli, archivio, registrazioni, report collettivo, documenti d\'impianto; nomina ROP, Funzionari e Staff', 'Il proprio Comando'],
-    [3, LIVELLI[3], 'Dalla Gestione ruoli della Direzione. Report della Direzione (ROR: solo il suo settore), convalida delle date dell\'anno precedente', 'La Direzione del proprio Comando'],
+    ['ruolo', '🎖️ ' + LIVELLI[3], 'Si nomina da Gestione ruoli della Direzione. Report della Direzione (ROR: solo il suo settore), convalida delle date dell\'anno precedente', 'La Direzione del proprio Comando'],
     [4, LIVELLI[4], 'In più: ROR e ruoli regionali; assegna fino al livello 2', 'Tutti i Comandi della Direzione'],
     [5, LIVELLI[5], 'Tutte le Direzioni e i Comandi; assegna fino al livello 4', 'Tutti'],
     [6, LIVELLI[6], 'Tutto, anche il Collegamento e la sede fittizia; assegna fino al livello 5', 'Tutti']
   ];
-  $('adm-livelli').innerHTML = `<table class="tab-livelli"><tr><th>Livello</th><th>Cosa può fare</th><th>Ambito</th></tr>${righe.map(r => { const mio = r[0] === l; return `<tr${mio ? ' class="mio"' : ''}><td><b>${typeof r[0] === 'number' ? r[0] + ' · ' : ''}${esc(r[1])}</b>${typeof r[0] === 'number' ? '' : `<br><small style="color:var(--tenue)">${r[0] === 'ruolo' ? 'ruolo, non livello' : 'non è un livello'}</small>`}${mio ? '<br><small style="color:var(--gold)">← tu</small>' : ''}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`; }).join('')}</table>`;
+  righe.sort((a, b) => (a[0] === 'ruolo') - (b[0] === 'ruolo'));   // prima i livelli, poi i ruoli
+  $('adm-livelli').innerHTML = `<table class="tab-livelli"><tr><th>Livello</th><th>Cosa può fare</th><th>Ambito</th></tr>${righe.map(r => { const mio = typeof r[0] === 'number' ? r[0] === (l < (UTENTE.livello || 0) ? l : livBase()) : (r[1].endsWith(LIVELLI[1]) && MIEI_RUOLI.some(x => !x.regionale && x.ruolo !== 'Staff')) || (r[1].endsWith(LIVELLI[3]) && MIEI_RUOLI.some(x => x.regionale && x.ruolo !== 'Staff')) || (/Referente di turno/.test(r[1]) && !!UTENTE.refTurno); return `<tr${mio ? ' class="mio"' : ''}><td><b>${typeof r[0] === 'number' ? r[0] + ' · ' : ''}${esc(r[1])}</b>${typeof r[0] === 'number' ? '' : `<br><small style="color:var(--tenue)">${r[0] === 'ruolo' ? 'ruolo, non livello' : 'non è un livello'}</small>`}${mio ? '<br><small style="color:var(--gold)">← tu</small>' : ''}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`; }).join('')}</table>`;
 }
 /* ---------- disconnessione automatica dopo 40 minuti di inattività ---------- */
 const INATTIVITA_MIN = 40, LS_ATT = 'puma_beta_attivita';
@@ -3728,13 +3731,20 @@ function siglaComando(c) {
   if (/^direzione/i.test(m[1])) return 'DIR-' + (REG[m[2]] || m[2].slice(0, 3).toUpperCase());
   return 'COM-' + (PROV[m[2]] || m[2].slice(0, 2).toUpperCase());
 }
+// LIVELLO (0, 2, 4, 5, 6: si chiede e si approva) e RUOLI (ROP, Funzionario, ROR, Staff, Referente di turno: si nominano) sono cose diverse e si sommano
+const haRuoli = () => !!UTENTE && (MIEI_RUOLI.length > 0 || (UTENTE.livello || 0) > livBase() || !!UTENTE.refTurno);
+function mieiRuoliTesto() {
+  const out = [...new Set(MIEI_RUOLI.map(x => siglaRuolo(x, x.regionale)))];
+  if (UTENTE.refTurno) out.push('Referente di turno' + (UTENTE.refTurno.turno ? ' ' + UTENTE.refTurno.turno : '') + (UTENTE.refTurno.settori ? ' (' + UTENTE.refTurno.settori + ')' : ''));
+  return out;
+}
 function aggiornaLivRapido(id) {
   const b = $('liv-rapido'); if (!b) return;
   const vis = !!UTENTE && !nonVVF() && !altroEnte() && id !== 'v-login' && id !== 'v-config';
   b.hidden = !vis; if (!vis) return;
   const vero = UTENTE.token ? (UTENTE.livello || 0) : 0, l = livEff(), rid = l < vero;
   b.classList.toggle('ridotto', rid);
-  b.innerHTML = `${esc(siglaComando(UTENTE.comando))}<small>${UTENTE.token ? (rid ? '👁 ' : '🔑 ') + 'Liv. ' + l : '🔒 Accedi'}</small>`;
+  b.innerHTML = `${esc(siglaComando(UTENTE.comando))}<small>${UTENTE.token ? (rid ? '👁 ' + (l === 1 ? 'ROP' : l === 3 ? 'ROR' : 'Liv. ' + l) : (haRuoli() ? '🎖️ ' : '🔑 ') + 'Liv. ' + livBase()) : '🔒 Accedi'}</small>`;
 }
 function apriLivRapido(ev) {
   ev.stopPropagation();
@@ -3744,10 +3754,16 @@ function apriLivRapido(ev) {
   if (!UTENTE.token) return entraConPassword();
   chiudiUtePop();
   const vero = UTENTE.livello || 0, l = livEff();
-  pop.innerHTML = `<div class="tit">${esc(UTENTE.comando)} · vedi il sito come</div>` +
-    LIVELLI.slice(0, vero + 1).map((n, i) => `<button class="${i === l ? 'on' : ''}" data-l="${i}">${i} · ${esc(i === vero ? nomeLivello(i) : n)}${i === vero ? ' (il tuo)' : ''}</button>`).join('') +
-    (UTENTE.refTurno ? `<div class="tit" style="text-transform:none">🕐 Sei anche Referente ${UTENTE.refTurno.turno ? 'del turno ' + esc(UTENTE.refTurno.turno) : 'di turno'}${UTENTE.refTurno.settori ? ' · ' + esc(UTENTE.refTurno.settori) : ''}</div><button data-mioturno="1">🕐 Il mio turno</button>` : '') +
-    (vero === 0 ? '<div class="tit" style="text-transform:none">Hai il livello base: per un livello superiore chiedilo dall\'Area personale.</div>' : '') +
+  const base = livBase(), ruoli = mieiRuoliTesto(), v = (k, t, cl) => `<button class="${k === l ? 'on' : ''}" data-l="${k}">${t}</button>`;
+  const livSotto = [0, 2, 4, 5].filter(k => k < vero), ruoSotto = [1, 3].filter(k => k < vero);
+  pop.innerHTML = `<div class="tit">${esc(UTENTE.comando)}</div>
+    <div class="lr"><small>🔑 Il tuo livello</small><b>${base} · ${esc(LIVELLI[base])}</b></div>
+    <div class="lr"><small>🎖️ ${ruoli.length === 1 ? 'Il tuo ruolo' : 'I tuoi ruoli'}</small>${ruoli.map(x => `<b>${esc(x)}</b>`).join('') || '<span>nessuno</span>'}</div>
+    <p class="lr-nota">Il <b>livello</b> si chiede e viene approvato; i <b>ruoli</b> li assegna chi gestisce il Comando o la Direzione. Si sommano.</p>` +
+    (UTENTE.refTurno ? '<button data-mioturno="1">🕐 Il mio turno</button>' : '') +
+    (vero ? `<div class="tit">👁 Vedi il sito come</div>${v(vero, '✅ Te stesso (livello' + (ruoli.length ? ' e ruoli' : '') + ')')}` +
+      (livSotto.length ? `<div class="tit sub">Un altro livello</div>${livSotto.map(k => v(k, `${k} · ${esc(LIVELLI[k])}${!base && ruoli.length ? ' (senza i tuoi ruoli)' : ''}`)).join('')}` : '') +
+      (ruoSotto.length ? `<div class="tit sub">Un ruolo</div>${ruoSotto.map(k => v(k, esc(LIVELLI[k]))).join('')}` : '') : '<div class="tit sub">Per un livello superiore: Area personale → Livello di accesso.</div>') +
     (vero >= L_SUPER ? `<div class="tit">Comando</div><button data-fitt="1">🎭 ${UTENTE.comandoReale ? 'Sede fittizia: ' + esc(UTENTE.comando) + ' · cambia' : 'Sede fittizia (lavora come in un altro Comando)'}</button>${UTENTE.comandoReale ? `<button data-reale="1">↩ Torna alla sede reale (${esc(UTENTE.comandoReale)})</button>` : ''}<button data-est="1">👤 Vista utente non VVF</button>` : '');
   const r = $('liv-rapido').getBoundingClientRect();
   pop.hidden = false; pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = Math.max(8, Math.min(r.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + 'px';
@@ -3760,7 +3776,7 @@ function apriLivRapido(ev) {
     try { n >= vero ? sessionStorage.removeItem('puma_beta_vista') : sessionStorage.setItem('puma_beta_vista', String(n)); } catch (e) {}
     pop.hidden = true;
     // ricarica tutto (menu, pulsanti, pallini rossi, elenchi già scaricati): il nuovo livello vale ovunque
-    try { sessionStorage.setItem('puma_toast', n >= vero ? 'Torni al tuo livello: ' + LIVELLI[vero] : '👁 Vedi il sito come ' + LIVELLI[n] + ' (solo su questo dispositivo, fino alla chiusura della scheda)'); } catch (e) {}
+    try { sessionStorage.setItem('puma_toast', n >= vero ? 'Torni a vedere il sito con il tuo livello e i tuoi ruoli' : '👁 Vedi il sito come ' + LIVELLI[n] + ' (solo su questo dispositivo, fino alla chiusura della scheda)'); } catch (e) {}
     attesa('Cambio livello…'); setTimeout(() => location.reload(), 150);
   });
 }
