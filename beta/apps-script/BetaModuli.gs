@@ -2663,12 +2663,13 @@ function betaSalvaImpianto_(d) {
   const titolo = String(x.titolo || '').trim().slice(0, 150);
   if (!titolo) throw new Error('Manca il titolo del documento');
   const siti = (x.siti || []).map(z => ({ nome: String(z.nome || '').trim().slice(0, 120), meteo: String(z.meteo || '').trim().slice(0, 120),
-    coord: String(z.coord || '').trim().slice(0, 40), note: String(z.note || '').trim().slice(0, 300), categoria: String(z.categoria || '').trim().slice(0, 60), rischi: String(z.rischi || '').trim().slice(0, 1500),
+    coord: String(z.coord || '').trim().slice(0, 40), amb: String(z.amb || '').trim().slice(0, 40), eli: String(z.eli || '').trim().slice(0, 40), note: String(z.note || '').trim().slice(0, 300), categoria: String(z.categoria || '').trim().slice(0, 60), rischi: String(z.rischi || '').trim().slice(0, 1500),
     comune: String(z.comune || '').trim().slice(0, 80), sigla: String(z.sigla || '').trim().slice(0, 4), provincia: String(z.provincia || '').trim().slice(0, 60), regione: String(z.regione || '').trim().slice(0, 60), ammDi: String(z.ammDi || '').trim().slice(0, 40),
     immagini: (z.immagini || []).filter(f => f && f.id).slice(0, 6).map(f => ({ id: String(f.id), nome: String(f.nome || '').slice(0, 100) })),
     nuove: (z.nuove || []).slice(0, 6) })).filter(z => z.nome || z.coord);
   if (!siti.length) throw new Error('Inserisci almeno un sito con le coordinate');
   siti.forEach(z => { if (!/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(z.coord)) throw new Error('Coordinate non valide per il sito "' + (z.nome || '?') + '" (es. 44.2226, 12.0407)'); });
+  siti.forEach(z => [['amb', 'Ritrovo ambulanza'], ['eli', 'Ritrovo elicottero']].forEach(p => { if (!z[p[0]]) delete z[p[0]]; else if (!/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(z[p[0]])) throw new Error(p[1] + ': coordinate non valide per il sito "' + (z.nome || '?') + '"'); }));
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const sh = betaFoglio_(BETA_FOGLIO_IMPIANTI, BETA_COL_IMPIANTI), v = sh.getDataRange().getValues();
