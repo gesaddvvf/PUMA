@@ -835,7 +835,6 @@
     <div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Area personale</b></div>
     <div class="profilo" id="pers-card"></div>
     <div class="area-pan" style="--c:var(--t9e9e9e);--cl:var(--te0e0e0)"><div class="area-testa" style="color:var(--t1e1e1e)">👤 Area personale</div><div class="mini">
-      <a class="mt" id="pers-lib" data-solovvf href="#"><span class="ic">📘</span><b>Il mio libretto</b><small>Report individuale delle tue attività</small></a>
       <button class="mt" data-solovvf onclick="miePianificazioni()"><span class="ic">📅</span><b>Le mie pianificazioni</b><small>Piani che hai preparato</small></button>
       <button class="mt" onclick="aggiornaDati()"><span class="ic">✏️</span><b>I miei dati</b><small>I tuoi dati dall'elenco del personale</small></button>
       <button class="mt" onclick="apriPassword(UTENTE.token ? 'codice' : (UTENTE.haPassword ? 'accedi' : 'codice'))"><span class="ic">🔑</span><b>Password</b><small id="pers-pwd-p">Crea o cambia la password</small></button>
@@ -951,7 +950,7 @@
   </section>
   <section class="vista" id="v-rep"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <b>Reportistica</b></div>
     <div class="area-pan" style="--c:#fdd835;--cl:#fff176"><div class="area-testa" style="color:var(--t1e1e1e)">📊 Reportistica</div><div class="mini">
-      <a class="mt" id="t-rep-ind" data-solovvf href="#"><span class="ic">📘</span><b>Il mio Report Individuale</b><small id="t-rep-ind-p">Libretto delle tue attività</small></a>
+      <a class="mt" id="t-rep-ind" data-solovvf href="reportindividuale.html?solo=1"><span class="ic">📘</span><b>Il mio Report Individuale</b><small id="t-rep-ind-p">Libretto delle tue attività</small></a>
       <button class="mt" id="mt-repind" hidden onclick="apriReportIndividuale()"><span class="ic">🔎</span><b>Report Individuale</b><small id="mt-repind-p">Del personale del tuo ambito</small></button>
       <button class="mt" id="mt-repcoll" hidden onclick="apriReportComando()"><span class="ic">📊</span><b>Report Collettivo</b><small id="mt-repcoll-p">Il tuo ambito</small></button>
     </div></div>
@@ -3639,8 +3638,8 @@ function gruppiMenu() {
     const SUB = { 'apriOrganizzazione()': () => sub('#v-orgz .mt', '🏛️ Organizzazione'), 'apriAccessi()': () => sub('#v-accessi .mt', '🔐 Livelli e ruoli') };
     g.push({ n: 'com', tit: 'Area Comando', area: 'com', html: [...document.querySelectorAll('#v-com .mt')].filter(e => !e.hidden).map(e => SUB[e.getAttribute('onclick')] ? SUB[e.getAttribute('onclick')]() : voce(e, 'com')).join('') }); }
   else g.push({ n: 'com', tit: '🔒 Area Comando', area: 'com', html: `<a class="voce liv2 area-com" href="#" data-click="apriComando()"><span>🔒 Riservata<small>Referenti di Comando e di Direzione, amministratori</small></span></a>` });
-  if (!sl) { VOCI['apriPersonale()'] = { k: 'apriPersonale()', testo: 'Area personale', sm: 'Libretto, pianificazioni, dati', area: 'neu', azione: 'href="#" data-click="apriPersonale()"', ic: '👤' };
-    g.push({ n: 'pers', tit: 'Area personale', area: 'neu', html: `<a class="voce liv2 area-neu" href="#" data-click="apriPersonale()"><span>👤 Area personale<small>Libretto, pianificazioni, dati</small></span>${stella('apriPersonale()')}</a>` + voci('neu', '#v-pers .mt') }); }
+  if (!sl) { VOCI['apriPersonale()'] = { k: 'apriPersonale()', testo: 'Area personale', sm: 'Pianificazioni, dati, password', area: 'neu', azione: 'href="#" data-click="apriPersonale()"', ic: '👤' };
+    g.push({ n: 'pers', tit: 'Area personale', area: 'neu', html: `<a class="voce liv2 area-neu" href="#" data-click="apriPersonale()"><span>👤 Area personale<small>Pianificazioni, dati, password</small></span>${stella('apriPersonale()')}</a>` + voci('neu', '#v-pers .mt') }); }
   g.push({ n: 'link', tit: 'Strumenti', area: 'neu', html: `<a class="voce liv2 area-neu" href="#" data-click="cambiaTema()"><span>🌓 Tema: ${NOMI_TEMA[temaScelto()]}<small>Automatico segue il telefono o il PC</small></span></a>` +
     (installata() ? '' : `<a class="voce liv2 area-neu" href="#" data-click="installaApp()"><span>📲 Installa PUMA<small>Icona sulla schermata Home, si apre come un'app</small></span></a>`) +
     `<a class="voce liv2 area-neu" href="#" data-click="apriGrazie()"><span>🙏 Ringraziamenti</span></a>` });
@@ -3649,7 +3648,7 @@ function gruppiMenu() {
 /* preferiti: stellina accanto alle voci del menu, si vedono in Home */
 const VOCI = {}, PREF_DEF = ['apriScelta()', 'serve(0) && apriElenco()', 't-rep-ind', 'apriPersonale()'];
 function chiavePref() { return 'puma_beta_pref_' + (UTENTE ? UTENTE.nome : ''); }
-function preferiti() { if (altroEnte()) return ['apriScelta()', 'apriAttestatiPresenza()', 'apriPersonale()']; try { const v = JSON.parse(localStorage.getItem(chiavePref())); if (Array.isArray(v)) return v; } catch (e) {} return altroEnte() ? ['apriScelta()', 'apriAttestatiPresenza()', 'apriPersonale()'] : PREF_DEF.slice(); }
+function preferiti() { if (altroEnte()) return ['apriScelta()', 'apriAttestatiPresenza()', 'apriPersonale()']; try { const v = JSON.parse(localStorage.getItem(chiavePref())); if (Array.isArray(v)) return [...new Set(v.map(k => k === 'pers-lib' ? 't-rep-ind' : k))]; } catch (e) {} return altroEnte() ? ['apriScelta()', 'apriAttestatiPresenza()', 'apriPersonale()'] : PREF_DEF.slice(); }
 function salvaPreferiti(v) { try { localStorage.setItem(chiavePref(), JSON.stringify(v)); } catch (e) {} }
 function stella(k) { const on = preferiti().includes(k); return `<button type="button" class="stella${on ? ' on' : ''}" data-stella="${esc(k)}" title="${on ? 'Togli dai preferiti' : 'Aggiungi ai preferiti in Home'}">${on ? '★' : '☆'}</button>`; }
 function aggiornaStelle(root) {
@@ -3862,7 +3861,6 @@ function apriPersonale() {
       ${!nonVVF() ? '<button class="btn grigio piccolo" style="margin-top:8px" onclick="modificaTurno()">✏️ Turno e salto</button><div id="turno-mod"></div>' : ''}
     </div>`;
   { const av = avvisiExtra(); if (av.length) $('pers-card').insertAdjacentHTML('beforeend', `<div class="avviso rosso" style="grid-column:1/-1;margin:10px 0 0;cursor:pointer" onclick="aggiornaDati()">⚠️ ${av.map(esc).join('<br>⚠️ ')}<br><small>Tocca per aggiornare in <b>I miei dati</b></small></div>`); }
-  $('pers-lib').href = 'reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome + (UTENTE.cf ? ' - ' + UTENTE.cf : ''));
   $('pers-pwd-p').textContent = UTENTE.token ? 'Cambia la password' : UTENTE.haPassword ? 'Accedi con la password' : 'Crea la password';
   $('pers-liv-p').textContent = UTENTE.livello > 0 && !UTENTE.token ? LIVELLI[UTENTE.livello] + ' (serve la password)' : 'Chiedi un ruolo: ROP, ROR, Funzionario di Settore';
   $('liv-box').innerHTML = '';
