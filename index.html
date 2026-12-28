@@ -3785,14 +3785,14 @@ const GRUPPI_CORSI = [['SAF', /^(SAF|NEGH|EVAC|ARB|FOR)\b/], ['Soccorso acquatic
   ['Gestione del Soccorso', /^(OSO|TAST|Co\.Em)/], ['Patenti e mezzi', /^(Patente|MMT|MDA)/], ['Altri corsi', /./]];
 /* Corsi di base: chi segna un corso più alto ha segnati da sé anche quelli richiesti per arrivarci (si possono togliere).
    Fonti: circolari DCF 1/2020 e 1/2025 (SAF), EM 12/2016 (SFA, SA), DCFORM 19693/2017 (USAR-M), DCF 2/2021 (TAS2), DCF 1/2021 (CFBT),
-   DCFORM 3914/2020 (NBCR), DCFORM 4770/2026 (SAPR), DCF 3899/2020 (Cinofili), patenti nautiche 2022; patenti terrestri: serve la categoria inferiore. */
+   DCFORM 3914/2020 (NBCR), DCFORM 4770/2026 (SAPR), DCF 3899/2020 (Cinofili), patenti nautiche 2022; con NBCR 2 c'è lo 0 per tutti, l'1 solo per i capi squadra (CORSI_CS); patenti terrestri: serve la categoria inferiore. */
 const SIGLE_CORSI = { PRI: /^SAF\b.*competenze primarie/i, BAS: /^SAF\b.*basico/i, AVA: /^SAF\b.*avanzato/i, ATP: /^ATP\b/i, SFA: /^SFA\b/i, SA: /^SA\b/i, SMZT: /^SMZT\b/i, TPSS: /^TPSS\b/i, USL: /^USAR L\b/i, USM: /^USAR M\b/i,
   TAS1: /^TAS1\b/i, TAS2: /^TAS2\b/i, CFBT: /^CFBT\b/i, N0: /^NBCR 0\b/i, N1: /^NBCR 1\b/i, N2: /^NBCR 2\b/i, N3: /^NBCR 3\b/i, APR: /^APR\b/i, CIN: /^Cinofil/i,
   PT1: /^Patente Terrestre I cat/i, PT2: /^Patente Terrestre II cat/i, PT3: /^Patente Terrestre III cat/i, PT4: /^Patente Terrestre IV cat/i, PN1: /^Patente Nautica I cat/i, PN2: /^Patente Nautica II cat/i };
-const RICHIEDE = { BAS: ['PRI'], AVA: ['BAS', 'TPSS'], SFA: ['ATP', 'TPSS', 'BAS'], SA: ['SFA'], SMZT: ['ATP', 'TPSS', 'PRI'], USM: ['USL', 'TPSS', 'BAS', 'TAS1', 'N0'], TAS2: ['TAS1'], CFBT: ['ATP', 'TPSS'], N1: ['N0'], N2: ['N1'], N3: ['N2'],
+const RICHIEDE = { BAS: ['PRI'], AVA: ['BAS', 'TPSS'], SFA: ['ATP', 'TPSS', 'BAS'], SA: ['SFA'], SMZT: ['ATP', 'TPSS', 'PRI'], USM: ['USL', 'TPSS', 'BAS', 'TAS1', 'N0'], TAS2: ['TAS1'], CFBT: ['ATP', 'TPSS'], N1: ['N0'], N2: ['N0'], N3: ['N2'],
   APR: ['TAS1', 'ATP', 'TPSS', 'PRI'], CIN: ['ATP', 'TPSS', 'TAS1', 'USL'], PT2: ['PT1'], PT3: ['PT2'], PT4: ['PT3'], PN1: ['ATP', 'TPSS'], PN2: ['PN1'] };
-const CORSI_BASE = ['ATP', 'TPSS', 'PRI', 'USL'];   // già segnati per tutto il personale VVF
-const CORSI_CS = ['N0', 'N1'];   // capi squadra e capi reparto (CS, CSE, CR): almeno NBCR 1
+const CORSI_BASE = ['ATP', 'TPSS', 'PRI', 'USL', 'N0'];   // già segnati per tutto il personale VVF
+const CORSI_CS = ['N1'];   // capi squadra e capi reparto (CS, CSE, CR): almeno NBCR 1
 const eCapoSquadra = q => /^(CS|CSE|CR)$/i.test(String(q || '').trim());
 const siglaCorso = c => Object.keys(SIGLE_CORSI).find(k => SIGLE_CORSI[k].test(String(c).trim())) || '';
 function corsiRichiesti(corso) {   // sigle di tutti i corsi sotto a quello indicato, anche a catena
