@@ -3792,8 +3792,8 @@ const SIGLE_CORSI = { PRI: /^SAF\b.*competenze primarie/i, BAS: /^SAF\b.*basico/
 const RICHIEDE = { BAS: ['PRI'], AVA: ['BAS', 'TPSS'], SFA: ['ATP', 'TPSS', 'BAS'], SA: ['SFA'], SMZT: ['ATP', 'TPSS', 'PRI'], USM: ['USL', 'TPSS', 'BAS', 'TAS1', 'N0'], TAS2: ['TAS1'], CFBT: ['ATP', 'TPSS'], N1: ['N0'], N2: ['N0'], N3: ['N2'],
   APR: ['TAS1', 'ATP', 'TPSS', 'PRI'], CIN: ['ATP', 'TPSS', 'TAS1', 'USL'], PT2: ['PT1'], PT3: ['PT2'], PT4: ['PT3'], PN1: ['ATP', 'TPSS'], PN2: ['PN1'] };
 const CORSI_BASE = ['ATP', 'TPSS', 'PRI', 'USL', 'N0'];   // già segnati per tutto il personale VVF
-const CORSI_CS = ['N1'];   // capi squadra e capi reparto (CS, CSE, CR): almeno NBCR 1
-const eCapoSquadra = q => /^(CS|CSE|CR)$/i.test(String(q || '').trim());
+const CORSI_CS = ['N1'];   // capi squadra e capi reparto (CS, CSE, CR e volontari CSV): almeno NBCR 1
+const eCapoSquadra = q => /^(CS|CSE|CR|CSV)$/i.test(String(q || '').trim());
 const siglaCorso = c => Object.keys(SIGLE_CORSI).find(k => SIGLE_CORSI[k].test(String(c).trim())) || '';
 function corsiRichiesti(corso) {   // sigle di tutti i corsi sotto a quello indicato, anche a catena
   const out = new Set(), giu = k => (RICHIEDE[k] || []).forEach(x => { if (!out.has(x)) { out.add(x); giu(x); } }); giu(siglaCorso(corso)); return out;
