@@ -1316,6 +1316,7 @@ function tipoPers(nv) {
 const TURNI_TUTTI = ['A', 'B', 'C', 'D', 'M', 'N', 'E', 'F', 'H', 'I', 'G'];
 const RE_TURNO = /^[A-IMN]$/;
 const giornaliero = t => t === 'G' || /^giornaliero/i.test(String(t || ''));
+const conQual = u => (u.qual && !u.nonvvf ? u.qual + ' ' : '') + u.nome;   // VF Rossi Luca
 const turnoBreve = u => u && u.turno ? (giornaliero(u.turno) ? 'G' : String(u.turno) + (/^[A-D]$/.test(u.turno) ? (u.salto || '') : '')) : '';   // es. B5
 const turnoHtml = t => t ? `<span class="tur" title="Turno e salto">${esc(t)}</span>` : '';
 const nomeTurno = t => /^[A-D]$/.test(t) ? 'Turno ' + t : t === 'M' ? 'Turno M (diurno B-D)' : t === 'N' ? 'Turno N (diurno A-C)' : /^[EFHI]$/.test(t) ? 'Turno ' + t + ' (24/72)' : giornaliero(t) ? 'Giornaliero (G)' : t;
@@ -1658,9 +1659,9 @@ function disegnaAdmin() {
   const altroLiv = u => Math.max(u.livello || 0, u.richiesta || 0);   // livello attuale o chiesto: decide solo chi è sopra
   const rich = UTENTI.filter(u => u.richiesta != null), altri = UTENTI.filter(u => u.richiesta == null);
   const riga = (u, i, r) => `<div class="scheda">
-    <div class="t"><h4>${esc(u.nome)}</h4><span class="badge ${u.livello >= 2 ? 'b-oggi' : u.livello ? 'b-domani' : 'b-pass'}">${esc(LIVELLI[u.livello])}</span>${u.haPassword ? '<span class="badge b-fut">🔑 password</span>' : ''}</div>${u.fuori ? '<div class="avviso giallo" style="margin:6px 0 0">⚠️ Accesso doppio o vecchio: la persona non risulta (più) in questa sede.</div>' : ''}${ruoliDi(u).length ? `
+    <div class="t"><h4>${esc(conQual(u))}</h4><span class="badge ${u.livello >= 2 ? 'b-oggi' : u.livello ? 'b-domani' : 'b-pass'}">${esc(LIVELLI[u.livello])}</span>${u.haPassword ? '<span class="badge b-fut">🔑 password</span>' : ''}</div>${u.fuori ? '<div class="avviso giallo" style="margin:6px 0 0">⚠️ Accesso doppio o vecchio: la persona non risulta (più) in questa sede.</div>' : ''}${ruoliDi(u).length ? `
     <div class="m">🎖️ ${ruoliDi(u).map(x => `<b>${esc(x)}</b>`).join(' · ')}</div>` : ''}
-    <div class="m">${u.qual || u.cf || u.turno ? [u.qual ? `<b>${esc(u.qual)}</b>` : '', turnoHtml(u.turno), u.cf ? `<span class="cf-mono">${esc(u.cf)}</span>` : ''].filter(Boolean).join(' · ') + '<br>' : ''}${esc(u.comando)}${r ? `<br>${u.richiesta < u.livello ? '⬇️ chiede di scendere a' : '⬆️ chiede'} <b>${esc(LIVELLI[u.richiesta])}</b>${u.motivo ? ' — ' + esc(u.motivo) : ''}` : ''}</div>
+    <div class="m">${u.cf || u.turno ? [turnoHtml(u.turno), u.cf ? `<span class="cf-mono">${esc(u.cf)}</span>` : ''].filter(Boolean).join(' · ') + '<br>' : ''}${esc(u.comando)}${r ? `<br>${u.richiesta < u.livello ? '⬇️ chiede di scendere a' : '⬆️ chiede'} <b>${esc(LIVELLI[u.richiesta])}</b>${u.motivo ? ' — ' + esc(u.motivo) : ''}` : ''}</div>
     ${altroLiv(u) > max ? (r ? `<div class="avviso giallo" style="margin:8px 0 0">🔒 Serve un livello superiore: decide ${chiDecide(altroLiv(u))}.</div>` : '') : `${/^(comando|direzione)/i.test(String(u.comando).trim()) ? `<div class="riga-btn">${opz.length > 1 ? `${sel(u, i)}<button class="btn verde pieno piccolo" data-adm-ok="${i}">${r ? 'Approva' : 'Assegna'}</button>` : ''}<button class="btn oro piccolo" data-adm-ruoli="${i}">🎖️ Ruoli</button>${r ? `<button class="btn grigio piccolo" data-adm-no="${i}">Rifiuta</button>` : ''}</div>` : '<div class="nota" style="margin:4px 0">👤 Utente esterno: livello base, non modificabile</div>'}
       <div class="riga-btn" style="margin-top:6px"><button class="btn blu piccolo" data-adm-inv="${i}">📧 Invito password</button><button class="btn grigio piccolo" data-adm-pw="${i}">🔑 Password temporanea</button></div>`}</div>`;
   $('adm-corpo').innerHTML = `<p class="intro" style="font-size:13px">Sei <b>${esc(nomeLivello(livEff()))}</b>: ${opz.length > 1 ? `puoi assegnare fino a <b>${esc(LIVELLI[opz[opz.length - 1]])}</b>${livEff() === L_DIR ? ' nella tua Direzione' : ''}` : 'nomini ROP, Funzionari di Settore e Staff del tuo Comando'}. I ruoli (🎖️ ROP, ROR, Funzionario di Settore) <b>si sommano</b> al livello, anche più di uno. Ogni cambio di livello, anche verso il basso, lo decide solo chi ha un livello superiore. Se l'utente non ha ancora la password, gli arriva in automatico la mail di invito.</p>
@@ -2793,7 +2794,7 @@ async function caricaRuoli() {
 }
 let RUOLI_TUR = {}; let RUOLI_QUAL = {};   // "Cognome Nome - CF" → qualifica
 // nome del nominato con qualifica e codice fiscale sotto
-const nomeRuolo = n => { const [nm, cf] = String(n).split(' - '), q = RUOLI_QUAL[n] || ''; return `${esc(nm.trim())}${q || cf ? `<small class="ruolo-dett">${[esc(q), turnoHtml(RUOLI_TUR[n]), cf ? `<span class="cf-mono">${esc(cf.trim())}</span>` : ''].filter(Boolean).join(' · ')}</small>` : ''}`; };
+const nomeRuolo = n => { const [nm, cf] = String(n).split(' - '), q = RUOLI_QUAL[n] || ''; return `${q ? esc(q) + ' ' : ''}${esc(nm.trim())}${cf ? `<small class="ruolo-dett">${[turnoHtml(RUOLI_TUR[n]), cf ? `<span class="cf-mono">${esc(cf.trim())}</span>` : ''].filter(Boolean).join(' · ')}</small>` : ''}`; };
 let RUOLI_RT = {}, RUOLI_RTT = {};   // Referenti di turno del Comando: nome → "SAF, TPSS"
 const rtDelSettore = st => Object.keys(RUOLI_RT).filter(n => String(RUOLI_RT[n]).split(',').map(x => x.trim()).includes(st)).sort();
 function disegnaRuoli(aperti) {
@@ -3614,7 +3615,7 @@ function costruisciMenu() {
   if (!u) return;
   const ora = sezioneAttuale();
   $('menu-corpo').innerHTML = `
-    <div class="menu-utente"><b>👤 ${esc(u.nome)}</b><small>${[esc(u.qual || ''), nonVVF() ? '' : turnoHtml(turnoBreve(u)), esc(u.cf || ''), esc(u.comando)].filter(Boolean).join(' · ')}</small><small>${esc(LIVELLI[livEff()] || '')}</small></div>
+    <div class="menu-utente"><b>👤 ${esc(conQual(u))}</b><small>${[nonVVF() ? '' : turnoHtml(turnoBreve(u)), esc(u.cf || ''), esc(u.comando)].filter(Boolean).join(' · ')}</small><small>${esc(LIVELLI[livEff()] || '')}</small></div>
     <a class="voce area-neu" href="#" data-click="vaiHome()"><span>🏠 Home Page</span></a>
     ${gruppiMenu().filter(x => x.html).map(x => `<details class="m-grp area-${x.area}"${x.n === ora ? ' open' : ''}><summary>${x.tit}</summary>${x.html}</details>`).join('')}`;
   // un gruppo aperto alla volta
@@ -3726,7 +3727,7 @@ function apriLivRapido(ev) {
 document.addEventListener('click', e => { const p = $('liv-pop'); if (p && !p.hidden && !p.contains(e.target)) p.hidden = true; });
 function etichettaUtente(u) {
   u = u || UTENTE; if (!u) return;
-  $('utente').innerHTML = `<b>👤 ${esc(u.nome)}</b><small>${u.nonvvf ? '' : [esc(u.qual || ''), turnoHtml(turnoBreve(u))].filter(Boolean).map(x => x + ' ').join('')}${esc(u.cf || (u.nonvvf ? 'personale non VVF' : u.comando))}</small>`;
+  $('utente').innerHTML = `<b>👤 ${esc(conQual(u))}</b><small>${u.nonvvf || !u.turno ? '' : turnoHtml(turnoBreve(u)) + ' '}${esc(u.cf || (u.nonvvf ? 'personale non VVF' : u.comando))}</small>`;
 }
 let CF_IN_CORSO = false;
 async function caricaCF() {
@@ -3753,7 +3754,7 @@ function apriPersonale() {
   const liv = `<span class="pill ${livEff() >= 2 ? 'p-oro' : livEff() ? 'p-ara' : ''}">${UTENTE.token ? '🔓' : '🔒'} ${esc(nomeLivello(livEff()))}</span>`;
   const tur = nonVVF() ? '<span class="pill">Personale non VVF</span>' : `<span class="pill ${ts ? 'p-blu' : 'p-ara'}">🕐 ${esc(ts || 'Turno da impostare')}</span>`;
   $('pers-card').innerHTML = `<div class="av">${esc(ini)}</div><div class="pc-info">
-      <b>${esc(UTENTE.nome)}</b><small>${[esc(UTENTE.qual || ''), nonVVF() ? '' : turnoHtml(turnoBreve(UTENTE)), esc(UTENTE.cf || ''), esc(UTENTE.comando || '')].filter(Boolean).join(' · ')}</small>
+      <b>${esc(conQual(UTENTE))}</b><small>${[nonVVF() ? '' : turnoHtml(turnoBreve(UTENTE)), esc(UTENTE.cf || ''), esc(UTENTE.comando || '')].filter(Boolean).join(' · ')}</small>
       <div class="pills">${liv}${tur}</div>
       ${!nonVVF() ? '<button class="btn grigio piccolo" style="margin-top:8px" onclick="modificaTurno()">✏️ Turno e salto</button><div id="turno-mod"></div>' : ''}
     </div>`;
