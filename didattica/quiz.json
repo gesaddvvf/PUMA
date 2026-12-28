@@ -431,138 +431,6 @@
 "PRI"
 ],
 [
-"Con quante mani va sempre impugnata la motosega durante il lavoro?",
-[
-"Con tutte e due",
-"Con la sola mano destra",
-"Con la sola mano sinistra",
-"Con una mano, a scelta dell'operatore"
-],
-"La motosega va sempre afferrata con entrambe le mani.",
-"ARB"
-],
-[
-"Quale mano va sull'impugnatura posteriore della motosega, anche per i mancini?",
-[
-"La destra",
-"La sinistra",
-"Quella che si preferisce",
-"Nessuna, si impugna solo il manico tubolare"
-],
-"La destra sta sempre sull'impugnatura posteriore, anche per i mancini.",
-"ARB"
-],
-[
-"Che cos'è il rimbalzo (kickback) della motosega?",
-[
-"La motosega proiettata all'improvviso e in modo incontrollabile verso l'operatore",
-"La catena che esce dalla spranga di guida",
-"Il motore che si spegne di colpo",
-"Il tronco che rotola verso l'operatore"
-],
-"Nel rimbalzo la motosega viene proiettata verso l'operatore e può causare ferite mortali.",
-"ARB"
-],
-[
-"Prima di trasportare la motosega, anche per brevi distanze, che cosa si fa?",
-[
-"Si spegne, si blocca il freno catena e si monta il riparo catena",
-"La si lascia al minimo",
-"Si toglie solo la catena",
-"Si svuota il serbatoio del carburante"
-],
-"Così si evita l'avvio accidentale della catena.",
-"ARB"
-],
-[
-"Che cosa va fatto prima del rifornimento della motosega?",
-[
-"Spegnere il motore",
-"Portare il motore al minimo",
-"Bloccare solo il freno catena",
-"Smontare la catena"
-],
-"Il rifornimento si fa solo a motore spento.",
-"ARB"
-],
-[
-"Quali calzature servono per lavorare con la motosega?",
-[
-"Con riparo antitaglio, suola antiscivolo e punta d'acciaio",
-"Scarpe da ginnastica leggere",
-"Stivali di gomma senza protezioni",
-"Qualsiasi calzatura chiusa"
-],
-"Le calzature devono avere riparo antitaglio, suola antiscivolo e punta d'acciaio.",
-"ARB"
-],
-[
-"Per tagliare che cosa si può usare la motosega?",
-[
-"Solo legno e oggetti di legno",
-"Anche lamiere sottili",
-"Anche materiali plastici",
-"Anche per fare leva sui rami"
-],
-"La motosega si usa solo per tagliare legno e oggetti di legno.",
-"ARB"
-],
-[
-"Nell'abbattimento di un albero, che cosa determina la tacca?",
-[
-"La direzione di caduta",
-"La velocità di caduta",
-"L'altezza del ceppo",
-"Il punto in cui inizia la sramatura"
-],
-"La tacca di abbattimento stabilisce la direzione di caduta.",
-"ARB"
-],
-[
-"Prima di iniziare il taglio di abbattimento, quale avvertimento si lancia?",
-[
-"«Attenti!»",
-"«Via!»",
-"«Libero!»",
-"«Pronti!»"
-],
-"Prima del taglio, e di nuovo subito prima della caduta, si grida «attenti!».",
-"ARB"
-],
-[
-"Si può lavorare da soli con la motosega?",
-[
-"No, bisogna stare a portata di voce di persone addestrate a prestare aiuto",
-"Sì, se si ha con sé il telefono",
-"Sì, se il lavoro è breve",
-"Sì, purché si indossi il casco"
-],
-"Non si lavora mai soli: serve qualcuno in grado di portare aiuto.",
-"ARB"
-],
-[
-"Come si estrae la motosega dal legno?",
-[
-"Solo con la catena in movimento",
-"Solo a motore spento",
-"Con la catena ferma e il freno inserito",
-"Facendo leva con la spranga"
-],
-"La motosega si estrae dal legno solo con la catena in movimento.",
-"ARB"
-],
-[
-"Quale protezione per gli occhi serve lavorando con la motosega?",
-[
-"Occhiali di protezione ben aderenti: la visiera da sola non basta",
-"Basta la visiera del casco",
-"Nessuna, se si lavora a terra",
-"Occhiali da sole"
-],
-"La visiera non è una protezione sufficiente per gli occhi.",
-"ARB"
-],
-[
 "Il corso Soccorritore SAF Basico in quali corsi è inserito, secondo la Circolare DCF 01/2020?",
 [
 "Nei corsi di ingresso per Allievi Vigili del Fuoco",
@@ -623,226 +491,6 @@
 ],
 "Tutte le maniglie sono in nastro poliammidico giallo.",
 "PRI"
-],
-[
-"Si può usare la motosega dopo aver bevuto alcolici o preso medicine che riducono i riflessi?",
-[
-"No, mai",
-"Sì, se in piccole quantità",
-"Sì, se si indossano tutti i DPI",
-"Sì, se si lavora in coppia"
-],
-"L'opuscolo vieta l'uso dopo alcol, medicine che riducono la prontezza di riflessi o droghe.",
-"ARB"
-],
-[
-"Quale abbigliamento si indossa lavorando con la motosega?",
-[
-"Abito aderente con riparo antitaglio: la tuta, non il camice",
-"Un camice largo per muoversi liberamente",
-"Abiti comuni con sciarpa per proteggere il collo",
-"Qualsiasi abito, purché di colore vivace"
-],
-"Gli abiti larghi possono impigliarsi nel legno o nelle parti in moto.",
-"ARB"
-],
-[
-"Lavorando con la motosega, che cosa si fa dei capelli lunghi?",
-[
-"Si raccolgono e si legano (foulard, berretto, casco)",
-"Si lasciano sciolti sotto la visiera",
-"Non serve fare nulla",
-"Si coprono solo con le cuffie antirumore"
-],
-"Capelli, sciarpe e monili possono impigliarsi nella motosega.",
-"ARB"
-],
-[
-"Quale protezione dell'udito si porta con la motosega?",
-[
-"Una protezione acustica personalizzata, per es. le capsule auricolari",
-"Nessuna: il rumore è basso",
-"Basta il casco",
-"Un foulard sulle orecchie"
-],
-"L'opuscolo prescrive una protezione acustica personalizzata.",
-"ARB"
-],
-[
-"Quali guanti si usano con la motosega?",
-[
-"Guanti da lavoro robusti di materiale resistente, per es. di pelle",
-"Guanti in lattice monouso",
-"Guanti di lana sottili",
-"Si lavora a mani nude per una presa migliore"
-],
-"Servono guanti robusti di materiale resistente.",
-"ARB"
-],
-[
-"Si può fare rifornimento con il motore della motosega ancora caldo?",
-[
-"No: il carburante può traboccare, pericolo d'incendio",
-"Sì, se si fa in fretta",
-"Sì, se il motore è al minimo",
-"Sì, se si usa un imbuto"
-],
-"Il rifornimento si fa a motore spento e non ancora caldo.",
-"ARB"
-],
-[
-"Si può avviare la motosega in un ambiente chiuso?",
-[
-"No, mai",
-"Sì, se la porta è aperta",
-"Sì, se la motosega è catalizzata",
-"Sì, per pochi minuti"
-],
-"I gas di scarico sono nocivi, anche se inodori e invisibili.",
-"ARB"
-],
-[
-"Su quale fondo si avvia la motosega?",
-[
-"Su un fondo piano, in posizione stabile e sicura",
-"Sul tronco da tagliare",
-"Su un pendio, per avere più spazio",
-"Tenendola sospesa a una mano"
-],
-"All'avviamento il dispositivo di taglio non deve toccare oggetti né il terreno.",
-"ARB"
-],
-[
-"Prima di avviare la motosega, che cosa si fa con il freno catena?",
-[
-"Lo si blocca",
-"Lo si sblocca",
-"Lo si smonta",
-"Nulla, non serve"
-],
-"Il freno bloccato evita lesioni dalla catena in movimento.",
-"ARB"
-],
-[
-"Si può lasciare incustodita la motosega con il motore acceso?",
-[
-"No, mai",
-"Sì, se è appoggiata a terra",
-"Sì, per pochi secondi",
-"Sì, se il freno catena è bloccato"
-],
-"La motosega in moto non va mai lasciata incustodita.",
-"ARB"
-],
-[
-"In caso di pericolo incombente o di emergenza, che cosa si fa con la motosega?",
-[
-"Si spegne subito il motore",
-"Si lascia cadere a terra accesa",
-"Si porta al minimo e si continua",
-"Si chiama un collega prima di spegnerla"
-],
-"Si porta subito la leva marcia-arresto su STOP o 0.",
-"ARB"
-],
-[
-"Si può toccare la catena con il motore acceso?",
-[
-"No, mai",
-"Sì, se è al minimo",
-"Sì, con i guanti",
-"Sì, per controllarne la tensione"
-],
-"Prima si spegne il motore e si aspetta che la catena si fermi.",
-"ARB"
-],
-[
-"Si può lavorare con la motosega senza lubrificazione della catena?",
-[
-"No, mai: si tiene d'occhio il livello dell'olio",
-"Sì, per tagli brevi",
-"Sì, con legno bagnato",
-"Sì, se la catena è nuova"
-],
-"Se l'olio è troppo basso si smette subito e si rabbocca.",
-"ARB"
-],
-[
-"Finito il lavoro, che cosa si fa con la motosega?",
-[
-"Si spegne il motore, si blocca il freno catena e si monta il riparo catena",
-"La si lascia al minimo per raffreddarla",
-"Si toglie la catena",
-"La si appoggia accesa sul tronco"
-],
-"Sono le tre operazioni previste dopo il lavoro.",
-"ARB"
-],
-[
-"Dove si conserva la motosega quando non si usa?",
-[
-"In un locale sicuro e asciutto, al riparo dall'uso non autorizzato",
-"All'aperto, vicino al luogo di lavoro",
-"In un locale umido, per proteggere la catena",
-"Sempre con il serbatoio pieno sul mezzo, senza riparo catena"
-],
-"Va sistemata in modo che non sia di pericolo per nessuno.",
-"ARB"
-],
-[
-"Si può usare la motosega per fare leva o spostare rami?",
-[
-"No: si usa solo per tagliare",
-"Sì, se i rami sono piccoli",
-"Sì, a motore spento",
-"Sì, con la punta della spranga"
-],
-"La motosega non serve a fare leva né a spostare rami o radici.",
-"ARB"
-],
-[
-"Si possono tagliare più rami insieme con la motosega?",
-[
-"No, mai",
-"Sì, se sono sottili",
-"Sì, se sono legati",
-"Sì, a tutto gas"
-],
-"Tagliare più rami insieme aumenta il rischio di rimbalzo.",
-"ARB"
-],
-[
-"Quali sono le forze di reazione della motosega che si verificano più spesso?",
-[
-"Rimbalzo, contraccolpo e trascinamento in avanti",
-"Vibrazione, surriscaldamento e rumore",
-"Torsione, flessione e taglio",
-"Scivolamento, ribaltamento e rotolamento"
-],
-"Sono le tre forze di reazione descritte dall'opuscolo.",
-"ARB"
-],
-[
-"Chi può trovarsi nell'area di abbattimento di un albero?",
-[
-"Solo le persone addette all'abbattimento",
-"Chiunque, se indossa il casco",
-"I curiosi a più di 10 metri",
-"Tutta la squadra, per aiutare"
-],
-"I richiami possono essere coperti dal rumore del motore.",
-"ARB"
-],
-[
-"In quali condizioni di visibilità si lavora con la motosega?",
-[
-"Solo con buona luce e buona visibilità",
-"Anche al buio, con la torcia frontale",
-"Indifferentemente, giorno o notte",
-"Solo all'alba, quando c'è meno vento"
-],
-"Si lavora calmi, concentrati e con buona visibilità.",
-"ARB"
 ],
 [
 "A che cosa serve un ancoraggio di frazionamento?",
@@ -1356,149 +1004,6 @@
 "Se la direzione cambia, il carico non è più ripartito come previsto."
 ],
 [
-"A che distanza minima dal luogo di rifornimento si avvia la motosega?",
-[
-"Almeno 3 metri",
-"Almeno 1 metro",
-"Almeno 10 metri",
-"Nessuna distanza minima"
-],
-"Il motore si avvia ad almeno 3 m dal rifornimento e mai in ambienti chiusi.",
-"ARB"
-],
-[
-"Di che materiale devono essere i cunei usati nell'abbattimento?",
-[
-"Alluminio o plastica",
-"Acciaio",
-"Ferro zincato",
-"Qualsiasi materiale"
-],
-"I cunei di acciaio possono danneggiare la catena e causare un rimbalzo.",
-"ARB"
-],
-[
-"Come vanno predisposte le vie di scampo nell'abbattimento di un albero?",
-[
-"Obliquamente all'indietro, a circa 45° dalla direzione di caduta",
-"Nella stessa direzione di caduta",
-"Esattamente all'indietro, a 180°",
-"Perpendicolari, a 90°, sulla linea della tacca"
-],
-"Ogni addetto ha una via di scampo obliqua a circa 45°, opposta alla direzione di caduta.",
-"ARB"
-],
-[
-"Durante la caduta dell'albero, dove deve stare l'operatore?",
-[
-"Di lato al tronco, indietreggiando lateralmente sulla via di scampo",
-"Davanti al tronco, per vedere la caduta",
-"Esattamente dietro il tronco",
-"Vicino alla base, sul lato della tacca"
-],
-"Ci si tiene di lato e si indietreggia solo lateralmente sulla via di scampo.",
-"ARB"
-],
-[
-"Con legname in tensione, in che ordine si eseguono i tagli?",
-[
-"Prima sul lato in pressione, poi sul lato in trazione",
-"Prima sul lato in trazione, poi sul lato in pressione",
-"Con un unico taglio passante",
-"Solo sul lato in trazione"
-],
-"Invertendo l'ordine il dispositivo di taglio può bloccarsi o rimbalzare.",
-"ARB"
-],
-[
-"Tronchi in tensione caduti male tra altri alberi o abbattuti dal vento: come si lavorano?",
-[
-"Con paranco, verricello o trattore invece della motosega",
-"Con la motosega, tagliando di punta",
-"Con la motosega senza artiglio",
-"Con un taglio a tuffo immediato"
-],
-"In questi casi non si lavora con la motosega ma con mezzi ausiliari.",
-"ARB"
-],
-[
-"Sui pendii, dove si sta rispetto al tronco o all'albero disteso?",
-[
-"Al di sopra o di fianco",
-"Al di sotto",
-"Davanti, nel senso della pendenza",
-"Indifferentemente"
-],
-"Sui pendii si sta sopra o di fianco: attenzione ai tronchi che rotolano.",
-"ARB"
-],
-[
-"Durante la sramatura, quale comportamento è corretto?",
-[
-"Appoggiare possibilmente la motosega e non stare sul tronco",
-"Stare sopra il tronco per vedere meglio",
-"Tagliare più rami insieme per fare prima",
-"Tagliare con la punta della spranga"
-],
-"Non si srama stando sul tronco, né con la punta, né più rami insieme.",
-"ARB"
-],
-[
-"Quale zona della spranga, se urta legno o un ostacolo, provoca il rimbalzo?",
-[
-"Il quarto superiore della punta",
-"Il lato inferiore, vicino al corpo motore",
-"La parte centrale del lato inferiore",
-"Il rocchetto catena"
-],
-"Il rimbalzo nasce quando il quarto superiore della punta tocca un ostacolo.",
-"ARB"
-],
-[
-"Che cosa fa il freno catena Quickstop?",
-[
-"Riduce il pericolo di lesioni, ma non può impedire il rimbalzo",
-"Impedisce sempre il rimbalzo",
-"Serve solo durante l'avviamento",
-"Riduce i giri del motore al minimo"
-],
-"Il freno ferma la catena in una frazione di secondo, ma il rimbalzo può avvenire comunque.",
-"ARB"
-],
-[
-"Nell'abbattimento, a che cosa serve la cerniera?",
-[
-"A guidare l'albero durante la caduta al suolo",
-"A sostenere l'albero fino al taglio finale",
-"A impedire che si scheggi l'alburno",
-"A inserire i cunei"
-],
-"La cerniera guida l'albero nella caduta: non va mai intaccata.",
-"ARB"
-],
-[
-"Lavorando con la motosega compaiono nausea, mal di testa e vertigini. Che cosa si fa?",
-[
-"Si sospende subito il lavoro: possono essere i gas di scarico",
-"Si continua a metà gas",
-"Si fa una breve pausa e si riprende nello stesso punto",
-"Si indossa la cuffia antirumore"
-],
-"Sono sintomi di eccessiva concentrazione di gas di scarico: pericolo d'infortunio.",
-"ARB"
-],
-[
-"In quali condizioni meteo va rimandato il lavoro con la motosega?",
-[
-"Pioggia, neve, ghiaccio o vento",
-"Solo con temperature sotto zero",
-"Solo con nebbia fitta",
-"Mai: il meteo non conta"
-],
-"Con tempo sfavorevole il rischio d'infortunio aumenta.",
-"ARB"
-],
-[
 "Che cosa deve frequentare il personale con qualificazione SAF 1A per diventare Soccorritore SAF Basico?",
 [
 "Un apposito corso (Allegato IIa della Circolare DCF 01/2020)",
@@ -1568,204 +1073,6 @@
 ],
 "Il sacco imbraco contiene una piastrina (multiuso) discensore per corda doppia.",
 "PRI"
-],
-[
-"Come si trasporta a mano la motosega?",
-[
-"Per il manico tubolare, con il silenziatore lontano dal corpo e la spranga verso dietro",
-"Per l'impugnatura posteriore, con la spranga in avanti",
-"Sulla spalla, con la catena verso l'alto",
-"Per la spranga, con il motore verso il basso"
-],
-"Così si evitano ustioni dal silenziatore e contatti con la catena.",
-"ARB"
-],
-[
-"Se la catena viene bloccata da un oggetto, che cosa si fa?",
-[
-"Si spegne all'istante il motore e solo dopo si rimuove l'oggetto",
-"Si dà gas per liberarla",
-"Si rimuove l'oggetto a motore al minimo",
-"Si scuote la motosega finché si libera"
-],
-"Mai rimuovere l'oggetto con il motore acceso.",
-"ARB"
-],
-[
-"Come si apre il tappo del serbatoio carburante?",
-[
-"Con cautela, per scaricare lentamente la sovrappressione",
-"Di scatto, per far uscire l'aria",
-"Solo a motore acceso",
-"Con una pinza"
-],
-"Aprendo piano si evita che schizzi fuori carburante.",
-"ARB"
-],
-[
-"Dove si fa rifornimento alla motosega?",
-[
-"Solo in posti ben ventilati",
-"In un locale chiuso, al riparo dal vento",
-"Vicino al fuoco, per scaldare la miscela",
-"Sul tronco appena tagliato"
-],
-"La benzina si infiamma con estrema facilità.",
-"ARB"
-],
-[
-"Nel controllo prima del lavoro, come deve comportarsi il grilletto?",
-[
-"Deve essere scorrevole e, rilasciato, tornare da solo in posizione di partenza",
-"Deve restare premuto da solo",
-"Deve essere duro, per evitare partenze accidentali",
-"Non va controllato"
-],
-"È uno dei controlli di sicurezza prima del lavoro.",
-"ARB"
-],
-[
-"Perché si controlla che il raccordo candela sia ben fissato?",
-[
-"Se è allentato può fare scintille e incendiare la miscela che fuoriesce",
-"Per ridurre le vibrazioni",
-"Per aumentare la potenza del motore",
-"Per risparmiare carburante"
-],
-"Un raccordo allentato è un pericolo d'incendio.",
-"ARB"
-],
-[
-"Durante l'avviamento della motosega, chi può sostare nel raggio d'azione?",
-[
-"Nessuno: la motosega è manovrata da una sola persona",
-"Il collega che aiuta a tenerla",
-"Il capo squadra",
-"Chiunque indossi i DPI"
-],
-"Nessuno deve sostare nel raggio d'azione, neppure all'avviamento.",
-"ARB"
-],
-[
-"A motore acceso, che cosa fa la catena subito dopo aver rilasciato il grilletto?",
-[
-"Gira ancora brevemente per inerzia",
-"Si ferma all'istante",
-"Inverte il senso di rotazione",
-"Accelera per un attimo"
-],
-"È l'effetto d'inerzia della catena.",
-"ARB"
-],
-[
-"Lavorando con le cuffie antirumore, a che cosa si presta più attenzione?",
-[
-"Agli allarmi: grida e fischi si sentono meno",
-"Alla temperatura del motore",
-"Al livello del carburante",
-"Al colore della segatura"
-],
-"Con le cuffie la percezione degli allarmi è limitata.",
-"ARB"
-],
-[
-"Lavorando con la motosega in fossi, avvallamenti o spazi stretti, che cosa si deve garantire?",
-[
-"Un ricambio d'aria sufficiente, per il pericolo d'intossicazione",
-"Un'illuminazione artificiale",
-"Una seconda motosega di riserva",
-"Un estintore a CO2 acceso"
-],
-"I gas di scarico possono ristagnare: pericolo mortale d'intossicazione.",
-"ARB"
-],
-[
-"A quale regime si taglia con la motosega?",
-[
-"A tutto gas, mai in semi-accelerazione",
-"Sempre al minimo",
-"A metà gas, per avere più controllo",
-"Il regime non conta"
-],
-"In semi-accelerazione il regime del motore non è regolabile.",
-"ARB"
-],
-[
-"Che cos'è il contraccolpo della motosega?",
-[
-"La motosega che rimbalza verso l'operatore quando la catena si blocca tagliando con il lato superiore della spranga",
-"La motosega che strattona in avanti tagliando con il lato inferiore",
-"La vibrazione del motore al minimo",
-"Il rumore dello scarico all'avviamento"
-],
-"Per evitarlo non si incastra né si torce il lato superiore della spranga.",
-"ARB"
-],
-[
-"Che cos'è il trascinamento in avanti della motosega?",
-[
-"La motosega che strattona in avanti quando la catena si blocca tagliando con il lato inferiore della spranga",
-"La motosega che rimbalza verso l'operatore dalla punta",
-"Il movimento della catena al minimo",
-"La caduta in avanti dell'albero"
-],
-"Si previene piazzando sempre saldamente l'artiglio.",
-"ARB"
-],
-[
-"Come si blocca il legno sottile da tagliare con la motosega?",
-[
-"Con un dispositivo robusto e stabile, il cavalletto",
-"Con un piede",
-"Lo tiene fermo un collega",
-"Con le ginocchia"
-],
-"Altre persone non devono tenere fermo il legname.",
-"ARB"
-],
-[
-"A che cosa serve l'artiglio della motosega?",
-[
-"A evitare che la motosega strattoni in avanti l'operatore",
-"A tendere la catena",
-"A raffreddare il motore",
-"A raccogliere la segatura"
-],
-"Non si lavora mai senza l'artiglio piazzato saldamente.",
-"ARB"
-],
-[
-"Abbattendo vicino a strade, ferrovie o linee elettriche, chi si avvisa se necessario?",
-[
-"La polizia, le imprese di pubblica utilità o le aziende ferroviarie",
-"Solo il proprietario del terreno",
-"Nessuno, basta lavorare veloci",
-"I vicini di casa"
-],
-"In questi casi si lavora con particolare prudenza.",
-"ARB"
-],
-[
-"Perché prima dell'abbattimento si pulisce bene la base del fusto?",
-[
-"Perché sabbia e sassi rovinano l'affilatura della catena",
-"Per far cadere l'albero più in fretta",
-"Per segnare la direzione di caduta",
-"Per trovare le radici da lasciare"
-],
-"La base si pulisce, per esempio, con l'accetta.",
-"ARB"
-],
-[
-"Se c'è pericolo d'incendio, come ci si regola con la motosega?",
-[
-"Non la si usa vicino a sterpaglie secche e si chiede alle autorità forestali",
-"La si usa solo a tutto gas",
-"Si bagna la catena con acqua",
-"Nessuna precauzione: la catena non fa scintille"
-],
-"Una catena che urta un sasso può fare scintille.",
-"ARB"
 ],
 [
 "In discesa, a che altezza ci si ferma per superare un frazionamento?",
@@ -2328,160 +1635,6 @@
 "PRI"
 ],
 [
-"Durante l'abbattimento, a che distanza minima deve stare il posto di lavoro più vicino?",
-[
-"Almeno due lunghezze e mezza dell'albero",
-"Almeno una lunghezza dell'albero",
-"Almeno una lunghezza e mezza dell'albero",
-"Almeno cinque lunghezze dell'albero"
-],
-"La distanza minima è di 2,5 volte la lunghezza dell'albero.",
-"ARB"
-],
-[
-"Quanto deve essere profonda la tacca di abbattimento?",
-[
-"Da 1/5 fino al massimo a circa 1/3 del diametro del tronco",
-"Circa 1/10 del diametro",
-"Circa metà del diametro",
-"Da metà a 2/3 del diametro"
-],
-"La tacca si incide da 1/5 a circa 1/3 del diametro, il più vicino possibile al terreno.",
-"ARB"
-],
-[
-"Con quale angolo si esegue il taglio di tetto rispetto al taglio di base della tacca?",
-[
-"Circa 45°-60°",
-"Circa 10°-20°",
-"Circa 90°",
-"Circa 120°"
-],
-"Il taglio di tetto è obliquo, a circa 45°-60° dal taglio di base.",
-"ARB"
-],
-[
-"Quanto deve essere larga la cerniera?",
-[
-"Circa 1/10 del diametro del tronco",
-"Circa 1/3 del diametro",
-"Circa metà del diametro",
-"Sempre 1 cm"
-],
-"La cerniera è larga circa 1/10 del diametro; sui tronchi marci va lasciata più larga.",
-"ARB"
-],
-[
-"Quanto deve essere larga la fascia di sostegno o di sicurezza?",
-[
-"Da circa 1/10 a 1/5 del diametro del tronco",
-"Circa 1/3 del diametro",
-"Circa metà del diametro",
-"Meno di 1/20 del diametro"
-],
-"La fascia sostiene l'albero e lo protegge dalla caduta anticipata.",
-"ARB"
-],
-[
-"A che cosa servono i tagli dell'alburno?",
-[
-"A impedire che l'alburno si scheggi durante la caduta, nelle essenze a fibra lunga",
-"A stabilire la direzione di caduta",
-"A inserire i cunei più facilmente",
-"A ridurre il rimbalzo della catena"
-],
-"Si fanno ai due lati del tronco, all'altezza del fondo della tacca.",
-"ARB"
-],
-[
-"Con legno malato, che cosa si fa dei tagli dell'alburno?",
-[
-"Si rinuncia a farli",
-"Si fanno più profondi",
-"Si fanno solo da un lato",
-"Si fanno prima della tacca"
-],
-"Con legno malato i tagli dell'alburno non si eseguono.",
-"ARB"
-],
-[
-"Per quali alberi si usa il taglio di abbattimento con fascia di sostegno?",
-[
-"Per alberi inclinati in avanti",
-"Per alberi verticali con chioma uniforme",
-"Solo per alberi morti",
-"Solo per tronchi sotto i 10 cm"
-],
-"L'albero normale si abbatte con fascia di sicurezza, quello inclinato in avanti con fascia di sostegno.",
-"ARB"
-],
-[
-"Quando un tronco si considera «sottile» nella scelta del taglio di abbattimento?",
-[
-"Quando il diametro è inferiore alla lunghezza di taglio della motosega",
-"Quando il diametro è sotto i 20 cm",
-"Quando l'albero è più basso di 10 m",
-"Quando si può abbracciare il tronco"
-],
-"Se il diametro supera la lunghezza di taglio della motosega il tronco è «grosso».",
-"ARB"
-],
-[
-"Nell'albero normale, come si seziona la fascia di sicurezza alla fine?",
-[
-"Dall'esterno, a braccia distese, orizzontalmente al livello del taglio di abbattimento",
-"Dall'interno, verso la cerniera",
-"Dall'alto verso il basso, con la punta della spranga",
-"Obliquamente verso il basso, vicino al corpo"
-],
-"La fascia di sostegno degli alberi inclinati invece si seziona obliquamente in alto.",
-"ARB"
-],
-[
-"Nel taglio d'incisione, con quale parte della spranga si incide il tronco?",
-[
-"Con il lato inferiore della punta",
-"Con il lato superiore della punta",
-"Con la parte centrale del lato superiore",
-"Con il lato inferiore vicino al corpo motore"
-],
-"Incidere con il lato superiore della punta espone al rimbalzo.",
-"ARB"
-],
-[
-"Come si tagliano le grosse cordonature delle radici prima dell'abbattimento?",
-[
-"Prima la più grande: incisione verticale, poi orizzontale, solo con legno sano",
-"Prima la più piccola, con un solo taglio orizzontale",
-"Tutte insieme, con taglio obliquo",
-"Non si tagliano mai"
-],
-"La procedura vale solo con legno sano.",
-"ARB"
-],
-[
-"Quale disturbo può causare l'uso prolungato della motosega per le vibrazioni?",
-[
-"Disturbi circolatori alle mani («malattia della mano bianca»)",
-"Perdita della vista",
-"Dolori solo alla schiena",
-"Nessun disturbo, grazie agli antivibranti"
-],
-"Freddo, presa forte e predisposizione riducono il tempo di impiego sicuro.",
-"ARB"
-],
-[
-"Secondo l'opuscolo, ogni quante ore di esercizio si sostituisce la candela della motosega?",
-[
-"Ogni 100 ore",
-"Ogni 10 ore",
-"Ogni 50 ore",
-"Ogni 500 ore"
-],
-"La tabella di manutenzione indica la sostituzione dopo ogni 100 ore d'esercizio.",
-"ARB"
-],
-[
 "Secondo la Circolare DCF 01/2020, quanti Formatori SAF Basico servono?",
 [
 "Uno ogni 50 unità di personale operativo, con almeno due per Comando",
@@ -2587,215 +1740,6 @@
 ],
 "Il modulo standard di Metodologie didattiche di base è di 36 ore.",
 "BAS"
-],
-[
-"Con legname in tensione, come si esegue il taglio di sezionamento sul lato in trazione?",
-[
-"Dal basso verso l'alto (taglio rovescio), attenti al contraccolpo",
-"Dall'alto verso il basso, a metà gas",
-"Con la punta della spranga, a tuffo",
-"Prima di quello sul lato in pressione"
-],
-"Il sezionamento sul lato in trazione segue il taglio di scarico sul lato in pressione.",
-"ARB"
-],
-[
-"A che altezza si esegue il taglio di abbattimento rispetto alla base della tacca?",
-[
-"Esattamente orizzontale, sopra la base della tacca di almeno 3 cm",
-"Allo stesso livello della base della tacca",
-"Sotto la base della tacca",
-"Almeno 30 cm sopra la base della tacca"
-],
-"L'opuscolo indica un dislivello minimo di 3 cm sopra la base della tacca.",
-"ARB"
-],
-[
-"Su un tronco marcio, come si regolano cerniera e fascia?",
-[
-"Si lasciano più larghe",
-"Si fanno più strette",
-"Si eliminano",
-"Restano uguali"
-],
-"Con legno marcio servono cerniera e fascia più larghe.",
-"ARB"
-],
-[
-"Quanto profondi sono i tagli dell'alburno?",
-[
-"Circa 1/10 del diametro, al massimo la larghezza della spranga sui tronchi grossi",
-"Metà del diametro del tronco",
-"Quanto la tacca di abbattimento",
-"2 cm, qualunque sia il diametro"
-],
-"Si incidono sui due lati del tronco all'altezza del fondo della tacca.",
-"ARB"
-],
-[
-"Come va orientata la tacca di abbattimento rispetto alla direzione di caduta?",
-[
-"Ad angolo retto",
-"Parallela",
-"A 45°",
-"Non ha importanza"
-],
-"La tacca va praticata ad angolo retto rispetto alla direzione di caduta e il più vicino possibile al terreno.",
-"ARB"
-],
-[
-"Nel taglio d'incisione, quanto si entra nel tronco a tutto gas prima di girare la motosega?",
-[
-"Circa due volte la larghezza della spranga",
-"Fino a metà del tronco",
-"Solo la punta della catena",
-"Fino a uscire dall'altro lato"
-],
-"Poi si gira lentamente in posizione d'incisione.",
-"ARB"
-],
-[
-"A che cosa serve l'asta d'incisione?",
-[
-"A sagomare la cerniera con lo stesso spessore in tutti i punti",
-"A misurare la lunghezza dell'albero",
-"A bloccare la catena",
-"A piantare i cunei"
-],
-"L'asta si guida parallela alla corda della tacca.",
-"ARB"
-],
-[
-"Quando si inserisce il cuneo nel taglio di abbattimento?",
-[
-"Il più presto possibile, appena non intralcia più la guida di taglio",
-"Solo dopo aver sezionato la fascia",
-"Prima di fare la tacca",
-"Mai, per non bloccare la catena"
-],
-"Il cuneo va piantato con attrezzi appropriati.",
-"ARB"
-],
-[
-"Nell'albero inclinato in avanti, come si seziona la fascia di sostegno alla fine?",
-[
-"Dall'esterno, obliquamente in alto, a braccia distese",
-"Dall'interno, orizzontalmente",
-"Dal basso verso l'alto con la punta",
-"Non si seziona: si lascia cadere da solo"
-],
-"È l'ultimo taglio del taglio con fascia di sostegno.",
-"ARB"
-],
-[
-"Durante l'abbattimento, quando si lancia di nuovo l'avvertimento «Attenti!»?",
-[
-"Subito prima della caduta dell'albero",
-"Solo alla fine, ad albero caduto",
-"Mai: basta il primo avviso",
-"Quando si fa la tacca"
-],
-"L'avviso si dà prima del taglio e di nuovo subito prima della caduta.",
-"ARB"
-],
-[
-"Se il diametro del tronco è maggiore della lunghezza di taglio della motosega, come si procede?",
-[
-"Si prosegue il taglio di abbattimento dal lato opposto, allo stesso livello del primo",
-"Si rinuncia all'abbattimento",
-"Si taglia solo da un lato con la punta",
-"Si fa il taglio più in basso della tacca"
-],
-"Il secondo taglio deve trovarsi allo stesso livello del primo.",
-"ARB"
-],
-[
-"Nel taglio di abbattimento di un tronco sottile, dove si piazza l'artiglio?",
-[
-"Dietro la cerniera, usandolo come perno",
-"Davanti alla tacca",
-"Sulla fascia di sicurezza, dall'esterno",
-"Non si usa l'artiglio"
-],
-"Si fa avanzare la motosega il meno possibile.",
-"ARB"
-],
-[
-"Quale fattore riduce la durata d'impiego della motosega per le vibrazioni?",
-[
-"Una presa molto forte sulle impugnature",
-"Guanti caldi",
-"Pause regolari",
-"Temperatura esterna mite"
-],
-"Una presa forte ostacola la circolazione del sangue.",
-"ARB"
-],
-[
-"Nel taglio orizzontale senza artiglio, come si applica la spranga?",
-[
-"Con un angolo il più piatto possibile, con particolare prudenza",
-"Perpendicolare al tronco, a metà gas",
-"Con la punta, a tuffo",
-"Con il lato superiore, dal basso"
-],
-"Il pericolo di rimbalzo e di trascinamento è notevole.",
-"ARB"
-],
-[
-"Quando bisogna abbreviare gli intervalli di manutenzione della motosega?",
-[
-"Con molto pulviscolo, essenze resinose o tropicali e uso quotidiano prolungato",
-"Quando la si usa solo occasionalmente",
-"D'inverno, sempre",
-"Mai: gli intervalli sono fissi"
-],
-"In caso d'impiego occasionale gli intervalli si possono invece prolungare.",
-"ARB"
-],
-[
-"Se la catena gira anche con il motore al minimo, che cosa si fa?",
-[
-"Si corregge il minimo e, se continua, si fa riparare dal rivenditore",
-"Si continua a lavorare: è normale",
-"Si stringe di più la catena",
-"Si toglie l'olio della catena"
-],
-"Al minimo la catena non deve muoversi.",
-"ARB"
-],
-[
-"Per ridurre il rischio di rimbalzo, quale catena e quale spranga si usano?",
-[
-"Catena a rimbalzo ridotto e spranga con testata piccola",
-"Catena da taglio rapido e spranga lunga",
-"Qualsiasi catena con spranga con testata grande",
-"Catena senza limitatori di profondità"
-],
-"È una delle misure contro il rimbalzo.",
-"ARB"
-],
-[
-"Quali componenti influiscono sulle vibrazioni e vanno controllati periodicamente?",
-[
-"Gli elementi antivibratori (AV)",
-"Il tappo del serbatoio",
-"Il perno recupero catena",
-"La candela"
-],
-"Le loro condizioni influiscono sull'andamento delle vibrazioni.",
-"ARB"
-],
-[
-"Per ridurre il contraccolpo, come deve essere la distanza del limitatore di profondità della catena?",
-[
-"Non eccessiva, con catena ben affilata e tesa",
-"La più grande possibile",
-"Non ha importanza",
-"Nulla: il limitatore va tolto"
-],
-"L'opuscolo chiede catena affilata e tesa e limitatore non eccessivo.",
-"ARB"
 ],
 [
 "In un frazionamento, su quanti punti di ancoraggio insiste di norma il carico?",
@@ -13392,6 +12336,1070 @@
 ],
 "Il certificato deve essere rilasciato dagli enti preposti e in corso di validità.",
 "NAU"
+]
+]
+},
+"ARB": {
+"facile": [
+[
+"Con quante mani va sempre impugnata la motosega durante il lavoro?",
+[
+"Con tutte e due",
+"Con la sola mano destra",
+"Con la sola mano sinistra",
+"Con una mano, a scelta dell'operatore"
+],
+"La motosega va sempre afferrata con entrambe le mani.",
+"ARB"
+],
+[
+"Quale mano va sull'impugnatura posteriore della motosega, anche per i mancini?",
+[
+"La destra",
+"La sinistra",
+"Quella che si preferisce",
+"Nessuna, si impugna solo il manico tubolare"
+],
+"La destra sta sempre sull'impugnatura posteriore, anche per i mancini.",
+"ARB"
+],
+[
+"Che cos'è il rimbalzo (kickback) della motosega?",
+[
+"La motosega proiettata all'improvviso e in modo incontrollabile verso l'operatore",
+"La catena che esce dalla spranga di guida",
+"Il motore che si spegne di colpo",
+"Il tronco che rotola verso l'operatore"
+],
+"Nel rimbalzo la motosega viene proiettata verso l'operatore e può causare ferite mortali.",
+"ARB"
+],
+[
+"Prima di trasportare la motosega, anche per brevi distanze, che cosa si fa?",
+[
+"Si spegne, si blocca il freno catena e si monta il riparo catena",
+"La si lascia al minimo",
+"Si toglie solo la catena",
+"Si svuota il serbatoio del carburante"
+],
+"Così si evita l'avvio accidentale della catena.",
+"ARB"
+],
+[
+"Che cosa va fatto prima del rifornimento della motosega?",
+[
+"Spegnere il motore",
+"Portare il motore al minimo",
+"Bloccare solo il freno catena",
+"Smontare la catena"
+],
+"Il rifornimento si fa solo a motore spento.",
+"ARB"
+],
+[
+"Quali calzature servono per lavorare con la motosega?",
+[
+"Con riparo antitaglio, suola antiscivolo e punta d'acciaio",
+"Scarpe da ginnastica leggere",
+"Stivali di gomma senza protezioni",
+"Qualsiasi calzatura chiusa"
+],
+"Le calzature devono avere riparo antitaglio, suola antiscivolo e punta d'acciaio.",
+"ARB"
+],
+[
+"Per tagliare che cosa si può usare la motosega?",
+[
+"Solo legno e oggetti di legno",
+"Anche lamiere sottili",
+"Anche materiali plastici",
+"Anche per fare leva sui rami"
+],
+"La motosega si usa solo per tagliare legno e oggetti di legno.",
+"ARB"
+],
+[
+"Nell'abbattimento di un albero, che cosa determina la tacca?",
+[
+"La direzione di caduta",
+"La velocità di caduta",
+"L'altezza del ceppo",
+"Il punto in cui inizia la sramatura"
+],
+"La tacca di abbattimento stabilisce la direzione di caduta.",
+"ARB"
+],
+[
+"Prima di iniziare il taglio di abbattimento, quale avvertimento si lancia?",
+[
+"«Attenti!»",
+"«Via!»",
+"«Libero!»",
+"«Pronti!»"
+],
+"Prima del taglio, e di nuovo subito prima della caduta, si grida «attenti!».",
+"ARB"
+],
+[
+"Si può lavorare da soli con la motosega?",
+[
+"No, bisogna stare a portata di voce di persone addestrate a prestare aiuto",
+"Sì, se si ha con sé il telefono",
+"Sì, se il lavoro è breve",
+"Sì, purché si indossi il casco"
+],
+"Non si lavora mai soli: serve qualcuno in grado di portare aiuto.",
+"ARB"
+],
+[
+"Come si estrae la motosega dal legno?",
+[
+"Solo con la catena in movimento",
+"Solo a motore spento",
+"Con la catena ferma e il freno inserito",
+"Facendo leva con la spranga"
+],
+"La motosega si estrae dal legno solo con la catena in movimento.",
+"ARB"
+],
+[
+"Quale protezione per gli occhi serve lavorando con la motosega?",
+[
+"Occhiali di protezione ben aderenti: la visiera da sola non basta",
+"Basta la visiera del casco",
+"Nessuna, se si lavora a terra",
+"Occhiali da sole"
+],
+"La visiera non è una protezione sufficiente per gli occhi.",
+"ARB"
+],
+[
+"Si può usare la motosega dopo aver bevuto alcolici o preso medicine che riducono i riflessi?",
+[
+"No, mai",
+"Sì, se in piccole quantità",
+"Sì, se si indossano tutti i DPI",
+"Sì, se si lavora in coppia"
+],
+"L'opuscolo vieta l'uso dopo alcol, medicine che riducono la prontezza di riflessi o droghe.",
+"ARB"
+],
+[
+"Quale abbigliamento si indossa lavorando con la motosega?",
+[
+"Abito aderente con riparo antitaglio: la tuta, non il camice",
+"Un camice largo per muoversi liberamente",
+"Abiti comuni con sciarpa per proteggere il collo",
+"Qualsiasi abito, purché di colore vivace"
+],
+"Gli abiti larghi possono impigliarsi nel legno o nelle parti in moto.",
+"ARB"
+],
+[
+"Lavorando con la motosega, che cosa si fa dei capelli lunghi?",
+[
+"Si raccolgono e si legano (foulard, berretto, casco)",
+"Si lasciano sciolti sotto la visiera",
+"Non serve fare nulla",
+"Si coprono solo con le cuffie antirumore"
+],
+"Capelli, sciarpe e monili possono impigliarsi nella motosega.",
+"ARB"
+],
+[
+"Quale protezione dell'udito si porta con la motosega?",
+[
+"Una protezione acustica personalizzata, per es. le capsule auricolari",
+"Nessuna: il rumore è basso",
+"Basta il casco",
+"Un foulard sulle orecchie"
+],
+"L'opuscolo prescrive una protezione acustica personalizzata.",
+"ARB"
+],
+[
+"Quali guanti si usano con la motosega?",
+[
+"Guanti da lavoro robusti di materiale resistente, per es. di pelle",
+"Guanti in lattice monouso",
+"Guanti di lana sottili",
+"Si lavora a mani nude per una presa migliore"
+],
+"Servono guanti robusti di materiale resistente.",
+"ARB"
+],
+[
+"Si può fare rifornimento con il motore della motosega ancora caldo?",
+[
+"No: il carburante può traboccare, pericolo d'incendio",
+"Sì, se si fa in fretta",
+"Sì, se il motore è al minimo",
+"Sì, se si usa un imbuto"
+],
+"Il rifornimento si fa a motore spento e non ancora caldo.",
+"ARB"
+],
+[
+"Si può avviare la motosega in un ambiente chiuso?",
+[
+"No, mai",
+"Sì, se la porta è aperta",
+"Sì, se la motosega è catalizzata",
+"Sì, per pochi minuti"
+],
+"I gas di scarico sono nocivi, anche se inodori e invisibili.",
+"ARB"
+],
+[
+"Su quale fondo si avvia la motosega?",
+[
+"Su un fondo piano, in posizione stabile e sicura",
+"Sul tronco da tagliare",
+"Su un pendio, per avere più spazio",
+"Tenendola sospesa a una mano"
+],
+"All'avviamento il dispositivo di taglio non deve toccare oggetti né il terreno.",
+"ARB"
+],
+[
+"Prima di avviare la motosega, che cosa si fa con il freno catena?",
+[
+"Lo si blocca",
+"Lo si sblocca",
+"Lo si smonta",
+"Nulla, non serve"
+],
+"Il freno bloccato evita lesioni dalla catena in movimento.",
+"ARB"
+],
+[
+"Si può lasciare incustodita la motosega con il motore acceso?",
+[
+"No, mai",
+"Sì, se è appoggiata a terra",
+"Sì, per pochi secondi",
+"Sì, se il freno catena è bloccato"
+],
+"La motosega in moto non va mai lasciata incustodita.",
+"ARB"
+],
+[
+"In caso di pericolo incombente o di emergenza, che cosa si fa con la motosega?",
+[
+"Si spegne subito il motore",
+"Si lascia cadere a terra accesa",
+"Si porta al minimo e si continua",
+"Si chiama un collega prima di spegnerla"
+],
+"Si porta subito la leva marcia-arresto su STOP o 0.",
+"ARB"
+],
+[
+"Si può toccare la catena con il motore acceso?",
+[
+"No, mai",
+"Sì, se è al minimo",
+"Sì, con i guanti",
+"Sì, per controllarne la tensione"
+],
+"Prima si spegne il motore e si aspetta che la catena si fermi.",
+"ARB"
+],
+[
+"Si può lavorare con la motosega senza lubrificazione della catena?",
+[
+"No, mai: si tiene d'occhio il livello dell'olio",
+"Sì, per tagli brevi",
+"Sì, con legno bagnato",
+"Sì, se la catena è nuova"
+],
+"Se l'olio è troppo basso si smette subito e si rabbocca.",
+"ARB"
+],
+[
+"Finito il lavoro, che cosa si fa con la motosega?",
+[
+"Si spegne il motore, si blocca il freno catena e si monta il riparo catena",
+"La si lascia al minimo per raffreddarla",
+"Si toglie la catena",
+"La si appoggia accesa sul tronco"
+],
+"Sono le tre operazioni previste dopo il lavoro.",
+"ARB"
+],
+[
+"Dove si conserva la motosega quando non si usa?",
+[
+"In un locale sicuro e asciutto, al riparo dall'uso non autorizzato",
+"All'aperto, vicino al luogo di lavoro",
+"In un locale umido, per proteggere la catena",
+"Sempre con il serbatoio pieno sul mezzo, senza riparo catena"
+],
+"Va sistemata in modo che non sia di pericolo per nessuno.",
+"ARB"
+],
+[
+"Si può usare la motosega per fare leva o spostare rami?",
+[
+"No: si usa solo per tagliare",
+"Sì, se i rami sono piccoli",
+"Sì, a motore spento",
+"Sì, con la punta della spranga"
+],
+"La motosega non serve a fare leva né a spostare rami o radici.",
+"ARB"
+],
+[
+"Si possono tagliare più rami insieme con la motosega?",
+[
+"No, mai",
+"Sì, se sono sottili",
+"Sì, se sono legati",
+"Sì, a tutto gas"
+],
+"Tagliare più rami insieme aumenta il rischio di rimbalzo.",
+"ARB"
+],
+[
+"Quali sono le forze di reazione della motosega che si verificano più spesso?",
+[
+"Rimbalzo, contraccolpo e trascinamento in avanti",
+"Vibrazione, surriscaldamento e rumore",
+"Torsione, flessione e taglio",
+"Scivolamento, ribaltamento e rotolamento"
+],
+"Sono le tre forze di reazione descritte dall'opuscolo.",
+"ARB"
+],
+[
+"Chi può trovarsi nell'area di abbattimento di un albero?",
+[
+"Solo le persone addette all'abbattimento",
+"Chiunque, se indossa il casco",
+"I curiosi a più di 10 metri",
+"Tutta la squadra, per aiutare"
+],
+"I richiami possono essere coperti dal rumore del motore.",
+"ARB"
+],
+[
+"In quali condizioni di visibilità si lavora con la motosega?",
+[
+"Solo con buona luce e buona visibilità",
+"Anche al buio, con la torcia frontale",
+"Indifferentemente, giorno o notte",
+"Solo all'alba, quando c'è meno vento"
+],
+"Si lavora calmi, concentrati e con buona visibilità.",
+"ARB"
+]
+],
+"medio": [
+[
+"A che distanza minima dal luogo di rifornimento si avvia la motosega?",
+[
+"Almeno 3 metri",
+"Almeno 1 metro",
+"Almeno 10 metri",
+"Nessuna distanza minima"
+],
+"Il motore si avvia ad almeno 3 m dal rifornimento e mai in ambienti chiusi.",
+"ARB"
+],
+[
+"Di che materiale devono essere i cunei usati nell'abbattimento?",
+[
+"Alluminio o plastica",
+"Acciaio",
+"Ferro zincato",
+"Qualsiasi materiale"
+],
+"I cunei di acciaio possono danneggiare la catena e causare un rimbalzo.",
+"ARB"
+],
+[
+"Come vanno predisposte le vie di scampo nell'abbattimento di un albero?",
+[
+"Obliquamente all'indietro, a circa 45° dalla direzione di caduta",
+"Nella stessa direzione di caduta",
+"Esattamente all'indietro, a 180°",
+"Perpendicolari, a 90°, sulla linea della tacca"
+],
+"Ogni addetto ha una via di scampo obliqua a circa 45°, opposta alla direzione di caduta.",
+"ARB"
+],
+[
+"Durante la caduta dell'albero, dove deve stare l'operatore?",
+[
+"Di lato al tronco, indietreggiando lateralmente sulla via di scampo",
+"Davanti al tronco, per vedere la caduta",
+"Esattamente dietro il tronco",
+"Vicino alla base, sul lato della tacca"
+],
+"Ci si tiene di lato e si indietreggia solo lateralmente sulla via di scampo.",
+"ARB"
+],
+[
+"Con legname in tensione, in che ordine si eseguono i tagli?",
+[
+"Prima sul lato in pressione, poi sul lato in trazione",
+"Prima sul lato in trazione, poi sul lato in pressione",
+"Con un unico taglio passante",
+"Solo sul lato in trazione"
+],
+"Invertendo l'ordine il dispositivo di taglio può bloccarsi o rimbalzare.",
+"ARB"
+],
+[
+"Tronchi in tensione caduti male tra altri alberi o abbattuti dal vento: come si lavorano?",
+[
+"Con paranco, verricello o trattore invece della motosega",
+"Con la motosega, tagliando di punta",
+"Con la motosega senza artiglio",
+"Con un taglio a tuffo immediato"
+],
+"In questi casi non si lavora con la motosega ma con mezzi ausiliari.",
+"ARB"
+],
+[
+"Sui pendii, dove si sta rispetto al tronco o all'albero disteso?",
+[
+"Al di sopra o di fianco",
+"Al di sotto",
+"Davanti, nel senso della pendenza",
+"Indifferentemente"
+],
+"Sui pendii si sta sopra o di fianco: attenzione ai tronchi che rotolano.",
+"ARB"
+],
+[
+"Durante la sramatura, quale comportamento è corretto?",
+[
+"Appoggiare possibilmente la motosega e non stare sul tronco",
+"Stare sopra il tronco per vedere meglio",
+"Tagliare più rami insieme per fare prima",
+"Tagliare con la punta della spranga"
+],
+"Non si srama stando sul tronco, né con la punta, né più rami insieme.",
+"ARB"
+],
+[
+"Quale zona della spranga, se urta legno o un ostacolo, provoca il rimbalzo?",
+[
+"Il quarto superiore della punta",
+"Il lato inferiore, vicino al corpo motore",
+"La parte centrale del lato inferiore",
+"Il rocchetto catena"
+],
+"Il rimbalzo nasce quando il quarto superiore della punta tocca un ostacolo.",
+"ARB"
+],
+[
+"Che cosa fa il freno catena Quickstop?",
+[
+"Riduce il pericolo di lesioni, ma non può impedire il rimbalzo",
+"Impedisce sempre il rimbalzo",
+"Serve solo durante l'avviamento",
+"Riduce i giri del motore al minimo"
+],
+"Il freno ferma la catena in una frazione di secondo, ma il rimbalzo può avvenire comunque.",
+"ARB"
+],
+[
+"Nell'abbattimento, a che cosa serve la cerniera?",
+[
+"A guidare l'albero durante la caduta al suolo",
+"A sostenere l'albero fino al taglio finale",
+"A impedire che si scheggi l'alburno",
+"A inserire i cunei"
+],
+"La cerniera guida l'albero nella caduta: non va mai intaccata.",
+"ARB"
+],
+[
+"Lavorando con la motosega compaiono nausea, mal di testa e vertigini. Che cosa si fa?",
+[
+"Si sospende subito il lavoro: possono essere i gas di scarico",
+"Si continua a metà gas",
+"Si fa una breve pausa e si riprende nello stesso punto",
+"Si indossa la cuffia antirumore"
+],
+"Sono sintomi di eccessiva concentrazione di gas di scarico: pericolo d'infortunio.",
+"ARB"
+],
+[
+"In quali condizioni meteo va rimandato il lavoro con la motosega?",
+[
+"Pioggia, neve, ghiaccio o vento",
+"Solo con temperature sotto zero",
+"Solo con nebbia fitta",
+"Mai: il meteo non conta"
+],
+"Con tempo sfavorevole il rischio d'infortunio aumenta.",
+"ARB"
+],
+[
+"Come si trasporta a mano la motosega?",
+[
+"Per il manico tubolare, con il silenziatore lontano dal corpo e la spranga verso dietro",
+"Per l'impugnatura posteriore, con la spranga in avanti",
+"Sulla spalla, con la catena verso l'alto",
+"Per la spranga, con il motore verso il basso"
+],
+"Così si evitano ustioni dal silenziatore e contatti con la catena.",
+"ARB"
+],
+[
+"Se la catena viene bloccata da un oggetto, che cosa si fa?",
+[
+"Si spegne all'istante il motore e solo dopo si rimuove l'oggetto",
+"Si dà gas per liberarla",
+"Si rimuove l'oggetto a motore al minimo",
+"Si scuote la motosega finché si libera"
+],
+"Mai rimuovere l'oggetto con il motore acceso.",
+"ARB"
+],
+[
+"Come si apre il tappo del serbatoio carburante?",
+[
+"Con cautela, per scaricare lentamente la sovrappressione",
+"Di scatto, per far uscire l'aria",
+"Solo a motore acceso",
+"Con una pinza"
+],
+"Aprendo piano si evita che schizzi fuori carburante.",
+"ARB"
+],
+[
+"Dove si fa rifornimento alla motosega?",
+[
+"Solo in posti ben ventilati",
+"In un locale chiuso, al riparo dal vento",
+"Vicino al fuoco, per scaldare la miscela",
+"Sul tronco appena tagliato"
+],
+"La benzina si infiamma con estrema facilità.",
+"ARB"
+],
+[
+"Nel controllo prima del lavoro, come deve comportarsi il grilletto?",
+[
+"Deve essere scorrevole e, rilasciato, tornare da solo in posizione di partenza",
+"Deve restare premuto da solo",
+"Deve essere duro, per evitare partenze accidentali",
+"Non va controllato"
+],
+"È uno dei controlli di sicurezza prima del lavoro.",
+"ARB"
+],
+[
+"Perché si controlla che il raccordo candela sia ben fissato?",
+[
+"Se è allentato può fare scintille e incendiare la miscela che fuoriesce",
+"Per ridurre le vibrazioni",
+"Per aumentare la potenza del motore",
+"Per risparmiare carburante"
+],
+"Un raccordo allentato è un pericolo d'incendio.",
+"ARB"
+],
+[
+"Durante l'avviamento della motosega, chi può sostare nel raggio d'azione?",
+[
+"Nessuno: la motosega è manovrata da una sola persona",
+"Il collega che aiuta a tenerla",
+"Il capo squadra",
+"Chiunque indossi i DPI"
+],
+"Nessuno deve sostare nel raggio d'azione, neppure all'avviamento.",
+"ARB"
+],
+[
+"A motore acceso, che cosa fa la catena subito dopo aver rilasciato il grilletto?",
+[
+"Gira ancora brevemente per inerzia",
+"Si ferma all'istante",
+"Inverte il senso di rotazione",
+"Accelera per un attimo"
+],
+"È l'effetto d'inerzia della catena.",
+"ARB"
+],
+[
+"Lavorando con le cuffie antirumore, a che cosa si presta più attenzione?",
+[
+"Agli allarmi: grida e fischi si sentono meno",
+"Alla temperatura del motore",
+"Al livello del carburante",
+"Al colore della segatura"
+],
+"Con le cuffie la percezione degli allarmi è limitata.",
+"ARB"
+],
+[
+"Lavorando con la motosega in fossi, avvallamenti o spazi stretti, che cosa si deve garantire?",
+[
+"Un ricambio d'aria sufficiente, per il pericolo d'intossicazione",
+"Un'illuminazione artificiale",
+"Una seconda motosega di riserva",
+"Un estintore a CO2 acceso"
+],
+"I gas di scarico possono ristagnare: pericolo mortale d'intossicazione.",
+"ARB"
+],
+[
+"A quale regime si taglia con la motosega?",
+[
+"A tutto gas, mai in semi-accelerazione",
+"Sempre al minimo",
+"A metà gas, per avere più controllo",
+"Il regime non conta"
+],
+"In semi-accelerazione il regime del motore non è regolabile.",
+"ARB"
+],
+[
+"Che cos'è il contraccolpo della motosega?",
+[
+"La motosega che rimbalza verso l'operatore quando la catena si blocca tagliando con il lato superiore della spranga",
+"La motosega che strattona in avanti tagliando con il lato inferiore",
+"La vibrazione del motore al minimo",
+"Il rumore dello scarico all'avviamento"
+],
+"Per evitarlo non si incastra né si torce il lato superiore della spranga.",
+"ARB"
+],
+[
+"Che cos'è il trascinamento in avanti della motosega?",
+[
+"La motosega che strattona in avanti quando la catena si blocca tagliando con il lato inferiore della spranga",
+"La motosega che rimbalza verso l'operatore dalla punta",
+"Il movimento della catena al minimo",
+"La caduta in avanti dell'albero"
+],
+"Si previene piazzando sempre saldamente l'artiglio.",
+"ARB"
+],
+[
+"Come si blocca il legno sottile da tagliare con la motosega?",
+[
+"Con un dispositivo robusto e stabile, il cavalletto",
+"Con un piede",
+"Lo tiene fermo un collega",
+"Con le ginocchia"
+],
+"Altre persone non devono tenere fermo il legname.",
+"ARB"
+],
+[
+"A che cosa serve l'artiglio della motosega?",
+[
+"A evitare che la motosega strattoni in avanti l'operatore",
+"A tendere la catena",
+"A raffreddare il motore",
+"A raccogliere la segatura"
+],
+"Non si lavora mai senza l'artiglio piazzato saldamente.",
+"ARB"
+],
+[
+"Abbattendo vicino a strade, ferrovie o linee elettriche, chi si avvisa se necessario?",
+[
+"La polizia, le imprese di pubblica utilità o le aziende ferroviarie",
+"Solo il proprietario del terreno",
+"Nessuno, basta lavorare veloci",
+"I vicini di casa"
+],
+"In questi casi si lavora con particolare prudenza.",
+"ARB"
+],
+[
+"Perché prima dell'abbattimento si pulisce bene la base del fusto?",
+[
+"Perché sabbia e sassi rovinano l'affilatura della catena",
+"Per far cadere l'albero più in fretta",
+"Per segnare la direzione di caduta",
+"Per trovare le radici da lasciare"
+],
+"La base si pulisce, per esempio, con l'accetta.",
+"ARB"
+],
+[
+"Se c'è pericolo d'incendio, come ci si regola con la motosega?",
+[
+"Non la si usa vicino a sterpaglie secche e si chiede alle autorità forestali",
+"La si usa solo a tutto gas",
+"Si bagna la catena con acqua",
+"Nessuna precauzione: la catena non fa scintille"
+],
+"Una catena che urta un sasso può fare scintille.",
+"ARB"
+]
+],
+"difficile": [
+[
+"Durante l'abbattimento, a che distanza minima deve stare il posto di lavoro più vicino?",
+[
+"Almeno due lunghezze e mezza dell'albero",
+"Almeno una lunghezza dell'albero",
+"Almeno una lunghezza e mezza dell'albero",
+"Almeno cinque lunghezze dell'albero"
+],
+"La distanza minima è di 2,5 volte la lunghezza dell'albero.",
+"ARB"
+],
+[
+"Quanto deve essere profonda la tacca di abbattimento?",
+[
+"Da 1/5 fino al massimo a circa 1/3 del diametro del tronco",
+"Circa 1/10 del diametro",
+"Circa metà del diametro",
+"Da metà a 2/3 del diametro"
+],
+"La tacca si incide da 1/5 a circa 1/3 del diametro, il più vicino possibile al terreno.",
+"ARB"
+],
+[
+"Con quale angolo si esegue il taglio di tetto rispetto al taglio di base della tacca?",
+[
+"Circa 45°-60°",
+"Circa 10°-20°",
+"Circa 90°",
+"Circa 120°"
+],
+"Il taglio di tetto è obliquo, a circa 45°-60° dal taglio di base.",
+"ARB"
+],
+[
+"Quanto deve essere larga la cerniera?",
+[
+"Circa 1/10 del diametro del tronco",
+"Circa 1/3 del diametro",
+"Circa metà del diametro",
+"Sempre 1 cm"
+],
+"La cerniera è larga circa 1/10 del diametro; sui tronchi marci va lasciata più larga.",
+"ARB"
+],
+[
+"Quanto deve essere larga la fascia di sostegno o di sicurezza?",
+[
+"Da circa 1/10 a 1/5 del diametro del tronco",
+"Circa 1/3 del diametro",
+"Circa metà del diametro",
+"Meno di 1/20 del diametro"
+],
+"La fascia sostiene l'albero e lo protegge dalla caduta anticipata.",
+"ARB"
+],
+[
+"A che cosa servono i tagli dell'alburno?",
+[
+"A impedire che l'alburno si scheggi durante la caduta, nelle essenze a fibra lunga",
+"A stabilire la direzione di caduta",
+"A inserire i cunei più facilmente",
+"A ridurre il rimbalzo della catena"
+],
+"Si fanno ai due lati del tronco, all'altezza del fondo della tacca.",
+"ARB"
+],
+[
+"Con legno malato, che cosa si fa dei tagli dell'alburno?",
+[
+"Si rinuncia a farli",
+"Si fanno più profondi",
+"Si fanno solo da un lato",
+"Si fanno prima della tacca"
+],
+"Con legno malato i tagli dell'alburno non si eseguono.",
+"ARB"
+],
+[
+"Per quali alberi si usa il taglio di abbattimento con fascia di sostegno?",
+[
+"Per alberi inclinati in avanti",
+"Per alberi verticali con chioma uniforme",
+"Solo per alberi morti",
+"Solo per tronchi sotto i 10 cm"
+],
+"L'albero normale si abbatte con fascia di sicurezza, quello inclinato in avanti con fascia di sostegno.",
+"ARB"
+],
+[
+"Quando un tronco si considera «sottile» nella scelta del taglio di abbattimento?",
+[
+"Quando il diametro è inferiore alla lunghezza di taglio della motosega",
+"Quando il diametro è sotto i 20 cm",
+"Quando l'albero è più basso di 10 m",
+"Quando si può abbracciare il tronco"
+],
+"Se il diametro supera la lunghezza di taglio della motosega il tronco è «grosso».",
+"ARB"
+],
+[
+"Nell'albero normale, come si seziona la fascia di sicurezza alla fine?",
+[
+"Dall'esterno, a braccia distese, orizzontalmente al livello del taglio di abbattimento",
+"Dall'interno, verso la cerniera",
+"Dall'alto verso il basso, con la punta della spranga",
+"Obliquamente verso il basso, vicino al corpo"
+],
+"La fascia di sostegno degli alberi inclinati invece si seziona obliquamente in alto.",
+"ARB"
+],
+[
+"Nel taglio d'incisione, con quale parte della spranga si incide il tronco?",
+[
+"Con il lato inferiore della punta",
+"Con il lato superiore della punta",
+"Con la parte centrale del lato superiore",
+"Con il lato inferiore vicino al corpo motore"
+],
+"Incidere con il lato superiore della punta espone al rimbalzo.",
+"ARB"
+],
+[
+"Come si tagliano le grosse cordonature delle radici prima dell'abbattimento?",
+[
+"Prima la più grande: incisione verticale, poi orizzontale, solo con legno sano",
+"Prima la più piccola, con un solo taglio orizzontale",
+"Tutte insieme, con taglio obliquo",
+"Non si tagliano mai"
+],
+"La procedura vale solo con legno sano.",
+"ARB"
+],
+[
+"Quale disturbo può causare l'uso prolungato della motosega per le vibrazioni?",
+[
+"Disturbi circolatori alle mani («malattia della mano bianca»)",
+"Perdita della vista",
+"Dolori solo alla schiena",
+"Nessun disturbo, grazie agli antivibranti"
+],
+"Freddo, presa forte e predisposizione riducono il tempo di impiego sicuro.",
+"ARB"
+],
+[
+"Secondo l'opuscolo, ogni quante ore di esercizio si sostituisce la candela della motosega?",
+[
+"Ogni 100 ore",
+"Ogni 10 ore",
+"Ogni 50 ore",
+"Ogni 500 ore"
+],
+"La tabella di manutenzione indica la sostituzione dopo ogni 100 ore d'esercizio.",
+"ARB"
+],
+[
+"Con legname in tensione, come si esegue il taglio di sezionamento sul lato in trazione?",
+[
+"Dal basso verso l'alto (taglio rovescio), attenti al contraccolpo",
+"Dall'alto verso il basso, a metà gas",
+"Con la punta della spranga, a tuffo",
+"Prima di quello sul lato in pressione"
+],
+"Il sezionamento sul lato in trazione segue il taglio di scarico sul lato in pressione.",
+"ARB"
+],
+[
+"A che altezza si esegue il taglio di abbattimento rispetto alla base della tacca?",
+[
+"Esattamente orizzontale, sopra la base della tacca di almeno 3 cm",
+"Allo stesso livello della base della tacca",
+"Sotto la base della tacca",
+"Almeno 30 cm sopra la base della tacca"
+],
+"L'opuscolo indica un dislivello minimo di 3 cm sopra la base della tacca.",
+"ARB"
+],
+[
+"Su un tronco marcio, come si regolano cerniera e fascia?",
+[
+"Si lasciano più larghe",
+"Si fanno più strette",
+"Si eliminano",
+"Restano uguali"
+],
+"Con legno marcio servono cerniera e fascia più larghe.",
+"ARB"
+],
+[
+"Quanto profondi sono i tagli dell'alburno?",
+[
+"Circa 1/10 del diametro, al massimo la larghezza della spranga sui tronchi grossi",
+"Metà del diametro del tronco",
+"Quanto la tacca di abbattimento",
+"2 cm, qualunque sia il diametro"
+],
+"Si incidono sui due lati del tronco all'altezza del fondo della tacca.",
+"ARB"
+],
+[
+"Come va orientata la tacca di abbattimento rispetto alla direzione di caduta?",
+[
+"Ad angolo retto",
+"Parallela",
+"A 45°",
+"Non ha importanza"
+],
+"La tacca va praticata ad angolo retto rispetto alla direzione di caduta e il più vicino possibile al terreno.",
+"ARB"
+],
+[
+"Nel taglio d'incisione, quanto si entra nel tronco a tutto gas prima di girare la motosega?",
+[
+"Circa due volte la larghezza della spranga",
+"Fino a metà del tronco",
+"Solo la punta della catena",
+"Fino a uscire dall'altro lato"
+],
+"Poi si gira lentamente in posizione d'incisione.",
+"ARB"
+],
+[
+"A che cosa serve l'asta d'incisione?",
+[
+"A sagomare la cerniera con lo stesso spessore in tutti i punti",
+"A misurare la lunghezza dell'albero",
+"A bloccare la catena",
+"A piantare i cunei"
+],
+"L'asta si guida parallela alla corda della tacca.",
+"ARB"
+],
+[
+"Quando si inserisce il cuneo nel taglio di abbattimento?",
+[
+"Il più presto possibile, appena non intralcia più la guida di taglio",
+"Solo dopo aver sezionato la fascia",
+"Prima di fare la tacca",
+"Mai, per non bloccare la catena"
+],
+"Il cuneo va piantato con attrezzi appropriati.",
+"ARB"
+],
+[
+"Nell'albero inclinato in avanti, come si seziona la fascia di sostegno alla fine?",
+[
+"Dall'esterno, obliquamente in alto, a braccia distese",
+"Dall'interno, orizzontalmente",
+"Dal basso verso l'alto con la punta",
+"Non si seziona: si lascia cadere da solo"
+],
+"È l'ultimo taglio del taglio con fascia di sostegno.",
+"ARB"
+],
+[
+"Durante l'abbattimento, quando si lancia di nuovo l'avvertimento «Attenti!»?",
+[
+"Subito prima della caduta dell'albero",
+"Solo alla fine, ad albero caduto",
+"Mai: basta il primo avviso",
+"Quando si fa la tacca"
+],
+"L'avviso si dà prima del taglio e di nuovo subito prima della caduta.",
+"ARB"
+],
+[
+"Se il diametro del tronco è maggiore della lunghezza di taglio della motosega, come si procede?",
+[
+"Si prosegue il taglio di abbattimento dal lato opposto, allo stesso livello del primo",
+"Si rinuncia all'abbattimento",
+"Si taglia solo da un lato con la punta",
+"Si fa il taglio più in basso della tacca"
+],
+"Il secondo taglio deve trovarsi allo stesso livello del primo.",
+"ARB"
+],
+[
+"Nel taglio di abbattimento di un tronco sottile, dove si piazza l'artiglio?",
+[
+"Dietro la cerniera, usandolo come perno",
+"Davanti alla tacca",
+"Sulla fascia di sicurezza, dall'esterno",
+"Non si usa l'artiglio"
+],
+"Si fa avanzare la motosega il meno possibile.",
+"ARB"
+],
+[
+"Quale fattore riduce la durata d'impiego della motosega per le vibrazioni?",
+[
+"Una presa molto forte sulle impugnature",
+"Guanti caldi",
+"Pause regolari",
+"Temperatura esterna mite"
+],
+"Una presa forte ostacola la circolazione del sangue.",
+"ARB"
+],
+[
+"Nel taglio orizzontale senza artiglio, come si applica la spranga?",
+[
+"Con un angolo il più piatto possibile, con particolare prudenza",
+"Perpendicolare al tronco, a metà gas",
+"Con la punta, a tuffo",
+"Con il lato superiore, dal basso"
+],
+"Il pericolo di rimbalzo e di trascinamento è notevole.",
+"ARB"
+],
+[
+"Quando bisogna abbreviare gli intervalli di manutenzione della motosega?",
+[
+"Con molto pulviscolo, essenze resinose o tropicali e uso quotidiano prolungato",
+"Quando la si usa solo occasionalmente",
+"D'inverno, sempre",
+"Mai: gli intervalli sono fissi"
+],
+"In caso d'impiego occasionale gli intervalli si possono invece prolungare.",
+"ARB"
+],
+[
+"Se la catena gira anche con il motore al minimo, che cosa si fa?",
+[
+"Si corregge il minimo e, se continua, si fa riparare dal rivenditore",
+"Si continua a lavorare: è normale",
+"Si stringe di più la catena",
+"Si toglie l'olio della catena"
+],
+"Al minimo la catena non deve muoversi.",
+"ARB"
+],
+[
+"Per ridurre il rischio di rimbalzo, quale catena e quale spranga si usano?",
+[
+"Catena a rimbalzo ridotto e spranga con testata piccola",
+"Catena da taglio rapido e spranga lunga",
+"Qualsiasi catena con spranga con testata grande",
+"Catena senza limitatori di profondità"
+],
+"È una delle misure contro il rimbalzo.",
+"ARB"
+],
+[
+"Quali componenti influiscono sulle vibrazioni e vanno controllati periodicamente?",
+[
+"Gli elementi antivibratori (AV)",
+"Il tappo del serbatoio",
+"Il perno recupero catena",
+"La candela"
+],
+"Le loro condizioni influiscono sull'andamento delle vibrazioni.",
+"ARB"
+],
+[
+"Per ridurre il contraccolpo, come deve essere la distanza del limitatore di profondità della catena?",
+[
+"Non eccessiva, con catena ben affilata e tesa",
+"La più grande possibile",
+"Non ha importanza",
+"Nulla: il limitatore va tolto"
+],
+"L'opuscolo chiede catena affilata e tesa e limitatore non eccessivo.",
+"ARB"
 ]
 ]
 }
