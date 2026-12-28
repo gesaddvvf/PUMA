@@ -65,8 +65,7 @@
   #hamburger:hover { background: var(--tf0f0f0); color: var(--bg); }
   #destra { display: flex; gap: 8px; align-items: center; }
   #turno-box { display: flex; align-items: baseline; gap: 6px; padding: 5px 12px; border: 1px solid var(--t555555); border-radius: 6px; background: var(--t262626); color: var(--tf0f0f0); white-space: nowrap; cursor: help; }
-  #turno-box .t-tit { font-size: 13px; line-height: 1; color: var(--gold); text-transform: uppercase; letter-spacing: .06em; font-weight: 800; margin-right: 4px; }
-  #turno-data { font-size: 13px; line-height: 1; font-weight: 700; color: var(--tf0f0f0); font-variant-numeric: tabular-nums; margin-left: 4px; }
+  #turno-data { font-size: 13px; line-height: 1; font-weight: 700; color: var(--tf0f0f0); font-variant-numeric: tabular-nums; }
   #turno-box b { font-family: var(--ft); font-size: 20px; line-height: 1.1; color: var(--tf0f0f0); }
   #utente { background: var(--t262626); color: var(--gold); border: 1px solid var(--t555555); border-radius: 6px; padding: 4px 10px; font-family: var(--ft); font-weight: 700; font-size: 12.5px;
             max-width: 46vw; cursor: pointer; text-align: right; line-height: 1.25; }
@@ -101,8 +100,8 @@
     #titolo { gap: 8px; } #hamburger { width: 38px; height: 34px; }
     #page-header h2 { font-size: 10.5px; }
     #destra { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 10px; display: flex; gap: 5px; align-items: stretch; }
-    #turno-box { padding: 3px 7px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-    #turno-box .t-tit { font-size: 10px; margin: 0; } #turno-box b { font-size: 17px; line-height: 1; } #turno-data { font-size: 10px; margin: 0; }
+    #turno-box { padding: 3px 7px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+    #turno-box b { font-size: 19px; line-height: 1; } #turno-data { font-size: 11px; margin: 0; }
     #utente { max-width: 34vw; padding: 3px 7px; font-size: 11.5px; } #utente small { font-size: 10px; } #liv-rapido { padding: 3px 5px; font-size: 10.5px; min-width: 0; } #liv-rapido small { font-size: 9.5px; }
     #titolo { padding-right: calc(34vw + 64px); width: 100%; }
     #page-header h2 { display: none; }
@@ -654,7 +653,7 @@
   </div>
   <div id="destra">
     <button id="hamburger" type="button" aria-label="Menu" onclick="apriMenu(true)" hidden>☰</button>
-    <div id="turno-box" title="Turno in servizio adesso"><span class="t-tit">Adesso</span><span class="t-val"><b id="turno-lettera">–</b><b id="turno-salto">–</b></span><span id="turno-data"></span></div>
+    <div id="turno-box" title="Turno in servizio adesso"><span class="t-val"><b id="turno-lettera">–</b><b id="turno-salto">–</b></span><span id="turno-data"></span></div>
     <button id="utente" onclick="menuUtente()" title="Area personale" hidden></button>
     <button id="liv-rapido" onclick="apriLivRapido(event)" title="Sigla del Comando · cambia rapidamente il livello di accesso" hidden></button>
     <div id="liv-pop" hidden></div>
