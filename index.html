@@ -75,10 +75,11 @@
   #inst-bar .inst-x { background: none; border: 0; color: var(--tenue); font-size: 18px; cursor: pointer; padding: 4px 6px; }
   #liv-rapido small { display: block; color: var(--gold); font-size: 10.5px; } #liv-rapido.ridotto small { color: #ff8a65; } #liv-rapido:hover { border-color: var(--gold); }
   #liv-pop { position: fixed; z-index: 3000; background: var(--t1e1e1e); border: 1px solid var(--t555555); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.6); padding: 6px; min-width: 230px; }
-  #ute-pop { position: fixed; z-index: 3000; box-sizing: border-box; width: min(400px, calc(100vw - 16px)); max-height: calc(100dvh - 120px); overflow-y: auto; background: var(--t1e1e1e); color: var(--teeeeee); border: 1px solid var(--gold); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.6); padding: 12px 14px; }
-  #ute-pop h3 { margin: 0 0 8px; font-size: 17px; color: var(--gold); }
-  #ute-pop dl { display: grid; grid-template-columns: auto 1fr; margin: 0; font-size: 14px; } #ute-pop dt, #ute-pop dd { margin: 0; padding: 7px 0; border-top: 1px solid var(--bordo); } #ute-pop dt { color: var(--tenue); padding-right: 16px; } #ute-pop dd { font-weight: 600; text-align: right; overflow-wrap: anywhere; } #ute-pop dd span { display: block; }
-  #ute-pop .riga-btn { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #ute-pop .riga-btn .btn { width: 100%; margin: 0; } #ute-pop .riga-btn .btn:first-child { grid-column: 1 / -1; }
+  #ute-pop { width: 100%; box-sizing: border-box; max-height: 60dvh; overflow-y: auto; background: var(--t262626); color: var(--teeeeee); border: 1px solid var(--gold); border-radius: 6px; padding: 8px 12px 10px; }
+  #ute-pop dl { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; } #ute-pop dl > div { min-width: 0; } #ute-pop dt { font-size: 11px; color: var(--tenue); } #ute-pop dd { margin: 1px 0 0; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; } #ute-pop dd > span:not(.cf-mono) { display: block; }
+  #ute-pop .riga-btn { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; } #ute-pop .riga-btn .btn { margin: 0; }
+  @media (max-width: 700px) { #ute-pop dl { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; } #ute-pop dd { font-size: 13px; } #ute-pop .riga-btn { flex-wrap: nowrap; } #ute-pop .riga-btn .btn { flex: 1 1 auto; padding-left: 4px; padding-right: 4px; font-size: 11.5px; white-space: nowrap; } }
+  @media (max-width: 385px) { #ute-pop .riga-btn { gap: 4px; } #ute-pop .riga-btn .btn { font-size: 10.5px; padding-left: 2px; padding-right: 2px; } }
   #utente b .fre { font-size: .8em; }
   #liv-pop .tit { font-size: 11px; color: var(--tenue); text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px 6px; }
   #liv-pop button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--teeeeee); padding: 8px 10px; border-radius: 5px; font-size: 13.5px; cursor: pointer; }
@@ -661,11 +662,11 @@
     <button id="hamburger" type="button" aria-label="Menu" onclick="apriMenu(true)" hidden>☰</button>
     <div id="turno-box" title="Turno in servizio adesso"><span id="turno-data"></span><span class="t-val"><b id="turno-lettera">–</b><b id="turno-salto">–</b></span></div>
     <button id="utente" onclick="menuUtente(event)" title="I tuoi dati" aria-expanded="false" aria-controls="ute-pop" hidden></button>
-    <div id="ute-pop" role="dialog" aria-label="I tuoi dati" hidden></div>
     <button id="liv-rapido" onclick="apriLivRapido(event)" title="Sigla del Comando · cambia rapidamente il livello di accesso" hidden></button>
     <div id="liv-pop" hidden></div>
     <button id="b-esci" type="button" onclick="esci()" title="Esci" hidden>🚪<small>Esci</small></button>
   </div>
+  <div id="ute-pop" role="region" aria-label="I tuoi dati" hidden></div>
   <div id="tendina" hidden></div>
   <nav id="nav" hidden>
     <a href="#" class="nav-btn area-neu" data-n="home" onclick="vaiHome();return false">Home Page</a>
@@ -1766,30 +1767,28 @@ function menuUtente(ev) {
   if (soloLettura()) return entraConPassword();
   if (!$('ute-pop').hidden) return chiudiUtePop();
   $('liv-pop').hidden = true; disegnaUtePop();
-  const p = $('ute-pop'), r = $('utente').getBoundingClientRect(); p.hidden = false; $('utente').setAttribute('aria-expanded', 'true');
-  p.style.top = (r.bottom + 6) + 'px'; p.style.left = Math.max(8, Math.min(r.left, innerWidth - p.offsetWidth - 8)) + 'px';
+  const p = $('ute-pop'); p.hidden = false; $('utente').setAttribute('aria-expanded', 'true');
   caricaMieiRuoli().then(() => { if (!p.hidden && !$('mt-ok')) disegnaUtePop(); }).catch(() => {});
 }
 function disegnaUtePop() {
-  const u = UTENTE, est = nonVVF(), riga = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
+  const u = UTENTE, est = nonVVF(), riga = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
   const ruoli = [...new Set(MIEI_RUOLI.map(x => siglaRuolo(x, x.regionale)))]; if (u.refTurno) ruoli.push('Referente di turno' + (u.refTurno.turno ? ' ' + u.refTurno.turno : ''));
   const da = [turnoMancante() ? 'Turno' : '', ...(u.mancanti || [])].filter((x, i, l) => x && l.indexOf(x) === i), av = avvisiExtra();
   const vero = u.livello || 0, base = MIEI_RUOLI.length ? livBase() : vero, vista = livEff();
-  $('ute-pop').innerHTML = `<h3>👤 ${esc(conQual(u))}</h3>
-    ${da.length || av.length ? `<div class="avviso rosso" style="margin:0 0 8px">⚠️ ${[da.length ? 'Da completare: ' + da.map(esc).join(', ') : '', ...av.map(esc)].filter(Boolean).join('<br>⚠️ ')}</div>` : ''}
+  $('ute-pop').innerHTML = `${da.length || av.length ? `<div class="avviso rosso" style="margin:0 0 8px">⚠️ ${[da.length ? 'Da completare: ' + da.map(esc).join(', ') : '', ...av.map(esc)].filter(Boolean).join('<br>⚠️ ')}</div>` : ''}
     <dl>${riga('Cognome e nome', esc(u.nome))}${est ? '' : riga('Qualifica', esc(u.qual || '–'))}${riga('Codice fiscale', u.cf ? `<span class="cf-mono">${esc(u.cf)}</span>` : '')}
       ${est ? '' : riga('Turno', esc(u.turno ? nomeTurno(u.turno).replace(/^Turno /, '') : 'da impostare')) + (/^[A-D]$/.test(u.turno || '') ? riga('Salto turno', esc(u.salto || 'da impostare')) : '')}
       ${riga(est ? 'Ente' : 'Comando', esc(u.comando) + (u.comandoReale ? `<span class="nota">sede fittizia · reale: ${esc(u.comandoReale)}</span>` : ''))}
       ${est ? '' : riga('Livello', `${base} · ${esc(LIVELLI[base])}` + (vista < vero ? `<span class="nota">stai vedendo il sito come ${esc(LIVELLI[vista])}</span>` : '')) + riga(ruoli.length > 1 ? 'Ruoli' : 'Ruolo', ruoli.map(x => `<span>${esc(x)}</span>`).join('') || 'nessuno')}</dl>
     <div id="ute-turno"></div>
-    <div class="riga-btn"><button type="button" class="btn oro pieno piccolo" data-up="pers">👤 Vai all'Area personale</button>${est ? '' : '<button type="button" class="btn grigio piccolo" data-up="turno">✏️ Turno e salto</button>'}<button type="button" class="btn grigio piccolo" data-up="dati"${est ? ' style="grid-column:1/-1"' : ''}>📋 I miei dati</button></div>`;
+    <div class="riga-btn"><button type="button" class="btn oro pieno piccolo" data-up="pers">👤 Area personale</button>${est ? '' : '<button type="button" class="btn grigio piccolo" data-up="turno">✏️ Turno e salto</button>'}<button type="button" class="btn grigio piccolo" data-up="dati">📋 I miei dati</button></div>`;
   $('ute-pop').querySelectorAll('[data-up]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const k = b.dataset.up;
     if (k === 'turno') { if ($('turno-mod')) $('turno-mod').innerHTML = ''; return modificaTurno('ute-turno', () => { disegnaUtePop(); if ($('v-pers').classList.contains('on')) apriPersonale(); }); }
     chiudiUtePop(); k === 'dati' ? (apriPersonale(), aggiornaDati()) : apriPersonale(); });
 }
 document.addEventListener('click', e => { const p = $('ute-pop'); if (p && !p.hidden && !p.contains(e.target)) chiudiUtePop(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('ute-pop') && !$('ute-pop').hidden) { chiudiUtePop(); $('utente').focus(); } });
-window.addEventListener('resize', () => { if (!(document.activeElement && $('ute-pop').contains(document.activeElement))) chiudiUtePop(); });
+
 /* ---------- le pagine del sito si aprono qui dentro (niente reindirizzamenti) ---------- */
 let PAG_SEZ = 'home';
 const SEZ_VISTA = { 'v-orgz': 'com', 'v-accessi': 'com', 'v-home': 'home', 'v-attivita': 'att', 'v-coll': 'att', 'v-ind': 'att', 'v-rt': 'rt', 'v-doc': 'doc', 'v-rep': 'rep', 'v-com': 'com', 'v-pers': 'pers' };
