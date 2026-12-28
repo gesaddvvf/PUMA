@@ -80,10 +80,10 @@
   #ute-pop .riga-btn { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; } #ute-pop .riga-btn .btn { margin: 0; }
   @media (max-width: 700px) { #ute-pop dl { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; } #ute-pop dd { font-size: 13px; } #ute-pop .riga-btn { flex-wrap: nowrap; } #ute-pop .riga-btn .btn { flex: 1 1 auto; padding-left: 4px; padding-right: 4px; font-size: 11.5px; white-space: nowrap; } }
   @media (max-width: 385px) { #ute-pop .riga-btn { gap: 4px; } #ute-pop .riga-btn .btn { font-size: 10.5px; padding-left: 2px; padding-right: 2px; } }
-  #utente:not([hidden]) { display: flex; align-items: center; gap: 8px; } #utente .omino { height: 32px; width: auto; flex: none; fill: var(--gold); }
+  #utente:not([hidden]) { display: flex; align-items: center; gap: 8px; } #utente .omino { flex: none; font-size: 28px; line-height: 1; margin: 0 -3px; }
   #utente .ut-col { min-width: 0; } #utente .ut-qt { flex: none; text-align: center; } #utente .ut-qt small { color: var(--gold); font-weight: 800; } #utente .ut-nc { flex: 1 1 auto; text-align: left; }
-  @media (max-width: 700px) { #utente:not([hidden]) { gap: 5px; padding: 3px 5px; } #utente .omino { height: 30px; } #utente b { letter-spacing: -.02em; } }
-  @media (max-width: 385px) { #utente .omino { height: 26px; } #utente b .fre { display: none; } #utente b { font-size: 11px; } #utente small { font-size: 9px; } }
+  @media (max-width: 700px) { #utente:not([hidden]) { gap: 5px; padding: 3px 5px; } #utente .omino { font-size: 27px; margin: 0 -5px 0 -6px; } #utente b { letter-spacing: -.02em; } }
+  @media (max-width: 385px) { #utente .omino { font-size: 23px; } #utente b .fre { display: none; } #utente b { font-size: 11px; } #utente small { font-size: 9px; } }
   #utente b .fre { font-size: .8em; }
   #liv-pop .tit { font-size: 11px; color: var(--tenue); text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px 6px; }
   #liv-pop button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--teeeeee); padding: 8px 10px; border-radius: 5px; font-size: 13.5px; cursor: pointer; }
@@ -3768,7 +3768,7 @@ document.addEventListener('click', e => { const p = $('liv-pop'); if (p && !p.hi
 function etichettaUtente(u) {
   u = u || UTENTE; if (!u) return;
   const q = u.nonvvf ? '' : esc(u.qual || ''), t = u.nonvvf ? '' : turnoBreve(u);
-  $('utente').innerHTML = `<svg class="omino" viewBox="0 0 18 24" aria-hidden="true"><circle cx="9" cy="6.5" r="5.5"/><path d="M0 24c0-7 3.8-10.8 9-10.8S18 17 18 24z"/></svg>
+  $('utente').innerHTML = `<span class="omino" aria-hidden="true">👤</span>
     ${q || t ? `<span class="ut-col ut-qt"><b>${q || '–'}</b><small title="Turno e salto">${esc(t || '–')}</small></span>` : ''}
     <span class="ut-col ut-nc"><b>${esc(u.nome)} <span class="fre" aria-hidden="true">▾</span></b><small>${esc(u.cf || (u.nonvvf ? 'personale non VVF' : u.comando))}</small></span>`;
 }
