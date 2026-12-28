@@ -289,10 +289,11 @@ function betaSchemaBase_(m, daModulo) {
   if (!BETA_MODULI[m]) throw new Error('Modulo sconosciuto: ' + m);
   let b = daModulo ? null : betaSchemaSalvato_(m);
   if (!b) { b = betaSchemaDaModulo_(m); betaSchemaSalva_(m, b); }
+  b.pagine.forEach(p => p.items.forEach(it => { if (it.scelte) it.scelte = it.scelte.filter(c => !BETA_RE_SAF1A.test(String(c.v || '').trim())); }));   // SAF 1A tolto dalle scelte
   return b;
 }
 function betaSchema_(m, nocache) {
-  const chiave = 'schema6_' + m;
+  const chiave = 'schema7_' + m;
   if (!nocache) {
     const c = betaCacheLeggi_(chiave);
     if (c) return { schema: JSON.parse(c), cache: true };
@@ -1702,6 +1703,7 @@ function betaPersone_() {
 
 // ================= I MIEI DATI (da Elenco_Filtrato / Elenco_Filtrato_NONVVF) =================
 // Con la sessione della persona stessa: tutti i dati. Senza: CF, e-mail e cellulare mascherati.
+const BETA_RE_SAF1A = /^SAF\b.*SAF\s*1\s*A\s*$/i, BETA_SAF_PRIMARIE = 'SAF (Speleo Alpino Fluviale) Competenze primarie';
 function betaDividiCorsi_(t) {
   const out = []; let liv = 0, cur = '';
   for (const ch of String(t || '')) {
@@ -1709,7 +1711,8 @@ function betaDividiCorsi_(t) {
     if (ch === ',' && !liv) { if (cur.trim()) out.push(cur.trim()); cur = ''; } else cur += ch;
   }
   if (cur.trim()) out.push(cur.trim());
-  return out;
+  // il SAF 1A non esiste più (28 dicembre 2026): chi lo aveva risulta con le Competenze primarie, come già nei report
+  return out.map(c => BETA_RE_SAF1A.test(c) ? BETA_SAF_PRIMARIE : c).filter((c, n, l) => l.indexOf(c) === n);
 }
 // ================= VERIFICA INIZIALE: turno, salto, qualifica e corsi =================
 // Una volta sola per persona, al primo ingresso con password (dal 28 dicembre 2026): serve a esportare dati aggiornati.
@@ -1721,7 +1724,7 @@ function betaVerificaPersona_(a) {
   if (!cf || p[4] === 'Q') return null;
   const fine = r => String(r[1] || '').toUpperCase().slice(-cf.length - 3) === ' - ' + cf, v = betaElenco_('Elenco_Filtrato').slice(1).filter(fine);
   const r = v.find(x => String(x[2]).trim() === String(a.comando).trim()) || v[0];
-  return r ? { cf, comandoElenco: String(r[2] || '').trim(), qualifica: String(p[1] || r[3] || '').trim(), qualElenco: String(r[3] || '').trim(), corsi: betaDividiCorsi_(r[6]) } : null;
+  return r ? { cf, comandoElenco: String(r[2] || '').trim(), qualifica: String(p[1] || r[3] || '').trim(), qualElenco: String(r[3] || '').trim(), corsi: betaDividiCorsi_(r[6]), vecchio: /SAF\s*1\s*A/i.test(String(r[6] || '')) } : null;
 }
 function betaVerificaScelte_() {
   const items = betaItemsSchema_('profilazione'), sc = re => { const i = items.find(i => re.test(String(i.titolo || '').trim()) && i.scelte); return i ? i.scelte.map(c => c.v).filter((x, n, l) => x && l.indexOf(x) === n) : []; };
@@ -1743,7 +1746,7 @@ function betaVerificaSalva_(a, d) {   // { turno, salto, qualifica, corsi: [], n
   if (corsi.some(c => s.corsi.indexOf(c) < 0 && p.corsi.indexOf(c) < 0)) throw new Error('Corso non riconosciuto: ricarica la pagina e riprova');
   if (!corsi.length && !d.nessuno) throw new Error('Spunta i corsi che hai, oppure «Non ho nessun corso»');
   const piu = corsi.filter(c => p.corsi.indexOf(c) < 0), meno = p.corsi.filter(c => corsi.indexOf(c) < 0);
-  if (piu.length || meno.length || qual !== p.qualElenco || p.comandoElenco !== String(a.comando).trim()) {   // nuova riga in Profilazione: copia dell'ultima, con i dati verificati
+  if (piu.length || meno.length || p.vecchio || qual !== p.qualElenco || p.comandoElenco !== String(a.comando).trim()) {   // nuova riga in Profilazione: copia dell'ultima, con i dati verificati
     const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Profilazione'), v = sh.getDataRange().getDisplayValues(), h = v[0].map(x => String(x).trim().toLowerCase()), iCf = h.indexOf('codice fiscale');
     const tempi = sh.getRange(1, 1, v.length, 1).getValues(); let ult = 0;
     for (let i = 1; i < v.length; i++) if (String(v[i][iCf]).trim().toUpperCase() === p.cf && tempi[i][0] instanceof Date && (!ult || tempi[i][0] >= tempi[ult][0])) ult = i;

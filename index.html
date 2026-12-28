@@ -131,7 +131,7 @@
   #ver-velo .scheda { padding: 12px; margin-bottom: 12px; }
   .ver-r { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; } .ver-r label { font-size: 13px; } .ver-r [hidden] { display: none; } .ver-r select { width: 100%; margin-top: 4px; }
   .ver-g { border: 0; padding: 0; margin: 14px 0 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; } .ver-g legend { font-weight: 700; font-size: 13px; padding: 0 0 6px; color: var(--gold); }
-  .ver-c { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 6px 10px; border: 1px solid var(--bordo); border-radius: 6px; cursor: pointer; font-size: 14px; text-align: left; box-sizing: border-box; } .ver-c input { width: 20px; height: 20px; flex: none; margin: 0; } .ver-c:has(input:checked) { border-color: var(--gold); font-weight: 600; }
+  .ver-c { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 6px 10px; border: 1px solid var(--bordo); border-radius: 6px; cursor: pointer; font-size: 14px; text-align: left; box-sizing: border-box; } .ver-c input { width: 20px; height: 20px; flex: none; margin: 0; } small.ver-au:not(:empty) { display: block; font-size: 12px; font-weight: 700; color: var(--gold); } .ver-c:has(input:checked) { border-color: var(--gold); font-weight: 600; }
   #box-avviso .ba-in { background: var(--pan); border: 1px solid var(--bordo); border-radius: 10px; padding: 18px; max-width: 420px; }
   #box-avviso h3 { margin: 0 0 8px; color: var(--gold); } #box-avviso p { line-height: 1.55; margin: 0 0 14px; }
   .rt-login { margin-top: 18px; border: 1px solid #43a047; border-radius: 8px; overflow: hidden; background: var(--pan); }
@@ -3783,6 +3783,24 @@ const ggA = d => d ? Math.floor((new Date(d + 'T12:00:00') - new Date()) / 86400
 /* ---------- Verifica iniziale: una volta sola, al primo ingresso con password, tutti rivedono turno, salto, qualifica e corsi ---------- */
 const GRUPPI_CORSI = [['SAF', /^(SAF|NEGH|EVAC|ARB|FOR)\b/], ['Soccorso acquatico', /^(ATP|SFA|SA|SMZT)\b/], ['USAR', /^USAR/], ['TPSS', /^TPSS/], ['TAS', /^TAS\s?\d/], ['CFBT', /^CFBT/], ['NBCR', /^NBCR/], ['APR', /^APR/], ['Cinofili', /^Cinofil/i],
   ['Gestione del Soccorso', /^(OSO|TAST|Co\.Em)/], ['Patenti e mezzi', /^(Patente|MMT|MDA)/], ['Altri corsi', /./]];
+/* Corsi di base: chi segna un corso più alto ha segnati da sé anche quelli richiesti per arrivarci (si possono togliere).
+   Fonti: circolari DCF 1/2020 e 1/2025 (SAF), EM 12/2016 (SFA, SA), DCFORM 19693/2017 (USAR-M), DCF 2/2021 (TAS2), DCF 1/2021 (CFBT),
+   DCFORM 3914/2020 (NBCR), DCFORM 4770/2026 (SAPR), DCF 3899/2020 (Cinofili), patenti nautiche 2022; patenti terrestri: serve la categoria inferiore. */
+const SIGLE_CORSI = { PRI: /^SAF\b.*competenze primarie/i, BAS: /^SAF\b.*basico/i, AVA: /^SAF\b.*avanzato/i, ATP: /^ATP\b/i, SFA: /^SFA\b/i, SA: /^SA\b/i, SMZT: /^SMZT\b/i, TPSS: /^TPSS\b/i, USL: /^USAR L\b/i, USM: /^USAR M\b/i,
+  TAS1: /^TAS1\b/i, TAS2: /^TAS2\b/i, CFBT: /^CFBT\b/i, N0: /^NBCR 0\b/i, N1: /^NBCR 1\b/i, N2: /^NBCR 2\b/i, N3: /^NBCR 3\b/i, APR: /^APR\b/i, CIN: /^Cinofil/i,
+  PT1: /^Patente Terrestre I cat/i, PT2: /^Patente Terrestre II cat/i, PT3: /^Patente Terrestre III cat/i, PT4: /^Patente Terrestre IV cat/i, PN1: /^Patente Nautica I cat/i, PN2: /^Patente Nautica II cat/i };
+const RICHIEDE = { BAS: ['PRI'], AVA: ['BAS', 'TPSS'], SFA: ['ATP', 'TPSS', 'BAS'], SA: ['SFA'], SMZT: ['ATP', 'TPSS', 'PRI'], USM: ['USL', 'TPSS', 'BAS', 'TAS1', 'N0'], TAS2: ['TAS1'], CFBT: ['ATP', 'TPSS'], N1: ['N0'], N2: ['N1'], N3: ['N2'],
+  APR: ['TAS1', 'ATP', 'TPSS', 'PRI'], CIN: ['ATP', 'TPSS', 'TAS1', 'USL'], PT2: ['PT1'], PT3: ['PT2'], PT4: ['PT3'], PN1: ['ATP', 'TPSS'], PN2: ['PN1'] };
+const CORSI_BASE = ['ATP', 'TPSS', 'PRI'];   // già segnati per tutto il personale VVF
+const siglaCorso = c => Object.keys(SIGLE_CORSI).find(k => SIGLE_CORSI[k].test(String(c).trim())) || '';
+function corsiRichiesti(corso) {   // sigle di tutti i corsi sotto a quello indicato, anche a catena
+  const out = new Set(), giu = k => (RICHIEDE[k] || []).forEach(x => { if (!out.has(x)) { out.add(x); giu(x); } }); giu(siglaCorso(corso)); return out;
+}
+function aggiungiRichiesti(sel, nuovi, scelte) {   // [corsi aggiunti] partendo dai corsi appena segnati
+  const s = new Set(); nuovi.forEach(c => corsiRichiesti(c).forEach(k => s.add(k)));
+  return scelte.filter(c => s.has(siglaCorso(c)) && !sel.includes(c));
+}
+const corsoBreve = c => String(c).replace(/\s*\([^)]*\)/, '');
 const chiaveVerifica = () => 'puma_verifica_' + UTENTE.nome + '|' + UTENTE.comando;
 let VER_DOPO = '';   // salvataggio non riuscito: si rimanda alla prossima apertura
 async function verificaIniziale() {
@@ -3798,18 +3816,22 @@ async function verificaIniziale() {
 }
 function disegnaVerifica(d, k) {
   const tutti = d.scelteCorsi.concat(d.corsi.filter(c => !d.scelteCorsi.includes(c))), presi = new Set(), ho = new Set(d.corsi);
+  // proposti da P.U.M.A.: i corsi di base per tutti e quelli richiesti dai corsi già registrati
+  const auto = new Map(); d.corsi.forEach(c => aggiungiRichiesti([...d.corsi, ...auto.keys()], [c], tutti).forEach(x => auto.set(x, 'serve per ' + corsoBreve(c))));
+  tutti.filter(c => CORSI_BASE.includes(siglaCorso(c)) && !ho.has(c)).forEach(c => auto.set(c, 'corso di base'));
   const gruppi = GRUPPI_CORSI.map(([n, re]) => [n, tutti.filter(c => !presi.has(c) && re.test(c) && presi.add(c))]).filter(g => g[1].length);
   const tur = giornaliero(d.turno) ? 'G' : d.turno, qual = d.scelteQual.filter((x, i, l) => l.indexOf(x) === i); if (d.qualifica && !qual.includes(d.qualifica)) qual.unshift(d.qualifica);
   const v = document.createElement('div'); v.id = 'ver-velo'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-labelledby', 'ver-tit');
   v.innerHTML = `<div class="ver-in"><h2 id="ver-tit">📋 Controlla i tuoi dati</h2>
-    <p class="nota" style="margin:0 0 12px">${esc(UTENTE.nome)} · ${esc(d.comando)}. Si fa <b>una volta sola</b>: conferma turno, salto e qualifica e spunta <b>tutti i corsi che hai</b>. Quelli già registrati sono già spuntati.</p>
+    <p class="nota" style="margin:0 0 12px">${esc(UTENTE.nome)} · ${esc(d.comando)}. Si fa <b>una volta sola</b>: conferma turno, salto e qualifica e spunta <b>tutti i corsi che hai</b>. Quelli già registrati sono già spuntati; se segni un corso più alto, quelli che servivano per farlo si spuntano da soli.</p>
     <div class="scheda"><b>1 · Turno, salto e qualifica</b><div class="ver-r">
       <label>Turno<select id="ver-turno"><option value="">— scegli —</option>${TURNI_TUTTI.map(t => `<option value="${t}"${t === tur ? ' selected' : ''}>${esc(nomeTurno(t))}</option>`).join('')}</select></label>
       <label id="ver-lsalto">Salto<select id="ver-salto"><option value="">— scegli —</option>${SALTI.map(x => `<option value="${x.v}"${x.v === String(d.salto) ? ' selected' : ''}>Salto ${x.v}</option>`).join('')}</select></label>
       <label>Qualifica<select id="ver-qual"><option value="">— scegli —</option>${qual.map(q => `<option${q === d.qualifica ? ' selected' : ''}>${esc(q)}</option>`).join('')}</select></label></div>
       <p class="nota" style="margin:8px 0 0">Il Comando non è giusto? Finisci qui, poi vai in Area personale → I miei dati → Cambia Comando.</p></div>
     <div class="scheda"><b>2 · I tuoi corsi</b> <span id="ver-n" class="badge b-oggi"></span>
-      ${gruppi.map(([n, l]) => `<fieldset class="ver-g"><legend>${esc(n)}</legend>${l.map(c => `<label class="ver-c"><input type="checkbox" value="${esc(c)}"${ho.has(c) ? ' checked' : ''}><span>${esc(c)}</span></label>`).join('')}</fieldset>`).join('')}
+      <p class="nota" style="margin:6px 0 0">I corsi con la scritta colorata li ha aggiunti P.U.M.A.: <b>togli la spunta se non li hai fatti</b>.</p>
+      ${gruppi.map(([n, l]) => `<fieldset class="ver-g"><legend>${esc(n)}</legend>${l.map(c => `<label class="ver-c"><input type="checkbox" value="${esc(c)}"${ho.has(c) || auto.has(c) ? ' checked' : ''}><span>${esc(c)}<small class="ver-au"></small></span></label>`).join('')}</fieldset>`).join('')}
       <label class="ver-c" style="margin-top:12px"><input type="checkbox" id="ver-nessuno"><span>Non ho nessun corso</span></label></div>
     <div class="scheda"><b>3 · Conferma</b><div id="ver-diff" class="nota" style="margin:6px 0"></div>
       <label class="ver-c"><input type="checkbox" id="ver-ok"><span>Ho controllato: turno, salto, qualifica e corsi sono giusti e completi.</span></label>
@@ -3822,11 +3844,18 @@ function disegnaVerifica(d, k) {
   const err = (t, dopo) => { $('ver-err').innerHTML = t ? `<div class="avviso rosso" style="margin:8px 0 0">${esc(t)}${dopo ? '<div class="riga-btn" style="margin-top:8px"><button type="button" class="btn grigio piccolo" id="ver-dopo">Continua, lo rifaccio alla prossima apertura</button></div>' : ''}</div>` : ''; if ($('ver-dopo')) $('ver-dopo').onclick = () => { VER_DOPO = k; chiudi(); }; };
   const agg = () => {
     $('ver-lsalto').hidden = !/^[A-D]$/.test($('ver-turno').value);
+    v.querySelectorAll('.ver-g input').forEach(x => x.parentNode.querySelector('.ver-au').textContent = x.checked && auto.has(x.value) ? auto.get(x.value) : '');
     const s = scelti(), piu = s.filter(c => !ho.has(c)), meno = d.corsi.filter(c => !s.includes(c)); if (s.length) $('ver-nessuno').checked = false;
     $('ver-n').textContent = s.length === 1 ? '1 corso' : s.length + ' corsi';
     $('ver-diff').innerHTML = (piu.length ? `➕ <b>Aggiungi:</b> ${piu.map(esc).join(', ')}<br>` : '') + (meno.length ? `➖ <b>Togli:</b> ${meno.map(esc).join(', ')}` : '') || (s.length ? 'I corsi restano quelli già registrati. Sicuro che non ne manchi nessuno?' : 'Nessun corso spuntato.');
   };
-  v.onchange = e => { if (e.target.id === 'ver-nessuno' && e.target.checked) v.querySelectorAll('.ver-g input').forEach(x => x.checked = false); if (e.target.id !== 'ver-ok') $('ver-ok').checked = false; err(''); agg(); }; agg();
+  v.onchange = e => { const t = e.target;
+    if (t.closest('.ver-g')) {
+      if (t.checked) { const ag = aggiungiRichiesti(scelti(), [t.value], tutti); ag.forEach(c => { auto.set(c, 'serve per ' + corsoBreve(t.value)); [...v.querySelectorAll('.ver-g input')].find(x => x.value === c).checked = true; });
+        if (ag.length) toast('➕ Aggiunti anche: ' + ag.map(corsoBreve).join(', '), 5000); }
+      else { auto.delete(t.value); const su = scelti().find(c => corsiRichiesti(c).has(siglaCorso(t.value))); if (su) toast('⚠️ ' + corsoBreve(t.value) + ' di norma serve per ' + corsoBreve(su) + ': toglilo solo se non lo hai fatto', 6000); }
+    }
+    if (e.target.id === 'ver-nessuno' && e.target.checked) v.querySelectorAll('.ver-g input').forEach(x => x.checked = false); if (e.target.id !== 'ver-ok') $('ver-ok').checked = false; err(''); agg(); }; agg();
   $('ver-esci').onclick = () => { esci(); if (!UTENTE) chiudi(); };
   $('ver-salva').onclick = async () => {
     const turno = $('ver-turno').value, salto = /^[A-D]$/.test(turno) ? $('ver-salto').value : '', qualifica = $('ver-qual').value, corsi = scelti(), nessuno = $('ver-nessuno').checked;
@@ -4224,7 +4253,9 @@ const EXTRA_CONDIZIONATI = [
 // Domande spostate a video in un'altra sezione (la logica dei salti resta quella del modulo)
 const SPOSTA = [{ modulo: 'piano', re: /tipologia addestramento/i, pagina: 0 }];
 const ENTI_EXTRA = ['Esercito', 'Aeronautica Militare', 'Marina Militare'];
+const RE_SAF1A = /^SAF\b.*SAF\s*1\s*A\s*$/i;   // non esiste più: tolto dalle scelte, chi lo aveva risulta con le Competenze primarie
 function arricchisci(s) {   // inserisce i campi condizionati subito dopo la domanda indicata
+  s.pagine.forEach(p => p.items.forEach(it => { if (it.scelte) it.scelte = it.scelte.filter(c => !RE_SAF1A.test(String(c.v || '').trim())); }));
   // funzione ICS: se ne possono scegliere più di una (si scrivono separate da virgola)
   if (s.modulo === 'registrazione') s.pagine.forEach(p => p.items.forEach(it => { if (/incident command|funzione ics/i.test(it.titolo || '') && it.scelte && it.tipo !== 'CHECKBOX') { it.tipoOrig = it.tipo; it.tipo = 'CHECKBOX'; it.aiuto = ((it.aiuto || '') + ' Almeno una, anche più di una.').trim(); }
     if (/incident command|funzione ics/i.test(it.titolo || '') && it.scelte) it.obbl = true; }));   // funzione ICS: almeno una, sempre
@@ -5185,7 +5216,7 @@ function disegnaPagina() {
 }
 
 function disegnaItem(it) {
-  const v = W.risposte[it.id];
+  let v = W.risposte[it.id];
   const chi = eDomandaChiusura(it, W) ? ' chiusura' : '';
   if (W.bloccati && W.bloccati.has(it.id)) return `<div class="dom" id="d${it.id}" style="background:var(--t1b1b1b)"><label class="tit" style="font-size:13px;color:var(--tenue)">${esc(it.titolo)}</label>
     <div style="font-weight:600">🔒 ${esc(vuota(W.risposte[it.id]) ? (UTENTE ? UTENTE.nome : '') : [].concat(W.risposte[it.id]).join(', ').split(' - ')[0])} <small style="color:var(--tenue);font-weight:400">· dal tuo accesso</small></div></div>`;
@@ -5218,6 +5249,7 @@ function disegnaItem(it) {
       break;
     }
     case 'CHECKBOX': {
+      if (eCorsiMiei(it)) v = corsiBaseProfilo(it, v);
       const sel = Array.isArray(v) ? v : [];
       const gruppi = raggruppaCicli(it.scelte || []);
       if (gruppi) {
@@ -5438,6 +5470,15 @@ function anteprimaMappa() {
 }
 let tAnteprima;
 
+// Profilazione: corsi di base già segnati per il personale VVF (una volta) e corsi richiesti segnati con quello più alto
+const eCorsiMiei = it => !!W && W.m === 'profilazione' && it.tipo === 'CHECKBOX' && /^corsi in possesso/i.test(String(it.titolo || '').trim());
+function corsiBaseProfilo(it, v) {
+  const ente = tutteItems().find(i => /amministrazione\s*\/\s*ente/i.test(i.titolo || ''));
+  if (W.corsiBase || !ente || vuota(W.risposte[ente.id]) || nonVVFProfilo(W)) return v;
+  W.corsiBase = true; const sc = (it.scelte || []).map(c => c.v), sel = [].concat(v || []);
+  sel.push(...aggiungiRichiesti(sel, sel, sc)); sel.push(...sc.filter(c => CORSI_BASE.includes(siglaCorso(c)) && !sel.includes(c)));
+  return (W.risposte[it.id] = sel);
+}
 function leggiCampo(id) {
   const it = tutteItems().find(x => x.id === id); if (!it) return;
   const c = $('wiz-corpo'); let v;
@@ -5445,6 +5486,10 @@ function leggiCampo(id) {
     v = [...c.querySelectorAll(`input[type=checkbox][data-id="${id}"]:checked`)].map(x => x.value).filter(x => x !== '__altro');
     const box = c.querySelector(`input[data-id="${id}"][data-altro]`);
     if (box && box.checked) { const t = c.querySelector(`[data-altro-txt="${id}"]`).value.trim(); if (t) v.push(t); }
+    if (eCorsiMiei(it) && !nonVVFProfilo(W)) {
+      const prima = [].concat(W.risposte[id] || []), ag = aggiungiRichiesti(v, v.filter(x => !prima.includes(x)), (it.scelte || []).map(x => x.v));
+      if (ag.length) { v.push(...ag); c.querySelectorAll(`input[type=checkbox][data-id="${id}"]`).forEach(x => { if (ag.includes(x.value)) x.checked = true; }); toast('➕ Aggiunti anche: ' + ag.map(corsoBreve).join(', ') + '. Togli la spunta se non li hai fatti', 6000); }
+    }
   } else if (it.tipo === 'MULTIPLE_CHOICE' || (it.tipo === 'LIST' && !c.querySelector(`select[data-id="${id}"]`))) {
     const r = c.querySelector(`input[name="q${id}"]:checked`);
     v = r ? (r.dataset.altro ? c.querySelector(`[data-altro-txt="${id}"]`).value.trim() : r.value) : '';
