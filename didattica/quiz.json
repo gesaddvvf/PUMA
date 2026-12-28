@@ -111,7 +111,7 @@
 "Verde"
 ],
 "Il sacco n° 1 ha corpo nero e cappello rosso.",
-"BAS"
+"PRI"
 ],
 [
 "Di che colore è la patta di chiusura del Sacco SAF Basico n° 2?",
@@ -122,7 +122,7 @@
 "Bianca"
 ],
 "Il sacco n° 2 ha corpo nero e cappello blu.",
-"BAS"
+"PRI"
 ],
 [
 "In che materiale sono costruiti i sacchi SAF Basico n° 1 e n° 2?",
@@ -133,7 +133,7 @@
 "Juta"
 ],
 "Il capitolato prevede sacchi in PVC, robusti e semplici da usare.",
-"BAS"
+"PRI"
 ],
 [
 "Quale tipo di corda si trova nei due sacchi corda neri del Sacco SAF Basico n° 1?",
@@ -144,7 +144,7 @@
 "In canapa"
 ],
 "Il sacco n° 1 contiene due corde semistatiche.",
-"BAS"
+"PRI"
 ],
 [
 "In quale sacco del livello SAF Basico si trova la corda dinamica da 60 metri?",
@@ -155,7 +155,7 @@
 "Nel sacco d'armo"
 ],
 "La corda dinamica è nella borsa Progressione del sacco n° 2.",
-"BAS"
+"PRI"
 ],
 [
 "I sacchi SAF Basico n° 1 e n° 2 come vanno impiegati in intervento?",
@@ -166,7 +166,7 @@
 "Solo il n° 1, il n° 2 è di riserva"
 ],
 "Sono un unico strumento di lavoro: l'impiego è obbligatoriamente congiunto.",
-"BAS"
+"PRI"
 ],
 [
 "Perché le due corde semistatiche del sacco n° 1 devono avere colori diversi?",
@@ -177,7 +177,7 @@
 "Per indicare la lunghezza"
 ],
 "I colori differenti permettono un riconoscimento rapido e intuitivo.",
-"BAS"
+"PRI"
 ],
 [
 "A che cosa servono le asole rossa e verde dentro i sacchi corda?",
@@ -188,7 +188,7 @@
 "A legare il sacco alla barella"
 ],
 "Le due asole colorate evidenziano la fine e l'inizio della corda nel sacco.",
-"BAS"
+"PRI"
 ],
 [
 "In quale contenitore si trova l'imbracatura personale dell'operatore SAF Basico?",
@@ -199,7 +199,7 @@
 "Nella borsa progressione"
 ],
 "Il sacco imbraco contiene l'imbracatura e la dotazione personale minima.",
-"BAS"
+"PRI"
 ],
 [
 "Quali sono i due livelli del settore SAF definiti dalla Circolare EM 10/2015?",
@@ -428,7 +428,7 @@
 "Con o senza cosciali, a scelta"
 ],
 "Il manuale ne rende obbligatorio l'impiego nella versione intera.",
-"BAS"
+"PRI"
 ],
 [
 "Con quante mani va sempre impugnata la motosega durante il lavoro?",
@@ -611,7 +611,7 @@
 "Giallo"
 ],
 "Il Capitolato indica il logo S.A.F. Basico di colore verde.",
-"BAS"
+"PRI"
 ],
 [
 "Di che colore sono le maniglie di trasporto e di sollevamento dei sacchi SAF Basico?",
@@ -622,7 +622,7 @@
 "Blu"
 ],
 "Tutte le maniglie sono in nastro poliammidico giallo.",
-"BAS"
+"PRI"
 ],
 [
 "Si può usare la motosega dopo aver bevuto alcolici o preso medicine che riducono i riflessi?",
@@ -1190,7 +1190,7 @@
 "Trainando la corda con un mezzo"
 ],
 "È vietato l'impiego di strumenti meccanici per il sollevamento del carico.",
-"BAS"
+"PRI"
 ],
 [
 "Prima delle manovre standard SAF Basico, che cosa va sempre allestito?",
@@ -1201,7 +1201,7 @@
 "Un palo pescante"
 ],
 "La premessa alle manovre standard prevede sempre l'allestimento della lifeline.",
-"BAS"
+"PRI"
 ],
 [
 "Gli ancoraggi del sistema di sicurezza anticaduta possono essere usati anche per altro?",
@@ -1222,7 +1222,7 @@
 "Sempre 20 metri"
 ],
 "La corda lavora su due rami, quindi serve una lunghezza doppia.",
-"BAS"
+"PRI"
 ],
 [
 "Nella scheda 35 del Manuale SAF Basico (cambio attrezzi), che cosa va evitato tassativamente?",
@@ -1233,7 +1233,7 @@
 "Fermarsi durante la manovra"
 ],
 "Occorre avere sempre più di un punto di collegamento.",
-"BAS"
+"PRI"
 ],
 [
 "Il cordino alpinistico è adatto ad assorbire l'energia di una caduta?",
@@ -1244,7 +1244,7 @@
 "Sì, se è lungo più di 5 metri"
 ],
 "La scheda lo indica come non idoneo ad assorbire energia in caso di caduta.",
-"BAS"
+"PRI"
 ],
 [
 "Che cosa deve fare un operatore SAF Basico decaduto dall'abilitazione per mancato mantenimento?",
@@ -1479,7 +1479,7 @@
 "Una carrucola a flange mobili"
 ],
 "Il sacco imbraco contiene una piastrina (multiuso) discensore per corda doppia.",
-"BAS"
+"PRI"
 ],
 [
 "Come si trasporta a mano la motosega?",
@@ -1792,7 +1792,7 @@
 "100 metri ciascuna"
 ],
 "Ogni sacco corda contiene una corda semistatica da 60 m.",
-"BAS"
+"PRI"
 ],
 [
 "Qual è il peso massimo del materiale contenuto nel Sacco SAF Basico n° 1?",
@@ -1803,7 +1803,7 @@
 "30 kg"
 ],
 "Il capitolato indica un peso complessivo non superiore a 18 kg.",
-"BAS"
+"PRI"
 ],
 [
 "Quanto è lungo lo spezzone di corda dinamica nella seconda borsa (Attrezzi - Ancoraggi) del sacco n° 2?",
@@ -1814,7 +1814,7 @@
 "20 metri"
 ],
 "È uno spezzone di corda dinamica da 8 m.",
-"BAS"
+"PRI"
 ],
 [
 "Quanti connettori paralleli con chiusura a vite sono previsti nella borsa Progressione e corda dinamica del sacco n° 2?",
@@ -1825,7 +1825,7 @@
 "12"
 ],
 "La borsa contiene 8 connettori paralleli e 8 anelli di fettuccia cuciti da 80 cm.",
-"BAS"
+"PRI"
 ],
 [
 "Nella borsa rossa Ancoraggi - Attrezzi del sacco n° 1, quali spezzoni di corda semistatica sono previsti?",
@@ -1836,7 +1836,7 @@
 "2 da 20 metri"
 ],
 "Il caricamento prevede 2 spezzoni di corda semistatica da 6 m.",
-"BAS"
+"PRI"
 ],
 [
 "Secondo l'Appendice SAF 1A, il carico di rottura statico dell'imbracatura non deve essere inferiore a:",
@@ -2019,7 +2019,7 @@
 "150°"
 ],
 "Angoli più chiusi caricano meno i singoli punti di ancoraggio.",
-"BAS"
+"PRI"
 ],
 [
 "Quale forza d'arresto non deve superare l'operatore secondo il limite normativo riportato nel Manuale SAF Basico?",
@@ -2030,7 +2030,7 @@
 "22 kN"
 ],
 "Il corpo può sopportare fino a 12 kN solo per brevissimi istanti: il limite è 6 kN.",
-"BAS"
+"PRI"
 ],
 [
 "Quale fattore di caduta non va superato nelle manovre, secondo il Manuale SAF Basico?",
@@ -2041,7 +2041,7 @@
 "2"
 ],
 "L'obiettivo operativo è non superare un fattore di caduta di 0,3.",
-"BAS"
+"PRI"
 ],
 [
 "Nel calcolo del tirante d'aria, quale distanza si considera per convenzione tra imbracatura e piedi?",
@@ -2072,7 +2072,7 @@
 "5 metri"
 ],
 "La distanza tra le due funi non deve superare un metro.",
-"BAS"
+"PRI"
 ],
 [
 "Nella discesa in corda doppia, a che distanza circa dalla fine delle corde si fanno i nodi terminali?",
@@ -2083,7 +2083,7 @@
 "10 metri"
 ],
 "I nodi vanno confezionati separatamente sulle due corde, a circa 2 m dal termine.",
-"BAS"
+"PRI"
 ],
 [
 "Entro quanto tempo può diventare mortale la sospensione inerte di una persona priva di coscienza, secondo il Manuale SAF Basico?",
@@ -2094,7 +2094,7 @@
 "Dopo 24 ore"
 ],
 "È la patologia da imbraco: il recupero deve essere molto rapido.",
-"BAS"
+"PRI"
 ],
 [
 "Qual è il carico di rottura nominale minimo della corda semistatica nel Manuale SAF Basico?",
@@ -2105,7 +2105,7 @@
 "35 kN"
 ],
 "La scheda 03 indica un valore non inferiore a 22 kN.",
-"BAS"
+"PRI"
 ],
 [
 "Qual è il carico massimo applicabile al bloccante ventrale (scheda 18 del Manuale SAF Basico)?",
@@ -2116,7 +2116,7 @@
 "25 kN"
 ],
 "Il bloccante ventrale serve alla progressione e non va caricato oltre 4 kN.",
-"BAS"
+"PRI"
 ],
 [
 "Qual è la capacità di carico minima della barella prevista dalla scheda 24 del Manuale SAF Basico?",
@@ -2127,7 +2127,7 @@
 "500 kg"
 ],
 "La scheda indica una capacità non inferiore a 270 kg.",
-"BAS"
+"PRI"
 ],
 [
 "Durante l'abbattimento, a che distanza minima deve stare il posto di lavoro più vicino?",
@@ -2355,7 +2355,7 @@
 "Circa 100 litri"
 ],
 "Entrambi i sacchi hanno un volume minimo di circa 50/55 litri.",
-"BAS"
+"PRI"
 ],
 [
 "Quanto è lungo il cordino alpinistico nella borsa rossa Ancoraggi - Attrezzi del sacco n° 1?",
@@ -2366,7 +2366,7 @@
 "20 metri"
 ],
 "Il caricamento prevede un cordino alpinistico da 10 m.",
-"BAS"
+"PRI"
 ],
 [
 "Quale lunghezza minima ha il cavo antitaglio con asole in acciaio del sacco n° 2?",
@@ -2377,7 +2377,7 @@
 "3 metri"
 ],
 "Cavo antitaglio CE EN 358 con asole in acciaio, lunghezza minima 1 m.",
-"BAS"
+"PRI"
 ],
 [
 "Quante ore dura il modulo di Metodologie didattiche di base del corso Formatori SAF Basico?",

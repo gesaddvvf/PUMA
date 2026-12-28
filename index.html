@@ -1874,7 +1874,7 @@ const mescola = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 // Domande in base ai corsi posseduti. In quiz.json il 4° elemento (facoltativo) è la sigla del corso che serve per vedere la domanda;
 // senza sigla la domanda è di carattere generale e la vedono tutti. Qui: [sigla, corso in profilo, altre sigle comprese].
 const QUIZ_CORSI = {
-  SAF: [['BAS', /^SAF\b.*basico/i], ['AVA', /^SAF\b.*avanzato/i, ['BAS']], ['NEGH', /^NEGH/i], ['EVAC', /^EVAC/i], ['ARB', /^ARB/i]],   // Competenze primarie e SAF 1A: solo le generali
+  SAF: [['PRI', /^SAF\b.*(competenze primarie|SAF\s*1\s*A)/i], ['BAS', /^SAF\b.*basico/i, ['PRI']], ['AVA', /^SAF\b.*avanzato/i, ['BAS', 'PRI']], ['NEGH', /^NEGH/i], ['EVAC', /^EVAC/i], ['ARB', /^ARB/i]],   // PRI = tecnica comune a Competenze primarie e Basico; BAS = solo Basico (frazionamenti, passaggio del nodo, mantenimento, formatori)
   SSA: [['ATP', /^ATP\b/i], ['SFA', /^SFA\b/i, ['ATP']], ['SA', /^SA\b/i, ['ATP']], ['SMZT', /^SMZT/i, ['ATP']]],
   USAR: [['USARL', /^USAR\s*L\b/i], ['USARM', /^USAR\s*M\b/i, ['USARL']]],
   TAS: [['TAS1', /^TAS\s*1\b/i], ['TAS2', /^TAS\s*2\b/i, ['TAS1']]],
