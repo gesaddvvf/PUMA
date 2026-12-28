@@ -3791,7 +3791,9 @@ const SIGLE_CORSI = { PRI: /^SAF\b.*competenze primarie/i, BAS: /^SAF\b.*basico/
   PT1: /^Patente Terrestre I cat/i, PT2: /^Patente Terrestre II cat/i, PT3: /^Patente Terrestre III cat/i, PT4: /^Patente Terrestre IV cat/i, PN1: /^Patente Nautica I cat/i, PN2: /^Patente Nautica II cat/i };
 const RICHIEDE = { BAS: ['PRI'], AVA: ['BAS', 'TPSS'], SFA: ['ATP', 'TPSS', 'BAS'], SA: ['SFA'], SMZT: ['ATP', 'TPSS', 'PRI'], USM: ['USL', 'TPSS', 'BAS', 'TAS1', 'N0'], TAS2: ['TAS1'], CFBT: ['ATP', 'TPSS'], N1: ['N0'], N2: ['N1'], N3: ['N2'],
   APR: ['TAS1', 'ATP', 'TPSS', 'PRI'], CIN: ['ATP', 'TPSS', 'TAS1', 'USL'], PT2: ['PT1'], PT3: ['PT2'], PT4: ['PT3'], PN1: ['ATP', 'TPSS'], PN2: ['PN1'] };
-const CORSI_BASE = ['ATP', 'TPSS', 'PRI'];   // già segnati per tutto il personale VVF
+const CORSI_BASE = ['ATP', 'TPSS', 'PRI', 'USL'];   // già segnati per tutto il personale VVF
+const CORSI_CS = ['N0', 'N1'];   // capi squadra e capi reparto (CS, CSE, CR): almeno NBCR 1
+const eCapoSquadra = q => /^(CS|CSE|CR)$/i.test(String(q || '').trim());
 const siglaCorso = c => Object.keys(SIGLE_CORSI).find(k => SIGLE_CORSI[k].test(String(c).trim())) || '';
 function corsiRichiesti(corso) {   // sigle di tutti i corsi sotto a quello indicato, anche a catena
   const out = new Set(), giu = k => (RICHIEDE[k] || []).forEach(x => { if (!out.has(x)) { out.add(x); giu(x); } }); giu(siglaCorso(corso)); return out;
@@ -3819,6 +3821,8 @@ function disegnaVerifica(d, k) {
   // proposti da P.U.M.A.: i corsi di base per tutti e quelli richiesti dai corsi già registrati
   const auto = new Map(); d.corsi.forEach(c => aggiungiRichiesti([...d.corsi, ...auto.keys()], [c], tutti).forEach(x => auto.set(x, 'serve per ' + corsoBreve(c))));
   tutti.filter(c => CORSI_BASE.includes(siglaCorso(c)) && !ho.has(c)).forEach(c => auto.set(c, 'corso di base'));
+  const diCS = c => CORSI_CS.includes(siglaCorso(c)) && !ho.has(c), ST_CS = 'corso da capo squadra';
+  if (eCapoSquadra(d.qualifica)) tutti.filter(c => diCS(c) && !auto.has(c)).forEach(c => auto.set(c, ST_CS));
   const gruppi = GRUPPI_CORSI.map(([n, re]) => [n, tutti.filter(c => !presi.has(c) && re.test(c) && presi.add(c))]).filter(g => g[1].length);
   const tur = giornaliero(d.turno) ? 'G' : d.turno, qual = d.scelteQual.filter((x, i, l) => l.indexOf(x) === i); if (d.qualifica && !qual.includes(d.qualifica)) qual.unshift(d.qualifica);
   const v = document.createElement('div'); v.id = 'ver-velo'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-labelledby', 'ver-tit');
@@ -3849,7 +3853,13 @@ function disegnaVerifica(d, k) {
     $('ver-n').textContent = s.length === 1 ? '1 corso' : s.length + ' corsi';
     $('ver-diff').innerHTML = (piu.length ? `➕ <b>Aggiungi:</b> ${piu.map(esc).join(', ')}<br>` : '') + (meno.length ? `➖ <b>Togli:</b> ${meno.map(esc).join(', ')}` : '') || (s.length ? 'I corsi restano quelli già registrati. Sicuro che non ne manchi nessuno?' : 'Nessun corso spuntato.');
   };
+  let eraCS = eCapoSquadra(d.qualifica);
   v.onchange = e => { const t = e.target;
+    if (t.id === 'ver-qual' && eCapoSquadra(t.value) !== eraCS) {   // cambia la qualifica: si aggiungono o si tolgono i corsi da capo squadra
+      eraCS = !eraCS; const box = [...v.querySelectorAll('.ver-g input')];
+      if (eraCS) { const ag = box.filter(x => diCS(x.value) && !x.checked); ag.forEach(x => { x.checked = true; auto.set(x.value, ST_CS); }); if (ag.length) toast('➕ Aggiunti anche: ' + ag.map(x => corsoBreve(x.value)).join(', '), 5000); }
+      else box.filter(x => auto.get(x.value) === ST_CS).forEach(x => { x.checked = false; auto.delete(x.value); });
+    }
     if (t.closest('.ver-g')) {
       if (t.checked) { const ag = aggiungiRichiesti(scelti(), [t.value], tutti); ag.forEach(c => { auto.set(c, 'serve per ' + corsoBreve(t.value)); [...v.querySelectorAll('.ver-g input')].find(x => x.value === c).checked = true; });
         if (ag.length) toast('➕ Aggiunti anche: ' + ag.map(corsoBreve).join(', '), 5000); }
@@ -5477,6 +5487,8 @@ function corsiBaseProfilo(it, v) {
   if (W.corsiBase || !ente || vuota(W.risposte[ente.id]) || nonVVFProfilo(W)) return v;
   W.corsiBase = true; const sc = (it.scelte || []).map(c => c.v), sel = [].concat(v || []);
   sel.push(...aggiungiRichiesti(sel, sel, sc)); sel.push(...sc.filter(c => CORSI_BASE.includes(siglaCorso(c)) && !sel.includes(c)));
+  const q = tutteItems().find(i => /^qualifica$/i.test(String(i.titolo || '').trim()));
+  if (q && eCapoSquadra([].concat(W.risposte[q.id] || [])[0])) sel.push(...sc.filter(c => CORSI_CS.includes(siglaCorso(c)) && !sel.includes(c)));
   return (W.risposte[it.id] = sel);
 }
 function leggiCampo(id) {
