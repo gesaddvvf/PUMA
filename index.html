@@ -805,7 +805,7 @@
   <!-- ===== ORGANIGRAMMA (Area Comando) ===== -->
   <section class="vista" id="v-accessi"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Livelli e ruoli</b></div>
     <div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🔐 Livelli e ruoli</div><div class="mini">
-      <button class="mt" onclick="apriAdmin()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🛡️</span><b>Livelli di accesso</b><small>Richieste, assegnazioni, inviti, password</small></button>
+      <button class="mt" onclick="apriAdmin()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🛡️</span><b>Livelli di accesso</b><small>Assegna i livelli, inviti, password</small></button>
       <button class="mt" onclick="apriRuoli()" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><span class="ic">🎖️</span><b>Gestione ruoli</b><small>Funzionario di Settore, ROP, Staff, Referenti di turno</small></button>
     </div></div></section>
   <section class="vista" id="v-orgz"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Organizzazione</b></div>
@@ -820,7 +820,7 @@
 
   <!-- ===== GESTIONE RUOLI (Area Comando) ===== -->
   <section class="vista" id="v-ruoli"><div class="briciole"><a href="#" onclick="vaiHome();return false">Home</a> › <a href="#" onclick="apriComando();return false">Area Comando</a> › <a href="#" onclick="apriAccessi();return false">Livelli e ruoli</a> › <b>Gestione ruoli</b></div>
-    <div id="ruoli-corpo"></div>
+    <div id="ruoli-rich"></div><div id="ruoli-corpo"></div>
   </section>
 
   <!-- ===== DOCUMENTI D'IMPIANTO (Area Comando) ===== -->
@@ -844,7 +844,7 @@
       <button class="mt" data-solovvf onclick="apriAssociazione()"><span class="ic">🔗</span><b>Associazione a P.U.M.A. DIPVVF</b><small id="pers-asso-p">Collega il tuo indirizzo @vigilfuoco.it</small></button>
       <button class="mt" id="mt-mioturno" data-solovvf hidden onclick="apriMioTurno()"><span class="ic">🕐</span><b>Il mio turno</b><small>Referente di turno: personale del tuo turno</small></button>
       <button class="mt" id="mt-quiesc" onclick="miaQuiescenza()"><span class="ic">🪑</span><b>Quiescenza</b><small id="mt-quiesc-p">Comunica la cessazione dal servizio</small></button>
-      <button class="mt" data-solovvf onclick="richiestaLivello()"><span class="ic">⬆️</span><b>Livello di accesso</b><small id="pers-liv-p">Livello e ruoli: chiedi un cambio</small></button>
+      <button class="mt" data-solovvf onclick="richiestaLivello()"><span class="ic">🎖️</span><b>Livello e ruoli</b><small id="pers-liv-p">Chiedi un ruolo: ROP, ROR, Funzionario di Settore</small></button>
       <button class="mt" onclick="esci()"><span class="ic">🚪</span><b>Esci</b><small>Cambia utente su questo telefono</small></button>
     </div></div>
     <div id="liv-box"></div>
@@ -1613,24 +1613,60 @@ function schermataPersonale(tit) { W = null; mostra('v-persx'); $('sotto').textC
 // chi può decidere una richiesta: solo un livello superiore a quello chiesto (come betaChiDecide_ nello script)
 const chiDecide = l => l >= L_GEN ? 'un Super amministratore' : l >= L_DIR ? 'il Referente nazionale o un Super amministratore'
   : l >= 2 ? 'il Referente di Direzione, il Referente nazionale o un Super amministratore' : 'il Referente di Comando o un livello superiore';
-function richiestaLivello() {
-  if (altroEnte()) return toast("Gli utenti esterni (altri enti) non possono cambiare livello");
-  const box = schermataPersonale('Livello di accesso'), att = livBase(), scelte = [2, 4, 0].filter(l => l !== att), spetta = l => chiDecide(Math.max(l, att));
-  box.innerHTML = `<div class="conf-nomi" style="border-color:var(--gold)">
-    <b style="font-family:var(--ft);color:var(--gold)">🔐 Livello di accesso</b>
-    <p style="font-size:13.5px;margin:6px 0">Ora: <b>${esc(nomeLivello(UTENTE.livello || 0))}</b>${att > 0 && !UTENTE.token ? ' (attivo solo con la password)' : ''}.${UTENTE.richiesta ? ' Richiesta in attesa: <b>' + esc(LIVELLI[UTENTE.richiesta.livello]) + '</b>: decide ' + spetta(UTENTE.richiesta.livello) + '.' : ''}</p>
-    <div class="passo">Chiedi</div>
-    <select id="rl-liv" onchange="$('rl-chi').textContent=chiDecide(Math.max(+this.value,${att}))">${scelte.map(l => `<option value="${l}">${l > att ? '⬆️' : '⬇️'} ${LIVELLI[l]}${l ? '' : ' (restano i tuoi ruoli)'}</option>`).join('')}</select>
-    <div class="passo">Motivo (ruolo, incarico, disposizione…)</div><input type="text" id="rl-mot" placeholder="es. Istruttore SAF, ROP del Comando…">
-    <button class="btn oro pieno" style="width:100%;margin-top:10px" onclick="inviaRichiesta()">Invia la richiesta</button>
-    <div style="font-size:12px;color:var(--tenue);margin-top:6px">Ogni cambio, anche verso il basso, lo approva solo chi ha un <b>livello superiore</b> a quello che hai e a quello che chiedi: <b id="rl-chi">${spetta(scelte[0])}</b>.<br>ROP, ROR e Funzionario di Settore sono <b>ruoli</b>: si sommano al livello, anche più di uno, e li nomina il Referente da Gestione ruoli. All'approvazione ricevi una mail con il link per impostare la password.</div></div>`;
-  if (att >= L_SUPER) box.innerHTML = `<div class="avviso blu">🔐 Il tuo livello: <b>${esc(LIVELLI[att])}</b>. Non si cambia da qui.</div>`;
+// Livello e ruoli: il livello lo assegna chi sta sopra; il ruolo lo chiede chiunque (betaRuoloChiedi_ nello script)
+const RUOLI_CHIEDIBILI = [
+  { t: 'ROP – Responsabile Operativo Provinciale', ruolo: 'Responsabile Operativo Provinciale', reg: false },
+  { t: 'Funzionario di Settore (Comando)', ruolo: 'Funzionario di Settore', reg: false },
+  { t: 'ROR – Responsabile Operativo Regionale', ruolo: 'Responsabile Operativo Regionale', reg: true },
+  { t: 'Funzionario di Settore Regionale (Direzione)', ruolo: 'Funzionario di Settore', reg: true }];
+async function richiestaLivello() {
+  if (altroEnte()) return toast('Gli utenti esterni (altri enti) non hanno livelli o ruoli da cambiare');
+  if (!UTENTE.token) return entraConPassword();
+  schermataPersonale('Livello e ruoli').innerHTML = '<div class="vuoto-el">Carico…</div>';
+  try { await caricaMieiRuoli(); disegnaRichiestaRuolo(await apiPost({ a: 'ruoloMie' })); }
+  catch (e) { $('persx-corpo').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; }
 }
-async function inviaRichiesta() {
-  if (!$('rl-mot').value.trim()) return toast('Scrivi il motivo della richiesta');
-  try { attesa('Invio…'); await apiPost({ a: 'richiediLivello', nome: UTENTE.nome, comando: UTENTE.comando, livello: Number($('rl-liv').value), motivo: $('rl-mot').value }); attesa();
-    UTENTE.richiesta = { livello: Number($('rl-liv').value) }; lsSet(LS.utente, UTENTE); $('persx-corpo').innerHTML = '<div class="avviso verde">✅ Richiesta inviata. All\'approvazione ricevi una mail con il link per impostare la password.</div>'; }
-  catch (e) { attesa(); toast(e.message, 5000); }
+function disegnaRichiestaRuolo(j) {
+  const inDir = /^direzione/i.test(UTENTE.comando), voci = RUOLI_CHIEDIBILI.filter(x => x.reg || !inDir), ruoli = mieiRuoliTesto(), dir = j.direzione || 'la Direzione';
+  const chi = x => x.reg ? `il <b>Referente di Direzione</b> (${esc(dir)})` : `il <b>Referente di Comando</b> (${esc(UTENTE.comando)})`;
+  const ST = { 'IN ATTESA': ['b-domani', '⏳ in attesa'], APPROVATA: ['b-fut', '✅ approvata'], RIFIUTATA: ['b-oggi', '❌ non approvata'] };
+  $('persx-corpo').innerHTML = `<div class="conf-nomi">
+      <p style="margin:0 0 6px;font-size:14px">🔑 Il tuo livello: <b>${livTesto(livBase())}</b></p>
+      <p style="margin:0;font-size:14px">🎖️ ${ruoli.length === 1 ? 'Il tuo ruolo' : 'I tuoi ruoli'}: ${ruoli.map(x => `<b>${esc(x)}</b>`).join(', ') || 'nessuno'}</p>
+      <p class="nota" style="margin:10px 0 0">Il <b>livello</b> non si chiede: lo assegna direttamente chi ha un livello superiore (Referente di Direzione, Referente nazionale o Super amministratore). Il <b>ruolo</b> invece lo puoi chiedere qui: si somma al livello, che non cambia.</p></div>
+    ${j.richieste.length ? '<div class="sez-tit">Le tue richieste</div>' + j.richieste.map(x => `<div class="scheda"><div class="t"><h4>${esc(x.sigla)} · ${esc(x.settore)}</h4><span class="badge ${(ST[x.stato] || ['b-pass'])[0]}">${(ST[x.stato] || ['', esc(x.stato)])[1]}</span></div>
+      <div class="m">${esc(x.ente)} · chiesto il ${esc(new Date(x.il).toLocaleDateString('it-IT'))}${x.decisoDa ? '<br>Deciso da ' + esc(x.decisoDa) : ''}${x.risposta ? '<br>💬 ' + esc(x.risposta) : ''}</div>
+      ${x.stato === 'IN ATTESA' ? `<div class="riga-btn"><button class="btn grigio piccolo" data-rr-via="${esc(x.id)}">Ritira la richiesta</button></div>` : ''}</div>`).join('') : ''}
+    <div class="sez-tit">Chiedi un ruolo</div><div class="conf-nomi">
+      <div class="passo" style="margin-top:0">Ruolo</div><select id="rr-ruolo"><option value="">— Scegli —</option>${voci.map(x => `<option value="${RUOLI_CHIEDIBILI.indexOf(x)}">${esc(x.t)}</option>`).join('')}</select>
+      <div class="passo">Settore</div><select id="rr-sett"><option value="">— Scegli —</option>${(j.settori || []).map(x => `<option>${esc(x)}</option>`).join('')}</select>
+      <div class="passo">Motivo (incarico, disposizione…)</div><input type="text" id="rr-mot" maxlength="300" placeholder="es. Nominato con disposizione del Comando…">
+      <p class="nota" id="rr-chi" style="margin:8px 0">ROP e Funzionario di Settore li approva il Referente di Comando; ROR e Funzionario Regionale il Referente di Direzione.</p>
+      <button class="btn oro pieno" id="rr-ok" style="width:100%">📨 Invia la richiesta</button></div>`;
+  $('rr-ruolo').onchange = e => { const x = RUOLI_CHIEDIBILI[e.target.value]; if (e.target.value !== '') $('rr-chi').innerHTML = 'Decide ' + chi(x) + ' o un livello superiore. La risposta ti arriva per mail.'; };
+  const manda = async (dati, ok) => { try { attesa('Invio…'); const n = await apiPost(dati); attesa(); toast(ok, 6000); disegnaRichiestaRuolo(n); window.scrollTo(0, 0); } catch (e) { attesa(); toast(e.message, 6000); } };
+  $('rr-ok').onclick = () => { const k = $('rr-ruolo').value, x = RUOLI_CHIEDIBILI[k], st = $('rr-sett').value, mot = $('rr-mot').value.trim();
+    if (k === '' || !st) return toast('Scegli ruolo e settore'); if (!mot) return toast('Scrivi il motivo della richiesta');
+    manda({ a: 'ruoloChiedi', ruolo: x.ruolo, regionale: x.reg, settore: st, motivo: mot }, '📨 Richiesta inviata'); };
+  $('persx-corpo').querySelectorAll('[data-rr-via]').forEach(b => b.onclick = () => { if (confirm('Ritirare questa richiesta?')) manda({ a: 'ruoloAnnulla', id: b.dataset.rrVia }, 'Richiesta ritirata'); });
+}
+// Gestione ruoli: richieste da decidere (prima quelle che toccano a me)
+async function caricaRichiesteRuoli() {
+  const box = $('ruoli-rich'); if (!box) return;
+  let l = []; try { l = (await apiPost({ a: 'ruoloRichieste' })).richieste || []; } catch (e) { box.innerHTML = `<div class="avviso rosso">Richieste di ruolo: ${esc(e.message)}</div>`; return; }
+  const scheda = x => `<div class="scheda" style="border-color:var(--gold)"><div class="t"><h4>${esc(x.nome)}</h4><span class="badge b-domani">${esc(x.sigla)}</span></div>
+    <div class="m"><span class="cf-mono">${esc(x.cf)}</span> · ${esc(x.comando)}<br>Chiede: <b>${esc(x.sigla)} · ${esc(x.settore)}</b> per ${esc(x.ente)}<br>💬 ${esc(x.motivo)}</div>
+    ${x.attuale ? `<div class="avviso giallo" style="margin:8px 0 0">Adesso è <b>${esc(x.attuale)}</b>: approvando, ${esc(x.nome)} prende il suo posto.</div>` : ''}
+    <div class="riga-btn"><button class="btn verde pieno piccolo" data-rr-si="${esc(x.id)}">✅ Approva</button><button class="btn grigio piccolo" data-rr-no="${esc(x.id)}">Rifiuta</button></div></div>`;
+  const mie = l.filter(x => x.mia), altre = l.filter(x => !x.mia);
+  box.innerHTML = (mie.length ? `<div class="sez-tit">📨 Richieste di ruolo da decidere (${mie.length})</div>${mie.map(scheda).join('')}` : '') +
+    (altre.length ? `<details class="adm-gr"><summary>📨 Richieste che spettano ad altri Referenti <span class="alb-n">${altre.length}</span></summary>${altre.map(scheda).join('')}</details>` : '');
+  const decidi = async (id, ok, motivo) => { const x = l.find(y => y.id === id);
+    try { attesa('Salvo…'); await apiPost({ a: 'ruoloDecidi', id, ok, motivo }); attesa(); toast(ok ? `✅ ${x.nome}: ${x.sigla} · ${x.settore}` : 'Richiesta rifiutata', 5000); avvisiComando(true); if (ok) RUOLI_COM = x.ente; caricaRichiesteRuoli(); if (ok) caricaRuoli(); }
+    catch (e) { attesa(); toast(e.message, 7000); } };
+  box.querySelectorAll('[data-rr-si]').forEach(b => b.onclick = () => { const x = l.find(y => y.id === b.dataset.rrSi);
+    if (confirm(`Nominare ${x.nome} ${x.sigla} per ${x.settore} (${x.ente})?${x.attuale ? `\n\nPrende il posto di ${x.attuale}.` : ''}`)) decidi(x.id, true, ''); });
+  box.querySelectorAll('[data-rr-no]').forEach(b => b.onclick = () => { const m = prompt('Motivo del rifiuto (arriva per mail alla persona):'); if (m === null) return; if (!m.trim()) return toast('Scrivi il motivo del rifiuto'); decidi(b.dataset.rrNo, false, m.trim()); });
 }
 let UTENTI = [], ASSISTENZA = [], ADM_Q = '';
 async function apriAdmin() {
@@ -1683,12 +1719,12 @@ function disegnaAdmin() {
     <div class="m">${u.cf || u.turno ? [turnoHtml(u.turno), u.cf ? `<span class="cf-mono">${esc(u.cf)}</span>` : ''].filter(Boolean).join(' · ') + '<br>' : ''}${esc(u.comando)}${r ? `<br>${u.richiesta < u.livello ? '⬇️ chiede di scendere a' : '⬆️ chiede'} <b>${esc(LIVELLI[u.richiesta])}</b>${u.motivo ? ' — ' + esc(u.motivo) : ''}` : ''}</div>
     ${altroLiv(u) > max ? (r ? `<div class="avviso giallo" style="margin:8px 0 0">🔒 Serve un livello superiore: decide ${chiDecide(altroLiv(u))}.</div>` : '') : `${/^(comando|direzione)/i.test(String(u.comando).trim()) ? `<div class="riga-btn">${opz.length > 1 ? `${sel(u, i)}<button class="btn verde pieno piccolo" data-adm-ok="${i}">${r ? 'Approva' : 'Assegna'}</button>` : ''}<button class="btn oro piccolo" data-adm-ruoli="${i}">🎖️ Ruoli</button>${r ? `<button class="btn grigio piccolo" data-adm-no="${i}">Rifiuta</button>` : ''}</div>` : '<div class="nota" style="margin:4px 0">👤 Utente esterno: livello base, non modificabile</div>'}
       <div class="riga-btn" style="margin-top:6px"><button class="btn blu piccolo" data-adm-inv="${i}">📧 Invito password</button><button class="btn grigio piccolo" data-adm-pw="${i}">🔑 Password temporanea</button></div>`}</div>`;
-  $('adm-corpo').innerHTML = `<p class="intro" style="font-size:13px">Sei <b>${esc(nomeLivello(livEff()))}</b>: ${opz.length > 1 ? `puoi assegnare fino a <b>${esc(LIVELLI[opz[opz.length - 1]])}</b>${livEff() === L_DIR ? ' nella tua Direzione' : ''}` : 'nomini ROP, Funzionari di Settore e Staff del tuo Comando'}. I ruoli (🎖️ ROP, ROR, Funzionario di Settore) <b>si sommano</b> al livello, anche più di uno. Ogni cambio di livello, anche verso il basso, lo decide solo chi ha un livello superiore. Se l'utente non ha ancora la password, gli arriva in automatico la mail di invito.</p>
+  $('adm-corpo').innerHTML = `<p class="intro" style="font-size:13px">Sei <b>${esc(nomeLivello(livEff()))}</b>: ${opz.length > 1 ? `puoi assegnare fino a <b>${esc(LIVELLI[opz[opz.length - 1]])}</b>${livEff() === L_DIR ? ' nella tua Direzione' : ''}` : 'nomini ROP, Funzionari di Settore e Staff del tuo Comando'}. I ruoli (🎖️ ROP, ROR, Funzionario di Settore) <b>si sommano</b> al livello, anche più di uno. Il livello non si chiede: lo assegna o lo toglie direttamente chi ha un livello superiore. Le richieste di ruolo sono in <a href="#" onclick="apriRuoli();return false">Gestione ruoli</a>. Se l'utente non ha ancora la password, gli arriva in automatico la mail di invito.</p>
     ${ASSISTENZA.length ? `<div class="sez-tit" style="color:#ff8a80">🆘 Problemi di accesso (${ASSISTENZA.length})</div>` + ASSISTENZA.map((a, i) => `<div class="scheda" style="border-color:var(--ac)">
       <div class="t"><h4>${esc(a.nome)}</h4><span class="badge b-oggi">APERTA</span></div>
       <div class="m">${esc(a.comando)} · ${esc(new Date(a.data).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }))}<br>💬 ${esc(a.messaggio)}${a.contatto ? '<br>📞 ' + esc(a.contatto) : ''}</div>
       <div class="riga-btn"><button class="btn blu piccolo" data-as-inv="${i}">📧 Invito password</button><button class="btn grigio piccolo" data-as-pw="${i}">🔑 Password temporanea</button><button class="btn verde piccolo" data-as-ok="${i}">✓ Risolta</button></div></div>`).join('') : ''}
-    <div class="sez-tit">Richieste di livello (${rich.length})</div>${rich.map(u => riga(u, UTENTI.indexOf(u), true)).join('') || '<div class="vuoto-el" style="padding:12px">Nessuna richiesta</div>'}
+    ${rich.length ? `<div class="sez-tit">Vecchie richieste di livello (${rich.length})</div>${rich.map(u => riga(u, UTENTI.indexOf(u), true)).join('')}` : ''}
     <div class="sez-tit">Utenti</div>
     <div class="did-tab" style="margin:0 0 8px"><button type="button" data-adm-vista="livello" class="${ADM_VISTA !== 'comando' ? 'on' : ''}">🔑 Per livello</button><button type="button" data-adm-vista="comando" class="${ADM_VISTA === 'comando' ? 'on' : ''}">🏢 Per Comando</button></div>
     <p class="nota" style="margin:0 0 6px">${ADM_VISTA === 'comando' ? 'Raggruppati per Direzione e Comando; in ogni Comando dal livello più alto.' : 'Raggruppati per il livello <b>attuale</b> (prima della modifica): chi cambi resta nel suo gruppo finché non ricarichi.'}</p>
@@ -2825,7 +2861,7 @@ async function apriRuoli(da) {
   if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }
   const amb = ambitiGestibili();
   if (!RUOLI_COM || !amb.some(x => x.ambito === RUOLI_COM)) RUOLI_COM = (amb.find(x => x.ambito === UTENTE.comando) || amb[0] || {}).ambito || UTENTE.comando;
-  await loghiSettori; caricaRuoli();
+  await loghiSettori; caricaRichiesteRuoli(); caricaRuoli();
 }
 async function caricaRuoli() {
   const amb = ambitiGestibili(), box = $('ruoli-corpo'), dirs = amb.filter(x => x.livello === 'direzione'), coms = amb.filter(x => x.livello === 'comando');
@@ -3426,7 +3462,7 @@ function disegnaComando() {
     $('com-corpo').innerHTML = `<div class="area-pan" style="--c:var(--tf5f5f5);--cl:var(--tf5f5f5)"><div class="area-testa">🔒 Area Comando</div><div style="padding:14px">
       <p style="margin:0 0 10px;font-size:14px;line-height:1.5">Riservata a <b>ROP</b> e <b>Funzionari di Settore</b> (Archivio, Da confermare, Report Collettivo), ai <b>Referenti di Comando</b>, ai <b>Referenti di Direzione</b> e agli <b>amministratori</b>. Gli addestramenti di oggi si consultano da <b>Partecipa</b> (👁 Dove, chi e documenti).</p>
       <p style="margin:0 0 12px;color:var(--tenue);font-size:13px">Il tuo livello: <b>${esc(LIVELLI[l])}</b>${UTENTE.livello >= 2 && !UTENTE.token ? ' — hai un livello superiore: entra con la password per usarlo' : ''}.</p>
-      <div class="riga-btn">${UTENTE.livello >= 2 && !UTENTE.token ? `<button class="btn oro pieno" onclick="apriPassword(UTENTE.haPassword?'accedi':'codice')">🔑 Accedi con la password</button>` : `<button class="btn grigio" onclick="apriPersonale();richiestaLivello()">⬆️ Richiedi un livello superiore</button>`}</div></div></div>`;
+      <div class="riga-btn">${UTENTE.livello >= 2 && !UTENTE.token ? `<button class="btn oro pieno" onclick="apriPassword(UTENTE.haPassword?'accedi':'codice')">🔑 Accedi con la password</button>` : `<button class="btn grigio" onclick="apriPersonale();richiestaLivello()">🎖️ Chiedi un ruolo</button>`}</div></div></div>`;
     return;
   }
   const amb = l >= L_GEN ? 'tutti i Comandi e le Direzioni' : l === L_DIR ? 'i Comandi della tua Direzione' : esc(UTENTE.comando);
@@ -3737,7 +3773,7 @@ function siglaComando(c) {
   if (/^direzione/i.test(m[1])) return 'DIR-' + (REG[m[2]] || m[2].slice(0, 3).toUpperCase());
   return 'COM-' + (PROV[m[2]] || m[2].slice(0, 2).toUpperCase());
 }
-// LIVELLO (0, 2, 4, 5, 6: si chiede e si approva) e RUOLI (ROP, Funzionario, ROR, Staff, Referente di turno: si nominano) sono cose diverse e si sommano
+// LIVELLO (0, 2, 4, 5, 6: lo assegna chi sta sopra) e RUOLI (ROP, Funzionario, ROR: si chiedono o si nominano; Staff e Referente di turno: si nominano) sono cose diverse e si sommano
 const haRuoli = () => !!UTENTE && (MIEI_RUOLI.length > 0 || (UTENTE.livello || 0) > livBase() || !!UTENTE.refTurno);
 function mieiRuoliTesto() {
   const out = [...new Set(MIEI_RUOLI.map(x => siglaRuolo(x, x.regionale)))];
@@ -3765,15 +3801,16 @@ function apriLivRapido(ev) {
   pop.innerHTML = `<div class="tit">${esc(UTENTE.comando)}</div>
     <div class="lr"><small>🔑 Il tuo livello</small><b>${livTesto(base)}</b></div>
     <div class="lr"><small>🎖️ ${ruoli.length === 1 ? 'Il tuo ruolo' : 'I tuoi ruoli'}</small>${ruoli.map(x => `<b>${esc(x)}</b>`).join('') || '<span>nessuno</span>'}</div>
-    <p class="lr-nota">Il <b>livello</b> si chiede e viene approvato; i <b>ruoli</b> li assegna chi gestisce il Comando o la Direzione. Si sommano.</p>` +
+    <p class="lr-nota">Il <b>livello</b> lo assegna chi ha un livello superiore; il <b>ruolo</b> lo puoi chiedere tu. Si sommano.</p><button data-ruolo-chiedi="1">🎖️ Chiedi un ruolo</button>` +
     (UTENTE.refTurno ? '<button data-mioturno="1">🕐 Il mio turno</button>' : '') +
     (vero ? `<div class="tit">👁 Vedi il sito come</div>${v(vero, '✅ Te stesso (livello' + (ruoli.length ? ' e ruoli' : '') + ')')}` +
       (livSotto.length ? `<div class="tit sub">Un altro livello</div>${livSotto.map(k => v(k, `${livTesto(k)}${!base && ruoli.length ? ' (senza i tuoi ruoli)' : ''}`)).join('')}` : '') +
-      (ruoSotto.length ? `<div class="tit sub">Un ruolo</div>${ruoSotto.map(k => v(k, esc(LIVELLI[k]))).join('')}` : '') : '<div class="tit sub">Per un livello superiore: Area personale → Livello di accesso.</div>') +
+      (ruoSotto.length ? `<div class="tit sub">Un ruolo</div>${ruoSotto.map(k => v(k, esc(LIVELLI[k]))).join('')}` : '') : '') +
     (vero >= L_SUPER ? `<div class="tit">Comando</div><button data-fitt="1">🎭 ${UTENTE.comandoReale ? 'Sede fittizia: ' + esc(UTENTE.comando) + ' · cambia' : 'Sede fittizia (lavora come in un altro Comando)'}</button>${UTENTE.comandoReale ? `<button data-reale="1">↩ Torna alla sede reale (${esc(UTENTE.comandoReale)})</button>` : ''}<button data-est="1">👤 Vista utente non VVF</button>` : '');
   const r = $('liv-rapido').getBoundingClientRect();
   pop.hidden = false; pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = Math.max(8, Math.min(r.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + 'px';
   pop.querySelectorAll('[data-fitt]').forEach(x => x.onclick = () => { pop.hidden = true; scegliSedeFittizia(); });
+  pop.querySelectorAll('[data-ruolo-chiedi]').forEach(x => x.onclick = () => { pop.hidden = true; richiestaLivello(); });
   pop.querySelectorAll('[data-mioturno]').forEach(x => x.onclick = () => { pop.hidden = true; apriMioTurno(); });
   pop.querySelectorAll('[data-est]').forEach(x => x.onclick = () => { pop.hidden = true; entraVistaEsterno(); });
   pop.querySelectorAll('[data-reale]').forEach(x => x.onclick = () => { pop.hidden = true; tornaSedeReale(); });
@@ -3826,7 +3863,7 @@ function apriPersonale() {
   { const av = avvisiExtra(); if (av.length) $('pers-card').insertAdjacentHTML('beforeend', `<div class="avviso rosso" style="grid-column:1/-1;margin:10px 0 0;cursor:pointer" onclick="aggiornaDati()">⚠️ ${av.map(esc).join('<br>⚠️ ')}<br><small>Tocca per aggiornare in <b>I miei dati</b></small></div>`); }
   $('pers-lib').href = 'reportindividuale.html?solo=1&nome=' + encodeURIComponent(UTENTE.nome + (UTENTE.cf ? ' - ' + UTENTE.cf : ''));
   $('pers-pwd-p').textContent = UTENTE.token ? 'Cambia la password' : UTENTE.haPassword ? 'Accedi con la password' : 'Crea la password';
-  $('pers-liv-p').textContent = UTENTE.richiesta ? 'Richiesta in attesa: ' + LIVELLI[UTENTE.richiesta.livello] : (UTENTE.livello > 0 && !UTENTE.token ? LIVELLI[UTENTE.livello] + ' (serve la password)' : 'Livello e ruoli: chiedi un cambio');
+  $('pers-liv-p').textContent = UTENTE.livello > 0 && !UTENTE.token ? LIVELLI[UTENTE.livello] + ' (serve la password)' : 'Chiedi un ruolo: ROP, ROR, Funzionario di Settore';
   $('liv-box').innerHTML = '';
 }
 // turno e salto: obbligatori per il personale VVF (pallino di notifica finché mancano)
@@ -4108,19 +4145,20 @@ async function avvisiComando(forza) {
   mostraAvvisiComando();
 }
 function mostraAvvisiComando() {   // numero in rosso sul tasto Area Comando e sulla voce giusta (riquadri, menu ☰, tendina, preferiti), più il riepilogo in cima all'area
-  const dc = COM_AVVISI.daConfermare || 0, at = COM_AVVISI.attestati || 0, tr = COM_AVVISI.trasferimenti || 0, tot = dc + at + tr;
+  const dc = COM_AVVISI.daConfermare || 0, at = COM_AVVISI.attestati || 0, tr = COM_AVVISI.trasferimenti || 0, ru = COM_AVVISI.ruoli || 0, tot = dc + at + tr + ru;
   const segna = (sel, n, tit) => document.querySelectorAll(sel).forEach(e => { e.classList.toggle('notifica', !!n); if (n) e.dataset.num = n > 99 ? '99+' : n; else delete e.dataset.num; if (tit != null) e.title = tit; });
   segna('.mt[onclick="apriDaConfermare()"], [data-click="apriDaConfermare()"]', dc);
   segna('.mt[onclick="apriAttestati()"], [data-click="apriAttestati()"]', at);
   segna('.mt[onclick="apriPersonaleComando()"], [data-click="apriPersonaleComando()"]', tr);
-  const tit = [dc ? dc + (dc === 1 ? ' registrazione' : ' registrazioni') + ' da confermare' : '', at ? at + (at === 1 ? ' attestato' : ' attestati') + ' da scaricare' : '', tr ? tr + (tr === 1 ? ' trasferimento' : ' trasferimenti') + ' da decidere' : ''].filter(Boolean).join(' · ');
+  segna('.mt[onclick="apriAccessi()"], [data-click="apriAccessi()"], .mt[onclick="apriRuoli()"], [data-click="apriRuoli()"]', ru);
+  const tit = [dc ? dc + (dc === 1 ? ' registrazione' : ' registrazioni') + ' da confermare' : '', at ? at + (at === 1 ? ' attestato' : ' attestati') + ' da scaricare' : '', tr ? tr + (tr === 1 ? ' trasferimento' : ' trasferimenti') + ' da decidere' : '', ru ? ru + (ru === 1 ? ' ruolo chiesto' : ' ruoli chiesti') + ' da decidere' : ''].filter(Boolean).join(' · ');
   segna('#nav-com, #nav [data-n=com], #tendina .t-btn[data-tn=com], .m-grp.area-com > summary', tot, tit);
   const t1 = document.querySelector('.mt[onclick="apriDaConfermare()"] small'), t2 = document.querySelector('.mt[onclick="apriAttestati()"] small');
   if (t1) t1.textContent = dc ? '🔴 ' + dc + ' da confermare' : 'Addestramenti individuali e interventi';
   if (t2) t2.textContent = at ? '🔴 ' + at + ' da scaricare' : 'Altri enti, da far firmare al Comandante';
   const box = $('com-avvisi'); if (!box) return;
   const riga = (n, ic, uno, piu, f) => n ? `<button type="button" class="btn grigio" style="width:100%;margin-top:8px;text-align:left" onclick="${f}">${ic} <b>${n}</b> ${n === 1 ? uno : piu} ›</button>` : '';
-  box.innerHTML = tot && livEff() >= 1 ? `<div class="avviso rosso"><div style="text-align:left">🔴 <b>Da fare in Area Comando</b></div>${riga(dc, '✅', 'registrazione da confermare', 'registrazioni da confermare', 'apriDaConfermare()')}${riga(at, '📜', 'attestato da scaricare', 'attestati da scaricare', 'apriAttestati()')}${riga(tr, '🔁', 'trasferimento da decidere', 'trasferimenti da decidere', 'apriPersonaleComando()')}</div>` : '';
+  box.innerHTML = tot && livEff() >= 1 ? `<div class="avviso rosso"><div style="text-align:left">🔴 <b>Da fare in Area Comando</b></div>${riga(dc, '✅', 'registrazione da confermare', 'registrazioni da confermare', 'apriDaConfermare()')}${riga(at, '📜', 'attestato da scaricare', 'attestati da scaricare', 'apriAttestati()')}${riga(tr, '🔁', 'trasferimento da decidere', 'trasferimenti da decidere', 'apriPersonaleComando()')}${riga(ru, '🎖️', 'richiesta di ruolo da decidere', 'richieste di ruolo da decidere', 'apriRuoli()')}</div>` : '';
 }
 setInterval(() => avvisiComando(true), 5 * 60000);
 function aggiornaNotifiche() {
@@ -4295,12 +4333,6 @@ const EXTRA_CONDIZIONATI = [
       scelte: ['Abruzzo', 'Basilicata', 'Calabria', 'Campania', 'Emilia-Romagna', 'Friuli Venezia Giulia', 'Lazio', 'Liguria', 'Lombardia', 'Marche', 'Molise', 'Piemonte', 'Puglia', 'Sardegna', 'Sicilia', 'Toscana', 'Trentino-Alto Adige', 'Umbria', "Valle d'Aosta", 'Veneto'].map(v => ({ v })),
       cond: { padre: 'dopo', re: '^(?!\\s*vigili del fuoco)\\S' } },
     { id: 'x_provincia', tipo: 'TEXT', titolo: 'Provincia in cui opera', obbl: true, extra: true, aiuto: 'Nome o sigla (es. Forlì-Cesena, FC).', cond: { padre: 'dopo', re: '^(?!\\s*vigili del fuoco)\\S' } }
-  ] },
-  { modulo: 'profilazione', dopo: /e-?mail/i, items: [
-    { id: 'x_livello', tipo: 'LIST', titolo: 'Livello di accesso richiesto', obbl: false, extra: true,
-      aiuto: 'Utente ordinario: registri le tue attività. Per pianificare o gestire il Comando chiedi un livello superiore: lo approva un Referente o un amministratore e ti arriva una mail per impostare la password.',
-      scelte: ['Utente ordinario', 'Referente di Comando', 'Referente di Direzione'].map(v => ({ v })) },
-    { id: 'x_motivo', tipo: 'TEXT', titolo: 'Motivo della richiesta', obbl: true, extra: true, aiuto: 'Ruolo o incarico (es. Istruttore SAF, ROP, ROR…)', cond: { padre: 'x_livello', re: 'referente' } }
   ] },
   // Corsi a sé del SAF: le ore contano nel Basico di chi non ha il corso solo con questa spunta
   { modulo: 'piano', dopo: /tipologia addestramento/i, items: [
@@ -4555,9 +4587,9 @@ function nomeModo(m) { return { pianifica: 'Pianificazione', concludi: 'Conclusi
 function serve(min) {
   if (livEff() >= min) return true;
   const conPw = UTENTE.livello >= min && !UTENTE.token;
-  const msg = conPw ? `Per questa funzione accedi con la password (${LIVELLI[UTENTE.livello]}).` : `Serve il livello "${LIVELLI[min]}". Puoi richiederlo qui sotto.`;
+  const msg = conPw ? `Per questa funzione accedi con la password (${LIVELLI[UTENTE.livello]}).` : `Serve il livello "${LIVELLI[min]}". ${min === 1 || min === 3 ? 'È un ruolo: puoi chiederlo qui sotto.' : 'Il livello lo assegna chi ha un livello superiore.'}`;
   apriPersonale();
-  $('liv-box').innerHTML = `<div class="avviso giallo">🔒 ${esc(msg)}<div class="riga-btn" style="margin-top:8px">${conPw ? `<button class="btn oro pieno piccolo" onclick="apriPassword(UTENTE.haPassword?'accedi':'crea')">🔑 Accedi con password</button>` : `<button class="btn oro pieno piccolo" onclick="richiestaLivello()">⬆️ Richiedi il livello</button>`}</div></div>`;
+  $('liv-box').innerHTML = `<div class="avviso giallo">🔒 ${esc(msg)}<div class="riga-btn" style="margin-top:8px">${conPw ? `<button class="btn oro pieno piccolo" onclick="apriPassword(UTENTE.haPassword?'accedi':'crea')">🔑 Accedi con password</button>` : `<button class="btn oro pieno piccolo" onclick="richiestaLivello()">🎖️ Livello e ruoli</button>`}</div></div>`;
   return false;
 }
 function apriAttivita() { W = null; mostra('v-attivita'); $('sotto').textContent = 'Attività'; }
@@ -6228,9 +6260,6 @@ async function invia() {
       const ts = turnoDa(W);
       const u = utenteDaProfilazione(W) || UTENTE;
       if (u && (ts.turno || ts.regione)) { Object.assign(u, ts); apiPost(Object.assign({ a: 'salvaProfilo', nome: u.nome, comando: u.comando }, ts)).catch(e => toast('Turno non salvato: ' + e.message, 5000)); }
-      const lv = tutteItems(W).find(i => /^x_livello/.test(i.id)), mv = tutteItems(W).find(i => /^x_motivo/.test(i.id));
-      const k = lv ? LIVELLI.indexOf(W.risposte[lv.id] || '') : -1;
-      if (u && k > 0) { u.richiesta = { livello: k }; apiPost({ a: 'richiediLivello', nome: u.nome, comando: u.comando, livello: k, motivo: mv ? W.risposte[mv.id] || '' : '' }).catch(e => toast('Richiesta non inviata: ' + e.message, 5000)); }
     }
     if (W.m === 'profilazione' && UTENTE && !W.perConto) { const u = utenteDaProfilazione(W); if (u) { UTENTE = Object.assign({}, UTENTE, u, turnoDa(W)); lsSet(LS.utente, UTENTE); } }
     if (W.m === 'profilazione' && !UTENTE) {

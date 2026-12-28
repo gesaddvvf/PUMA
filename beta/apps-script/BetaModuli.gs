@@ -147,6 +147,11 @@ function doPost(e) {
       case 'richiediAttestato': return betaRichiediAttestato_(d);
       case 'salvaDestinatari': return betaSalvaDestinatari_(d);
       case 'nominaRuolo': return betaNominaRuolo_(d);
+      case 'ruoloMie': return betaRicRMie_(betaRichiedi_(d.token, 0));
+      case 'ruoloChiedi': return betaRuoloChiedi_(d);
+      case 'ruoloAnnulla': return betaRuoloAnnulla_(d);
+      case 'ruoloRichieste': return { richieste: betaRicRElenco_(betaRichiedi_(d.token, 2)) };
+      case 'ruoloDecidi': return betaRuoloDecidi_(d);
       case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
       case 'salvaExtra': { const a = betaRichiedi_(d.token, 0); return betaSalvaExtra_(a.nome, a.comando, d.extra); }
       case 'mieiRuoli': { const a = betaRichiedi_(d.token, 0); let rt = null; try { rt = betaRefTurno_(a.nome, a.comando); } catch (e) {} return { ruoli: betaRuoliUtente_(a), settori: betaSettori_(), tipologie: betaTipologiePerSettore_(), refTurno: rt }; }
@@ -1211,7 +1216,8 @@ function betaAvvisiComando_(d) {
   try { dc = (betaDaConfermare_(d).eventi || []).length; } catch (e) {}
   try { at = (betaAttestatiPiani_(d).piani || []).reduce((t, p) => t + (p.daScaricare || 0), 0); } catch (e) {}
   let tr = 0; try { if (a.livello >= 2) tr = betaTrasfElenco_(a, String(a.comando).trim()).ricevute.length; } catch (e) {}   // trasferimenti chiesti da altri Comandi
-  const o = { daConfermare: dc, attestati: at, trasferimenti: tr }; c.put(k, JSON.stringify(o), 300); return o;
+  let ru = 0; try { if (a.livello >= 2) ru = betaRicRElenco_(a).filter(x => x.mia).length; } catch (e) {}   // ruoli chiesti
+  const o = { daConfermare: dc, attestati: at, trasferimenti: tr, ruoli: ru }; c.put(k, JSON.stringify(o), 300); return o;
 }
 function betaPuoCancellareTutto_(a, ev) {   // Super amministratore, Referente di Comando / Direzione / nazionale (non ROR)
   if (a.livello >= BETA_SUPER) return true;
@@ -2388,16 +2394,9 @@ function betaImpostaPassword_(d) {
   } finally { lock.releaseLock(); }
   return Object.assign({ token: betaFirma_(d.nome, d.comando) }, betaStatoUtente_(d.nome, d.comando));
 }
-// ---- richiesta di livello superiore (anche senza password: si decide dopo)
 const betaEsterno_ = comando => !!comando && !/^(comando|direzione)/i.test(String(comando).trim());   // utente esterno (altri enti): livello 0 fisso
-function betaRichiediLivello_(d) {
-  const liv = Number(d.livello);
-  if (betaEsterno_(d.comando) || betaQuiescente_(d.nome, d.comando)) throw new Error('Gli utenti esterni (altri enti) e il personale in quiescenza non possono cambiare livello');
-  if ([0, 2, BETA_DIR, BETA_GEN].indexOf(liv) < 0) throw new Error('ROP, ROR e Funzionario di Settore non si chiedono come livello: li nomina il Referente da Gestione ruoli');
-  const u = betaTrovaUtente_(d.nome, d.comando, true);
-  if (liv === betaLivelloFoglio_(d.nome, u.r)) throw new Error('Hai già questo livello');   // si può chiedere anche di scendere: decide sempre chi è sopra
-  u.sh.getRange(u.riga, 4, 1, 3).setValues([[liv, String(d.motivo || '').slice(0, 300), new Date()]]);
-  return { richiesta: liv };
+function betaRichiediLivello_() {   // dal 28/12/2026 il livello non si chiede più (pagine vecchie ancora aperte)
+  throw new Error('Il livello non si chiede: lo assegna direttamente chi ha un livello superiore. Puoi chiedere un ruolo da Area personale → Livello e ruoli (ricarica la pagina)');
 }
 // ---- gestione (Referenti e Super amministratori)
 // codice fiscale e qualifica per nome+Comando (da Elenco_Filtrato), per le schermate di gestione (livelli, ruoli)
@@ -2887,6 +2886,117 @@ function betaNominaRuolo_(d) {
     sh.appendRow(r); log(p.tutto);
     return { ok: true, nominato: p.tutto.split(' - ')[0] };
   } finally { lock.releaseLock(); CacheService.getScriptCache().remove('matrRuoli'); }
+}
+
+// ================= RICHIESTA DI UN RUOLO =================
+// Il LIVELLO non si chiede: lo assegna direttamente chi ha un livello superiore. Il RUOLO invece lo può chiedere qualsiasi VVF:
+// ROP e Funzionario di Settore del Comando → decide il Referente di Comando; ROR e Funzionario di Settore Regionale → il Referente di Direzione
+// (sempre anche un livello superiore). All'approvazione è la stessa nomina di Gestione ruoli.
+const BETA_RICR_COL = ['ID', 'Chiesto il', 'Nominativo', 'Codice fiscale', 'Comando', 'Ente', 'Ruolo', 'Settore', 'Motivo', 'Stato', 'Deciso da', 'Deciso il', 'Risposta'];
+function betaFoglioRicR_() { return betaFoglio_('BETA_Richieste_Ruoli', BETA_RICR_COL); }
+function betaRicRRighe_() {
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Richieste_Ruoli'); if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, BETA_RICR_COL.length).getValues().map((r, i) => ({ r, riga: i + 2 }));
+}
+const betaRicRNome_ = (ruolo, ente) => ruolo === 'Funzionario di Settore' ? 'Funzionario di Settore' + (/^direzione/i.test(ente) ? ' Regionale' : '') : ruolo === 'Responsabile Operativo Regionale' ? 'ROR' : 'ROP';
+const betaRicRPulisci_ = x => String(x || '').replace(/^[=+\-@]/, "'").trim().slice(0, 300);
+function betaRicROggetto_(x) { const r = x.r, iso = v => v instanceof Date ? v.toISOString() : '';
+  return { id: r[0], il: iso(r[1]), nome: r[2], cf: r[3], comando: r[4], ente: r[5], ruolo: r[6], sigla: betaRicRNome_(r[6], r[5]), settore: r[7], motivo: r[8], stato: r[9], decisoDa: r[10], decisoIl: iso(r[11]), risposta: r[12] }; }
+function betaRicRAttuale_(m, ente, ruolo, settore) {   // chi ha adesso quel ruolo
+  const col = m[0].findIndex(x => String(x).trim() === ente), r = col < 2 ? null : m.slice(1).find(r => r[0] === ruolo && r[1] === settore);
+  return r ? String(r[col] || '').split('\n').map(x => x.trim()).filter(Boolean)[0] || '' : '';
+}
+function betaRicRReferenti_(ente) {   // [nome, comando] dei Referenti che decidono per quell'ente
+  const dir = /^direzione/i.test(ente);
+  return betaFoglioUtenti_().getDataRange().getValues().slice(1).filter(r => { const l = Number(r[2]) || 0, c = String(r[1]).trim();
+    return dir ? l === BETA_DIR && (c === ente || betaDirezione_(c) === ente) : l === 2 && c === ente; }).map(r => [String(r[0]).trim(), String(r[1]).trim()]);
+}
+function betaRicRMail_(dest, oggetto, testo) {
+  const u = dest.filter((x, i, l) => BETA_EMAIL_RE.test(String(x || '')) && l.indexOf(x) === i); if (!u.length) return 0;
+  MailApp.sendEmail({ to: u.join(','), subject: 'P.U.M.A. - ' + oggetto, body: testo + '\n\n' + BETA_URL_PAGINA + '\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti' });
+  return u.length;
+}
+function betaRicRMie_(a) {   // le proprie: in attesa, o decise negli ultimi 30 giorni
+  const lim = Date.now() - 30 * 864e5;
+  return { richieste: betaRicRRighe_().filter(x => x.r[2] === a.nome && x.r[4] === a.comando && (x.r[9] === 'IN ATTESA' || (x.r[9] !== 'ANNULLATA' && x.r[11] instanceof Date && x.r[11].getTime() > lim))).reverse().map(betaRicROggetto_),
+    settori: betaSettori_(), direzione: /^direzione/i.test(a.comando) ? a.comando : betaDirezione_(a.comando) };
+}
+function betaRuoloChiedi_(d) {   // { ruolo, regionale, settore, motivo }
+  const a = betaRichiedi_(d.token, 0);
+  if (betaEsterno_(a.comando) || betaQuiescente_(a.nome, a.comando)) throw new Error('Gli utenti esterni (altri enti) e il personale in quiescenza non possono avere ruoli');
+  const ruolo = String(d.ruolo || ''), settore = String(d.settore || ''), motivo = betaRicRPulisci_(d.motivo), reg = ruolo === 'Responsabile Operativo Regionale' || (ruolo === 'Funzionario di Settore' && !!d.regionale);
+  if (['Funzionario di Settore', 'Responsabile Operativo Provinciale', 'Responsabile Operativo Regionale'].indexOf(ruolo) < 0) throw new Error('Scegli il ruolo');
+  const ente = reg ? (/^direzione/i.test(a.comando) ? a.comando : betaDirezione_(a.comando)) : a.comando;
+  if (!ente) throw new Error('Direzione di ' + a.comando + ' non trovata');
+  if (!reg && /^direzione/i.test(ente)) throw new Error('In Direzione si chiede ROR o Funzionario di Settore Regionale');
+  const m = betaMatriceFresca_();
+  if (!m.slice(1).some(r => r[0] === ruolo && r[1] === settore)) throw new Error('Scegli il settore');
+  if (!motivo) throw new Error('Scrivi il motivo della richiesta');
+  const p = betaPersonaRuolo_(a.nome, a.comando); if (!p) throw new Error('Non risulti nel personale di ' + a.comando + ': completa la Profilazione');
+  const trovate = ((betaPersone_().comandi || []).find(c => c.comando === a.comando) || { persone: [] }).persone.filter(x => x[0] === a.nome), io = trovate.find(x => a.k && x[3] === a.k) || (trovate.length === 1 ? trovate[0] : null);
+  const cf = String((io && io[5]) || '').trim().toUpperCase(); if (!cf) throw new Error('Codice fiscale non trovato: controlla I miei dati');
+  if (betaRicRAttuale_(m, ente, ruolo, settore).toUpperCase().indexOf(cf) >= 0) throw new Error('Hai già questo ruolo');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000); let id;
+  try {
+    const mie = betaRicRRighe_().filter(x => x.r[9] === 'IN ATTESA' && String(x.r[3]) === cf);
+    if (mie.some(x => x.r[5] === ente && x.r[6] === ruolo && x.r[7] === settore)) throw new Error('Hai già chiesto questo ruolo: è in attesa');
+    if (mie.length >= 5) throw new Error('Hai già 5 richieste in attesa: ritirane una prima');
+    id = 'RU-' + Utilities.getUuid().slice(0, 8).toUpperCase();
+    betaFoglioRicR_().appendRow([id, new Date(), a.nome, cf, a.comando, ente, ruolo, settore, motivo, 'IN ATTESA', '', '', '']);
+  } finally { lock.releaseLock(); }
+  const cosa = betaRicRNome_(ruolo, ente) + ' · ' + settore + ' (' + ente + ')';
+  betaRegistro_(a, 'RUOLO CHIESTO', id, 'ruoli', a.nome + ' · ' + cosa + ' · ' + motivo);
+  try {
+    const testo = a.nome + ' (' + a.comando + ') chiede il ruolo di ' + cosa + '.\nMotivo: ' + motivo + '\n\nLa richiesta si approva o si rifiuta in P.U.M.A.: Area Comando → Livelli e ruoli → Gestione ruoli.';
+    let n = betaRicRMail_(betaRicRReferenti_(ente).map(x => betaEmailDaNome_(x[0], x[1])), 'richiesta di ruolo: ' + a.nome, testo);
+    const dir = betaDirezione_(ente);   // Comando senza Referente: decide la Direzione
+    if (!n && !reg && dir) n = betaRicRMail_(betaRicRReferenti_(dir).map(x => betaEmailDaNome_(x[0], x[1])), 'richiesta di ruolo: ' + a.nome, testo);
+    if (!n) betaRicRMail_(BETA_SUPER_ADMIN.map(x => betaEmailDaNome_(x, '')), 'richiesta di ruolo: ' + a.nome, testo);
+  } catch (e) { Logger.log('Mail richiesta ruolo: ' + e); }
+  return Object.assign({ ok: true }, betaRicRMie_(a));
+}
+// Richieste che la persona può decidere. mia = tocca proprio a lei: Referente dell'ente, oppure chi sta sopra se l'ente non ne ha
+function betaRicRElenco_(a) {
+  const v = betaRicRRighe_().filter(x => x.r[9] === 'IN ATTESA' && betaPuoTrasf_(a, String(x.r[5])) && betaInComando_(x.r[2], String(x.r[3]), x.r[4])); if (!v.length) return [];
+  const m = betaMatriceFresca_(), refs = {}, ha = e => e in refs ? refs[e] : (refs[e] = betaRicRReferenti_(e).length > 0);
+  return v.map(x => { const o = betaRicROggetto_(x), dirEnte = /^direzione/i.test(o.ente), dir = dirEnte ? o.ente : betaDirezione_(o.ente);
+    o.attuale = betaRicRAttuale_(m, o.ente, o.ruolo, o.settore).split(' - ')[0];
+    o.mia = !dirEnte && ha(o.ente) ? a.base === 2 && a.comando === o.ente : ha(dir) ? a.base === BETA_DIR : a.base >= BETA_GEN;
+    return o; });
+}
+function betaRuoloDecidi_(d) {   // { id, ok, motivo }
+  const a = betaRichiedi_(d.token, 2), risposta = betaRicRPulisci_(d.motivo), lock = LockService.getScriptLock(); let r;
+  const segna = (riga, v) => { const sh = betaFoglioRicR_(); sh.getRange(riga, 10, 1, 4).setValues([v]); SpreadsheetApp.flush(); };
+  lock.waitLock(20000);
+  try {
+    const x = betaRicRRighe_().find(x => x.r[0] === d.id); if (!x) throw new Error('Richiesta non trovata');
+    r = x.r; if (r[9] !== 'IN ATTESA') throw new Error('Richiesta già ' + String(r[9]).toLowerCase());
+    if (!betaPuoTrasf_(a, String(r[5]))) throw new Error('🔒 Decide il Referente di ' + r[5] + ' (o un livello superiore)');
+    if (!d.ok && !risposta) throw new Error('Scrivi il motivo del rifiuto');
+    if (d.ok) {   // si nomina per nome: deve essere proprio la persona che l'ha chiesto (omonimi)
+      const p = betaPersonaRuolo_(r[2], String(r[5]));
+      if (!p || p.tutto.toUpperCase().indexOf(String(r[3])) < 0) throw new Error(r[2] + ' non risulta più in ' + r[5] + ', o c\'è un omonimo: usa Gestione ruoli');
+    }
+    segna(x.riga, [d.ok ? 'APPROVATA' : 'RIFIUTATA', a.nome, new Date(), risposta]);
+  } finally { lock.releaseLock(); }
+  if (d.ok) {
+    try { betaNominaRuolo_({ token: d.token, comando: r[5], ruolo: r[6], settore: r[7], nome: r[2] }); }
+    catch (e) { if (!/ha già questo ruolo/.test(String(e.message))) { const x = betaRicRRighe_().find(x => x.r[0] === d.id); if (x) segna(x.riga, ['IN ATTESA', '', '', '']); throw e; } }   // non riuscita: la richiesta resta aperta
+  }
+  const cosa = betaRicRNome_(r[6], r[5]) + ' · ' + r[7] + ' (' + r[5] + ')';
+  betaRegistro_(a, d.ok ? 'RUOLO APPROVATO' : 'RUOLO RIFIUTATO', r[0], 'ruoli', r[2] + ' · ' + cosa + (risposta ? ' · ' + risposta : ''));
+  try { betaRicRMail_([betaEmailDaNome_(r[2], r[4])], 'ruolo ' + (d.ok ? 'approvato' : 'non approvato'), 'Ciao ' + r[2] + ',\n\n' + (d.ok ? a.nome + ' ha approvato la tua richiesta: ora hai il ruolo di ' + cosa + '. Il tuo livello non cambia. Riapri P.U.M.A. per vederlo.' : 'la tua richiesta per il ruolo di ' + cosa + ' non è stata approvata da ' + a.nome + '.\nMotivo: ' + risposta)); } catch (e) { Logger.log('Mail ruolo: ' + e); }
+  return { ok: true };
+}
+function betaRuoloAnnulla_(d) {
+  const a = betaRichiedi_(d.token, 0), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const x = betaRicRRighe_().find(x => x.r[0] === d.id); if (!x || x.r[9] !== 'IN ATTESA') throw new Error('Richiesta non più in attesa');
+    if (x.r[2] !== a.nome || x.r[4] !== a.comando) throw new Error('🔒 La ritira solo chi l\'ha fatta');
+    betaFoglioRicR_().getRange(x.riga, 10, 1, 3).setValues([['ANNULLATA', a.nome, new Date()]]);
+  } finally { lock.releaseLock(); }
+  betaRegistro_(a, 'RUOLO: RICHIESTA RITIRATA', d.id, 'ruoli', a.nome);
+  return Object.assign({ ok: true }, betaRicRMie_(a));
 }
 
 // ruoli (Funzionario di Settore, ROP, ROR, Staff) dell'utente nel proprio Comando, dalla tabella RESPONSABILI_COMANDO
