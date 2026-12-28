@@ -843,6 +843,94 @@
 ],
 "Si lavora calmi, concentrati e con buona visibilità.",
 "ARB"
+],
+[
+"A che cosa serve un ancoraggio di frazionamento?",
+[
+"A dividere la linea su corda fissa in più segmenti",
+"A collegare la barella alla corda di calata e recupero",
+"A unire due corde di diametro diverso",
+"A recuperare la corda doppia dal basso"
+],
+"Così si escludono i tratti di corda esposti ad abrasione o taglio (scheda 18).",
+"BAS"
+],
+[
+"Quando serve un frazionamento lungo la linea di progressione?",
+[
+"Quando la corda tocca elementi abrasivi o taglienti",
+"Quando la corda di sicura è troppo corta",
+"Quando manca il nodo di fine corda",
+"Quando si scende in corda doppia fino a terra"
+],
+"Lo indica la scheda 18; sulle linee lunghe riduce anche l'effetto elastico della corda.",
+"BAS"
+],
+[
+"Su linee molto lunghe, quale altro vantaggio dà il frazionamento?",
+[
+"Riduce l'effetto elastico della corda",
+"Aumenta il carico di rottura della corda",
+"Rende inutile la corda di sicura",
+"Evita di usare il discensore"
+],
+"Con segmenti più corti la progressione è più agevole (scheda 18).",
+"BAS"
+],
+[
+"Durante tutto il superamento di un frazionamento, che cosa deve essere sempre inserito nell'ancoraggio?",
+[
+"Il cordino di posizionamento",
+"Il pedale della maniglia",
+"Il bloccante ventrale",
+"La corda di sicura del collega"
+],
+"È la prima avvertenza della scheda 36.",
+"BAS"
+],
+[
+"Quanti operatori possono impegnare lo stesso tratto di corda che si vuole raggiungere superando un frazionamento?",
+[
+"Nessun altro: il tratto deve essere libero",
+"Un altro, se è fermo sul discensore",
+"Due, se hanno la corda di sicura",
+"Non c'è un limite"
+],
+"Prima di passare si controlla che la corda a monte o a valle non sia già impegnata (scheda 36).",
+"BAS"
+],
+[
+"Che cosa deve avere il nodo di giunzione tra due corde di progressione, per potersi autoassicurare?",
+[
+"Un'asola chiusa",
+"Un pedale regolabile",
+"Un connettore di rimando",
+"Un secondo discensore"
+],
+"All'asola si collega il cordino di posizionamento durante il passaggio (scheda 37).",
+"BAS"
+],
+[
+"Quali corde è opportuno unire per proseguire la progressione?",
+[
+"Corde di uguale diametro",
+"Una dinamica e un cordino",
+"Corde di colore uguale, di qualunque diametro",
+"Una corda e una fettuccia"
+],
+"Lo raccomanda la scheda 37.",
+"BAS"
+],
+[
+"Quale scheda del Manuale SAF Basico va conosciuta per superare correttamente un nodo?",
+[
+"Quella del cambio attrezzi (n° 35)",
+"Quella della barella (n° 24)",
+"Quella della corda doppia (n° 38)",
+"Quella del nodo galleggiante (n° 10)"
+],
+"La scheda 37 rimanda al cambio attrezzi - inversione di progressione su corda.",
+"BAS"
 ]
 ],
 "medio": [
@@ -1678,6 +1766,116 @@
 ],
 "Una catena che urta un sasso può fare scintille.",
 "ARB"
+],
+[
+"In discesa, a che altezza ci si ferma per superare un frazionamento?",
+[
+"Alla quota dell'ancoraggio o poco più in alto",
+"Almeno un metro sotto l'ancoraggio",
+"Solo quando si è appesi all'ansa",
+"In fondo all'ansa della corda"
+],
+"La scheda 36 dice alla stessa quota o a una quota più alta dell'ancoraggio.",
+"BAS"
+],
+[
+"In discesa, che cosa si fa appena fermi al frazionamento?",
+[
+"Si blocca il discensore e si connette il cordino di posizionamento",
+"Si smonta il discensore e si connette la maniglia",
+"Si apre il bloccante ventrale e si scende sull'ansa",
+"Si toglie la corda di sicura e si cambia tratto"
+],
+"Chiave di blocco, se prevista dal costruttore, e poi cordino di posizionamento (scheda 36).",
+"BAS"
+],
+[
+"In discesa, prima di smontare il discensore dalla corda a monte, dove deve essere il peso dell'operatore?",
+[
+"Sul cordino di posizionamento",
+"Sul discensore bloccato",
+"Sul pedale della maniglia",
+"Sulla corda di sicura"
+],
+"Si scende fino a trasferire il peso sul cordino, poi si cambia corda (scheda 36).",
+"BAS"
+],
+[
+"In salita, perché non bisogna spingere il bloccante contro il nodo dell'ancoraggio?",
+[
+"La camma potrebbe non aprirsi più",
+"Il nodo potrebbe sciogliersi",
+"Il pedale si accorcerebbe",
+"La corda di sicura si bloccherebbe"
+],
+"Lo avverte la scheda 36: ci si ferma prima del nodo.",
+"BAS"
+],
+[
+"In salita, dopo aver connesso il cordino al frazionamento, come si libera il bloccante ventrale?",
+[
+"Ci si solleva sul pedale della maniglia",
+"Ci si cala con il discensore",
+"Si taglia la corda a valle",
+"Ci si fa sollevare dalla corda di sicura"
+],
+"Sollevandosi sul pedale si scarica il ventrale e lo si toglie dalla corda a valle (scheda 36).",
+"BAS"
+],
+[
+"A quanti punti sicuri si resta connessi, come minimo, durante il superamento di un frazionamento?",
+[
+"Due",
+"Uno",
+"Tre",
+"Quattro"
+],
+"Per esempio longe e connettore ausiliario, oppure longe e bloccante ventrale (scheda 36).",
+"BAS"
+],
+[
+"Come va fatta l'ansa di corda di un frazionamento?",
+[
+"Il più corta possibile, ma sufficiente per la manovra",
+"Il più lunga possibile, per muoversi meglio",
+"Sempre lunga due metri, in ogni situazione",
+"Tesa, senza nessuna abbondanza di corda"
+],
+"Corta per limitare il fattore di caduta, ma non tanto da impedire il superamento (scheda 18).",
+"BAS"
+],
+[
+"Nel superare un nodo in discesa, a che cosa ci si autoassicura?",
+[
+"All'asola del nodo di giunzione",
+"Al capo morto della corda",
+"Al pedale della maniglia",
+"Alla corda sotto il discensore"
+],
+"Si usa il cordino di posizionamento, della lunghezza adatta (scheda 37).",
+"BAS"
+],
+[
+"Che cosa si fa ai capi morti molto lunghi che escono dal nodo di giunzione?",
+[
+"Si segnano con una serie di nodi semplici",
+"Si lasciano liberi lungo la parete",
+"Si collegano al bloccante ventrale",
+"Si usano come corda di sicura"
+],
+"I nodi impediscono di montare per errore un attrezzo su quel tratto (scheda 37).",
+"BAS"
+],
+[
+"Che cosa va fatto al nodo di giunzione prima di usarlo per la progressione?",
+[
+"Va precaricato",
+"Va bagnato",
+"Va coperto con nastro",
+"Va allentato"
+],
+"Lo richiede la scheda 37.",
+"BAS"
 ]
 ],
 "difficile": [
@@ -2598,6 +2796,116 @@
 ],
 "L'opuscolo chiede catena affilata e tesa e limitatore non eccessivo.",
 "ARB"
+],
+[
+"In un frazionamento, su quanti punti di ancoraggio insiste di norma il carico?",
+[
+"Uno solo",
+"Due, in parallelo",
+"Tre, distribuiti",
+"Tutti quelli della linea"
+],
+"Quelli a monte lavorano solo se questo cede: per questo va costruito con cura (scheda 18).",
+"BAS"
+],
+[
+"Che cosa si valuta se, in caso di cedimento del frazionamento, il fattore di caduta sarebbe troppo alto?",
+[
+"Il raddoppio del punto di ancoraggio",
+"L'allungamento dell'ansa di corda",
+"L'uso di una corda più sottile",
+"La rimozione della corda di sicura"
+],
+"Lo indica la nota di particolare rilievo della scheda 18.",
+"BAS"
+],
+[
+"In una linea frazionata con più operatori, che cosa va lasciato tra uno e l'altro?",
+[
+"Un tratto di corda libero tra due frazionamenti",
+"Almeno un metro di corda sullo stesso tratto",
+"Un nodo di giunzione con asola chiusa",
+"Un connettore di rimando nell'ansa"
+],
+"Va valutato anche il rischio di caduta di oggetti (scheda 18).",
+"BAS"
+],
+[
+"Se bisogna giuntare la corda di progressione, dove conviene farlo?",
+[
+"Al frazionamento, concatenando le asole dei nodi",
+"A metà di una campata libera, con un nodo semplice",
+"Appena sotto il discensore, con un nodo autobloccante",
+"In fondo alla corda, vicino al nodo di fine corda"
+],
+"Il tratto di corda non utilizzato va poi riconosciuto con una serie di nodi (scheda 18).",
+"BAS"
+],
+[
+"Quando va valutato di frazionare anche la corda di sicura?",
+[
+"Quando le due linee si allontanano tra loro",
+"Quando si scende di notte",
+"Quando la corda è nuova",
+"Quando si usa la maniglia"
+],
+"Le due linee non devono superare il metro di distanza (scheda 18).",
+"BAS"
+],
+[
+"Se il frazionamento non è allineato con gli altri, quale rischio c'è in salita?",
+[
+"La corda può uscire dal bloccante ventrale",
+"Il discensore si surriscalda",
+"Il pedale si sgancia dalla maniglia",
+"L'ansa si accorcia da sola"
+],
+"Il ventrale lavora su linee di carico per cui non è progettato (scheda 36).",
+"BAS"
+],
+[
+"In salita, tolto il ventrale dalla corda a valle e caricato il cordino, qual è il passo successivo?",
+[
+"Inserire il ventrale sulla corda a monte",
+"Togliere il cordino di posizionamento",
+"Spostare il discensore sulla corda a valle",
+"Sciogliere il nodo del frazionamento"
+],
+"Poi si tende la corda da sotto il ventrale e si sposta a monte la maniglia (scheda 36).",
+"BAS"
+],
+[
+"Nel superare un nodo in discesa, come si dispongono i bloccanti rispetto al discensore?",
+[
+"Maniglia e ventrale sopra il discensore, con il ventrale tra i due",
+"Maniglia e ventrale sotto il discensore, con la maniglia in fondo",
+"Maniglia sopra il discensore e ventrale sotto",
+"Ventrale sopra la maniglia e discensore nel mezzo"
+],
+"È il cambio attrezzi della scheda 35, richiamato dalla scheda 37.",
+"BAS"
+],
+[
+"Superando un nodo in discesa, quando si toglie il cordino dall'asola del nodo?",
+[
+"Per ultimo, verificato l'assetto del discensore",
+"Appena montata la maniglia sulla corda",
+"Prima di spostare il discensore a valle",
+"Quando si toglie il bloccante ventrale"
+],
+"Prima si carica il discensore, si toglie la maniglia e si controlla l'assetto (scheda 37).",
+"BAS"
+],
+[
+"Superando un nodo in salita, quale attrezzo si sposta per primo oltre il nodo?",
+[
+"Il bloccante mobile con il pedale",
+"Il bloccante ventrale",
+"Il discensore",
+"Il connettore di rimando"
+],
+"Dopo essersi connessi all'asola si porta a monte la maniglia, poi il ventrale (scheda 37).",
+"BAS"
 ]
 ]
 },
