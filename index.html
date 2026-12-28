@@ -102,7 +102,7 @@
     #destra { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 10px; display: flex; gap: 5px; align-items: stretch; }
     #turno-box { padding: 3px 7px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
     #turno-box b { font-size: 19px; line-height: 1; } #turno-data { font-size: 11px; margin: 0; }
-    #utente { max-width: 34vw; padding: 3px 7px; font-size: 11.5px; } #utente small { font-size: 10px; } #liv-rapido { padding: 3px 5px; font-size: 10.5px; min-width: 0; } #liv-rapido small { font-size: 9.5px; }
+    #utente { max-width: 34vw; padding: 3px 7px; font-size: 11.5px; } #utente small { font-size: 10px; letter-spacing: 0; } #liv-rapido { padding: 3px 5px; font-size: 10.5px; min-width: 0; } #liv-rapido small { font-size: 9.5px; }
     #titolo { padding-right: calc(34vw + 64px); width: 100%; }
     #page-header h2 { display: none; }
     #page-header h1 { font-size: 15px; gap: 5px; }
@@ -480,6 +480,7 @@
   .logo-sim { width: 34px; height: 34px; border-radius: 8px; display: block; }
   .adm-liv-conta { display: block; font-size: 11px; opacity: .7; font-weight: 400; margin-top: 2px; }
   #pag-box { position: relative; } #pag-carico { position: absolute; inset: 0 0 auto 0; padding: 40px 16px; text-align: center; color: var(--t9e9e9e); font-size: 15px; pointer-events: none; }
+  .tur { color: var(--gold); font-weight: 800; }
   .cf-mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; letter-spacing: .02em; }
   .ruolo-dett { display: block; font-size: 11.5px; opacity: .75; font-weight: 400; }
   .did-tab { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 14px; }
@@ -1315,6 +1316,8 @@ function tipoPers(nv) {
 const TURNI_TUTTI = ['A', 'B', 'C', 'D', 'M', 'N', 'E', 'F', 'H', 'I', 'G'];
 const RE_TURNO = /^[A-IMN]$/;
 const giornaliero = t => t === 'G' || /^giornaliero/i.test(String(t || ''));
+const turnoBreve = u => u && u.turno ? (giornaliero(u.turno) ? 'G' : String(u.turno) + (/^[A-D]$/.test(u.turno) ? (u.salto || '') : '')) : '';   // es. B5
+const turnoHtml = t => t ? `<span class="tur" title="Turno e salto">${esc(t)}</span>` : '';
 const nomeTurno = t => /^[A-D]$/.test(t) ? 'Turno ' + t : t === 'M' ? 'Turno M (diurno B-D)' : t === 'N' ? 'Turno N (diurno A-C)' : /^[EFHI]$/.test(t) ? 'Turno ' + t + ' (24/72)' : giornaliero(t) ? 'Giornaliero (G)' : t;
 let PERSONE_NV = [], PERSONE_T = [];   // PERSONE_T: tolti dal loro Comando (al primo accesso indicano il nuovo)
 // link / QR di partecipazione aperto senza essere entrati: prima si accede, poi si va dritti al piano
@@ -1657,7 +1660,7 @@ function disegnaAdmin() {
   const riga = (u, i, r) => `<div class="scheda">
     <div class="t"><h4>${esc(u.nome)}</h4><span class="badge ${u.livello >= 2 ? 'b-oggi' : u.livello ? 'b-domani' : 'b-pass'}">${esc(LIVELLI[u.livello])}</span>${u.haPassword ? '<span class="badge b-fut">🔑 password</span>' : ''}</div>${u.fuori ? '<div class="avviso giallo" style="margin:6px 0 0">⚠️ Accesso doppio o vecchio: la persona non risulta (più) in questa sede.</div>' : ''}${ruoliDi(u).length ? `
     <div class="m">🎖️ ${ruoliDi(u).map(x => `<b>${esc(x)}</b>`).join(' · ')}</div>` : ''}
-    <div class="m">${u.qual || u.cf ? `${u.qual ? `<b>${esc(u.qual)}</b>` : ''}${u.qual && u.cf ? ' · ' : ''}${u.cf ? `<span class="cf-mono">${esc(u.cf)}</span>` : ''}<br>` : ''}${esc(u.comando)}${r ? `<br>${u.richiesta < u.livello ? '⬇️ chiede di scendere a' : '⬆️ chiede'} <b>${esc(LIVELLI[u.richiesta])}</b>${u.motivo ? ' — ' + esc(u.motivo) : ''}` : ''}</div>
+    <div class="m">${u.qual || u.cf || u.turno ? [u.qual ? `<b>${esc(u.qual)}</b>` : '', turnoHtml(u.turno), u.cf ? `<span class="cf-mono">${esc(u.cf)}</span>` : ''].filter(Boolean).join(' · ') + '<br>' : ''}${esc(u.comando)}${r ? `<br>${u.richiesta < u.livello ? '⬇️ chiede di scendere a' : '⬆️ chiede'} <b>${esc(LIVELLI[u.richiesta])}</b>${u.motivo ? ' — ' + esc(u.motivo) : ''}` : ''}</div>
     ${altroLiv(u) > max ? (r ? `<div class="avviso giallo" style="margin:8px 0 0">🔒 Serve un livello superiore: decide ${chiDecide(altroLiv(u))}.</div>` : '') : `${/^(comando|direzione)/i.test(String(u.comando).trim()) ? `<div class="riga-btn">${opz.length > 1 ? `${sel(u, i)}<button class="btn verde pieno piccolo" data-adm-ok="${i}">${r ? 'Approva' : 'Assegna'}</button>` : ''}<button class="btn oro piccolo" data-adm-ruoli="${i}">🎖️ Ruoli</button>${r ? `<button class="btn grigio piccolo" data-adm-no="${i}">Rifiuta</button>` : ''}</div>` : '<div class="nota" style="margin:4px 0">👤 Utente esterno: livello base, non modificabile</div>'}
       <div class="riga-btn" style="margin-top:6px"><button class="btn blu piccolo" data-adm-inv="${i}">📧 Invito password</button><button class="btn grigio piccolo" data-adm-pw="${i}">🔑 Password temporanea</button></div>`}</div>`;
   $('adm-corpo').innerHTML = `<p class="intro" style="font-size:13px">Sei <b>${esc(nomeLivello(livEff()))}</b>: ${opz.length > 1 ? `puoi assegnare fino a <b>${esc(LIVELLI[opz[opz.length - 1]])}</b>${livEff() === L_DIR ? ' nella tua Direzione' : ''}` : 'nomini ROP, Funzionari di Settore e Staff del tuo Comando'}. I ruoli (🎖️ ROP, ROR, Funzionario di Settore) <b>si sommano</b> al livello, anche più di uno. Ogni cambio di livello, anche verso il basso, lo decide solo chi ha un livello superiore. Se l'utente non ha ancora la password, gli arriva in automatico la mail di invito.</p>
@@ -2783,14 +2786,14 @@ async function caricaRuoli() {
     <div id="ruoli-lista"><p class="nota">Carico i ruoli…</p></div>`;
   if ($('ruoli-com')) $('ruoli-com').onchange = e => { RUOLI_COM = e.target.value; caricaRuoli(); };
   // Comando: Funzionario, ROP, Staff · Direzione: Funzionario, ROR, Staff
-  try { const j = await apiPost({ a: 'ruoli', comando: RUOLI_COM }); RUOLI_DIR = !!j.direzione; RUOLI_QUAL = j.qual || {}; RUOLI_RT = j.refTurno || {}; RUOLI_RTT = j.refTurnoTurni || {};
+  try { const j = await apiPost({ a: 'ruoli', comando: RUOLI_COM }); RUOLI_DIR = !!j.direzione; RUOLI_QUAL = j.qual || {}; RUOLI_TUR = j.turni || {}; RUOLI_RT = j.refTurno || {}; RUOLI_RTT = j.refTurnoTurni || {};
     RUOLI = j.ruoli.filter(r => r.ruolo !== (RUOLI_DIR ? 'Responsabile Operativo Provinciale' : 'Responsabile Operativo Regionale')); }
   catch (e) { $('ruoli-lista').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   disegnaRuoli();
 }
-let RUOLI_QUAL = {};   // "Cognome Nome - CF" → qualifica
+let RUOLI_TUR = {}; let RUOLI_QUAL = {};   // "Cognome Nome - CF" → qualifica
 // nome del nominato con qualifica e codice fiscale sotto
-const nomeRuolo = n => { const [nm, cf] = String(n).split(' - '), q = RUOLI_QUAL[n] || ''; return `${esc(nm.trim())}${q || cf ? `<small class="ruolo-dett">${q ? esc(q) : ''}${q && cf ? ' · ' : ''}${cf ? `<span class="cf-mono">${esc(cf.trim())}</span>` : ''}</small>` : ''}`; };
+const nomeRuolo = n => { const [nm, cf] = String(n).split(' - '), q = RUOLI_QUAL[n] || ''; return `${esc(nm.trim())}${q || cf ? `<small class="ruolo-dett">${[esc(q), turnoHtml(RUOLI_TUR[n]), cf ? `<span class="cf-mono">${esc(cf.trim())}</span>` : ''].filter(Boolean).join(' · ')}</small>` : ''}`; };
 let RUOLI_RT = {}, RUOLI_RTT = {};   // Referenti di turno del Comando: nome → "SAF, TPSS"
 const rtDelSettore = st => Object.keys(RUOLI_RT).filter(n => String(RUOLI_RT[n]).split(',').map(x => x.trim()).includes(st)).sort();
 function disegnaRuoli(aperti) {
@@ -3611,7 +3614,7 @@ function costruisciMenu() {
   if (!u) return;
   const ora = sezioneAttuale();
   $('menu-corpo').innerHTML = `
-    <div class="menu-utente"><b>👤 ${esc(u.nome)}</b><small>${esc(u.cf || '')}${u.cf ? ' · ' : ''}${esc(u.comando)}</small><small>${esc(LIVELLI[livEff()] || '')}${u.turno ? ' · turno ' + esc(u.turno) + (u.salto ? ' salto ' + esc(u.salto) : '') : ''}</small></div>
+    <div class="menu-utente"><b>👤 ${esc(u.nome)}</b><small>${[esc(u.qual || ''), nonVVF() ? '' : turnoHtml(turnoBreve(u)), esc(u.cf || ''), esc(u.comando)].filter(Boolean).join(' · ')}</small><small>${esc(LIVELLI[livEff()] || '')}</small></div>
     <a class="voce area-neu" href="#" data-click="vaiHome()"><span>🏠 Home Page</span></a>
     ${gruppiMenu().filter(x => x.html).map(x => `<details class="m-grp area-${x.area}"${x.n === ora ? ' open' : ''}><summary>${x.tit}</summary>${x.html}</details>`).join('')}`;
   // un gruppo aperto alla volta
@@ -3723,7 +3726,7 @@ function apriLivRapido(ev) {
 document.addEventListener('click', e => { const p = $('liv-pop'); if (p && !p.hidden && !p.contains(e.target)) p.hidden = true; });
 function etichettaUtente(u) {
   u = u || UTENTE; if (!u) return;
-  $('utente').innerHTML = `<b>👤 ${esc(u.nome)}</b><small>${esc(u.cf || (u.nonvvf ? 'personale non VVF' : u.comando))}</small>`;
+  $('utente').innerHTML = `<b>👤 ${esc(u.nome)}</b><small>${u.nonvvf ? '' : [esc(u.qual || ''), turnoHtml(turnoBreve(u))].filter(Boolean).map(x => x + ' ').join('')}${esc(u.cf || (u.nonvvf ? 'personale non VVF' : u.comando))}</small>`;
 }
 let CF_IN_CORSO = false;
 async function caricaCF() {
@@ -3741,6 +3744,7 @@ function salvaCF(d, chiave) {
   lsSet(LS.utente, UTENTE); etichettaUtente();
 }
 function apriPersonale() {
+  etichettaUtente();
   W = null; mostra('v-pers'); $('sotto').textContent = 'Area personale';
   disegnaBioTile();
   if ($('mt-mioturno')) { $('mt-mioturno').hidden = !UTENTE.refTurno; caricaMieiRuoli(); }
@@ -3749,7 +3753,7 @@ function apriPersonale() {
   const liv = `<span class="pill ${livEff() >= 2 ? 'p-oro' : livEff() ? 'p-ara' : ''}">${UTENTE.token ? '🔓' : '🔒'} ${esc(nomeLivello(livEff()))}</span>`;
   const tur = nonVVF() ? '<span class="pill">Personale non VVF</span>' : `<span class="pill ${ts ? 'p-blu' : 'p-ara'}">🕐 ${esc(ts || 'Turno da impostare')}</span>`;
   $('pers-card').innerHTML = `<div class="av">${esc(ini)}</div><div class="pc-info">
-      <b>${esc(UTENTE.nome)}</b><small>${esc([UTENTE.qual, UTENTE.comando, UTENTE.cf].filter(Boolean).join(' · '))}</small>
+      <b>${esc(UTENTE.nome)}</b><small>${[esc(UTENTE.qual || ''), nonVVF() ? '' : turnoHtml(turnoBreve(UTENTE)), esc(UTENTE.cf || ''), esc(UTENTE.comando || '')].filter(Boolean).join(' · ')}</small>
       <div class="pills">${liv}${tur}</div>
       ${!nonVVF() ? '<button class="btn grigio piccolo" style="margin-top:8px" onclick="modificaTurno()">✏️ Turno e salto</button><div id="turno-mod"></div>' : ''}
     </div>`;
@@ -4068,7 +4072,7 @@ function modificaTurno(boxId, dopo) {
     const turno = $('mt-turno').value, salto = /^[ABCD]$/.test(turno) ? $('mt-salto').value : '';
     if (!turno) return toast('Scegli il turno');
     if (/^[ABCD]$/.test(turno) && !salto) return toast('Scegli il salto turno');
-    try { attesa('Salvo…'); await apiPost({ a: 'salvaProfilo', nome: UTENTE.nome, comando: UTENTE.comando, turno, salto }); UTENTE.turno = turno; UTENTE.salto = salto; lsSet(LS.utente, UTENTE); attesa(); toast('Turno salvato ✓'); aggiornaNotifiche(); (dopo || apriPersonale)(); }
+    try { attesa('Salvo…'); await apiPost({ a: 'salvaProfilo', nome: UTENTE.nome, comando: UTENTE.comando, turno, salto }); UTENTE.turno = turno; UTENTE.salto = salto; lsSet(LS.utente, UTENTE); attesa(); etichettaUtente(); toast('Turno salvato ✓'); aggiornaNotifiche(); (dopo || apriPersonale)(); }
     catch (e) { attesa(); toast('Non salvato: ' + e.message, 5000); }
   };
 }
@@ -4437,6 +4441,7 @@ function tornaSedeReale(zitto) {
   vaiHome();
 }
 async function vaiHome() {
+  etichettaUtente();
   try { const t = sessionStorage.getItem('puma_toast'); if (t) { sessionStorage.removeItem('puma_toast'); setTimeout(() => toast(t, 4500), 400); } } catch (e) {}
   if (UTENTE) setTimeout(preparaModuli, 1200);
   try { bandaFittizia(); } catch (e) {}
@@ -5999,7 +6004,7 @@ async function caricaNominativi(auto) {
   const fun = f => String(f || '').replace(/^[^\p{L}]+/u, '').replace(/\s*\(per la maggioranza.*\)$/i, '').trim();
   box.innerHTML = `<b style="font-family:var(--ft)">👥 Nominativi registrati: ${pers.length}</b>${avvisoIC}
     ${pers.length ? `<div class="spi-nota">🚑 Spunta <b>SPI</b> per chi fa parte della <b>Squadra di Pronto Intervento</b> · scelti: <b id="spi-n">${spiScelti().length || 'nessuno'}</b></div>
-      <ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><label class="spi-chk" title="Squadra di Pronto Intervento"><input type="checkbox" data-spi="${esc(p.nome)}"${spiScelti().includes(p.nome) ? ' checked' : ''}>SPI</label><span style="flex:1"${nuovi.has(p.nome) ? ' class="chi-nuovo"' : ''}>${nuovi.has(p.nome) ? '<small class="chi-badge">NUOVO</small> ' : ''}${esc(p.qual)} ${esc(p.nome)}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small${fun(p.funzione) ? '' : ' style="color:#ef5350;font-weight:700"'}>${esc(fun(p.funzione) || '⚠️ manca la funzione ICS: tocca ✏️')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="togliPartecipante(NOMINATIVI[${i}])" title="Togli dall'addestramento">🗑️</button></div></li>`).join('')}</ol>`
+      <ol>${pers.map((p, i) => `<li><div style="display:flex;gap:6px;align-items:flex-start"><label class="spi-chk" title="Squadra di Pronto Intervento"><input type="checkbox" data-spi="${esc(p.nome)}"${spiScelti().includes(p.nome) ? ' checked' : ''}>SPI</label><span style="flex:1"${nuovi.has(p.nome) ? ' class="chi-nuovo"' : ''}>${nuovi.has(p.nome) ? '<small class="chi-badge">NUOVO</small> ' : ''}${esc(p.qual)} ${esc(p.nome)}${p.turno ? ' ' + turnoHtml(p.turno) : ''}${p.cf ? ' <span style="color:var(--tenue);font-size:12px">' + esc(p.cf) + '</span>' : ''}<small${fun(p.funzione) ? '' : ' style="color:#ef5350;font-weight:700"'}>${esc(fun(p.funzione) || '⚠️ manca la funzione ICS: tocca ✏️')} · ${esc(p.comando || '')}</small></span><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="apriAggiungi(${i})" title="Cambia funzione">✏️</button><button class="btn grigio piccolo" style="min-height:30px;padding:4px 8px" onclick="togliPartecipante(NOMINATIVI[${i}])" title="Togli dall'addestramento">🗑️</button></div></li>`).join('')}</ol>`
       : '<div class="avviso giallo" style="margin:8px 0">Nessuno si è ancora registrato a questo addestramento. Il Piano può partire lo stesso: le regole di invio aspettano i registrati e mandano gli aggiornamenti.</div>'}
     ${pers.filter(p => !fun(p.funzione)).length ? `<div class="avviso rosso" style="margin:4px 0 8px">⚠️ ${pers.filter(p => !fun(p.funzione)).length} senza funzione ICS: assegnala con ✏️ (almeno una a testa) prima di confermare.</div>` : ''}
     ${doppioniRuoli(pers).map(d => `<div class="avviso rosso" style="margin:4px 0 8px">⛔ <b>${d.chi.length} persone</b> risultano come <b>${d.nome.replace(/^il /, '')}</b>: ne serve una sola. Scegli chi tiene il ruolo (gli altri restano con le loro altre funzioni, oppure Operazioni):

@@ -1848,6 +1848,14 @@ function betaSalvaExtra_(nome, comando, x) {
 // ================= PROFILO PERSONALE: turno e salto (solo personale VVF) =================
 // Scheda BETA_Profili (creata da sola): Nome | Comando | Turno | Salto | Aggiornato
 const BETA_FOGLIO_PROFILI = 'BETA_Profili';
+// turno e salto in breve (es. "B5", "M") per codice fiscale: si mostrano accanto a qualifica e codice fiscale
+function betaTurniPerCf_() {
+  const out = {}; try {
+    const t = {}; betaFoglioProfili_().getDataRange().getDisplayValues().slice(1).forEach(r => { const x = String(r[2] || '').trim(); if (x) t[String(r[0]).trim() + '|' + String(r[1]).trim()] = /^giornaliero/i.test(x) ? 'G' : x + (/^[A-D]$/.test(x) ? String(r[3] || '').trim() : ''); });
+    (betaPersone_().comandi || []).forEach(c => c.persone.forEach(p => { const cf = String(p[5] || '').trim().toUpperCase(), x = t[p[0] + '|' + c.comando]; if (cf && x) out[cf] = x; }));
+  } catch (e) {}
+  return out;
+}
 function betaFoglioProfili_() {
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   let sh = ss.getSheetByName(BETA_FOGLIO_PROFILI);
@@ -1994,13 +2002,14 @@ function betaDatiPdf_(comando, squadra, giorni, tipologia) {
     const el = betaElenco_('Elenco_Filtrato');
     const per = {}; el.slice(1).forEach(r => per[String(r[1]).trim()] = { comando: r[2], qual: r[3], cell: r[5] });
     const ord = {}; ss.getSheetByName('Qualifiche').getDataRange().getDisplayValues().forEach(r => ord[String(r[0]).trim()] = Number(r[1]) || 99);
+    const turni = betaTurniPerCf_();
     out.personale = Object.values(visti).map(v => {
       const e = per[v.chiave] || {};
       const nome = v.chiave.split(' - ')[0].trim();
       const resp = /responsabile/i.test(v.funzione);
       const com = e.comando || v.appartenenza;
       const cf = (v.chiave.split(' - ')[1] || '').trim();
-      return { nome, cf, qual: e.qual || '', ordine: ord[e.qual] || 99, comando: com, sigla: (out.sigle || {})[com] || '', funzione: v.funzione, cell: resp ? (e.cell || '') : '' };
+      return { nome, cf, turno: turni[cf.toUpperCase()] || '', qual: e.qual || '', ordine: ord[e.qual] || 99, comando: com, sigla: (out.sigle || {})[com] || '', funzione: v.funzione, cell: resp ? (e.cell || '') : '' };
     }).sort((a, b) => a.ordine - b.ordine || a.nome.localeCompare(b.nome));
   }
   return out;
@@ -2407,6 +2416,7 @@ function betaUtenti_(d) {
   const v = betaFoglioUtenti_().getDataRange().getValues().slice(1);
   const visibili = v.filter(r => r[0] && (a.livello >= BETA_GEN || betaPuoGestire_(a, r[0], r[1], 1)));
   let an = {}; try { an = betaAnagrafica_(); } catch (e) {}
+  const turni = betaTurniPerCf_();
   const inElenco = new Set(); try { const p = betaPersone_(); [p.comandi, p.nonvvf, p.tolti].forEach(g => (g || []).forEach(c => c.persone.forEach(x => inElenco.add(x[0] + '|' + c.comando)))); } catch (e) {}
   const ruoli = {}; try { const m = betaMatriceRuoli_(), h = m[0].map(x => String(x).trim());   // ruoli di ogni persona: nome -> [{ ruolo, settore, ente }]
     m.slice(1).forEach(r => { if (r[0] && r[1]) r.forEach((c, i) => { if (i > 1 && c) String(c).split(/\n|,(?=\s*[A-Z])/).forEach(n => { n = n.split(' - ')[0].trim(); if (n) (ruoli[n] = ruoli[n] || []).push({ ruolo: r[0], settore: r[1], ente: h[i] }); }); }); }); } catch (e) {}
@@ -2415,6 +2425,7 @@ function betaUtenti_(d) {
     ruoli: (ruoli[String(r[0]).trim()] || []).filter(x => x.ente === String(r[1]).trim() || /^direzione/i.test(x.ente)),
     nome: r[0], comando: r[1], livello: betaSuper_(r[0]) ? BETA_SUPER : Number(r[2]) || 0, richiesta: r[3] === '' ? null : Number(r[3]), motivo: r[4],
     dataRichiesta: r[5] instanceof Date ? r[5].toISOString() : r[5], decisoDa: r[6], haPassword: !!r[9], k: r[15] || '',
+    turno: turni[String((an[String(r[0]).trim() + '|' + String(r[1]).trim()] || [])[0] || '').trim().toUpperCase()] || '',
     cf: (an[String(r[0]).trim() + '|' + String(r[1]).trim()] || [])[0] || '', qual: (an[String(r[0]).trim() + '|' + String(r[1]).trim()] || [])[1] || '' })) };
 }
 function betaDecidi_(d) {
@@ -2800,7 +2811,8 @@ function betaRuoli_(d) {
   // qualifica di ogni nominato (dal codice fiscale, che sta nel nome "Cognome Nome - CF")
   let an = {}; try { an = betaAnagrafica_(); } catch (e) {}
   const qual = {}; ruoli.forEach(r => r.nomi.forEach(n => { const p = n.split(' - '), q = (an[p[0].trim() + '|' + String(p[1] || '').trim().toUpperCase()] || an[p[0].trim() + '|' + ente] || [])[1]; if (q) qual[n] = q; }));
-  return { comando: ente, direzione: dir, ruoli, refTurno, refTurnoTurni, qual };
+  const tuttiT = betaTurniPerCf_(), turni = {}; ruoli.forEach(r => r.nomi.forEach(n => { const t = tuttiT[String(n.split(' - ')[1] || '').trim().toUpperCase()]; if (t) turni[n] = t; }));
+  return { comando: ente, direzione: dir, ruoli, refTurno, refTurnoTurni, qual, turni };
 }
 // persona "Cognome Nome - CF" del Comando, o di un Comando della Direzione
 function betaPersonaRuolo_(nome, ente) {
