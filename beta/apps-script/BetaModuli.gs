@@ -2333,7 +2333,7 @@ function betaChiDecide_(liv) { return liv >= BETA_GEN ? 'un Super amministratore
 function betaVerificaSuperiore_(admin, nome, comando) {   // inviti e password: mai su chi ha un livello pari o superiore
   if (!betaPuoGestire_(admin, nome, comando, 0)) throw new Error('Utente fuori dal tuo ambito');
   const l = betaLivelloFoglio_(nome, betaTrovaUtente_(nome, comando, false).r);
-  if (l > 0 && !betaPuoGestire_(admin, nome, comando, l)) throw new Error('🔒 ' + nome + ' ha il livello ' + l + ' · ' + BETA_LIVELLI[l] + ': serve un livello superiore al suo');
+  if (l > 0 && !betaPuoGestire_(admin, nome, comando, l)) throw new Error('🔒 ' + nome + ' è ' + BETA_LIVELLI[l] + ': serve un livello superiore al suo');
 }
 
 // ---- stato di un utente all'accesso
@@ -2423,6 +2423,7 @@ function betaUtenti_(d) {
   return { admin: { livello: a.livello }, assistenza: betaElencoAssistenza_(a), utenti: visibili.map(r => ({
     fuori: inElenco.size > 0 && !inElenco.has(String(r[0]).trim() + '|' + String(r[1]).trim()),
     ruoli: (ruoli[String(r[0]).trim()] || []).filter(x => x.ente === String(r[1]).trim() || /^direzione/i.test(x.ente)),
+    quiescenza: betaQuiescente_(r[0], r[1]),
     nome: r[0], comando: r[1], livello: betaSuper_(r[0]) ? BETA_SUPER : Number(r[2]) || 0, richiesta: r[3] === '' ? null : Number(r[3]), motivo: r[4],
     dataRichiesta: r[5] instanceof Date ? r[5].toISOString() : r[5], decisoDa: r[6], haPassword: !!r[9], k: r[15] || '',
     turno: turni[String((an[String(r[0]).trim() + '|' + String(r[1]).trim()] || [])[0] || '').trim().toUpperCase()] || '',
@@ -2437,7 +2438,7 @@ function betaDecidi_(d) {
   if (betaSuper_(d.nome)) throw new Error('I Super amministratori non si modificano da qui');
   const u = betaTrovaUtente_(d.nome, d.comando, true);
   const alto = Math.max(betaLivelloFoglio_(d.nome, u.r), u.r[3] === '' ? 0 : Number(u.r[3]) || 0);   // livello attuale o chiesto
-  if (alto > 0 && !betaPuoGestire_(a, d.nome, d.comando, alto)) throw new Error('🔒 Serve un livello superiore a ' + alto + ' · ' + BETA_LIVELLI[alto] + ': decide ' + betaChiDecide_(alto));
+  if (alto > 0 && !betaPuoGestire_(a, d.nome, d.comando, alto)) throw new Error('🔒 Serve un livello superiore a ' + BETA_LIVELLI[alto] + ': decide ' + betaChiDecide_(alto));
   // d.livello = nuovo livello (accetta); d.rifiuta = true (respinge la richiesta e lascia il livello)
   const nuovo = d.rifiuta ? (Number(u.r[2]) || 0) : liv;
   u.sh.getRange(u.riga, 3, 1, 6).setValues([[nuovo, '', '', '', a.nome, new Date()]]);
