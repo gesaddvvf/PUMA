@@ -125,6 +125,13 @@
   #b-esci small { display: block; font-size: 10px; font-weight: 700; } #b-esci:hover { background: #c62828; color: #fff; }
   #nav { display: none !important; } #liv-rapido { white-space: nowrap; }
   #box-avviso { position: fixed; inset: 0; z-index: 400; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #ver-velo { position: fixed; inset: 0; z-index: 280; background: var(--bg, #121212); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); }
+  body:has(#ver-velo) #inst-bar { display: none; } #ver-velo .nota { text-align: left; hyphens: none; -webkit-hyphens: none; }
+  #ver-velo .ver-in { max-width: 860px; margin: 0 auto; } #ver-velo h2 { margin: 0 0 6px; color: var(--gold); }
+  #ver-velo .scheda { padding: 12px; margin-bottom: 12px; }
+  .ver-r { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; } .ver-r label { font-size: 13px; } .ver-r [hidden] { display: none; } .ver-r select { width: 100%; margin-top: 4px; }
+  .ver-g { border: 0; padding: 0; margin: 14px 0 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; } .ver-g legend { font-weight: 700; font-size: 13px; padding: 0 0 6px; color: var(--gold); }
+  .ver-c { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 6px 10px; border: 1px solid var(--bordo); border-radius: 6px; cursor: pointer; font-size: 14px; text-align: left; box-sizing: border-box; } .ver-c input { width: 20px; height: 20px; flex: none; margin: 0; } .ver-c:has(input:checked) { border-color: var(--gold); font-weight: 600; }
   #box-avviso .ba-in { background: var(--pan); border: 1px solid var(--bordo); border-radius: 10px; padding: 18px; max-width: 420px; }
   #box-avviso h3 { margin: 0 0 8px; color: var(--gold); } #box-avviso p { line-height: 1.55; margin: 0 0 14px; }
   .rt-login { margin-top: 18px; border: 1px solid #43a047; border-radius: 8px; overflow: hidden; background: var(--pan); }
@@ -2494,7 +2501,8 @@ async function apriPersonaleComando(comando) {
 function disegnaPersonaleComando() {
   const box = $('perscom-corpo'), q = PC_Q.toLowerCase(), att = {}; PC.attive.forEach(x => att[x.nome] = x);
   const T = PC.turni || {}, tk = p => { const t = T[p[0]]; return !t || !t[0] ? '-' : giornaliero(t[0]) ? 'G' : t[0]; };
-  const el = PC.persone.filter(p => (!q || (p[0] + ' ' + (p[2] || '') + ' ' + p[1]).toLowerCase().includes(q)) && (!PC_T || tk(p) === PC_T));
+  const daVer = p => p[4] !== 'Q' && !(T[p[0]] || [])[2], nVer = PC.persone.filter(daVer).length;   // non hanno ancora fatto la verifica iniziale di turno e corsi
+  const el = PC.persone.filter(p => (!q || (p[0] + ' ' + (p[2] || '') + ' ' + p[1]).toLowerCase().includes(q)) && (!PC_T || (PC_T === 'V' ? daVer(p) : tk(p) === PC_T)));
   const conta = k => PC.persone.filter(p => tk(p) === k).length;
   const nQ = PC.persone.filter(p => p[4] === 'Q').length;
   // Referente di Direzione: i Comandi della sua Direzione; Referente nazionale e Super amministratori: tutti
@@ -2505,8 +2513,9 @@ function disegnaPersonaleComando() {
   box.innerHTML = selCom + `<p class="intro" style="font-size:13px;margin-top:0"><b>${esc(PC.comando)}</b> · ${PC.persone.length} persone${nQ ? ` · ${nQ} in quiescenza` : ''}. Le modifiche valgono in P.U.M.A. (accesso, elenchi, piani); l'elenco ufficiale del personale non cambia.</p>
     ${PC.richieste.length ? `<div class="avviso giallo"><b>🪑 Richieste di quiescenza</b>${PC.richieste.map(r => `<div class="riga-btn" style="margin-top:6px;align-items:center"><span style="flex:1">${esc(r.nome)} · dal ${esc(dataIt(r.dal))}</span>
         <button class="btn verde piccolo" data-qok="${esc(r.nome)}">Conferma</button><button class="btn grigio piccolo" data-qno="${esc(r.nome)}">Rifiuta</button></div>`).join('')}</div>` : ''}
+    <p class="nota" style="margin:0 0 8px">📋 Turno e corsi verificati dalla persona: <b>${PC.persone.length - nQ - nVer} su ${PC.persone.length - nQ}</b>.</p>
     ${htmlTrasf()}
- <div class="seg-tab" style="margin:8px 0;flex-wrap:wrap">${[['', 'Tutti'], ...'ABCDMNEFHI'.split('').map(x => [x, x]), ['G', 'Giorn.'], ['-', 'Senza turno']].filter(([k]) => !k || k === PC_T || k === 'G' || k === '-' || 'ABCD'.includes(k) || conta(k)).map(([k, n]) => `<button class="${PC_T === k ? 'on' : ''}" data-ft="${k}">${n}${k ? ' ' + conta(k) : ''}</button>`).join('')}</div>
+ <div class="seg-tab" style="margin:8px 0;flex-wrap:wrap">${[['', 'Tutti'], ...'ABCDMNEFHI'.split('').map(x => [x, x]), ['G', 'Giorn.'], ['-', 'Senza turno'], ['V', 'Da verificare']].filter(([k]) => !k || (k === 'V' && nVer) || k === PC_T || k === 'G' || k === '-' || 'ABCD'.includes(k) || conta(k)).map(([k, n]) => `<button class="${PC_T === k ? 'on' : ''}" data-ft="${k}">${n}${k ? ' ' + (k === 'V' ? nVer : conta(k)) : ''}</button>`).join('')}</div>
     <div class="riga-btn" style="margin:8px 0;flex-wrap:wrap"><input type="search" id="pc-cerca" placeholder="Cerca nel personale…" value="${esc(PC_Q)}" style="flex:1 1 220px"><button class="btn grigio" id="pc-agg" title="Rilegge subito l'elenco dal foglio">🔄 Aggiorna</button><button class="btn blu" id="pc-add">➕ Aggiungi</button>${PC.puoTrasf ? '<button class="btn blu" id="pc-trasf">🔁 Chiedi trasferimento</button>' : ''}</div>
     ${el.length < PC.persone.length ? `<div class="avviso giallo" style="display:flex;gap:8px;align-items:center"><span style="flex:1">Vedi <b>${el.length}</b> persone su <b>${PC.persone.length}</b>: è attivo un filtro o una ricerca.</span><button class="btn grigio piccolo" id="pc-tutti">Mostra tutti</button></div>` : ''}
     ${el.map((p, i) => { const qi = p[4] === 'Q';
@@ -2530,7 +2539,7 @@ function disegnaPersonaleComando() {
   box.querySelectorAll('[data-tsave]').forEach(b => b.onclick = async () => {
     const nome = b.dataset.tsave, riga = b.closest('.pc-turno'), tt = riga.querySelector('[data-tt]'), ts = riga.querySelector('[data-ts]');
     if (!tt.value) return toast('Scegli il turno'); if (!ts.disabled && !ts.value) return toast('Scegli anche il salto (turni A-D)');
-    try { attesa('Salvo…'); await apiPost({ a: 'personaleTurno', comando: PC.comando, nome, turno: tt.value, salto: ts.value }); (PC.turni = PC.turni || {})[nome] = [tt.value, ts.value]; attesa(); toast('💾 ' + nome + ': ' + testoTurno([tt.value, ts.value])); b.disabled = true; b.classList.remove('oro');
+    try { attesa('Salvo…'); await apiPost({ a: 'personaleTurno', comando: PC.comando, nome, turno: tt.value, salto: ts.value }); (PC.turni = PC.turni || {})[nome] = [tt.value, ts.value, ((PC.turni || {})[nome] || [])[2]]; attesa(); toast('💾 ' + nome + ': ' + testoTurno([tt.value, ts.value])); b.disabled = true; b.classList.remove('oro');
       if (UTENTE && nome === UTENTE.nome && PC.comando === UTENTE.comando) { UTENTE.turno = tt.value; UTENTE.salto = ts.value; lsSet(LS.utente, UTENTE); } }
     catch (err) { attesa(); toast(err.message, 6000); }
   });
@@ -3771,6 +3780,67 @@ function scadPatente(d, breve) { if (!d) return breve || ''; const x = new Date(
 // visita medica del libretto: si indica la data della visita, scade dopo 2 anni e mezzo (30 mesi)
 function scadLibretto(d) { if (!d) return ''; const x = new Date(d + 'T12:00:00'); if (isNaN(x)) return ''; x.setMonth(x.getMonth() + 30); return x.toISOString().slice(0, 10); }
 const ggA = d => d ? Math.floor((new Date(d + 'T12:00:00') - new Date()) / 86400000) : null;
+/* ---------- Verifica iniziale: una volta sola, al primo ingresso con password, tutti rivedono turno, salto, qualifica e corsi ---------- */
+const GRUPPI_CORSI = [['SAF', /^(SAF|NEGH|EVAC|ARB|FOR)\b/], ['Soccorso acquatico', /^(ATP|SFA|SA|SMZT)\b/], ['USAR', /^USAR/], ['TPSS', /^TPSS/], ['TAS', /^TAS\s?\d/], ['CFBT', /^CFBT/], ['NBCR', /^NBCR/], ['APR', /^APR/], ['Cinofili', /^Cinofil/i],
+  ['Gestione del Soccorso', /^(OSO|TAST|Co\.Em)/], ['Patenti e mezzi', /^(Patente|MMT|MDA)/], ['Altri corsi', /./]];
+const chiaveVerifica = () => 'puma_verifica_' + UTENTE.nome + '|' + UTENTE.comando;
+let VER_DOPO = '';   // salvataggio non riuscito: si rimanda alla prossima apertura
+async function verificaIniziale() {
+  if (!UTENTE || !UTENTE.token || nonVVF() || altroEnte() || UTENTE.comandoReale || DEMO || VER_DOPO === chiaveVerifica()) return setTimeout(confermaDatiBimestrale, 1100);
+  if ($('ver-velo')) return;
+  const k = chiaveVerifica(); try { if (localStorage.getItem(k)) return setTimeout(confermaDatiBimestrale, 1100); } catch (e) {}
+  let d; try { d = await apiPost({ a: 'verificaLeggi' }); } catch (e) { return; }   // senza risposta non si blocca nessuno: si riprova alla prossima apertura
+  if (!UTENTE || !UTENTE.token || chiaveVerifica() !== k || UTENTE.comandoReale || $('ver-velo')) return;
+  if (d.verificato) { try { localStorage.setItem(k, d.verificato); } catch (e) {} return confermaDatiBimestrale(); }
+  if (d.nonPrevista || !(d.scelteCorsi || []).length) return confermaDatiBimestrale();
+  if (!$('v-home').classList.contains('on')) return;   // ha già aperto altro: si chiede al prossimo passaggio in Home
+  disegnaVerifica(d, k);
+}
+function disegnaVerifica(d, k) {
+  const tutti = d.scelteCorsi.concat(d.corsi.filter(c => !d.scelteCorsi.includes(c))), presi = new Set(), ho = new Set(d.corsi);
+  const gruppi = GRUPPI_CORSI.map(([n, re]) => [n, tutti.filter(c => !presi.has(c) && re.test(c) && presi.add(c))]).filter(g => g[1].length);
+  const tur = giornaliero(d.turno) ? 'G' : d.turno, qual = d.scelteQual.filter((x, i, l) => l.indexOf(x) === i); if (d.qualifica && !qual.includes(d.qualifica)) qual.unshift(d.qualifica);
+  const v = document.createElement('div'); v.id = 'ver-velo'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-labelledby', 'ver-tit');
+  v.innerHTML = `<div class="ver-in"><h2 id="ver-tit">📋 Controlla i tuoi dati</h2>
+    <p class="nota" style="margin:0 0 12px">${esc(UTENTE.nome)} · ${esc(d.comando)}. Si fa <b>una volta sola</b>: conferma turno, salto e qualifica e spunta <b>tutti i corsi che hai</b>. Quelli già registrati sono già spuntati.</p>
+    <div class="scheda"><b>1 · Turno, salto e qualifica</b><div class="ver-r">
+      <label>Turno<select id="ver-turno"><option value="">— scegli —</option>${TURNI_TUTTI.map(t => `<option value="${t}"${t === tur ? ' selected' : ''}>${esc(nomeTurno(t))}</option>`).join('')}</select></label>
+      <label id="ver-lsalto">Salto<select id="ver-salto"><option value="">— scegli —</option>${SALTI.map(x => `<option value="${x.v}"${x.v === String(d.salto) ? ' selected' : ''}>Salto ${x.v}</option>`).join('')}</select></label>
+      <label>Qualifica<select id="ver-qual"><option value="">— scegli —</option>${qual.map(q => `<option${q === d.qualifica ? ' selected' : ''}>${esc(q)}</option>`).join('')}</select></label></div>
+      <p class="nota" style="margin:8px 0 0">Il Comando non è giusto? Finisci qui, poi vai in Area personale → I miei dati → Cambia Comando.</p></div>
+    <div class="scheda"><b>2 · I tuoi corsi</b> <span id="ver-n" class="badge b-oggi"></span>
+      ${gruppi.map(([n, l]) => `<fieldset class="ver-g"><legend>${esc(n)}</legend>${l.map(c => `<label class="ver-c"><input type="checkbox" value="${esc(c)}"${ho.has(c) ? ' checked' : ''}><span>${esc(c)}</span></label>`).join('')}</fieldset>`).join('')}
+      <label class="ver-c" style="margin-top:12px"><input type="checkbox" id="ver-nessuno"><span>Non ho nessun corso</span></label></div>
+    <div class="scheda"><b>3 · Conferma</b><div id="ver-diff" class="nota" style="margin:6px 0"></div>
+      <label class="ver-c"><input type="checkbox" id="ver-ok"><span>Ho controllato: turno, salto, qualifica e corsi sono giusti e completi.</span></label>
+      <div id="ver-err" role="alert"></div>
+      <button type="button" class="btn pieno" id="ver-salva" style="width:100%;margin-top:10px">✅ Conferma e continua</button>
+      <button type="button" class="btn grigio" id="ver-esci" style="width:100%;margin-top:8px">Esci da P.U.M.A.</button></div></div>`;
+  document.body.appendChild(v); document.body.style.overflow = 'hidden';
+  const chiudi = () => { v.remove(); document.body.style.overflow = ''; };
+  const scelti = () => [...v.querySelectorAll('.ver-g input:checked')].map(x => x.value);
+  const err = (t, dopo) => { $('ver-err').innerHTML = t ? `<div class="avviso rosso" style="margin:8px 0 0">${esc(t)}${dopo ? '<div class="riga-btn" style="margin-top:8px"><button type="button" class="btn grigio piccolo" id="ver-dopo">Continua, lo rifaccio alla prossima apertura</button></div>' : ''}</div>` : ''; if ($('ver-dopo')) $('ver-dopo').onclick = () => { VER_DOPO = k; chiudi(); }; };
+  const agg = () => {
+    $('ver-lsalto').hidden = !/^[A-D]$/.test($('ver-turno').value);
+    const s = scelti(), piu = s.filter(c => !ho.has(c)), meno = d.corsi.filter(c => !s.includes(c)); if (s.length) $('ver-nessuno').checked = false;
+    $('ver-n').textContent = s.length === 1 ? '1 corso' : s.length + ' corsi';
+    $('ver-diff').innerHTML = (piu.length ? `➕ <b>Aggiungi:</b> ${piu.map(esc).join(', ')}<br>` : '') + (meno.length ? `➖ <b>Togli:</b> ${meno.map(esc).join(', ')}` : '') || (s.length ? 'I corsi restano quelli già registrati. Sicuro che non ne manchi nessuno?' : 'Nessun corso spuntato.');
+  };
+  v.onchange = e => { if (e.target.id === 'ver-nessuno' && e.target.checked) v.querySelectorAll('.ver-g input').forEach(x => x.checked = false); if (e.target.id !== 'ver-ok') $('ver-ok').checked = false; err(''); agg(); }; agg();
+  $('ver-esci').onclick = () => { esci(); if (!UTENTE) chiudi(); };
+  $('ver-salva').onclick = async () => {
+    const turno = $('ver-turno').value, salto = /^[A-D]$/.test(turno) ? $('ver-salto').value : '', qualifica = $('ver-qual').value, corsi = scelti(), nessuno = $('ver-nessuno').checked;
+    if (!turno) return err('Scegli il turno.'); if (/^[A-D]$/.test(turno) && !salto) return err('Scegli il salto turno.'); if (!qualifica) return err('Scegli la qualifica.');
+    if (!corsi.length && !nessuno) return err('Spunta i corsi che hai, oppure «Non ho nessun corso».');
+    if (!$('ver-ok').checked) return err('Manca la spunta su «Ho controllato».');
+    try {
+      attesa('Salvo i tuoi dati…'); const j = await apiPost({ a: 'verificaSalva', turno, salto, qualifica, corsi, nessuno }); attesa();
+      UTENTE.turno = turno; UTENTE.salto = salto; UTENTE.qual = qualifica; UTENTE.datiLetti = ''; lsSet(LS.utente, UTENTE); MIEI_DATI = null;
+      try { localStorage.setItem(k, j.verificato || '1'); localStorage.setItem(chiaveConferma(), periodoConferma()); } catch (e) {}
+      inviaConferma(); chiudi(); toast('✅ Dati confermati, grazie', 4000); vaiHome();
+    } catch (e) { attesa(); err('Non salvato: ' + e.message, true); }
+  };
+}
 /* ---------- Conferma dei dati ogni bimestre (dal 1° di febbraio, aprile, giugno, agosto, ottobre, dicembre): turno, salto, Comando, qualifica ---------- */
 function periodoConferma(d = new Date()) {   // es. "2026-12"; a gennaio vale ancora il dicembre precedente
   let a = d.getFullYear(), m = d.getMonth() + 1; if (m % 2) { m -= 1; if (!m) { m = 12; a -= 1; } }
@@ -4353,7 +4423,7 @@ async function vaiHome() {
   $('home-avvisi').innerHTML = av.join('') + '<div id="home-tardive"></div>';
   setTimeout(() => avvisiComando(), 2500);
   controllaTardive();
-  setTimeout(confermaDatiBimestrale, 1500);
+  setTimeout(verificaIniziale, 400);
   $('info-ver').textContent = 'P.U.M.A. · release ' + PUMA_RELEASE + (DEMO ? ' · modalità esempio' : '');
   try {
     const j = await apiGet({ a: 'bozze' });
@@ -5422,7 +5492,7 @@ async function disegnaCambio() {
     return;
   }
   const esito = t && t.persona && t.stato === 'RIFIUTATA' ? `<div class="avviso rosso">❌ Il passaggio a ${esc(t.a)} non è stato approvato${t.motivo ? ': ' + esc(t.motivo) : ''}.</div>`
-    : t && t.stato === 'APPROVATA' && t.a === UTENTE.comando && MIEI_DATI && MIEI_DATI.comando !== UTENTE.comando ? `<div class="avviso verde">✅ Ora sei in <b>${esc(t.a)}</b>. Ancora un passo: tocca <b>Aggiorna i miei dati</b> qui sopra e reinvia la Profilazione, così si aggiornano anche i report.</div>` : '';
+    : t && t.stato === 'APPROVATA' && t.a === UTENTE.comando && MIEI_DATI && MIEI_DATI.comando !== UTENTE.comando ? `<div class="avviso verde">✅ Ora sei in <b>${esc(t.a)}</b>. Ancora un passo: torna in <b>Home</b> e conferma turno e corsi, così si aggiornano anche i report.</div>` : '';
   if (!PERSONE) { try { const j = await apiGet({ a: 'persone' }); PERSONE = j.comandi || []; PERSONE_NV = j.nonvvf || []; PERSONE_T = j.tolti || []; } catch (e) {} }
   if ($('cambio-com') !== box) return;
   box.innerHTML = esito + `<details class="scheda" style="padding:10px"><summary style="cursor:pointer;font-weight:600">🔁 Cambia Comando</summary>

@@ -115,6 +115,8 @@ function doPost(e) {
       case 'passwordTemporanea': return betaPasswordTemporanea_(d);
       case 'verificaIdentita': return betaVerificaIdentita_(d);
       case 'mieiDati': return betaMieiDati_(d);
+      case 'verificaLeggi': return betaVerificaLeggi_(betaRichiedi_(d.token, 0));
+      case 'verificaSalva': return betaVerificaSalva_(betaRichiedi_(d.token, 0), d);
       case 'salvaImpianto': return betaSalvaImpianto_(d);
       case 'caricaDocPiano': return betaCaricaDocPiano_(d);
       case 'firmaPiano': return betaFirmaPiano_(d);
@@ -1709,6 +1711,63 @@ function betaDividiCorsi_(t) {
   if (cur.trim()) out.push(cur.trim());
   return out;
 }
+// ================= VERIFICA INIZIALE: turno, salto, qualifica e corsi =================
+// Una volta sola per persona, al primo ingresso con password (dal 28 dicembre 2026): serve a esportare dati aggiornati.
+// BETA_Profili, colonna I «Verifica iniziale» = "V2026-12-28". I corsi si scrivono con una nuova riga in Profilazione, solo se è cambiato qualcosa.
+// Dopo un cambio di Comando il profilo riparte senza verifica: rifacendola, anche l'elenco ufficiale prende il nuovo Comando.
+function betaVerificaPersona_(a) {
+  const nome = String(a.nome).trim(), g = (betaPersone_().comandi || []).find(c => c.comando === String(a.comando).trim());
+  const l = g ? g.persone.filter(p => p[0] === nome) : [], p = l.find(x => a.k && x[3] === a.k) || (l.length === 1 ? l[0] : null), cf = p ? String(p[5] || '').trim().toUpperCase() : '';
+  if (!cf || p[4] === 'Q') return null;
+  const fine = r => String(r[1] || '').toUpperCase().slice(-cf.length - 3) === ' - ' + cf, v = betaElenco_('Elenco_Filtrato').slice(1).filter(fine);
+  const r = v.find(x => String(x[2]).trim() === String(a.comando).trim()) || v[0];
+  return r ? { cf, comandoElenco: String(r[2] || '').trim(), qualifica: String(p[1] || r[3] || '').trim(), qualElenco: String(r[3] || '').trim(), corsi: betaDividiCorsi_(r[6]) } : null;
+}
+function betaVerificaScelte_() {
+  const items = betaItemsSchema_('profilazione'), sc = re => { const i = items.find(i => re.test(String(i.titolo || '').trim()) && i.scelte); return i ? i.scelte.map(c => c.v).filter((x, n, l) => x && l.indexOf(x) === n) : []; };
+  return { corsi: sc(/^corsi in possesso/i), qualifiche: sc(/^qualifica$/i) };
+}
+function betaVerificaLeggi_(a) {
+  const pr = betaLeggiProfilo_(a.nome, a.comando) || {}; if (pr.verificato) return { verificato: pr.verificato };
+  const p = betaVerificaPersona_(a); if (!p) return { nonPrevista: true };
+  const s = betaVerificaScelte_();
+  return { verificato: '', turno: pr.turno || '', salto: pr.salto || '', qualifica: p.qualifica, comando: a.comando, corsi: p.corsi, scelteCorsi: s.corsi, scelteQual: s.qualifiche };
+}
+function betaVerificaSalva_(a, d) {   // { turno, salto, qualifica, corsi: [], nessuno }
+  const turno = String(d.turno || '').trim().toUpperCase(), conSalto = /^[A-D]$/.test(turno), salto = conSalto ? String(d.salto || '') : '';
+  if (!/^[A-IMN]$/.test(turno)) throw new Error('Scegli il turno');
+  if (conSalto && !/^[1-8]$/.test(salto)) throw new Error('Scegli il salto turno');
+  const p = betaVerificaPersona_(a); if (!p) throw new Error('Non risulti nell\'elenco del personale di ' + a.comando);
+  const s = betaVerificaScelte_(), qual = String(d.qualifica || '').trim(), corsi = [].concat(d.corsi || []).map(String).filter((x, n, l) => l.indexOf(x) === n);
+  if (s.qualifiche.indexOf(qual) < 0 && qual !== p.qualifica) throw new Error('Scegli la qualifica');
+  if (corsi.some(c => s.corsi.indexOf(c) < 0 && p.corsi.indexOf(c) < 0)) throw new Error('Corso non riconosciuto: ricarica la pagina e riprova');
+  if (!corsi.length && !d.nessuno) throw new Error('Spunta i corsi che hai, oppure «Non ho nessun corso»');
+  const piu = corsi.filter(c => p.corsi.indexOf(c) < 0), meno = p.corsi.filter(c => corsi.indexOf(c) < 0);
+  if (piu.length || meno.length || qual !== p.qualElenco || p.comandoElenco !== String(a.comando).trim()) {   // nuova riga in Profilazione: copia dell'ultima, con i dati verificati
+    const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('Profilazione'), v = sh.getDataRange().getDisplayValues(), h = v[0].map(x => String(x).trim().toLowerCase()), iCf = h.indexOf('codice fiscale');
+    const tempi = sh.getRange(1, 1, v.length, 1).getValues(); let ult = 0;
+    for (let i = 1; i < v.length; i++) if (String(v[i][iCf]).trim().toUpperCase() === p.cf && tempi[i][0] instanceof Date && (!ult || tempi[i][0] >= tempi[ult][0])) ult = i;
+    if (!ult) throw new Error('Profilazione di ' + a.nome + ' non trovata: reinviala da I miei dati');
+    const risposte = {};
+    betaItemsSchema_('profilazione').forEach(it => {
+      const t = String(it.titolo || '').trim().toLowerCase(), k = h.indexOf(t); if (!t || k < 0) return;
+      risposte[it.id] = /^corsi in possesso/.test(t) ? corsi : t === 'qualifica' ? qual : /comando appartenenza/.test(t) ? a.comando : v[ult][k];
+    });
+    betaScriviRisposta_('profilazione', risposte, null);
+    SpreadsheetApp.flush(); betaPersoneSvuota_();
+  }
+  betaSalvaProfilo_({ nome: a.nome, comando: a.comando, turno, salto });
+  const oggi = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = betaFoglioProfili_(), v = sh.getDataRange().getDisplayValues();
+    if (String(v[0][8] || '') !== 'Verifica iniziale') sh.getRange(1, 9).setValue('Verifica iniziale').setFontWeight('bold');
+    for (let r = v.length - 1; r >= 1; r--) if (v[r][0] === String(a.nome).trim() && v[r][1] === String(a.comando).trim()) { sh.getRange(r + 1, 9).setValue('V' + oggi); break; }
+  } finally { lock.releaseLock(); }
+  betaRegistro_(a, 'VERIFICA DATI', '', 'profilazione', [testoCorsi_('+', piu), testoCorsi_('−', meno), qual !== p.qualElenco ? 'qualifica ' + p.qualElenco + ' → ' + qual : ''].filter(Boolean).join(' · ') || 'nessuna modifica ai corsi');
+  return { ok: true, verificato: oggi, aggiunti: piu.length, tolti: meno.length };
+}
+function testoCorsi_(segno, l) { return l.length ? segno + ' ' + l.join(', ') : ''; }
+
 function betaMieiDati_(d) {
   const nome = String(d.nome || '').trim(), comando = String(d.comando || '').trim();
   if (!nome) throw new Error('Nominativo mancante');
@@ -1720,11 +1779,13 @@ function betaMieiDati_(d) {
   const completo = !!(s && s.nome === nome && s.comando === comando) || perConto;
   const ss = SpreadsheetApp.openById(BETA_DB_ID);
   let r = null, fonte = '';
+  // trasferito in P.U.M.A.: nell'elenco ufficiale può essere ancora nel vecchio Comando, lo si riconosce dal codice fiscale
+  const gP = (betaPersone_().comandi || []).find(c => c.comando === comando), lP = gP ? gP.persone.filter(p => p[0] === nome) : [], cfP = lP.length === 1 ? String(lP[0][5] || '').trim().toUpperCase() : '';
   for (const f of ['Elenco_Filtrato', 'Elenco_Filtrato_NONVVF']) {
     const v = betaElenco_(f);
     for (let i = v.length - 1; i >= 1; i--) {
       if (String(v[i][1]).split(' - ')[0].trim() !== nome) continue;
-      if (f === 'Elenco_Filtrato' && String(v[i][2]).trim() !== comando) continue;
+      if (f === 'Elenco_Filtrato' && String(v[i][2]).trim() !== comando && !(cfP && String(v[i][1]).toUpperCase().split(' - ').pop().trim() === cfP)) continue;
       r = v[i]; fonte = f; break;
     }
     if (r) break;
@@ -1793,7 +1854,7 @@ function betaFoglioProfili_() {
 }
 function betaLeggiProfilo_(nome, comando) {
   const v = betaFoglioProfili_().getDataRange().getDisplayValues();
-  for (let r = v.length - 1; r >= 1; r--) if (v[r][0] === String(nome).trim() && v[r][1] === String(comando).trim()) return { turno: v[r][2], salto: v[r][3], aggiornato: v[r][4], confermato: String(v[r][7] || '').replace(/^P/, '') };
+  for (let r = v.length - 1; r >= 1; r--) if (v[r][0] === String(nome).trim() && v[r][1] === String(comando).trim()) return { turno: v[r][2], salto: v[r][3], aggiornato: v[r][4], confermato: String(v[r][7] || '').replace(/^P/, ''), verificato: String(v[r][8] || '').replace(/^V/, '') };
   return null;
 }
 // conferma bimestrale di turno, salto, Comando e qualifica: colonna H, "P2026-12" (la P evita che il foglio lo legga come data)
@@ -3326,7 +3387,7 @@ function betaPersonaleComando_(d) {
     if (sh && sh.getLastRow() > 1) { const ult = {}; sh.getRange(2, 1, sh.getLastRow() - 1, BETA_PERSCOM_COL.length).getDisplayValues().forEach(r => { if (String(r[4]).trim() === comando) ult[String(r[2]).trim() + '|' + String(r[3]).trim().toUpperCase()] = r; });
       tolti = Object.values(ult).filter(r => r[1] === 'TOLTO').map(r => ({ nome: r[2], cf: r[3] ? '*'.repeat(12) + String(r[3]).slice(-4) : '', qual: r[5], motivo: r[8], il: r[0], da: r[9] })); } } catch (e) {}
   const turni = {};   // turno e salto di ognuno (BETA_Profili)
-  try { betaFoglioProfili_().getDataRange().getDisplayValues().slice(1).forEach(r => { if (String(r[1]).trim() === comando) turni[String(r[0]).trim()] = [r[2], r[3]]; }); } catch (e) {}
+  try { betaFoglioProfili_().getDataRange().getDisplayValues().slice(1).forEach(r => { if (String(r[1]).trim() === comando) turni[String(r[0]).trim()] = [r[2], r[3], String(r[8] || '').replace(/^V/, '')]; }); } catch (e) {}
   let nonIdonei = [], refTurno = {}, refTurnoTurni = {}; try { nonIdonei = betaNonIdonei_(comando); refTurno = betaRefTurniComando_(comando); refTurnoTurni = betaTurniRefComando_(comando); } catch (e) {}
   return { comando, persone: g ? g.persone : [], richieste: q.richieste, attive: q.attive, qualifiche: qual, tolti, turni, nonIdonei, refTurno, refTurnoTurni, puoRefTurno: betaPuoRuoli_(a, comando), puoTrasf: betaPuoTrasf_(a, comando), trasf: (() => { try { return betaTrasfElenco_(a, comando); } catch (e) { return { ricevute: [], fatte: [] }; } })() };
 }
@@ -3478,7 +3539,7 @@ function betaTrasfDecidi_(d) {   // { id, ok, motivo }
     try {
       const mio = betaEmailDaNome_(r[2], d.ok ? r[5] : r[4]) || betaEmailDaNome_(r[2], '');
       if (BETA_EMAIL_RE.test(String(mio || ''))) MailApp.sendEmail({ to: mio, subject: 'P.U.M.A. - cambio Comando ' + (d.ok ? 'approvato' : 'non approvato'),
-        body: 'Ciao ' + r[2] + ',\n\n' + (d.ok ? 'il tuo passaggio a ' + r[5] + ' è stato approvato da ' + a.nome + '. Password, turno e storico ti seguono.\n\nAncora un passo: rientra in P.U.M.A. e reinvia la Profilazione (Area personale → I miei dati → Aggiorna i miei dati), così si aggiorna anche l\'elenco usato dai report.'
+        body: 'Ciao ' + r[2] + ',\n\n' + (d.ok ? 'il tuo passaggio a ' + r[5] + ' è stato approvato da ' + a.nome + '. Password, turno e storico ti seguono.\n\nAncora un passo: rientra in P.U.M.A. e, in Home, conferma turno e corsi, così si aggiorna anche l\'elenco usato dai report.'
           : 'il passaggio a ' + r[5] + ' non è stato approvato da ' + a.nome + '.\nMotivo: ' + motivo) + '\n\n' + BETA_URL_PAGINA + '\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti' });
       if (d.ok) betaTrasfMail_(betaTrasfReferenti_(r[4]), 'trasferimento in uscita: ' + r[2], r[2] + ' è passato da ' + r[4] + ' a ' + r[5] + ': l\'ha chiesto la persona e l\'ha approvato ' + a.nome + '. Se è un errore, avvisa il Referente di ' + r[5] + '.');
     } catch (e) { Logger.log('Mail cambio Comando: ' + e); }
