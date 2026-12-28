@@ -289,16 +289,25 @@ function betaSchemaSalva_(m, base) {
   const ora = new Date();
   sh.getRange(sh.getLastRow() + 1, 1, pezzi.length, 4).setValues(pezzi.map((x, k) => [m, k, x, ora]));
 }
+// Corsi aggiunti a «Corsi in possesso» (Profilazione e Verifica iniziale): [dopo quale corso, nome]. Sono abilitazioni della persona,
+// non tipologie di addestramento: per farci registrare ore vanno aggiunti anche al foglio Formazione.
+const BETA_CORSI_NUOVI = [[/^OSO\b/i, 'DOS (Direttore delle Operazioni di Spegnimento)'], [/^NBCR 3\b/i, 'NBCR Radiometria'], [/^NBCR Radiometria/i, 'NBCR GPL Light'], [/^NBCR GPL Light/i, 'NBCR GNL (Gas Naturale Liquefatto)']];
+function betaCorsiNuovi_(b) {
+  b.pagine.forEach(p => p.items.forEach(it => { if (!it.scelte || !/^corsi in possesso/i.test(String(it.titolo || '').trim())) return;
+    BETA_CORSI_NUOVI.forEach(x => { if (it.scelte.some(c => c.v === x[1])) return; const i = it.scelte.findIndex(c => x[0].test(String(c.v)));
+      if (i >= 0) it.scelte.splice(i + 1, 0, Object.assign({}, it.scelte[i], { v: x[1] })); }); }));
+}
 // base dello schema: quella salvata; se manca (prima volta) si fotografa dal Modulo Google
 function betaSchemaBase_(m, daModulo) {
   if (!BETA_MODULI[m]) throw new Error('Modulo sconosciuto: ' + m);
   let b = daModulo ? null : betaSchemaSalvato_(m);
   if (!b) { b = betaSchemaDaModulo_(m); betaSchemaSalva_(m, b); }
   b.pagine.forEach(p => p.items.forEach(it => { if (it.scelte) it.scelte = it.scelte.filter(c => !BETA_RE_SAF1A.test(String(c.v || '').trim())); }));   // SAF 1A tolto dalle scelte
+  if (m === 'profilazione') betaCorsiNuovi_(b);
   return b;
 }
 function betaSchema_(m, nocache) {
-  const chiave = 'schema7_' + m;
+  const chiave = 'schema8_' + m;
   if (!nocache) {
     const c = betaCacheLeggi_(chiave);
     if (c) return { schema: JSON.parse(c), cache: true };

@@ -1172,6 +1172,7 @@
     // Auto-refresh ogni 60 secondi
     setInterval(async () => { await Promise.race([leggiTest(), new Promise(ok => setTimeout(ok, 6000))]); loadData(); }, 60000);
   </script>
+<script src="js/sapr.js"></script>
 </body>
 
 </html>
