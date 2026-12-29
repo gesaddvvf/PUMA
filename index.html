@@ -2751,6 +2751,29 @@ async function apriRegistrazioniComando() {
     try { attesa('Cancello…'); await apiPost({ a: 'cancellaEvento', id: b.dataset.rcdel, motivo: motivo.trim() }); attesa(); toast('🗑️ Registrazione cancellata'); apriRegistrazioniComando(); }
     catch (e) { attesa(); toast(e.message, 6000); } });
 }
+// «Vedi cosa ha inserito»: tutte le risposte della registrazione, da leggere prima di confermare (il permesso lo controlla lo script)
+async function dettaglioEvento(id) {
+  const [e, s] = await Promise.all([apiPost({ a: 'evento', id }), schema('registrazione')]), r = e.risposte || {};
+  const NO = /^che cosa vuoi fare|appartenenza|^\s*elenco personale|^\s*attività\s*$/i, righe = [], visti = new Set();
+  s.pagine.forEach(p => p.items.forEach(it => { const k = /^x_/.test(it.id) && !(it.id in r) ? Object.keys(r).find(x => x === String(it.id).replace(/_\d+$/, '')) : it.id;
+    if (k == null || visti.has(k) || vuota(r[k]) || NO.test(it.titolo || '')) return; visti.add(k);
+    const t = testoRisposta(it, r[k]); if (!t) return;
+    righe.push([it.titolo, Array.isArray(r[k]) && it.tipo === 'CHECKBOX' ? r[k].map(v => '<div>• ' + esc(senzaNumero(v)) + '</div>').join('') : esc(t).replace(/\n/g, '<br>')]); }));
+  const q = re => { for (const p of s.pagine) for (const it of p.items) if (re.test(it.titolo || '') && !vuota(r[it.id])) return new Date(r[it.id]); return null; };
+  const i = q(RE.inizio), f = q(RE.fine), min = i && f ? Math.round((f - i) / 60000) : 0;
+  if (min > 0) righe.push(['Durata', Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + min % 60 + ' min' : '')]);
+  return righe.length ? `<dl>${righe.map(x => `<dt>${esc(x[0])}</dt><dd>${x[1]}</dd>`).join('')}</dl>` : '<p class="nota" style="padding:8px 12px;margin:0">Nessun altro dato inserito.</p>';
+}
+function attivaDettagli(box) {
+  box.querySelectorAll('[data-evdet]').forEach(b => b.onclick = async () => {
+    const el = b.nextElementSibling, chiudi = () => { el.hidden = true; b.textContent = '👁️ Vedi cosa ha inserito'; b.setAttribute('aria-expanded', 'false'); };
+    if (!el.hidden) return chiudi();
+    el.hidden = false; b.textContent = '▲ Chiudi'; b.setAttribute('aria-expanded', 'true'); if (el.dataset.ok) return;
+    el.innerHTML = '<p class="nota" style="padding:8px 12px;margin:0">Carico…</p>';
+    try { el.innerHTML = await dettaglioEvento(b.dataset.evdet); el.dataset.ok = 1; } catch (e) { el.innerHTML = `<p class="nota" style="padding:8px 12px;margin:0">${esc(e.message)}</p>`; }
+  });
+}
+const btnDettaglio = id => `<button type="button" class="btn blu piccolo" style="width:100%;margin-top:8px" data-evdet="${esc(id)}" aria-expanded="false">👁️ Vedi cosa ha inserito</button><div class="riep-pag" hidden></div>`;
 async function apriDaConfermare() {
   document.querySelector('#v-daconf .briciole').innerHTML = '<a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Da confermare</b>';
   W = null; mostra('v-daconf'); $('sotto').textContent = 'Da confermare';
@@ -2760,10 +2783,11 @@ async function apriDaConfermare() {
   box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Addestramenti individuali e interventi del personale del tuo Comando nei tuoi settori (gli interventi: tutti), e le attività con una <b>data dell'anno precedente</b> da convalidare (ROP o ROR). Finché non sono confermate non contano per l'idoneità; se poi vengono modificate tornano qui.</p>
     ${ev.length ? `<label class="spunta" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="dc-tutti"> Seleziona tutti (${ev.length})</label>` + ev.map(x => `<div class="scheda"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer">
         <input type="checkbox" data-dc="${esc(x.id)}" style="width:22px;height:22px;margin-top:2px"><span style="flex:1">${esc(TIPO_EV[x.tipo] || x.tipo)}${x.stato === 'DA CONVALIDARE' ? ' <span class="badge b-domani">📅 data dell\'anno precedente: da convalidare</span>' : ''}<br>
-        <b>${x.nominativi.map(n => esc(n.split(' - ')[0])).join(', ')}</b>${x.settore ? ' · ' + simboloSettore(x.settore, 14) : ''}<br>
-        <small>📅 ${esc(x.giorno.split('-').reverse().join('/'))}${x.tipologia ? ' · ' + esc(x.tipologia) : ''} · inserito da ${esc(x.inseritoDa || '')} <span class="id-tenue">ID ${esc(x.id)}</span></small></span></label></div>`).join('')
+        <b>${x.nominativi.map(n => esc(n.split(' - ')[0])).join(', ')}</b>${x.settore ? ' · ' + simboloSettore(x.settore, 14) : ''}${x.appartenenza ? '<br>🏢 ' + esc(x.appartenenza) : ''}<br>
+        <small>📅 ${esc(x.giorno.split('-').reverse().join('/'))}${x.tipologia ? ' · ' + esc(x.tipologia) : ''} · inserito da ${esc(x.inseritoDa || '')} <span class="id-tenue">ID ${esc(x.id)}</span></small></span></label>${btnDettaglio(x.id)}</div>`).join('')
       + `<button class="btn verde pieno" id="dc-ok" style="width:100%;margin-top:10px">✅ Conferma selezionati</button>`
       : '<div class="vuoto-el">Niente da confermare. 👍</div>'}`;
+  attivaDettagli(box);
   if (!ev.length) return;
   $('dc-tutti').onchange = e => box.querySelectorAll('[data-dc]').forEach(c => c.checked = e.target.checked);
   $('dc-ok').onclick = async () => {

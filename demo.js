@@ -187,6 +187,7 @@ const pausa = ms => new Promise(r => setTimeout(r, ms));
         const x = JSON.parse(localStorage.getItem('puma_beta_demo_asso') || '{}'); x.stato = 'CONFERMATA'; x.confermata = new Date().toISOString(); localStorage.setItem('puma_beta_demo_asso', JSON.stringify(x)); return { ok: true, stato: 'CONFERMATA' }; }
       if (d.a === 'mieiEventi') { serve(d.token, 0); const l = JSON.parse(localStorage.getItem('puma_beta_demo_ev') || '[]');
         return { ok: true, eventi: l.filter(x => x.stato !== 'CANCELLATO').map(x => Object.assign({}, x, { modificabile: x.stato === 'DA CONFERMARE' })) }; }
+      if (d.a === 'evento' && d.id === 'EV-20261206-K7Q2PX') { serve(d.token, 1); return { ok: true, id: d.id, stato: 'DA CONFERMARE', tipo: 'individuale', modificabile: true, risposte: window.DEMO_EV_RISPOSTE || {} }; }
       if (d.a === 'evento') { const x = JSON.parse(localStorage.getItem('puma_beta_demo_ev') || '[]').find(x => x.id === d.id); if (!x) throw new Error('Evento non trovato'); return { ok: true, id: x.id, stato: x.stato, risposte: x.risposte || {}, modificabile: x.stato === 'DA CONFERMARE' }; }
       if (d.a === 'modificaEvento' || d.a === 'cancellaEvento') { const l = JSON.parse(localStorage.getItem('puma_beta_demo_ev') || '[]'), x = l.find(x => x.id === d.id); if (!x) throw new Error('Evento non trovato');
         if (x.stato !== 'DA CONFERMARE') throw new Error('Già confermato'); if (d.a === 'cancellaEvento') x.stato = 'CANCELLATO'; else { x.risposte = d.risposte; x.modificato = new Date().toISOString(); }
