@@ -1514,12 +1514,12 @@ modBtn.addEventListener('click', () => {
 
 function noteHtml() {
   return `<div class="note-box"><b>Come vengono compilati i libretti</b><ul>
-    <li><b>SAF Avanzato:</b> le manovre sono quelle indicate in «Manovre SAF Avanzato previste» del Piano di Sicurezza; il ciclo è quello scritto nella manovra (es. «II Ciclo - 27»), altrimenti il semestre del biennio.</li>
+    <li><b>SAF Avanzato:</b> le manovre sono quelle indicate in «Manovre SAF Avanzato previste» del Piano delle Operazioni; il ciclo è quello scritto nella manovra (es. «II Ciclo - 27»), altrimenti il semestre del biennio.</li>
     <li><b>Upgrade SAF Avanzato:</b> un'attività con «Upgrade» (tipologia, corso o descrizione) vale come manovre del Ciclo ${CICLO_UPGRADE}, nell'ordine del modello: ${MANOVRE_GIORNI_UPGRADE.map((n, i) => n + ' il ' + (i + 1) + '° giorno').join(', ')}, con le ore del giorno divise tra quelle manovre. Responsabile: ${esc(RESPONSABILE_UPGRADE)}.</li>
     <li><b>SAF Basico:</b> le manovre sono quelle indicate in «Attività addestrativa svolta (SAF BASICO)»; gli addestramenti collettivi SAF Basico senza manovre indicate vanno in «Addestramento provinciale di gruppo». Le manovre BAS di Manovre_PREVISTE che non sono nel modello (es. con (N)) sono righe in più in fondo alla tabella; le manovre (C) si cercano in tutti gli addestramenti dell'anno (se l'attività è già nel libretto, solo la data, senza ore).</li>
     <li>Le attività SAF senza manovre del modello e gli interventi con categoria SAF vanno nelle righe delle altre attività. Le attività SFA non entrano nei libretti SAF: sono nell'elenco SFA.</li>
     <li>${DIVIDI_ORE_TRA_MANOVRE ? 'Le ore di un addestramento con più manovre sono divise tra le manovre: il totale corrisponde alle ore effettive.' : 'Ogni manovra riporta le ore intere dell\'addestramento.'}</li>
-    <li>Responsabile: il partecipante con ruolo di responsabile nella colonna «Incident Command System». In sede / fuori sede: dall'«Area di Addestramento» del Piano di Sicurezza.</li>
+    <li>Responsabile: il partecipante con ruolo di responsabile nella colonna «Incident Command System». In sede / fuori sede: dall'«Area di Addestramento» del Piano delle Operazioni.</li>
     <li>In rosso i totali sotto il minimo (solo nell'anteprima).</li>
     <li><b>Modifiche a mano:</b> con «✎ Modifica» si scrive nelle celle, si spuntano Sede/Fuori sede, si aggiungono o tolgono righe. Le modifiche restano salvate in questo browser e vanno nel PDF; «↺ Ripristina dati PUMA» le cancella.</li></ul></div>`;
 }

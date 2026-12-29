@@ -1032,9 +1032,9 @@ function dettaglioAddestramento(g) {
 
   html += `<details class="reg-box" open><summary>👥 Registrati: ${a.reg.length}</summary>`;
   if (!a.conSquadra) {
-    html += `<div class="reg-warn">⚠️ Il piano di sicurezza non indica la squadra: sono mostrati tutti i registrati di ${esc(a.comando)} in questo giorno.</div>`;
+    html += `<div class="reg-warn">⚠️ Il piano delle operazioni non indica la squadra: sono mostrati tutti i registrati di ${esc(a.comando)} in questo giorno.</div>`;
   } else if (a.condivisi > 1) {
-    html += `<div class="reg-warn">⚠️ Lo stesso giorno ${esc(a.comando)} ha ${a.condivisi} piani di sicurezza per la squadra "${esc(a.squadra)}": i registrati sono gli stessi per tutti.</div>`;
+    html += `<div class="reg-warn">⚠️ Lo stesso giorno ${esc(a.comando)} ha ${a.condivisi} piani delle operazioni per la squadra "${esc(a.squadra)}": i registrati sono gli stessi per tutti.</div>`;
   }
   if (!a.reg.length) html += '<div class="panel-note">Nessuna registrazione trovata per questo giorno, Comando e squadra.</div>';
   else {
@@ -1048,7 +1048,7 @@ function dettaglioAddestramento(g) {
   }
   html += '</details>';
 
-  html += `<details class="reg-box"><summary>📋 Dati del piano di sicurezza</summary><table style="margin-top:8px">`;
+  html += `<details class="reg-box"><summary>📋 Dati del piano delle operazioni</summary><table style="margin-top:8px">`;
   headersPiano.forEach(h => {
     const v = formattaValore(h, (a.row[h] || '').trim());
     if (!v || isNA(v) || NASCONDI.test(h)) return;
@@ -1091,7 +1091,7 @@ function bindPannello() {
 function apriAddestramento(id) {
   const a = ATT.find(x => x.id === id);
   if (!a) return;
-  if (a.lat === null) { alert('Questo addestramento non ha coordinate valide nel piano di sicurezza.'); return; }
+  if (a.lat === null) { alert('Questo addestramento non ha coordinate valide nel piano delle operazioni.'); return; }
   state.comando = a.comandoKey;
   selCom.value = state.comando;
   state.view = 'luoghi';

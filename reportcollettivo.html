@@ -1222,7 +1222,7 @@ function schiarisci(hex, quota) {
 }
 const rgbDi = hex => { const n = parseInt(String(hex).replace('#', ''), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 // i caratteri standard del PDF conoscono solo l'alfabeto latino: tolgo emoji e simboli
-const testoPdf = t => String(t == null ? '' : t).replace(/[^\u0000-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u20ac]/g, '').replace(/^\s+/, '');
+const testoPdf = t => String(t == null ? '' : t).replace(/Piano di Sicurezza Mancante/g, 'Piano delle Operazioni Mancante').replace(/[^\u0000-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u20ac]/g, '').replace(/^\s+/, '');
 function immagineDataUrl(url) {
   return fetch(url).then(r => { if (!r.ok) throw new Error('immagine'); return r.blob(); })
     .then(b => new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = ko; fr.readAsDataURL(b); }));
@@ -1304,7 +1304,7 @@ const ORDINE_STATI = ['ok', 'man', 'quasi', 'ko'];
 const GRIGIO_GRUPPO = '#999999';   // righe "Personale con/senza corso", come nel foglio
 
 let RESP = new Map();    // "rop|settore|ente" → [nominativi]
-let PIANI = [];          // Piani di Sicurezza validi (addestramenti collettivi)
+let PIANI = [];          // Piani delle Operazioni validi (addestramenti collettivi)
 let PER_ENTE = new Map(); // chiave ente → [persone]
 
 function elaboraResponsabili(rows) {
@@ -1481,16 +1481,16 @@ function testoGruppoControllo(G, conEnte) {
   const ente = conEnte ? enteBreve(a ? a.organizzatoreRaw : p.comando) + ' ' : '';
   const quando = dataBreve((a || p).data);
   const nomi = G.nomi && G.nomi.length ? `: ${G.nomi.length} ${G.nomi.length === 1 ? 'persona' : 'persone'} (${[...new Set(G.nomi)].sort((x, z) => x.localeCompare(z, 'it')).join(', ')})` : '';
-  if (G.tipo === 'piano') return `${ente}${quando} ${a.team ? 'sq. ' + a.team : 'squadra non indicata'} · nessun Piano di Sicurezza con questo Comando, giorno e squadra${a.altriPiani && a.altriPiani.length ? ' (Piani quel giorno: sq. ' + a.altriPiani.join(', ') + ')' : ''} · 0 ore${nomi}`;
+  if (G.tipo === 'piano') return `${ente}${quando} ${a.team ? 'sq. ' + a.team : 'squadra non indicata'} · nessun Piano delle Operazioni con questo Comando, giorno e squadra${a.altriPiani && a.altriPiani.length ? ' (Piani quel giorno: sq. ' + a.altriPiani.join(', ') + ')' : ''} · 0 ore${nomi}`;
   if (G.tipo === 'doppia') return `${ente}${quando}${p ? ' sq. ' + (p.squadra || '?') : ''} · conferme registrate più volte (contate una)${nomi}`;
   return `${ente}${quando} sq. ${p.squadra || '?'} · Piano ${orarioPiano(p)} senza nessuna conferma di presenza`;
 }
-const TITOLI_CONTROLLO = { piano: 'Piano di Sicurezza Mancante', doppia: 'Conferma doppia', vuoto: 'Piano senza conferme' };
+const TITOLI_CONTROLLO = { piano: 'Piano delle Operazioni Mancante', doppia: 'Conferma doppia', vuoto: 'Piano senza conferme' };
 function controlloHtml(G, conEnte) {
-  if (!G.length) return `<div class="ctrl-box ok">✔ Controllo conferme ↔ Piani di Sicurezza (Comando, giorno, squadra): nessuna anomalia.</div>`;
-  return `<details class="ctrl-box"${G.length <= 12 ? ' open' : ''}><summary>⚠ Controllo conferme ↔ Piani di Sicurezza (Comando, giorno, squadra): ${G.length} ${G.length === 1 ? 'anomalia' : 'anomalie'}</summary>
+  if (!G.length) return `<div class="ctrl-box ok">✔ Controllo conferme ↔ Piani delle Operazioni (Comando, giorno, squadra): nessuna anomalia.</div>`;
+  return `<details class="ctrl-box"${G.length <= 12 ? ' open' : ''}><summary>⚠ Controllo conferme ↔ Piani delle Operazioni (Comando, giorno, squadra): ${G.length} ${G.length === 1 ? 'anomalia' : 'anomalie'}</summary>
     <ul>${G.map(g => `<li><b>${TITOLI_CONTROLLO[g.tipo]}</b> · ${esc(testoGruppoControllo(g, conEnte))}</li>`).join('')}</ul>
-    <div class="sub-n">La conferma vale per tutto il giorno del Piano, fino a mezzanotte. Le conferme senza Piano hanno tipologia «Piano di Sicurezza Mancante» (0 ore): compaiono in tutte le tipologie del Comando.</div></details>`;
+    <div class="sub-n">La conferma vale per tutto il giorno del Piano, fino a mezzanotte. Le conferme senza Piano hanno tipologia «Piano delle Operazioni Mancante» (0 ore): compaiono in tutte le tipologie del Comando.</div></details>`;
 }
 const voceCollSenzaDoc = p => `${dataBreve(p.data)}${p.squadra ? ' sq. ' + p.squadra : ''} (${p.ore == null ? '—' : fmtHM(p.ore)})${p.descr ? ' «' + (p.descr.length > 70 ? p.descr.slice(0, 69) + '…' : p.descr).replace(/\s+/g, ' ') + '»' : ''}`;
 function collSenzaDocHtml(l, conEnte) {
@@ -1767,7 +1767,7 @@ const fmtOraBreve = d => d ? String(d.getHours()).padStart(2, '0') + ':' + Strin
 const orarioPiano = p => { const i = parseDataOra(p.inizio), f = parseDataOra(p.fine); return i && f ? fmtOraBreve(i.d) + '–' + fmtOraBreve(f.d) : 'orario non indicato'; };
 function testoControllo(a) {
   if (!a.controllo) return '';
-  if (a.controllo === 'piano') return `Piano di Sicurezza mancante: nessun Piano del ${enteNome(a.organizzatoreRaw)} il ${a.data.toLocaleDateString('it-IT')} ${a.team ? 'per la sq. ' + a.team : '(squadra non indicata)'}${a.altriPiani && a.altriPiani.length ? ' (Piani quel giorno: sq. ' + a.altriPiani.join(', ') + ')' : ''}: 0 ore`;
+  if (a.controllo === 'piano') return `Piano delle Operazioni mancante: nessun Piano del ${enteNome(a.organizzatoreRaw)} il ${a.data.toLocaleDateString('it-IT')} ${a.team ? 'per la sq. ' + a.team : '(squadra non indicata)'}${a.altriPiani && a.altriPiani.length ? ' (Piani quel giorno: sq. ' + a.altriPiani.join(', ') + ')' : ''}: 0 ore`;
   return '';
 }
 const enteNome = t => nomeComando(t) || 'Comando';
@@ -1834,7 +1834,7 @@ function datiDettaglio(s) {
       // descrizione attività del Piano di Sicurezza (se manca il Piano, quella della registrazione)
       const dp = String((a.piano && a.piano.descr) || a.descr || '').replace(/\s+/g, ' ').trim();
       if (dp) info += ' · ' + dp;
-      if (!a.piano && !a.diGruppo) info += ' · Piano di Sicurezza Mancante';
+      if (!a.piano && !a.diGruppo) info += ' · Piano delle Operazioni Mancante';
     } else if (tipo === 'intervento') info = [a.numInt ? 'n. ' + a.numInt : '', String(a.descrInt || '').replace(/\s+/g, ' ').trim()].filter(Boolean).join(' · ');
     else info = String(a.descr || a.tipologia || '').replace(/\s+/g, ' ').trim();
     // attività generica: nessuna manovra prevista; le voci (N) riconosciute come descrizione
@@ -1858,7 +1858,7 @@ function dettaglioHtml(s) {
   h += `<div class="dh">Attività svolte <span>· ${D.att.length}${s.c.anniPrima ? ' · periodo ' + periodoDi(s.c, state.anno) : ''}</span></div>`;
   h += D.att.length ? `<table class="dtab"><tbody>${D.att.map(a => `<tr${a.prima ? ' class="prima"' : ''}>
       <td class="dd">${esc(a.data)}</td><td><span class="ty ty-${a.tipo}">${TIPO_ATT[a.tipo]}</span></td><td class="n">${esc(a.ore)}</td>
-      <td class="inf">${esc(a.info)}</td><td class="mm">${a.manovre.map(mc).join('')}${a.vario ? `<span class="mc manca" title="Nessuna manovra prevista scritta nella registrazione o nel Piano di Sicurezza">senza doc.</span>` : ''}${a.generica ? `<span class="mc gen" title="${esc(a.generiche.length ? 'Attività generica (N): ' + a.generiche.join(', ') : 'Nessuna manovra prevista riconosciuta')}">generica</span>` : ''}</td></tr>`).join('')}</tbody></table>`
+      <td class="inf">${esc(a.info)}</td><td class="mm">${a.manovre.map(mc).join('')}${a.vario ? `<span class="mc manca" title="Nessuna manovra prevista scritta nella registrazione o nel Piano delle Operazioni">senza doc.</span>` : ''}${a.generica ? `<span class="mc gen" title="${esc(a.generiche.length ? 'Attività generica (N): ' + a.generiche.join(', ') : 'Nessuna manovra prevista riconosciuta')}">generica</span>` : ''}</td></tr>`).join('')}</tbody></table>`
     : '<div class="vuoto">Nessuna attività di questa tipologia nel periodo.</div>';
   h += `</div><div class="det-col man">`;
   if (s.prev) {
@@ -1983,7 +1983,7 @@ function noteHtml(c, y) {
     <li>Requisito di ${esc(c.tipologia)}: ${requisitoTxt(c, y)}.</li>
     <li>Ore svolte = addestramenti collettivi e individuali di questa tipologia${INTERVENTI_NEL_TOTALE ? ` + interventi del settore ${esc(c.categoria)}` : ''}, nel periodo ${periodoDi(c, y)}. Gli interventi non hanno una tipologia: si contano per settore, come nel Libretto.</li>
     <li>Colori e stato come nel Report Collettivo del foglio: <b style="color:${STATI.ko.c}">Non idoneo</b> sotto il 75% delle ore previste · <b style="color:${STATI.quasi.c}">75% delle ore previste</b> tra il 75% e il 100% · <b style="color:${STATI.man.c}">Verificare</b> ore raggiunte ma individuali (con interventi) o collettive sotto la loro quota, oppure mancano manovre previste · <b style="color:${STATI.ok.c}">Idoneo</b> tutto raggiunto. OK% = ore svolte / ore previste.</li>
-    <li>Manovre previste: quelle con (N) non sono manovre previste ma attività generiche (le ore contano); quelle con (C) (es. «Addestramento provinciale di gruppo») risultano fatte con ogni addestramento collettivo della tipologia, o se scritte in un altro addestramento collettivo o individuale. Le registrazioni individuali «Addestramento provinciale di gruppo» contano come collettive. In ogni tipologia con manovre previste, gli addestramenti collettivi senza nessuna manovra prevista nella registrazione o nel Piano di Sicurezza sono segnalati come «senza documentazione correlata», con la data. Nelle tipologie con una voce (C), come il SAF Basico, il collettivo è esso stesso la manovra prevista e non è mai segnalato; le altre attività senza manovre previste sono «generiche».</li>
+    <li>Manovre previste: quelle con (N) non sono manovre previste ma attività generiche (le ore contano); quelle con (C) (es. «Addestramento provinciale di gruppo») risultano fatte con ogni addestramento collettivo della tipologia, o se scritte in un altro addestramento collettivo o individuale. Le registrazioni individuali «Addestramento provinciale di gruppo» contano come collettive. In ogni tipologia con manovre previste, gli addestramenti collettivi senza nessuna manovra prevista nella registrazione o nel Piano delle Operazioni sono segnalati come «senza documentazione correlata», con la data. Nelle tipologie con una voce (C), come il SAF Basico, il collettivo è esso stesso la manovra prevista e non è mai segnalato; le altre attività senza manovre previste sono «generiche».</li>
     <li>Con corso = il corso è tra quelli in possesso in Elenco_Filtrato${DI_TUTTI.includes(c) ? ' (questa tipologia la hanno tutti)' : ''}. Il Comando di ognuno è quello di appartenenza. Clic su un nominativo per il suo report individuale.</li>
   </ul></div>`;
 }

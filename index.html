@@ -4366,7 +4366,11 @@ const EXTRA_CONDIZIONATI = [
 const SPOSTA = [{ modulo: 'piano', re: /tipologia addestramento/i, pagina: 0 }];
 const ENTI_EXTRA = ['Esercito', 'Aeronautica Militare', 'Marina Militare'];
 const RE_SAF1A = /^SAF\b.*SAF\s*1\s*A\s*$/i;   // non esiste più: tolto dalle scelte, chi lo aveva risulta con le Competenze primarie
+// Il documento si chiama «Piano delle Operazioni». Nel foglio (BETA_Schema e colonne di Piano_Di_Sicurezza) i titoli restano quelli
+// del vecchio Modulo, perché le risposte si scrivono nella colonna con quel titolo: qui si cambia solo la scritta a video.
+const nomePiano = t => typeof t !== 'string' ? t : t.replace(/\bp(?:iano|ieno) d(?:i|ella) sicurezza(\s+TEST\b)?/gi, (m, test) => (m === m.toUpperCase() ? 'PIANO DELLE OPERAZIONI' : 'Piano delle Operazioni') + (test ? ' - TEST' : ''));
 function arricchisci(s) {   // inserisce i campi condizionati subito dopo la domanda indicata
+  s.pagine.forEach(p => { ['titolo', 'descr'].forEach(k => { p[k] = nomePiano(p[k]); }); p.items.forEach(it => ['titolo', 'aiuto'].forEach(k => { it[k] = nomePiano(it[k]); })); });
   s.pagine.forEach(p => p.items.forEach(it => { if (it.scelte) it.scelte = it.scelte.filter(c => !RE_SAF1A.test(String(c.v || '').trim())); }));
   // funzione ICS: se ne possono scegliere più di una (si scrivono separate da virgola)
   if (s.modulo === 'registrazione') s.pagine.forEach(p => p.items.forEach(it => { if (/incident command|funzione ics/i.test(it.titolo || '') && it.scelte && it.tipo !== 'CHECKBOX') { it.tipoOrig = it.tipo; it.tipo = 'CHECKBOX'; it.aiuto = ((it.aiuto || '') + ' Almeno una, anche più di una.').trim(); }
