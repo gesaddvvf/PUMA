@@ -979,7 +979,7 @@ function elaboraPiano(piano) {
   let duplicati = 0;
   if (FILTRA_DUPLICATI) {
     const ultimo = new Map();
-    lista.forEach((a, i) => ultimo.set(`${a.giorno}|${a.comandoKey}|${squadraKey(a.squadra)}|${normKey(a.tipologia)}`, i));
+    lista.forEach((a, i) => ultimo.set(`${a.giorno}|${a.comandoKey}|${squadraKey(a.squadra)}|${normKey(a.tipologia)}${a.test ? '|test' : ''}`, i));
     const tenere = new Set(ultimo.values());
     duplicati = lista.length - tenere.size;
     lista = lista.filter((a, i) => tenere.has(i));
