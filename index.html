@@ -3075,7 +3075,7 @@ function disegnaEditorImpianto() {
       <div class="pieno"><label>${pinMini(PUNTI[0])} Area di addestramento * <small>(coordinate)</small></label><input data-s="${i}" data-k="coord" inputmode="decimal" value="${esc(z.coord)}" placeholder="44.222600, 12.040700">
         <div class="coord-btns"><button class="btn blu piccolo" data-sgps="${i}|coord">📍 La mia posizione</button></div>
         <div class="coord-info" data-amm="${i}">${z.comune ? '🏛️ ' + esc(testoAmm(z)) : leggiCoord(z.coord) ? '🏛️ Cerco Comune, Provincia e Regione…' : ''}</div></div>
-      ${campiSito().slice(1).map(p => `<div><label>${pinMini(p)} ${esc(p.nome)} <small>(facoltativo)</small></label><input data-s="${i}" data-k="${p.id}" inputmode="decimal" value="${esc(z[p.id] || '')}" placeholder="44.222600, 12.040700">
+      ${campiSito().slice(1).map(p => `<div><label>${pinMini(p)} ${esc(p.nome)}<small style="display:block;margin-top:2px">(facoltativo)</small></label><input data-s="${i}" data-k="${p.id}" inputmode="decimal" value="${esc(z[p.id] || '')}" placeholder="44.222600, 12.040700">
         <div class="coord-btns"><button class="btn blu piccolo" data-sgps="${i}|${p.id}">📍 La mia posizione</button></div></div>`).join('')}
       <div class="pieno"><label>Note (accesso, parcheggio…)</label><input data-s="${i}" data-k="note" value="${esc(z.note)}"></div>
       <div class="pieno"><label>⚠️ Rischi specifici del sito</label><textarea data-s="${i}" data-k="rischi" rows="2" placeholder="es. sponde franose, sifoni a valle, linea elettrica sopra il ponte…">${esc(z.rischi || '')}</textarea></div>
