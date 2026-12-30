@@ -1619,7 +1619,16 @@ const RUOLI_CHIEDIBILI = [
   { t: 'ROP – Responsabile Operativo Provinciale', ruolo: 'Responsabile Operativo Provinciale', reg: false },
   { t: 'Funzionario di Settore (Comando)', ruolo: 'Funzionario di Settore', reg: false },
   { t: 'ROR – Responsabile Operativo Regionale', ruolo: 'Responsabile Operativo Regionale', reg: true },
-  { t: 'Funzionario di Settore Regionale (Direzione)', ruolo: 'Funzionario di Settore', reg: true }];
+  { t: 'Funzionario di Settore Regionale (Direzione)', ruolo: 'Funzionario di Settore', reg: true },
+  { t: '🎓 Istruttore (di un corso)', ruolo: 'Istruttore', corso: true },
+  { t: '🎓 Formatore (di un corso)', ruolo: 'Formatore', corso: true }];
+// Istruttore e Formatore: ruoli voce per voce (un corso alla volta), si sommano a tutti gli altri e non danno funzioni in più
+const eRuoloCorso = r => r === 'Istruttore' || r === 'Formatore';
+function istruttoreTesto(l) {   // [{ruolo, corso}] → «Istruttore e Formatore SAF BASICO», …
+  const o = new Map(); (l || []).forEach(x => { if (!o.has(x.corso)) o.set(x.corso, new Set()); o.get(x.corso).add(x.ruolo); });
+  return [...o].map(([c, r]) => ['Istruttore', 'Formatore'].filter(x => r.has(x)).join(' e ') + ' ' + nomeCorso(c));
+}
+const optCorsi = corsi => [...new Set(corsi.map(c => c.settore))].map(st => `<optgroup label="${esc(st)}">${corsi.filter(c => c.settore === st).map(c => `<option value="${esc(c.corso)}">${esc(c.corso)}</option>`).join('')}</optgroup>`).join('');
 async function richiestaLivello() {
   if (altroEnte()) return toast('Gli utenti esterni (altri enti) non hanno livelli o ruoli da cambiare');
   if (!UTENTE.token) return entraConPassword();
@@ -1628,8 +1637,8 @@ async function richiestaLivello() {
   catch (e) { $('persx-corpo').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; }
 }
 function disegnaRichiestaRuolo(j) {
-  const inDir = /^direzione/i.test(UTENTE.comando), voci = RUOLI_CHIEDIBILI.filter(x => x.reg || !inDir), ruoli = mieiRuoliTesto(), dir = j.direzione || 'la Direzione';
-  const chi = x => x.reg ? `il <b>Referente di Direzione</b> (${esc(dir)})` : `il <b>Referente di Comando</b> (${esc(UTENTE.comando)})`;
+  const inDir = /^direzione/i.test(UTENTE.comando), voci = RUOLI_CHIEDIBILI.filter(x => x.reg || x.corso || !inDir), ruoli = mieiRuoliTesto(), dir = j.direzione || 'la Direzione';
+  const chi = x => x.reg || inDir ? `il <b>Referente di Direzione</b> (${esc(dir)})` : `il <b>Referente di Comando</b> (${esc(UTENTE.comando)})`;
   const ST = { 'IN ATTESA': ['b-domani', '⏳ in attesa'], APPROVATA: ['b-fut', '✅ approvata'], RIFIUTATA: ['b-oggi', '❌ non approvata'] };
   $('persx-corpo').innerHTML = `<div class="conf-nomi">
       <p style="margin:0 0 6px;font-size:14px">🔑 Il tuo livello: <b>${livTesto(livBase())}</b></p>
@@ -1640,14 +1649,15 @@ function disegnaRichiestaRuolo(j) {
       ${x.stato === 'IN ATTESA' ? `<div class="riga-btn"><button class="btn grigio piccolo" data-rr-via="${esc(x.id)}">Ritira la richiesta</button></div>` : ''}</div>`).join('') : ''}
     <div class="sez-tit">Chiedi un ruolo</div><div class="conf-nomi">
       <div class="passo" style="margin-top:0">Ruolo</div><select id="rr-ruolo"><option value="">— Scegli —</option>${voci.map(x => `<option value="${RUOLI_CHIEDIBILI.indexOf(x)}">${esc(x.t)}</option>`).join('')}</select>
-      <div class="passo">Settore</div><select id="rr-sett"><option value="">— Scegli —</option>${(j.settori || []).map(x => `<option>${esc(x)}</option>`).join('')}</select>
+      <div class="passo" id="rr-sett-t">Settore</div><select id="rr-sett"><option value="">— Scegli —</option>${(j.settori || []).map(x => `<option>${esc(x)}</option>`).join('')}</select>
       <div class="passo">Motivo (incarico, disposizione…)</div><input type="text" id="rr-mot" maxlength="300" placeholder="es. Nominato con disposizione del Comando…">
-      <p class="nota" id="rr-chi" style="margin:8px 0">ROP e Funzionario di Settore li approva il Referente di Comando; ROR e Funzionario Regionale il Referente di Direzione.</p>
+      <p class="nota" id="rr-chi" style="margin:8px 0">ROP e Funzionario di Settore li approva il Referente di Comando; ROR e Funzionario Regionale il Referente di Direzione. Istruttore e Formatore si chiedono corso per corso.</p>
       <button class="btn oro pieno" id="rr-ok" style="width:100%">📨 Invia la richiesta</button></div>`;
-  $('rr-ruolo').onchange = e => { const x = RUOLI_CHIEDIBILI[e.target.value]; if (e.target.value !== '') $('rr-chi').innerHTML = 'Decide ' + chi(x) + ' o un livello superiore. La risposta ti arriva per mail.'; };
+  $('rr-ruolo').onchange = e => { const x = RUOLI_CHIEDIBILI[e.target.value], perCorso = !!(x && e.target.value !== '' && x.corso), sel = $('rr-sett');
+    if (sel.dataset.corsi !== String(perCorso)) { sel.dataset.corsi = perCorso; $('rr-sett-t').textContent = perCorso ? 'Corso' : 'Settore'; sel.innerHTML = '<option value="">— Scegli —</option>' + (perCorso ? optCorsi(j.corsi || []) : (j.settori || []).map(s => `<option>${esc(s)}</option>`).join('')); } if (e.target.value !== '') $('rr-chi').innerHTML = 'Decide ' + chi(x) + ' o un livello superiore. La risposta ti arriva per mail.'; };
   const manda = async (dati, ok) => { try { attesa('Invio…'); const n = await apiPost(dati); attesa(); toast(ok, 6000); disegnaRichiestaRuolo(n); window.scrollTo(0, 0); } catch (e) { attesa(); toast(e.message, 6000); } };
   $('rr-ok').onclick = () => { const k = $('rr-ruolo').value, x = RUOLI_CHIEDIBILI[k], st = $('rr-sett').value, mot = $('rr-mot').value.trim();
-    if (k === '' || !st) return toast('Scegli ruolo e settore'); if (!mot) return toast('Scrivi il motivo della richiesta');
+    if (k === '' || !st) return toast(x && x.corso ? 'Scegli il corso' : 'Scegli ruolo e settore'); if (!mot) return toast('Scrivi il motivo della richiesta');
     manda({ a: 'ruoloChiedi', ruolo: x.ruolo, regionale: x.reg, settore: st, motivo: mot }, '📨 Richiesta inviata'); };
   $('persx-corpo').querySelectorAll('[data-rr-via]').forEach(b => b.onclick = () => { if (confirm('Ritirare questa richiesta?')) manda({ a: 'ruoloAnnulla', id: b.dataset.rrVia }, 'Richiesta ritirata'); });
 }
@@ -2331,7 +2341,7 @@ function caricaQR() { return QR_LIB || (QR_LIB = new Promise((ok, ko) => { if (w
 async function qrDataUrl(testo, cella) { const q = (await caricaQR())(0, 'M'); q.addData(testo); q.make(); return q.createDataURL(cella || 6, 2); }
 function linkPartecipa(p, giorno) { return location.origin + location.pathname + '?p=' + encodeURIComponent(p.uid || codiceGiorno(p.codice, giorno)) + (giorno ? '&g=' + giorno : ''); }   // ID interno: il link resta valido anche se il codice cambia
 function testoInvito(p) { const d = String(p.inizio || '').slice(0, 10).split('-').reverse().join('/');
-  const gg = giorniOrario(p); return `✋ Addestramento ${p.tipologia || ''} – ${p.comando || ''}${p.squadra ? ' · ' + p.squadra : ''} – ${d}${gg.length > 1 ? ' (' + gg.length + ' giorni)' : ''}${String(p.inizio || '').slice(11, 16) ? ' ore ' + String(p.inizio).slice(11, 16) : ''}\nCodice ${p.codice}. Registrati come partecipante su P.U.M.A.:`; }
+  const gg = giorniOrario(p); return `✋ Addestramento ${tipPianoTesto(p)} – ${p.comando || ''}${p.squadra ? ' · ' + p.squadra : ''} – ${d}${gg.length > 1 ? ' (' + gg.length + ' giorni)' : ''}${String(p.inizio || '').slice(11, 16) ? ' ore ' + String(p.inizio).slice(11, 16) : ''}\nCodice ${p.codice}. Registrati come partecipante su P.U.M.A.:`; }
 async function bloccoCondividi(box, p) {
   const giorni = giorniOrario(p), oggi = oggiISO(), g0 = giorni.includes(oggi) ? oggi : giorni[0];
   const url = linkPartecipa(p, g0), testo = testoInvito(p);
@@ -2358,7 +2368,7 @@ async function pdfQrGiorni(p) {
       const url = linkPartecipa(p, g), img = await qrDataUrl(url, 10);
       doc.setFillColor(183, 28, 28); doc.rect(0, 0, 210, 16, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
       doc.text('P.U.M.A. – Registrazione partecipanti', 105, 10.5, { align: 'center' });
-      doc.setTextColor(20); doc.setFontSize(22); doc.text(p.tipologia || 'Addestramento', 105, 34, { align: 'center', maxWidth: 180 });
+      doc.setTextColor(20); doc.setFontSize(22); doc.text(tipPianoTesto(p) || 'Addestramento', 105, 34, { align: 'center', maxWidth: 180 });
       doc.setFont('helvetica', 'normal'); doc.setFontSize(14);
       doc.text(`${p.comando || ''}${p.squadra ? ' · Squadra ' + p.squadra : ''}`, 105, 46, { align: 'center', maxWidth: 180 });
       doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
@@ -2416,7 +2426,7 @@ async function apriAttestati() {
   const nDa = pi.reduce((t, p) => t + (p.daScaricare || 0), 0); if (ambitoOra() === ambitoBase()) { COM_AVVISI.attestati = nDa; mostraAvvisiComando(); }
   box.innerHTML = schedeAmbito() + `${nDa ? `<div class="avviso giallo">📜 <b>${nDa}</b> attestat${nDa === 1 ? 'o' : 'i'} da scaricare</div>` : ''}<p class="intro" style="font-size:13px;margin-top:0">Attestati di partecipazione per il personale di <b>altri enti</b>, in PDF da far firmare al <b>Comandante Provinciale</b> (addestramenti del Comando) o al <b>Comandante Regionale</b> (della Direzione). Scegli l'addestramento.</p>
     ${pi.length ? pi.map((p, i) => `<div class="scheda" style="cursor:pointer" data-att="${i}"><div class="t"><span class="codice">${esc(p.codice)}</span></div>
-      <h4>${esc(p.tipologia || '')}${p.daScaricare ? ` <span class="badge b-domani">${p.daScaricare} da scaricare</span>` : ''}</h4><div class="m">📅 ${esc(String(p.inizio).slice(0, 10).split('-').reverse().join('/'))} · ${esc(p.comando)}${p.squadra ? ' · ' + esc(p.squadra) : ''}</div><div id="att-p${i}"></div></div>`).join('')
+      <h4>${esc(tipPianoTesto(p))}${p.daScaricare ? ` <span class="badge b-domani">${p.daScaricare} da scaricare</span>` : ''}</h4><div class="m">📅 ${esc(String(p.inizio).slice(0, 10).split('-').reverse().join('/'))} · ${esc(p.comando)}${p.squadra ? ' · ' + esc(p.squadra) : ''}</div><div id="att-p${i}"></div></div>`).join('')
       : '<div class="vuoto-el">Nessun addestramento concluso nei tuoi settori.</div>'}`;
   collegaAmbito(box, apriAttestati);
   box.querySelectorAll('[data-att]').forEach(c => c.onclick = async e => {
@@ -2456,7 +2466,7 @@ async function pdfAttestati(p, persone) {
     y += 14; doc.text(`ha partecipato all'attività addestrativa svolta in data ${giorno}:`, 105, y, { align: 'center', maxWidth: 170 });
     y += 8;
     doc.autoTable({ startY: y, margin: { left: 35, right: 35 }, theme: 'plain', styles: { fontSize: 11, cellPadding: 1.6 }, columnStyles: { 0: { textColor: 90, cellWidth: 52 }, 1: { fontStyle: 'bold' } },
-      body: [['Tipologia', p.tipologia || ''], ['Organizzato da', p.comando || ''], ['Data e orario', giorno + (String(p.inizio).slice(11, 16) ? ' dalle ' + String(p.inizio).slice(11, 16) : '')], ['Squadra', p.squadra || ''],
+      body: [['Tipologia', tipPianoTesto(p)], ['Organizzato da', p.comando || ''], ['Data e orario', giorno + (String(p.inizio).slice(11, 16) ? ' dalle ' + String(p.inizio).slice(11, 16) : '')], ['Squadra', p.squadra || ''],
         ['Funzione ICS', funzioneBreve(x.funzione)], ['ID evento', x.id || p.codice]].filter(r => r[1]) });
     y = doc.lastAutoTable.finalY + 30;
     doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text('Luogo e data ______________________', 25, y);
@@ -2897,16 +2907,17 @@ async function apriRuoli(da) {
 }
 async function caricaRuoli() {
   const amb = ambitiGestibili(), box = $('ruoli-corpo'), dirs = amb.filter(x => x.livello === 'direzione'), coms = amb.filter(x => x.livello === 'comando');
-  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Per ogni settore: nel <b>Comando</b> 1 Funzionario di Settore, 1 ROP e lo Staff (fino a 3); nella <b>Direzione</b> 1 Funzionario di Settore, 1 ROR e lo Staff (fino a 3).</p>
+  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Per ogni settore: nel <b>Comando</b> 1 Funzionario di Settore, 1 ROP e lo Staff (fino a 3); nella <b>Direzione</b> 1 Funzionario di Settore, 1 ROR e lo Staff (fino a 3). <b>Istruttori</b> e <b>Formatori</b> si nominano corso per corso, senza limite di numero.</p>
     ${amb.length > 1 ? `<select id="ruoli-com" style="width:100%;margin-bottom:10px">${dirs.length ? `<optgroup label="Direzioni (ROR)">${dirs.map(x => `<option${x.ambito === RUOLI_COM ? ' selected' : ''}>${esc(x.ambito)}</option>`).join('')}</optgroup>` : ''}<optgroup label="Comandi">${coms.map(x => `<option${x.ambito === RUOLI_COM ? ' selected' : ''}>${esc(x.ambito)}</option>`).join('')}</optgroup></select>` : `<p style="font-family:var(--ft);font-weight:700">🏢 ${esc(RUOLI_COM)}</p>`}
     <div id="ruoli-lista"><p class="nota">Carico i ruoli…</p></div>`;
   if ($('ruoli-com')) $('ruoli-com').onchange = e => { RUOLI_COM = e.target.value; caricaRuoli(); };
   // Comando: Funzionario, ROP, Staff · Direzione: Funzionario, ROR, Staff
-  try { const j = await apiPost({ a: 'ruoli', comando: RUOLI_COM }); RUOLI_DIR = !!j.direzione; RUOLI_QUAL = j.qual || {}; RUOLI_TUR = j.turni || {}; RUOLI_RT = j.refTurno || {}; RUOLI_RTT = j.refTurnoTurni || {};
+  try { const j = await apiPost({ a: 'ruoli', comando: RUOLI_COM }); RUOLI_DIR = !!j.direzione; RUOLI_QUAL = j.qual || {}; RUOLI_TUR = j.turni || {}; RUOLI_RT = j.refTurno || {}; RUOLI_RTT = j.refTurnoTurni || {}; RUOLI_CORSI = j.corsi || []; RUOLI_ISTR = j.istruttori || [];
     RUOLI = j.ruoli.filter(r => r.ruolo !== (RUOLI_DIR ? 'Responsabile Operativo Provinciale' : 'Responsabile Operativo Regionale')); }
   catch (e) { $('ruoli-lista').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   disegnaRuoli();
 }
+let RUOLI_CORSI = [], RUOLI_ISTR = [];   // corsi [{settore, corso}] e nominati [{corso, ruolo, nome, comando}]
 let RUOLI_TUR = {}; let RUOLI_QUAL = {};   // "Cognome Nome - CF" → qualifica
 // nome del nominato con qualifica e codice fiscale sotto
 const nomeRuolo = n => { const [nm, cf] = String(n).split(' - '), q = RUOLI_QUAL[n] || ''; return `${q ? esc(q) + ' ' : ''}${esc(nm.trim())}${cf ? `<small class="ruolo-dett">${[turnoHtml(RUOLI_TUR[n]), cf ? `<span class="cf-mono">${esc(cf.trim())}</span>` : ''].filter(Boolean).join(' · ')}</small>` : ''}`; };
@@ -2927,10 +2938,12 @@ function disegnaRuoli(aperti) {
           ${rt.length ? rt.map(n => `<div class="ruolo-nome">${esc(n)}${RUOLI_RTT[n] ? ` <span class="badge">turno ${esc(RUOLI_RTT[n])}</span>` : ''}<button class="x-nome" title="Rimuovi" data-rtvia="${k}" data-nome="${esc(n)}">✕</button></div>`).join('') : '<span class="vuoto">nessuno</span>'}</div>
           <div><button class="btn grigio piccolo" data-rtadd="${k}">➕ Aggiungi</button></div></div>
           <div class="modifica" id="rt-${k.replace(/[^a-z0-9]/gi, '_')}" hidden style="flex-wrap:wrap;gap:6px;padding:0 10px 10px"></div>`; })()}
+      ${htmlIstruttori(st)}
     </details>`;
   }).join('') || '<div class="avviso giallo">Nessun ruolo previsto.</div>';
   $('ruoli-lista').querySelectorAll('[data-ruolo]').forEach(b => b.onclick = () => modificaRuolo(+b.dataset.ruolo));
   $('ruoli-lista').querySelectorAll('[data-via]').forEach(b => b.onclick = () => rimuoviRuolo(+b.dataset.via, b.dataset.nome));
+  collegaIstruttori();
   // Referenti di turno: vedono il personale del loro turno nel Comando con un corso di questo settore
   const rtSalva = async (azione, settore, nome, turno) => {
     try { attesa('Salvo…'); const j = await apiPost({ a: 'refTurnoSettore', azione, comando: RUOLI_COM, settore, nome, turno }); RUOLI_RT = j.refTurno || {}; RUOLI_RTT = j.refTurnoTurni || RUOLI_RTT; attesa();
@@ -2948,6 +2961,36 @@ function disegnaRuoli(aperti) {
     no.onclick = () => { box.hidden = true; };
     ok.onclick = () => { if (!sel.value) return toast('Scegli il nominativo'); if (!tur.value) return toast('Scegli il turno di riferimento (A, B, C, D)'); rtSalva('aggiungi', st, sel.value, tur.value); };
   });
+}
+// Istruttori e Formatori del settore, corso per corso
+let ISTR_APERTI = new Set();
+function htmlIstruttori(st) {
+  const corsi = RUOLI_CORSI.filter(c => c.settore === st); if (!corsi.length) return '';
+  const l = RUOLI_ISTR.filter(x => corsi.some(c => c.corso === x.corso)), n = new Set(l.map(x => x.nome)).size;
+  return `<details class="istr-set" data-istr="${esc(st)}"${ISTR_APERTI.has(st) ? ' open' : ''} style="margin:8px 10px 10px"><summary style="cursor:pointer;font-family:var(--ft);font-weight:700;font-size:13.5px;padding:6px 0">🎓 Istruttori e Formatori${n ? ` (${n})` : ''}</summary>
+    ${corsi.filter(c => l.some(x => x.corso === c.corso)).map(c => `<div style="margin:6px 0"><small style="color:var(--tenue)">${esc(c.corso)}</small>${l.filter(x => x.corso === c.corso).map(x =>
+      `<div class="ruolo-nome"><span>${nomeRuolo(x.nome)}${RUOLI_DIR && x.comando ? `<small class="ruolo-dett">${esc(x.comando)}</small>` : ''}</span> <span class="badge">${esc(x.ruolo)}</span><button class="x-nome" title="Rimuovi" data-istrvia="${RUOLI_ISTR.indexOf(x)}">✕</button></div>`).join('')}</div>`).join('') || '<p class="nota" style="margin:4px 0">Nessuno nominato.</p>'}
+    <div class="istr-form" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+      <select data-k="corso" style="flex:1 1 100%;min-width:0" aria-label="Corso"><option value="">— scegli il corso —</option>${corsi.map(c => `<option>${esc(c.corso)}</option>`).join('')}</select>
+      <select data-k="nome" style="flex:1 1 100%;min-width:0" aria-label="Nominativo"><option value="">— scegli il nominativo —</option>${personeEnte(RUOLI_COM).map(p => `<option value="${esc(p[0])}">${esc(p[0])}${p[1] ? ' · ' + esc(p[1]) : ''}</option>`).join('')}</select>
+      <label class="spunta" style="display:flex;gap:6px;align-items:center"><input type="checkbox" value="Istruttore"> Istruttore</label>
+      <label class="spunta" style="display:flex;gap:6px;align-items:center"><input type="checkbox" value="Formatore"> Formatore</label>
+      <button class="btn oro pieno piccolo" data-istradd="${esc(st)}" style="margin-left:auto">➕ Nomina</button></div></details>`;
+}
+function collegaIstruttori() {
+  const box = $('ruoli-lista');
+  const ricarica = j => { RUOLI_ISTR = j.istruttori || []; Object.assign(RUOLI_QUAL, j.qual || {}); disegnaRuoli(ruoliAperti()); };
+  box.querySelectorAll('.istr-set').forEach(d => d.ontoggle = () => { d.open ? ISTR_APERTI.add(d.dataset.istr) : ISTR_APERTI.delete(d.dataset.istr); });
+  box.querySelectorAll('[data-istradd]').forEach(b => b.onclick = async () => {
+    const f = b.closest('.istr-form'), corso = f.querySelector('[data-k=corso]').value, nome = f.querySelector('[data-k=nome]').value, ruoli = [...f.querySelectorAll('input:checked')].map(x => x.value);
+    if (!corso) return toast('Scegli il corso'); if (!nome) return toast('Scegli il nominativo'); if (!ruoli.length) return toast('Spunta Istruttore, Formatore o entrambi');
+    if (!confirm(`Nominare ${nome} ${ruoli.join(' e ')} per ${corso}?`)) return;
+    try { attesa('Nomino…'); const j = await apiPost({ a: 'nominaIstruttore', comando: RUOLI_COM, corso, ruoli, nome }); attesa(); toast('🎓 ' + nome + ': ' + ruoli.join(' e ') + ' ' + nomeCorso(corso), 4500); ricarica(j); }
+    catch (e) { attesa(); toast('Errore: ' + e.message, 6000); } });
+  box.querySelectorAll('[data-istrvia]').forEach(b => b.onclick = async () => { const x = RUOLI_ISTR[+b.dataset.istrvia], nome = x.nome.split(' - ')[0];
+    if (!confirm(`Togliere ${nome} da ${x.ruolo} per ${x.corso}?`)) return;
+    try { attesa('Rimuovo…'); const j = await apiPost({ a: 'nominaIstruttore', azione: 'rimuovi', comando: RUOLI_COM, corso: x.corso, ruoli: [x.ruolo], nome }); attesa(); toast('Rimosso', 3000); ricarica(j); }
+    catch (e) { attesa(); toast('Errore: ' + e.message, 6000); } });
 }
 const ruoliAperti = () => [...document.querySelectorAll('#ruoli-lista details[open]')].map(d => d.dataset.st);
 function personeEnte(ente) {
@@ -3021,7 +3064,7 @@ async function caricaMieiRuoli() {
   else if (t && RUOLI_TOKEN !== t) {
     RUOLI_TOKEN = t; let fatto; const att = RUOLI_ATTESA = new Promise(r => { fatto = r; });
     try { const j = await apiPost({ a: 'mieiRuoli' }); MIEI_RUOLI = j.ruoli || []; SETTORI = j.settori || []; TIPOLOGIE_SET = j.tipologie || {};
-      UTENTE.refTurno = j.refTurno || null; lsSet(LS.utente, UTENTE); if ($('mt-mioturno')) $('mt-mioturno').hidden = !UTENTE.refTurno; } catch (e) { RUOLI_TOKEN = ''; }
+      UTENTE.refTurno = j.refTurno || null; UTENTE.istruttore = j.istruttore || []; lsSet(LS.utente, UTENTE); if ($('mt-mioturno')) $('mt-mioturno').hidden = !UTENTE.refTurno; } catch (e) { RUOLI_TOKEN = ''; }
     finally { if (RUOLI_ATTESA === att) RUOLI_ATTESA = null; fatto(); }
   } else if (!t) { MIEI_RUOLI = []; RUOLI_TOKEN = ''; }
   if ($('mt-imp')) $('mt-imp').hidden = !puoImpianti();
@@ -3516,6 +3559,7 @@ function disegnaLegendaLivelli() {
     [0, LIVELLI[0], 'Partecipa, pianifica e conclude gli addestramenti, registra le attività, il proprio libretto', '—'],
     ['ruolo', '🕐 Referente di turno', 'Si somma al livello: vede il personale del suo turno con un corso dei suoi settori, i libretti e i non idonei. È un ruolo: lo nomina il Referente di Comando da Gestione ruoli, settore per settore (o da Personale del Comando)', 'Il proprio turno nel proprio Comando'],
     ['ruolo', '🎖️ ' + LIVELLI[1], 'Si nomina da Gestione ruoli. Report individuali di tutto il personale del Comando, report collettivi (ROP: solo il suo settore), siti e documenti d\'impianto del settore, Archivio, Da confermare, non idonei', 'Il proprio Comando'],
+    ['ruolo', '🎓 Istruttore / Formatore', 'Corso per corso (es. SAF Basico sì, SAF Avanzato no): si somma a ROP, ROR e agli altri ruoli. Indica la qualifica, non apre funzioni in più. Si chiede da Livello e ruoli o si nomina da Gestione ruoli', 'Vale ovunque, segue la persona'],
     [2, LIVELLI[2], 'Area Comando: livelli, personale, ruoli, archivio, registrazioni, report collettivo, documenti d\'impianto; nomina ROP, Funzionari e Staff', 'Il proprio Comando'],
     ['ruolo', '🎖️ ' + LIVELLI[3], 'Si nomina da Gestione ruoli della Direzione. Report della Direzione (ROR: solo il suo settore), convalida delle date dell\'anno precedente', 'La Direzione del proprio Comando'],
     [4, LIVELLI[4], 'In più: ROR e ruoli regionali; assegna fino a Referente di Comando (2)', 'Tutti i Comandi della Direzione'],
@@ -3801,9 +3845,10 @@ function siglaComando(c) {
   return 'COM-' + (PROV[m[2]] || m[2].slice(0, 2).toUpperCase());
 }
 // LIVELLO (0, 2, 4, 5, 6: lo assegna chi sta sopra) e RUOLI (ROP, Funzionario, ROR: si chiedono o si nominano; Staff e Referente di turno: si nominano) sono cose diverse e si sommano
-const haRuoli = () => !!UTENTE && (MIEI_RUOLI.length > 0 || (UTENTE.livello || 0) > livBase() || !!UTENTE.refTurno);
+const haRuoli = () => !!UTENTE && (MIEI_RUOLI.length > 0 || (UTENTE.livello || 0) > livBase() || !!UTENTE.refTurno || !!(UTENTE.istruttore || []).length);
 function mieiRuoliTesto() {
   const out = [...new Set(MIEI_RUOLI.map(x => siglaRuolo(x, x.regionale)))];
+  out.push(...istruttoreTesto(UTENTE.istruttore));
   if (UTENTE.refTurno) out.push('Referente di turno' + (UTENTE.refTurno.turno ? ' ' + UTENTE.refTurno.turno : '') + (UTENTE.refTurno.settori ? ' (' + UTENTE.refTurno.settori + ')' : ''));
   return out;
 }
@@ -3889,7 +3934,7 @@ function apriPersonale() {
     </div>`;
   { const av = avvisiExtra(); if (av.length) $('pers-card').insertAdjacentHTML('beforeend', `<div class="avviso rosso" style="grid-column:1/-1;margin:10px 0 0;cursor:pointer" onclick="aggiornaDati()">⚠️ ${av.map(esc).join('<br>⚠️ ')}<br><small>Tocca per aggiornare in <b>I miei dati</b></small></div>`); }
   $('pers-pwd-p').textContent = UTENTE.token ? 'Cambia la password' : UTENTE.haPassword ? 'Accedi con la password' : 'Crea la password';
-  $('pers-liv-p').textContent = UTENTE.livello > 0 && !UTENTE.token ? LIVELLI[UTENTE.livello] + ' (serve la password)' : 'Chiedi un ruolo: ROP, ROR, Funzionario di Settore';
+  $('pers-liv-p').textContent = UTENTE.livello > 0 && !UTENTE.token ? LIVELLI[UTENTE.livello] + ' (serve la password)' : 'Chiedi un ruolo: ROP, ROR, Funzionario di Settore, Istruttore, Formatore';
   $('liv-box').innerHTML = '';
 }
 // turno e salto: obbligatori per il personale VVF (pallino di notifica finché mancano)
@@ -4373,7 +4418,12 @@ const EXTRA_CONDIZIONATI = [
     { id: 'x_provincia', tipo: 'TEXT', titolo: 'Provincia in cui opera', obbl: true, extra: true, aiuto: 'Nome o sigla (es. Forlì-Cesena, FC).', cond: { padre: 'dopo', re: '^(?!\\s*vigili del fuoco)\\S' } }
   ] },
   // Corsi a sé del SAF: le ore contano nel Basico di chi non ha il corso solo con questa spunta
+  // Corso di formazione / aggiornamento: quale corso (scelte riempite in arricchisci) e se si compila la matrice di rischio
   { modulo: 'piano', dopo: /tipologia addestramento/i, items: [
+    { id: 'x_corso', tipo: 'LIST', titolo: 'Quale corso?', obbl: true, extra: true, mostraSu: 0, aiuto: 'Il corso che si svolge: compare in Partecipa, nel PDF del Piano e negli attestati.', scelte: [], cond: { padre: 'dopo', re: '^corso di (formazione|aggiornamento)' } },
+    { id: 'x_rischio', tipo: 'MULTIPLE_CHOICE', titolo: 'Valutazione del rischio del corso', obbl: true, extra: true, mostraSu: 0,
+      aiuto: 'Con la matrice le voci si completano in Compila: quella acquatica (B) per ATP, SFA, SA e SMZT, quella generale (A) per gli altri corsi. L\'informativa (C01) resta in ogni caso.',
+      scelte: [{ v: 'SI: compilo la matrice di rischio' }, { v: 'NO: solo l\'informativa' }], cond: { padre: 'dopo', re: '^corso di (formazione|aggiornamento)' } },
     { id: 'x_basico', tipo: 'CHECKBOX', titolo: 'Ore valide anche per il SAF Basico', obbl: false, extra: true,
       aiuto: 'Neve Ghiaccio, Evacuazione impianti a fune, Arborismo e Forra sono corsi a sé: per chi non ha il corso le ore NON contano nel SAF Basico. Spunta solo se l\'addestramento comprende manovre di corda del Basico.',
       scelte: [{ v: 'Sì, conta anche nel monte ore del SAF Basico' }], cond: { padre: 'dopo', re: '\\bEVAC\\b|impianti a fune|arborismo|\\bforra\\b|\\bNEGH\\b|neve\\s*ghiaccio' } } ] },
@@ -4412,6 +4462,19 @@ const RE_SAF1A = /^SAF\b.*SAF\s*1\s*A\s*$/i;   // non esiste più: tolto dalle s
 // Il documento si chiama «Piano delle Operazioni». Nel foglio (BETA_Schema e colonne di Piano_Di_Sicurezza) i titoli restano quelli
 // del vecchio Modulo, perché le risposte si scrivono nella colonna con quel titolo: qui si cambia solo la scritta a video.
 const nomePiano = t => typeof t !== 'string' ? t : t.replace(/\bp(?:iano|ieno) d(?:i|ella) sicurezza(\s+TEST\b)?/gi, (m, test) => (m === m.toUpperCase() ? 'PIANO DELLE OPERAZIONI' : 'Piano delle Operazioni') + (test ? ' - TEST' : ''));
+// corsi aggiunti dall'app (come BETA_CORSI_NUOVI nello script): [dopo quale, nome]
+const CORSI_AGGIUNTI = [[/^OSO\b/i, 'DOS (Direttore delle Operazioni di Spegnimento)'], [/^NBCR 3\b/i, 'NBCR Campionamento'], [/^NBCR Campionamento/i, 'NBCR Radiometria'], [/^NBCR Radiometria/i, 'NBCR GPL Light'],
+  [/^NBCR GPL Light/i, 'NBCR LPG Transport Emergency'], [/^NBCR LPG/i, 'NBCR Travaso Liquidi Infiammabili'], [/^NBCR Travaso/i, 'NBCR GNL (Gas Naturale Liquefatto)'], [/^NBCR GNL/i, 'NBCR Nucleo Avanzato NR (Nucleare Radiologico)'], [/^NBCR Nucleo/i, 'NBCR Rilevazione Biologica']];
+function corsiDaScegliere(tipologie) {
+  const l = tipologie.filter(t => !/^(corso di|esercitazione|intervento|altro)/i.test(String(t).trim()) && !RE_SAF1A.test(String(t).trim()));
+  CORSI_AGGIUNTI.forEach(([re, v]) => { const i = l.findIndex(x => re.test(x)); if (i >= 0 && !l.includes(v)) l.splice(i + 1, 0, v); });
+  return l;
+}
+const nomeCorso = c => String(c || '').replace(/\s*\([^)]*\)/g, '').trim();   // «SAF (Speleo Alpino Fluviale) BASICO» → «SAF BASICO»
+const rispX = (r, re) => { const k = Object.keys(r || {}).find(k => re.test(k) && !vuota(r[k])); return k ? String([].concat(r[k])[0]) : ''; };
+// tipologia da mostrare: per i corsi anche quale («Corso di Formazione · SAF BASICO»). La tipologia salvata non cambia.
+function tipologiaCon(tip, corso) { return String(tip || '') + (corso && /^corso di/i.test(tip || '') ? ' · ' + nomeCorso(corso) : ''); }
+const tipPianoTesto = p => tipologiaCon(p.tipologia, p.corso || rispX(p.risposte, /^x_corso/));
 function arricchisci(s) {   // inserisce i campi condizionati subito dopo la domanda indicata
   s.pagine.forEach(p => { ['titolo', 'descr'].forEach(k => { p[k] = nomePiano(p[k]); }); p.items.forEach(it => ['titolo', 'aiuto'].forEach(k => { it[k] = nomePiano(it[k]); })); });
   s.pagine.forEach(p => p.items.forEach(it => { if (it.scelte) it.scelte = it.scelte.filter(c => !RE_SAF1A.test(String(c.v || '').trim())); }));
@@ -4433,6 +4496,7 @@ function arricchisci(s) {   // inserisce i campi condizionati subito dopo la dom
     if (i < 0 || p.items.some(it => it.id === g.items[0].id + '_' + p.items[i].id)) return;
     const nuovi = g.items.map(x => Object.assign({}, x, { id: x.id + '_' + p.items[i].id, cond: x.cond ? Object.assign({}, x.cond) : undefined }));
     nuovi.forEach(x => { if (x.cond) x.cond.padre = x.cond.padre === 'dopo' ? p.items[i].id : x.cond.padre + '_' + p.items[i].id; });
+    { const xc = nuovi.find(x => /^x_corso/.test(x.id)); if (xc) xc.scelte = corsiDaScegliere((p.items[i].scelte || []).map(c => c.v)).concat('Altro corso').map(v => ({ v })); }
     p.items.splice(i + 1, 0, ...nuovi);
   }));
   return s;
@@ -4755,7 +4819,7 @@ function disegnaPiani() {
     return `<div class="scheda${p.test ? ' piano-test' : ''}"${p.daConfermare ? ' style="border:2px solid var(--gold);box-shadow:0 0 0 3px rgba(255,193,7,.18)"' : ''}>${p.test ? '<div class="striscia-test">🧪 PIANO DI TEST · non è un addestramento vero</div>' : ''}
       <div class="t"><span class="codice">${esc(codiceGiorno(p.codice, gSel))}</span>${st}${p.test ? '<span class="badge b-test">TEST</span>' : ''}</div>
       <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4>
-      <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.risposte && testoGiorno(p.risposte, gSel) ? '📍 ' + esc(testoGiorno(p.risposte, gSel)) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>
+      <div class="m">${ora ? '🕗 dalle ' + esc(ora) + '<br>' : ''}${p.tipologia ? '🏷️ ' + esc(tipPianoTesto(p)) + '<br>' : ''}${p.risposte && testoGiorno(p.risposte, gSel) ? '📍 ' + esc(testoGiorno(p.risposte, gSel)) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div>
       ${p.daConfermare ? `<div class="avviso giallo" style="margin:6px 0">👋 <b>Sei stato aggiunto</b> a questo addestramento${p.daConfermare.da ? ' da ' + esc(p.daConfermare.da) : ''}: sceglilo e <b>conferma la tua presenza</b>.</div>
         <button class="btn pieno blu" style="width:100%" onclick="confermaPresenza('${esc(p.codice)}')">✋ Conferma la mia presenza</button>
         <button class="btn grigio piccolo" style="width:100%;margin-top:6px" onclick="vediPiano('${esc(p.codice)}')">👁 Dove, chi e documenti</button>`
@@ -4817,7 +4881,7 @@ async function confermaPresenza(codice) {
   const doc = d && (d.pdfUrl || d.docPiano);
   box.innerHTML = `<div class="briciole"><a href="#" class="indietro" onclick="apriScelta();return false">‹ Indietro</a></div>
     <div class="scheda" style="border:2px solid var(--gold)"><div class="t"><span class="codice">${esc(p.codice)}</span></div>
-      <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4><div class="m">${p.tipologia ? '🏷️ ' + esc(p.tipologia) : ''}${p.descrizione ? '<br>📝 ' + esc(p.descrizione) : ''}</div></div>
+      <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4><div class="m">${p.tipologia ? '🏷️ ' + esc(tipPianoTesto(p)) : ''}${p.descrizione ? '<br>📝 ' + esc(p.descrizione) : ''}</div></div>
     <div class="avviso giallo">👋 Sei stato aggiunto a questo addestramento${p.daConfermare.da ? ' da <b>' + esc(p.daConfermare.da) + '</b>' : ''}. Leggi e conferma: non serve registrarti di nuovo. ${sonoIo(icDelPiano(p)) ? 'Sei il <b>Responsabile Addestramento (IC)</b>.' : 'La <b>funzione ICS</b> te la assegna il Responsabile in Compila.'}</div>
     ${COMPITI_HTML}
     ${doc ? `<div class="riga-btn" style="margin:8px 0">${linkPdf(d)}${linkDocPiano(d.docPiano)}</div>` : ''}
@@ -4849,7 +4913,7 @@ async function vediPiano(codice) {
       <div class="t"><span class="codice">${esc(p.codice)}</span>${p.iscritto ? '<span class="badge b-domani">SEI REGISTRATO</span>' : ''}</div>
       <h4>${esc(p.comando || '')}${p.squadra ? ' · ' + esc(p.squadra) : ''}</h4>
       <div class="m">📅 ${esc(new Date(giorno + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }))}${ora(p.inizio) ? ' · 🕗 ' + esc(ora(p.inizio)) + (ora(fine) ? '–' + esc(ora(fine)) : '') : ''}<br>
-        ${p.tipologia ? '🏷️ ' + esc(p.tipologia) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div></div>
+        ${p.tipologia ? '🏷️ ' + esc(tipPianoTesto(p)) + '<br>' : ''}${p.descrizione ? '📝 ' + esc(p.descrizione) : ''}</div></div>
     <div class="sez-tit">📍 Dove</div>
     <div class="scheda"><div class="m">${area ? esc(area) + '<br>' : ''}${sito ? `Sito${p.risposte && (p.risposte.x_sito == null || p.risposte.x_sito === '') ? ' previsto' : ''}: <b>${esc(sito.nome)}</b>${sito.categoria ? ' · ' + esc(sito.categoria) : ''}${sito.meteo ? ' · consigliato in caso di ' + esc(sito.meteo.toLowerCase()) : ''}<br>${sito.rischi ? `<span class="rischio-sito">⚠️ ${esc(sito.rischi)}</span><br>` : ''}${htmlFotoSito(sito, 300)}` : ''}${ll ? `🧭 ${esc(ll.join(', '))}` : (area ? '' : '<i>Luogo non indicato</i>')}</div>
       ${ll ? `<a class="btn blu piccolo" style="margin-top:6px" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ll.join(','))}" target="_blank" rel="noopener">🗺️ Apri nelle mappe</a>` : ''}</div>
@@ -5036,6 +5100,11 @@ function successivaGrezza(i, w = W) {   // senza saltare le pagine già compilat
     else if (d && d.nav === 'SUBMIT') dest = 'FINE';
     else if (d && d.nav === 'RESTART') dest = 0;
     else dest = i + 1;
+  }
+  // corsi con la matrice di rischio: dopo l'informativa C01 si passa dalla matrice (acquatica B o generale A), poi si riprende da Località
+  if (w.m === 'piano' && eCorso(w) && p.items.some(it => /^\s*C01\b/i.test(it.titolo || '')) && /^s[iì]\b/i.test(rispX(w.risposte, /^x_rischio/))) {
+    const voce = /^(ATP|SFA|SA|SMZT)\b/i.test(rispX(w.risposte, /^x_corso/)) ? /^\s*B01\b/i : /^\s*A01\b/i, k = w.s.pagine.findIndex(x => x.items.some(it => voce.test(it.titolo || '')));
+    if (k >= 0) dest = k;
   }
   if (dest !== 'FINE' && dest >= w.s.pagine.length) dest = 'FINE';
   return dest;
@@ -5340,7 +5409,7 @@ function disegnaPagina() {
   };
   $('wiz-modo').innerHTML = w.dopoPianifica ? passiFlusso(2) : modi[w.modo] || '';
   const its = itemsMostrati(i).sort((a, b) => (a.mostraSu === i ? -1 : 0) - (b.mostraSu === i ? -1 : 0));
-  let h = w.piano ? `<div class="avviso blu">📌 Ti registri a <span class="codice cod-piano">${esc(w.piano.codice || '⏳ codice in arrivo…')}</span> ${esc(w.piano.comando || '')}${w.piano.squadra ? ' · ' + esc(w.piano.squadra) : ''}${w.piano.tipologia ? '<br>' + esc(w.piano.tipologia) : ''}</div>` : '';
+  let h = w.piano ? `<div class="avviso blu">📌 Ti registri a <span class="codice cod-piano">${esc(w.piano.codice || '⏳ codice in arrivo…')}</span> ${esc(w.piano.comando || '')}${w.piano.squadra ? ' · ' + esc(w.piano.squadra) : ''}${w.piano.tipologia ? '<br>' + esc(tipPianoTesto(w.piano)) : ''}</div>` : '';
   if (w.m === 'registrazione' && w.modo === 'semplice' && !w.piano && !w.storia.length && UTENTE) h += `<div class="avviso blu">👤 Registri per <b>${esc(UTENTE.nome)}</b> · ${esc(UTENTE.comando)}</div>`;
   h += `<div class="pag-testa">${p.titolo && !titoloVecchioModulo(p.titolo) ? `<h2>${esc(p.titolo)}</h2>` : ''}${p.descr ? `<div class="descr">${linkify(p.descr)}</div>` : ''}</div>`;
   if (soloRegistro(w)) h += `<div class="avviso blu">📝 <b>Compilazione semplificata</b> per ${esc(valore(RE.tipologia, w))}: niente matrice, mezzi e presidi; il PDF è il solo registro presenze.</div>`;
@@ -6895,7 +6964,7 @@ async function creaPDF(w, comeDati, opz) {
   const resp = re => { const p = pers.find(x => re.test(x.funzione)); return p ? `${p.qual} ${p.nome}${p.cell ? ' (' + p.cell + ')' : ''}` : ''; };
   const respAdd = resp(/responsabile addestramento/i), respMan = resp(/responsabile tecnico manovre/i);
   const v = re => { const x = valore(re, w); return vuota(x) ? '' : Array.isArray(x) ? x.join(', ') : String(x); };
-  const tip = meta.tipologia || '', disp = v(/disposizione di riferimento/i);
+  const tip = tipologiaCon(meta.tipologia, rispX(w.risposte, /^x_corso/)), disp = v(/disposizione di riferimento/i);
   const itC = tutteItems(w).find(x => x.cond && /orario di contatto/i.test(x.titolo) && visibile(x, w));
   const contatto = itC && !vuota(w.risposte[itC.id]) ? String(w.risposte[itC.id]).replace(':', '.') : '';
   let emblema = null; try { const i = await caricaImg('images/emblema_italia.png'); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); emblema = c.toDataURL('image/png'); } catch (e) {}

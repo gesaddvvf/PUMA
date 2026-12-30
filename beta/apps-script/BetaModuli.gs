@@ -147,6 +147,7 @@ function doPost(e) {
       case 'richiediAttestato': return betaRichiediAttestato_(d);
       case 'salvaDestinatari': return betaSalvaDestinatari_(d);
       case 'nominaRuolo': return betaNominaRuolo_(d);
+      case 'nominaIstruttore': return betaNominaIstruttore_(d);
       case 'ruoloMie': return betaRicRMie_(betaRichiedi_(d.token, 0));
       case 'ruoloChiedi': return betaRuoloChiedi_(d);
       case 'ruoloAnnulla': return betaRuoloAnnulla_(d);
@@ -154,7 +155,7 @@ function doPost(e) {
       case 'ruoloDecidi': return betaRuoloDecidi_(d);
       case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
       case 'salvaExtra': { const a = betaRichiedi_(d.token, 0); return betaSalvaExtra_(a.nome, a.comando, d.extra); }
-      case 'mieiRuoli': { const a = betaRichiedi_(d.token, 0); let rt = null; try { rt = betaRefTurno_(a.nome, a.comando); } catch (e) {} return { ruoli: betaRuoliUtente_(a), settori: betaSettori_(), tipologie: betaTipologiePerSettore_(), refTurno: rt }; }
+      case 'mieiRuoli': { const a = betaRichiedi_(d.token, 0); let rt = null; try { rt = betaRefTurno_(a.nome, a.comando); } catch (e) {} let istr = []; try { istr = betaIstruttoreUtente_(a); } catch (e) { Logger.log('Istruttore: ' + e); } return { istruttore: istr, ruoli: betaRuoliUtente_(a), settori: betaSettori_(), tipologie: betaTipologiePerSettore_(), refTurno: rt }; }
       case 'assistenza': return betaAssistenza_(d);
       case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
       case 'invita': { const a = betaRichiedi_(d.token, 2); betaVerificaSuperiore_(a, d.nome, d.comando); return betaInvita_(d.nome, d.comando, a.nome); }
@@ -1428,7 +1429,7 @@ function betaAttestatiPiani_(d) {
   const ok = (ente, tip) => { const k = ente + '|' + tip; if (!(k in cache)) cache[k] = inAmb(ente) && betaPuoAttestati_(a, ente, betaSettoreRuolo_(tip)); return cache[k]; };
   const piani = righe.filter(x => x.r[4] === 'piano' && x.r[3] === 'CONCLUSO' && x.r[8] && new Date(x.r[8]) >= da && ok(String(x.r[5]).trim(), x.r[7]))
     .map(x => { let r = {}; try { r = JSON.parse(x.r[11] || '{}'); } catch (e) {}
-      return { codice: x.r[0], uid: String(x.r[16] || ''), comando: x.r[5], squadra: x.r[6], tipologia: x.r[7], inizio: x.r[8] instanceof Date ? Utilities.formatDate(x.r[8], tz, "yyyy-MM-dd'T'HH:mm") : String(x.r[8]) }; })
+      return { corso: String(r[Object.keys(r).find(k => /^x_corso/.test(k))] || ''), codice: x.r[0], uid: String(x.r[16] || ''), comando: x.r[5], squadra: x.r[6], tipologia: x.r[7], inizio: x.r[8] instanceof Date ? Utilities.formatDate(x.r[8], tz, "yyyy-MM-dd'T'HH:mm") : String(x.r[8]) }; })
     .sort((p, q) => String(q.inizio).localeCompare(String(p.inizio)));
   // da scaricare: partecipanti di altri enti registrati dalla beta e non ancora scaricati
   const fatti = betaAttestatiFatti_(), ev = betaEventi_().righe.filter(x => x.r[1] === 'collettivo' && x.r[2] !== 'CANCELLATO' && x.r[4] && !/^(comando|direzione)/i.test(String(x.r[4]).trim()));
@@ -2839,7 +2840,56 @@ function betaRuoli_(d) {
   let an = {}; try { an = betaAnagrafica_(); } catch (e) {}
   const qual = {}; ruoli.forEach(r => r.nomi.forEach(n => { const p = n.split(' - '), q = (an[p[0].trim() + '|' + String(p[1] || '').trim().toUpperCase()] || an[p[0].trim() + '|' + ente] || [])[1]; if (q) qual[n] = q; }));
   const tuttiT = betaTurniPerCf_(), turni = {}; ruoli.forEach(r => r.nomi.forEach(n => { const t = tuttiT[String(n.split(' - ')[1] || '').trim().toUpperCase()]; if (t) turni[n] = t; }));
-  return { comando: ente, direzione: dir, ruoli, refTurno, refTurnoTurni, qual, turni };
+  let corsi = [], istruttori = [];
+  try { corsi = betaCorsiRuolo_(); istruttori = betaIstruttoriEnte_(ente); istruttori.forEach(x => { if (x.qual) qual[x.nome] = x.qual; const t = tuttiT[String(x.nome.split(' - ')[1] || '').trim().toUpperCase()]; if (t) turni[x.nome] = t; }); } catch (e) { Logger.log('Istruttori: ' + e); }
+  return { comando: ente, direzione: dir, ruoli, refTurno, refTurnoTurni, qual, turni, corsi, istruttori };
+}
+// ---- ISTRUTTORI E FORMATORI: ruoli corso per corso (es. Istruttore SAF Basico ma non SAF Avanzato), si sommano a tutti gli altri.
+// Non danno livelli né permessi. Foglio BETA_Istruttori: una riga per persona + corso + ruolo; seguono la persona se cambia Comando.
+const BETA_RUOLI_CORSO = ['Istruttore', 'Formatore'];
+const BETA_ISTR_COL = ['Nominativo', 'Corso', 'Ruolo', 'Stato', 'Ente', 'Aggiornato', 'Da'];
+function betaCorsiRuolo_() {   // [{settore, corso}] dal foglio Formazione, più i corsi aggiunti dall'app
+  const t = betaTipologiePerSettore_(), out = [];
+  Object.keys(t).forEach(s => { if (/^(varie|formazione generale|piano di sicurezza)/i.test(s)) return; t[s].forEach(c => { if (!BETA_RE_SAF1A.test(c)) out.push({ settore: s, corso: c }); }); });
+  BETA_CORSI_NUOVI.forEach(x => { const i = out.findIndex(c => x[0].test(c.corso)); if (i >= 0 && !out.some(c => c.corso === x[1])) out.splice(i + 1, 0, { settore: out[i].settore, corso: x[1] }); });
+  return out;
+}
+function betaIstrRighe_() {   // solo le nomine attive
+  const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Istruttori'); if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getDisplayValues().map((r, i) => ({ r, riga: i + 2 })).filter(x => x.r[0] && x.r[3] === 'ATTIVO');
+}
+const betaCfDi_ = n => String(String(n || '').split(' - ')[1] || '').trim().toUpperCase();
+function betaIstruttoriEnte_(ente) {   // chi è OGGI nel Comando; per la Direzione anche chi è nei suoi Comandi
+  const l = betaIstrRighe_(); if (!l.length) return [];
+  const per = {}; betaElenco_('Elenco_Filtrato').slice(1).forEach(r => { const cf = betaCfDi_(r[1]); if (cf) per[cf] = { nome: String(r[1]).trim(), comando: String(r[2]).trim(), qual: String(r[3] || '').trim() }; });
+  const ok = betaInAmbito_({ livello: 0, comando: ente }, {}, /^direzione/i.test(ente) ? 'direzione' : 'comando');
+  return l.map(x => { const p = per[betaCfDi_(x.r[0])]; return p && ok(p.comando) ? { nome: p.nome, comando: p.comando, qual: p.qual, corso: x.r[1], ruolo: x.r[2] } : null; }).filter(Boolean)
+    .sort((a, b) => a.nome.localeCompare(b.nome) || b.ruolo.localeCompare(a.ruolo));
+}
+function betaIstruttoreUtente_(a) {
+  const l = betaIstrRighe_().filter(x => x.r[0].split(' - ')[0].trim() === String(a.nome).trim()); if (!l.length) return [];
+  const p = betaRigaArchivio_(a.nome, a.comando), cf = p ? betaCfDi_(p[1]) : ''; if (!cf) return [];
+  return l.filter(x => betaCfDi_(x.r[0]) === cf).map(x => ({ corso: x.r[1], ruolo: x.r[2] }));
+}
+function betaNominaIstruttore_(d) {   // { comando, corso, ruoli: [], nome, azione }
+  const a = betaRichiedi_(d.token, 2), ente = String(d.comando || '').trim(), corso = String(d.corso || ''), ruoli = [].concat(d.ruoli || []), rimuovi = d.azione === 'rimuovi';
+  if (!betaPuoRuoli_(a, ente)) throw new Error('🔒 Non puoi gestire i ruoli di ' + ente);
+  if (!ruoli.length || ruoli.some(r => BETA_RUOLI_CORSO.indexOf(r) < 0)) throw new Error('Scegli Istruttore, Formatore o entrambi');
+  if (!rimuovi && !betaCorsiRuolo_().some(c => c.corso === corso)) throw new Error('Scegli il corso');
+  const p = betaPersonaRuolo_(d.nome, ente); if (!p || !betaCfDi_(p.tutto)) throw new Error(d.nome + ' non risulta nel personale di ' + ente);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = betaFoglio_('BETA_Istruttori', BETA_ISTR_COL), cf = betaCfDi_(p.tutto), log = betaFoglio_('BETA_Log_Ruoli', ['Data', 'Comando', 'Settore', 'Ruolo', 'Nominativo', 'Nominato da']);
+    ruoli.forEach(ruolo => {
+      const gia = betaIstrRighe_().filter(x => betaCfDi_(x.r[0]) === cf && x.r[1] === corso && x.r[2] === ruolo);
+      if (rimuovi) gia.forEach(x => { sh.getRange(x.riga, 4).setValue('TOLTO'); sh.getRange(x.riga, 6, 1, 2).setValues([[new Date(), a.nome]]); });
+      else if (!gia.length) sh.appendRow([p.tutto, corso, ruolo, 'ATTIVO', p.comando, new Date(), a.nome]);
+      if (rimuovi ? gia.length : !gia.length) log.appendRow([new Date(), ente, corso, ruolo, (rimuovi ? 'RIMOSSO: ' : '') + p.tutto, a.nome]);
+    });
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  const istruttori = betaIstruttoriEnte_(ente), qual = {}; istruttori.forEach(x => { if (x.qual) qual[x.nome] = x.qual; });
+  return { ok: true, istruttori, qual };
 }
 // persona "Cognome Nome - CF" del Comando, o di un Comando della Direzione
 function betaPersonaRuolo_(nome, ente) {
@@ -2925,7 +2975,7 @@ function betaRicRRighe_() {
   const sh = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('BETA_Richieste_Ruoli'); if (!sh || sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, BETA_RICR_COL.length).getValues().map((r, i) => ({ r, riga: i + 2 }));
 }
-const betaRicRNome_ = (ruolo, ente) => ruolo === 'Funzionario di Settore' ? 'Funzionario di Settore' + (/^direzione/i.test(ente) ? ' Regionale' : '') : ruolo === 'Responsabile Operativo Regionale' ? 'ROR' : 'ROP';
+const betaRicRNome_ = (ruolo, ente) => BETA_RUOLI_CORSO.indexOf(ruolo) >= 0 ? ruolo : ruolo === 'Funzionario di Settore' ? 'Funzionario di Settore' + (/^direzione/i.test(ente) ? ' Regionale' : '') : ruolo === 'Responsabile Operativo Regionale' ? 'ROR' : 'ROP';
 const betaRicRPulisci_ = x => String(x || '').replace(/^[=+\-@]/, "'").trim().slice(0, 300);
 function betaRicROggetto_(x) { const r = x.r, iso = v => v instanceof Date ? v.toISOString() : '';
   return { id: r[0], il: iso(r[1]), nome: r[2], cf: r[3], comando: r[4], ente: r[5], ruolo: r[6], sigla: betaRicRNome_(r[6], r[5]), settore: r[7], motivo: r[8], stato: r[9], decisoDa: r[10], decisoIl: iso(r[11]), risposta: r[12] }; }
@@ -2946,28 +2996,29 @@ function betaRicRMail_(dest, oggetto, testo) {
 function betaRicRMie_(a) {   // le proprie: in attesa, o decise negli ultimi 30 giorni
   const lim = Date.now() - 30 * 864e5;
   return { richieste: betaRicRRighe_().filter(x => x.r[2] === a.nome && x.r[4] === a.comando && (x.r[9] === 'IN ATTESA' || (x.r[9] !== 'ANNULLATA' && x.r[11] instanceof Date && x.r[11].getTime() > lim))).reverse().map(betaRicROggetto_),
-    settori: betaSettori_(), direzione: /^direzione/i.test(a.comando) ? a.comando : betaDirezione_(a.comando) };
+    settori: betaSettori_(), corsi: betaCorsiRuolo_(), direzione: /^direzione/i.test(a.comando) ? a.comando : betaDirezione_(a.comando) };
 }
 function betaRuoloChiedi_(d) {   // { ruolo, regionale, settore, motivo }
   const a = betaRichiedi_(d.token, 0);
   if (betaEsterno_(a.comando) || betaQuiescente_(a.nome, a.comando)) throw new Error('Gli utenti esterni (altri enti) e il personale in quiescenza non possono avere ruoli');
   const ruolo = String(d.ruolo || ''), settore = String(d.settore || ''), motivo = betaRicRPulisci_(d.motivo), reg = ruolo === 'Responsabile Operativo Regionale' || (ruolo === 'Funzionario di Settore' && !!d.regionale);
-  if (['Funzionario di Settore', 'Responsabile Operativo Provinciale', 'Responsabile Operativo Regionale'].indexOf(ruolo) < 0) throw new Error('Scegli il ruolo');
+  const perCorso = BETA_RUOLI_CORSO.indexOf(ruolo) >= 0;
+  if (!perCorso && ['Funzionario di Settore', 'Responsabile Operativo Provinciale', 'Responsabile Operativo Regionale'].indexOf(ruolo) < 0) throw new Error('Scegli il ruolo');
   const ente = reg ? (/^direzione/i.test(a.comando) ? a.comando : betaDirezione_(a.comando)) : a.comando;
   if (!ente) throw new Error('Direzione di ' + a.comando + ' non trovata');
-  if (!reg && /^direzione/i.test(ente)) throw new Error('In Direzione si chiede ROR o Funzionario di Settore Regionale');
+  if (!reg && !perCorso && /^direzione/i.test(ente)) throw new Error('In Direzione si chiede ROR o Funzionario di Settore Regionale');
   const m = betaMatriceFresca_();
-  if (!m.slice(1).some(r => r[0] === ruolo && r[1] === settore)) throw new Error('Scegli il settore');
+  if (perCorso ? !betaCorsiRuolo_().some(c => c.corso === settore) : !m.slice(1).some(r => r[0] === ruolo && r[1] === settore)) throw new Error(perCorso ? 'Scegli il corso' : 'Scegli il settore');
   if (!motivo) throw new Error('Scrivi il motivo della richiesta');
   const p = betaPersonaRuolo_(a.nome, a.comando); if (!p) throw new Error('Non risulti nel personale di ' + a.comando + ': completa la Profilazione');
   const trovate = ((betaPersone_().comandi || []).find(c => c.comando === a.comando) || { persone: [] }).persone.filter(x => x[0] === a.nome), io = trovate.find(x => a.k && x[3] === a.k) || (trovate.length === 1 ? trovate[0] : null);
   const cf = String((io && io[5]) || '').trim().toUpperCase(); if (!cf) throw new Error('Codice fiscale non trovato: controlla I miei dati');
-  if (betaRicRAttuale_(m, ente, ruolo, settore).toUpperCase().indexOf(cf) >= 0) throw new Error('Hai già questo ruolo');
+  if (perCorso ? betaIstrRighe_().some(x => betaCfDi_(x.r[0]) === cf && x.r[1] === settore && x.r[2] === ruolo) : betaRicRAttuale_(m, ente, ruolo, settore).toUpperCase().indexOf(cf) >= 0) throw new Error('Hai già questo ruolo');
   const lock = LockService.getScriptLock(); lock.waitLock(20000); let id;
   try {
     const mie = betaRicRRighe_().filter(x => x.r[9] === 'IN ATTESA' && String(x.r[3]) === cf);
     if (mie.some(x => x.r[5] === ente && x.r[6] === ruolo && x.r[7] === settore)) throw new Error('Hai già chiesto questo ruolo: è in attesa');
-    if (mie.length >= 5) throw new Error('Hai già 5 richieste in attesa: ritirane una prima');
+    if (mie.length >= 10) throw new Error('Hai già 10 richieste in attesa: ritirane una prima');
     id = 'RU-' + Utilities.getUuid().slice(0, 8).toUpperCase();
     betaFoglioRicR_().appendRow([id, new Date(), a.nome, cf, a.comando, ente, ruolo, settore, motivo, 'IN ATTESA', '', '', '']);
   } finally { lock.releaseLock(); }
@@ -3007,7 +3058,7 @@ function betaRuoloDecidi_(d) {   // { id, ok, motivo }
     segna(x.riga, [d.ok ? 'APPROVATA' : 'RIFIUTATA', a.nome, new Date(), risposta]);
   } finally { lock.releaseLock(); }
   if (d.ok) {
-    try { betaNominaRuolo_({ token: d.token, comando: r[5], ruolo: r[6], settore: r[7], nome: r[2] }); }
+    try { if (BETA_RUOLI_CORSO.indexOf(r[6]) >= 0) betaNominaIstruttore_({ token: d.token, comando: r[5], corso: r[7], ruoli: [r[6]], nome: r[2] }); else betaNominaRuolo_({ token: d.token, comando: r[5], ruolo: r[6], settore: r[7], nome: r[2] }); }
     catch (e) { if (!/ha già questo ruolo/.test(String(e.message))) { const x = betaRicRRighe_().find(x => x.r[0] === d.id); if (x) segna(x.riga, ['IN ATTESA', '', '', '']); throw e; } }   // non riuscita: la richiesta resta aperta
   }
   const cosa = betaRicRNome_(r[6], r[5]) + ' · ' + r[7] + ' (' + r[5] + ')';
@@ -3063,13 +3114,16 @@ function betaOrganigramma_(d) {
   const col = c => riga0.indexOf(c);
   const ruoliDi = c => { const k = col(c); if (k < 2) return [];
     return v.slice(1).filter(r => r[0] && r[1]).map(r => ({ ruolo: r[0], settore: r[1], nomi: String(r[k] || '').split('\n').map(x => x.trim().split(' - ')[0]).filter(Boolean) })).filter(r => r.nomi.length); };
+  // Istruttori e Formatori, corso per corso, sotto il loro settore
+  let istr = [], corsiR = []; try { istr = betaIstruttoriEnte_(ente); corsiR = istr.length ? betaCorsiRuolo_() : []; } catch (e) { Logger.log('Istruttori: ' + e); }
+  const istrDi = c => { const o = {}; istr.filter(x => x.comando === c).forEach(x => { const k = x.ruolo + ' · ' + x.corso, s = corsiR.find(y => y.corso === x.corso); (o[k] = o[k] || { ruolo: k, settore: s ? s.settore : x.corso, nomi: [] }).nomi.push(x.nome.split(' - ')[0]); }); return Object.keys(o).map(k => o[k]); };
   const ut = betaFoglioUtenti_().getDataRange().getValues().slice(1);
   const refDi = (c, livelli) => ut.filter(r => String(r[1]).trim() === c && livelli.includes(Number(r[2]) || 0)).map(r => String(r[0]).trim());
-  if (!dir) return { ente, direzione: false, referenti: refDi(ente, [2, 3]), ruoli: ruoliDi(ente) };
+  if (!dir) return { ente, direzione: false, referenti: refDi(ente, [2, 3]), ruoli: ruoliDi(ente).concat(istrDi(ente)) };
   const coms = riga0.filter(c => /^comando/i.test(c) && betaDirezione_(c) === ente);
   const refDir = ut.filter(r => (Number(r[2]) || 0) === 4 && (String(r[1]).trim() === ente || betaDirezione_(String(r[1]).trim()) === ente)).map(r => String(r[0]).trim());
-  return { ente, direzione: true, referenti: refDir, ruoli: ruoliDi(ente),
-           comandi: coms.map(c => ({ comando: c, referenti: refDi(c, [2, 3]), ruoli: ruoliDi(c).filter(r => r.ruolo !== 'Responsabile Operativo Regionale') })) };
+  return { ente, direzione: true, referenti: refDir, ruoli: ruoliDi(ente).concat(istrDi(ente)),
+           comandi: coms.map(c => ({ comando: c, referenti: refDi(c, [2, 3]), ruoli: ruoliDi(c).filter(r => r.ruolo !== 'Responsabile Operativo Regionale').concat(istrDi(c)) })) };
 }
 
 
