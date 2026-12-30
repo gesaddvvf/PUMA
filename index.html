@@ -2411,13 +2411,14 @@ async function modificaEvento(id) {
 async function apriAttestati() {
   W = null; mostra('v-attestati'); $('sotto').textContent = 'Attestati da scaricare';
   const box = $('att-corpo'); box.innerHTML = '<p class="nota">Carico gli addestramenti…</p>';
-  let j; try { j = await apiPost({ a: 'attestatiPiani' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  let j; try { j = await apiPost({ a: 'attestatiPiani', ambito: ambitoOra() }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   const pi = (j.piani || []).sort((x, y) => (y.daScaricare > 0) - (x.daScaricare > 0));
-  const nDa = pi.reduce((t, p) => t + (p.daScaricare || 0), 0); COM_AVVISI.attestati = nDa; mostraAvvisiComando();
-  box.innerHTML = `${nDa ? `<div class="avviso giallo">📜 <b>${nDa}</b> attestat${nDa === 1 ? 'o' : 'i'} da scaricare</div>` : ''}<p class="intro" style="font-size:13px;margin-top:0">Attestati di partecipazione per il personale di <b>altri enti</b>, in PDF da far firmare al <b>Comandante Provinciale</b> (addestramenti del Comando) o al <b>Comandante Regionale</b> (della Direzione). Scegli l'addestramento.</p>
+  const nDa = pi.reduce((t, p) => t + (p.daScaricare || 0), 0); if (ambitoOra() === ambitoBase()) { COM_AVVISI.attestati = nDa; mostraAvvisiComando(); }
+  box.innerHTML = schedeAmbito() + `${nDa ? `<div class="avviso giallo">📜 <b>${nDa}</b> attestat${nDa === 1 ? 'o' : 'i'} da scaricare</div>` : ''}<p class="intro" style="font-size:13px;margin-top:0">Attestati di partecipazione per il personale di <b>altri enti</b>, in PDF da far firmare al <b>Comandante Provinciale</b> (addestramenti del Comando) o al <b>Comandante Regionale</b> (della Direzione). Scegli l'addestramento.</p>
     ${pi.length ? pi.map((p, i) => `<div class="scheda" style="cursor:pointer" data-att="${i}"><div class="t"><span class="codice">${esc(p.codice)}</span></div>
       <h4>${esc(p.tipologia || '')}${p.daScaricare ? ` <span class="badge b-domani">${p.daScaricare} da scaricare</span>` : ''}</h4><div class="m">📅 ${esc(String(p.inizio).slice(0, 10).split('-').reverse().join('/'))} · ${esc(p.comando)}${p.squadra ? ' · ' + esc(p.squadra) : ''}</div><div id="att-p${i}"></div></div>`).join('')
       : '<div class="vuoto-el">Nessun addestramento concluso nei tuoi settori.</div>'}`;
+  collegaAmbito(box, apriAttestati);
   box.querySelectorAll('[data-att]').forEach(c => c.onclick = async e => {
     if (e.target.closest('button')) return;
     const p = pi[+c.dataset.att], el = $('att-p' + c.dataset.att); if (el.innerHTML) { el.innerHTML = ''; return; }
@@ -2732,11 +2733,12 @@ async function apriRegistrazioniComando() {
   W = null; mostra('v-daconf'); $('sotto').textContent = 'Registrazioni';
   document.querySelector('#v-daconf .briciole').innerHTML = '<a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Registrazioni</b>';
   const box = $('daconf-corpo');
-  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Registrazioni del tuo ambito (personale di appartenenza o addestramenti organizzati). Puoi <b>cancellarle</b> anche se confermate: serve il motivo, e resta tutto nel registro.</p>
+  box.innerHTML = schedeAmbito() + `<p class="intro" style="font-size:13px;margin-top:0">Registrazioni del tuo ambito (personale di appartenenza o addestramenti organizzati). Puoi <b>cancellarle</b> anche se confermate: serve il motivo, e resta tutto nel registro.</p>
     <div class="riga-btn" style="margin-bottom:8px"><input type="search" id="regc-q" placeholder="Cerca: nome, ID, tipologia, squadra…" value="${esc(REGC_Q)}" style="flex:1"><button class="btn blu" id="regc-cerca">🔎 Cerca</button></div><div id="regc-lista"><p class="nota">Carico…</p></div>`;
+  collegaAmbito(box, apriRegistrazioniComando);
   $('regc-cerca').onclick = () => { REGC_Q = $('regc-q').value.trim(); apriRegistrazioniComando(); };
   $('regc-q').onkeydown = e => { if (e.key === 'Enter') $('regc-cerca').click(); };
-  let j; try { j = await apiPost({ a: 'eventiComando', q: REGC_Q }); } catch (e) { $('regc-lista').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  let j; try { j = await apiPost({ a: 'eventiComando', q: REGC_Q, ambito: ambitoOra() }); } catch (e) { $('regc-lista').innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
   const ev = j.eventi || [];
   $('regc-lista').innerHTML = ev.length ? ev.map(x => { const st = STATO_EV[x.stato] || ['', x.stato, ''];
     return `<div class="scheda"><div class="t"><span class="badge ${st[2]}">${st[0]} ${esc(st[1])}</span></div>
@@ -2764,13 +2766,13 @@ async function dettaglioEvento(id) {
   if (min > 0) righe.push(['Durata', Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + min % 60 + ' min' : '')]);
   return righe.length ? `<dl>${righe.map(x => `<dt>${esc(x[0])}</dt><dd>${x[1]}</dd>`).join('')}</dl>` : '<p class="nota" style="padding:8px 12px;margin:0">Nessun altro dato inserito.</p>';
 }
-function attivaDettagli(box) {
+function attivaDettagli(box, visto) {
   box.querySelectorAll('[data-evdet]').forEach(b => b.onclick = async () => {
     const el = b.nextElementSibling, chiudi = () => { el.hidden = true; b.textContent = '👁️ Vedi cosa ha inserito'; b.setAttribute('aria-expanded', 'false'); };
     if (!el.hidden) return chiudi();
     el.hidden = false; b.textContent = '▲ Chiudi'; b.setAttribute('aria-expanded', 'true'); if (el.dataset.ok) return;
     el.innerHTML = '<p class="nota" style="padding:8px 12px;margin:0">Carico…</p>';
-    try { el.innerHTML = await dettaglioEvento(b.dataset.evdet); el.dataset.ok = 1; } catch (e) { el.innerHTML = `<p class="nota" style="padding:8px 12px;margin:0">${esc(e.message)}</p>`; }
+    try { el.innerHTML = await dettaglioEvento(b.dataset.evdet); el.dataset.ok = 1; if (visto) visto(b.dataset.evdet); } catch (e) { el.innerHTML = `<p class="nota" style="padding:8px 12px;margin:0">${esc(e.message)}</p>`; }
   });
 }
 const btnDettaglio = id => `<button type="button" class="btn blu piccolo" style="width:100%;margin-top:8px" data-evdet="${esc(id)}" aria-expanded="false">👁️ Vedi cosa ha inserito</button><div class="riep-pag" hidden></div>`;
@@ -2778,21 +2780,26 @@ async function apriDaConfermare() {
   document.querySelector('#v-daconf .briciole').innerHTML = '<a href="#" onclick="apriComando();return false">Area Comando</a> › <b>Da confermare</b>';
   W = null; mostra('v-daconf'); $('sotto').textContent = 'Da confermare';
   const box = $('daconf-corpo'); box.innerHTML = '<p class="nota">Carico…</p>';
-  let j; try { j = await apiPost({ a: 'daConfermare' }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
-  const ev = j.eventi || []; COM_AVVISI.daConfermare = ev.length; mostraAvvisiComando();
-  box.innerHTML = `<p class="intro" style="font-size:13px;margin-top:0">Addestramenti individuali e interventi del personale del tuo Comando nei tuoi settori (gli interventi: tutti), e le attività con una <b>data dell'anno precedente</b> da convalidare (ROP o ROR). Finché non sono confermate non contano per l'idoneità; se poi vengono modificate tornano qui.</p>
-    ${ev.length ? `<label class="spunta" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="dc-tutti"> Seleziona tutti (${ev.length})</label>` + ev.map(x => `<div class="scheda"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer">
-        <input type="checkbox" data-dc="${esc(x.id)}" style="width:22px;height:22px;margin-top:2px"><span style="flex:1">${esc(TIPO_EV[x.tipo] || x.tipo)}${x.stato === 'DA CONVALIDARE' ? ' <span class="badge b-domani">📅 data dell\'anno precedente: da convalidare</span>' : ''}<br>
+  let j; try { j = await apiPost({ a: 'daConfermare', ambito: ambitoOra() }); } catch (e) { box.innerHTML = `<div class="avviso rosso">${esc(e.message)}</div>`; return; }
+  const ev = j.eventi || []; if (ambitoOra() === ambitoBase()) { COM_AVVISI.daConfermare = ev.length; mostraAvvisiComando(); }
+  box.innerHTML = schedeAmbito(j.conta) + `<p class="intro" style="font-size:13px;margin-top:0">Addestramenti individuali e interventi del personale ${{ comando: 'del tuo Comando', direzione: 'della tua Direzione', tutti: 'di tutti i Comandi' }[ambitoOra()]} nei tuoi settori (gli interventi: tutti), e le attività con una <b>data dell'anno precedente</b> da convalidare (ROP o ROR). Finché non sono confermate non contano per l'idoneità; se poi vengono modificate tornano qui. <b>Prima di confermare apri «Vedi cosa ha inserito»</b>: orari, ore e attività svolte.</p>
+    ${ev.length ? `<label class="spunta" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="dc-tutti" disabled> <span id="dc-viste"></span></label>` + ev.map(x => `<div class="scheda"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer">
+        <input type="checkbox" data-dc="${esc(x.id)}" disabled title="Prima apri «Vedi cosa ha inserito»" style="width:22px;height:22px;margin-top:2px"><span style="flex:1">${esc(TIPO_EV[x.tipo] || x.tipo)}${x.stato === 'DA CONVALIDARE' ? ' <span class="badge b-domani">📅 data dell\'anno precedente: da convalidare</span>' : ''}<br>
         <b>${x.nominativi.map(n => esc(n.split(' - ')[0])).join(', ')}</b>${x.settore ? ' · ' + simboloSettore(x.settore, 14) : ''}${x.appartenenza ? '<br>🏢 ' + esc(x.appartenenza) : ''}<br>
         <small>📅 ${esc(x.giorno.split('-').reverse().join('/'))}${x.tipologia ? ' · ' + esc(x.tipologia) : ''} · inserito da ${esc(x.inseritoDa || '')} <span class="id-tenue">ID ${esc(x.id)}</span></small></span></label>${btnDettaglio(x.id)}</div>`).join('')
       + `<button class="btn verde pieno" id="dc-ok" style="width:100%;margin-top:10px">✅ Conferma selezionati</button>`
       : '<div class="vuoto-el">Niente da confermare. 👍</div>'}`;
-  attivaDettagli(box);
+  collegaAmbito(box, apriDaConfermare);
   if (!ev.length) return;
-  $('dc-tutti').onchange = e => box.querySelectorAll('[data-dc]').forEach(c => c.checked = e.target.checked);
+  // si può selezionare solo quello che si è aperto e letto
+  const viste = () => { const n = box.querySelectorAll('[data-dc]:not(:disabled)').length; $('dc-tutti').disabled = !n; $('dc-viste').textContent = `Seleziona quelle già viste (${n} di ${ev.length})`; };
+  attivaDettagli(box, id => { const c = [...box.querySelectorAll('[data-dc]')].find(x => x.dataset.dc === id); if (c) { c.disabled = false; c.title = ''; viste(); } });
+  viste();
+  box.querySelectorAll('[data-dc]').forEach(c => c.closest('label').onclick = () => { if (c.disabled) toast('👁️ Prima apri «Vedi cosa ha inserito»', 3500); });
+  $('dc-tutti').onchange = e => box.querySelectorAll('[data-dc]:not(:disabled)').forEach(c => c.checked = e.target.checked);
   $('dc-ok').onclick = async () => {
-    const ids = [...box.querySelectorAll('[data-dc]:checked')].map(c => c.dataset.dc); if (!ids.length) return toast('Seleziona almeno una registrazione');
-    if (!confirm('Confermare ' + ids.length + ' registrazioni? Se poi vengono modificate tornano da confermare.')) return;
+    const ids = [...box.querySelectorAll('[data-dc]:checked')].map(c => c.dataset.dc); if (!ids.length) return toast(box.querySelector('[data-dc]:not(:disabled)') ? 'Seleziona almeno una registrazione' : '👁️ Prima apri «Vedi cosa ha inserito», poi seleziona', 4000);
+    if (!confirm('Confermare ' + (ids.length === 1 ? 'la registrazione' : ids.length + ' registrazioni') + '? Se poi vengono modificate tornano da confermare.')) return;
     try { attesa('Confermo…'); const r = await apiPost({ a: 'confermaEventi', ids }); attesa(); toast('✅ Confermate ' + r.confermati); apriDaConfermare(); avvisiComando(true); }
     catch (e) { attesa(); toast(e.message, 6000); }
   };
@@ -4156,11 +4163,23 @@ function collegaExtra() {
 }
 // 🔴 Area Comando: pallino rosso se ci sono registrazioni da confermare o attestati da scaricare
 let COM_AVVISI = { daConfermare: 0, attestati: 0 }, COM_AVVISI_T = 0;
+// Ambito degli elenchi dell'Area Comando (Da confermare, Registrazioni, Attestati) secondo il livello che si sta usando:
+// Referente nazionale e Super amministratore partono dal proprio Comando, Direzione e ruoli regionali dalla Direzione. Vale anche con «Vedi il sito come».
+let AMBITO = '';
+const ambitiVisti = () => { const l = livEff(), dir = /^direzione/i.test(UTENTE.comando); return l >= 5 ? (dir ? ['direzione', 'tutti'] : ['comando', 'direzione', 'tutti']) : l >= 3 ? (dir ? ['direzione'] : ['direzione', 'comando']) : ['comando']; };
+const ambitoBase = () => ambitiVisti()[0];
+const ambitoOra = () => ambitiVisti().includes(AMBITO) ? AMBITO : ambitoBase();
+const NOME_AMBITO = { comando: '🏢 Il mio Comando', direzione: '🏛️ La mia Direzione', tutti: '🇮🇹 Tutti' };
+function schedeAmbito(conta) {
+  const l = ambitiVisti(); if (l.length < 2) return '';
+  return `<div class="seg-tab piccolo" style="margin-bottom:10px">${['comando', 'direzione', 'tutti'].filter(k => l.includes(k)).map(k => `<button type="button" class="${k === ambitoOra() ? 'on' : ''}" data-ambito="${k}">${NOME_AMBITO[k]}${conta && conta[k] != null ? ' (' + conta[k] + ')' : ''}</button>`).join('')}</div>`;
+}
+function collegaAmbito(box, riapri) { box.querySelectorAll('[data-ambito]').forEach(b => b.onclick = () => { AMBITO = b.dataset.ambito; riapri(); }); }
 async function avvisiComando(forza) {
   if (!UTENTE || !UTENTE.token || livEff() < 1 || altroEnte() || DEMO) return;
   if (!forza && Date.now() - COM_AVVISI_T < 5 * 60000) return mostraAvvisiComando();
   COM_AVVISI_T = Date.now();
-  try { COM_AVVISI = await apiPost({ a: 'avvisiComando', forza: !!forza }); } catch (e) { return; }
+  try { COM_AVVISI = await apiPost({ a: 'avvisiComando', forza: !!forza, ambito: ambitoBase() }); } catch (e) { return; }
   mostraAvvisiComando();
 }
 function mostraAvvisiComando() {   // numero in rosso sul tasto Area Comando e sulla voce giusta (riquadri, menu ☰, tendina, preferiti), più il riepilogo in cima all'area

@@ -1220,7 +1220,7 @@ function betaCancellaEvento_(d) {
 // eventi individuali / interventi da confermare per ROP e Funzionario di Settore
 // pallino rosso su Area Comando: registrazioni da confermare / convalidare e attestati da scaricare (in cache 5 minuti)
 function betaAvvisiComando_(d) {
-  const a = betaRichiedi_(d.token, 1), c = CacheService.getScriptCache(), k = 'avc_' + Utilities.base64EncodeWebSafe(a.nome + '|' + a.comando).slice(0, 200);
+  const a = betaRichiedi_(d.token, 1), c = CacheService.getScriptCache(), k = 'avc_' + Utilities.base64EncodeWebSafe([a.nome, a.comando, d.ambito || '', a.livello >= BETA_SUPER && d.sedeFittizia || ''].join('|'), Utilities.Charset.UTF_8).slice(0, 200);
   const x = !d.forza && c.get(k); if (x) return JSON.parse(x);
   let dc = 0, at = 0;
   try { dc = (betaDaConfermare_(d).eventi || []).length; } catch (e) {}
@@ -1235,17 +1235,33 @@ function betaPuoCancellareTutto_(a, ev) {   // Super amministratore, Referente d
   return betaPuoRuoli_(a, String(ev.r[4] || '').trim()) || betaPuoRuoli_(a, String(ev.r[5] || '').trim());
 }
 function betaEventiComando_(d) {   // registrazioni del Comando (appartenenza o organizzatore) per chi può cancellarle
-  const a = betaRichiedi_(d.token, 2), tz = Session.getScriptTimeZone(), q = String(d.q || '').toLowerCase().trim();
+  const a = betaRichiedi_(d.token, 2), tz = Session.getScriptTimeZone(), q = String(d.q || '').toLowerCase().trim(), inAmb = betaInAmbito_(a, d, d.ambito);
   if (a.livello === 3 && !(a.base >= 2)) throw new Error('🔒 Solo Referenti e Super amministratori');
-  const ev = betaEventi_().righe.filter(x => x.r[2] !== 'CANCELLATO' && betaPuoCancellareTutto_(a, x)
+  const ev = betaEventi_().righe.filter(x => x.r[2] !== 'CANCELLATO' && (inAmb(x.r[4]) || inAmb(x.r[5])) && betaPuoCancellareTutto_(a, x)
     && (!q || [x.r[0], x.r[3], x.r[5], x.r[8], x.r[6]].join(' ').toLowerCase().indexOf(q) >= 0)).slice(-400).reverse();
   return { eventi: ev.map(x => ({ id: x.r[0], tipo: x.r[1], stato: x.r[2], nominativi: String(x.r[3]).split('\n').filter(Boolean), appartenenza: x.r[4], organizzatore: x.r[5], squadra: x.r[6],
     giorno: x.r[7] instanceof Date ? Utilities.formatDate(x.r[7], tz, 'yyyy-MM-dd') : String(x.r[7]).slice(0, 10), tipologia: x.r[8], inseritoDa: x.r[11], codice: x.r[16] })) };
 }
+// Ambito mostrato negli elenchi (Da confermare, Registrazioni, Attestati): d.ambito = 'comando' | 'direzione' | altro = tutto.
+// Restringe soltanto: i permessi li decidono sempre le funzioni betaPuo…; con la sede fittizia (Super) vale il Comando scelto.
+function betaInAmbito_(a, d, ambito) {
+  const com = String(a.livello >= BETA_SUPER && d.sedeFittizia || a.comando).trim(), memo = {};
+  if (ambito === 'comando') return ente => String(ente || '').trim() === com;
+  if (ambito !== 'direzione') return () => true;
+  // tabella dei Comandi letta una volta sola (betaDirezione_ la rilegge a ogni chiamata)
+  try {
+    const ss = SpreadsheetApp.openById(BETA_DB_ID), tab = ss.getRangeByName('COMANDI_TABELLA').getDisplayValues(), k = tab[0].map(x => String(x).trim()).indexOf('Direzione VVF');
+    ss.getRangeByName('COMANDI_SIGLA').getDisplayValues().forEach((r, i) => { if (k >= 0 && tab[i]) memo[String(r[0]).trim()] = String(tab[i][k]).trim(); });
+  } catch (e) {}
+  const dirDi = e => /^direzione/i.test(e) ? e : /^direzione/i.test(memo[e] || '') ? memo[e] : '', dir = dirDi(com);
+  return ente => { const e = String(ente || '').trim(); return !!e && (e === com || (!!dir && dirDi(e) === dir)); };
+}
 function betaDaConfermare_(d) {
   const a = betaRichiedi_(d.token, 1), tz = Session.getScriptTimeZone();
   const ev = betaEventi_().righe.filter(x => ((x.r[2] === 'DA CONFERMARE' && x.r[1] !== 'collettivo') || x.r[2] === 'DA CONVALIDARE') && betaPuoConfermare_(a, x));
-  return { eventi: ev.map(x => ({ id: x.r[0], tipo: x.r[1], stato: x.r[2], nominativi: String(x.r[3]).split('\n').filter(Boolean), appartenenza: x.r[4], tipologia: x.r[8], settore: x.r[9],
+  const conta = {}; ['comando', 'direzione', 'tutti'].forEach(k => { const ok = betaInAmbito_(a, d, k); conta[k] = ev.filter(x => ok(x.r[4])).length; });
+  const inAmb = betaInAmbito_(a, d, d.ambito);
+  return { conta, eventi: ev.filter(x => inAmb(x.r[4])).map(x => ({ id: x.r[0], tipo: x.r[1], stato: x.r[2], nominativi: String(x.r[3]).split('\n').filter(Boolean), appartenenza: x.r[4], tipologia: x.r[8], settore: x.r[9],
     giorno: x.r[7] instanceof Date ? Utilities.formatDate(x.r[7], tz, 'yyyy-MM-dd') : String(x.r[7]).slice(0, 10), inserito: x.r[10] instanceof Date ? x.r[10].toISOString() : '', inseritoDa: x.r[11] })) };
 }
 function betaConfermaEventi_(d) {
@@ -1408,8 +1424,8 @@ function betaPuoAttestati_(a, ente, settore) {
 }
 function betaAttestatiPiani_(d) {
   const a = betaRichiedi_(d.token, 1), tz = Session.getScriptTimeZone(), da = new Date(Date.now() - 400 * 864e5);
-  const { righe } = betaRigheBozze_(), cache = {};
-  const ok = (ente, tip) => { const k = ente + '|' + tip; if (!(k in cache)) cache[k] = betaPuoAttestati_(a, ente, betaSettoreRuolo_(tip)); return cache[k]; };
+  const { righe } = betaRigheBozze_(), cache = {}, inAmb = betaInAmbito_(a, d, d.ambito);
+  const ok = (ente, tip) => { const k = ente + '|' + tip; if (!(k in cache)) cache[k] = inAmb(ente) && betaPuoAttestati_(a, ente, betaSettoreRuolo_(tip)); return cache[k]; };
   const piani = righe.filter(x => x.r[4] === 'piano' && x.r[3] === 'CONCLUSO' && x.r[8] && new Date(x.r[8]) >= da && ok(String(x.r[5]).trim(), x.r[7]))
     .map(x => { let r = {}; try { r = JSON.parse(x.r[11] || '{}'); } catch (e) {}
       return { codice: x.r[0], uid: String(x.r[16] || ''), comando: x.r[5], squadra: x.r[6], tipologia: x.r[7], inizio: x.r[8] instanceof Date ? Utilities.formatDate(x.r[8], tz, "yyyy-MM-dd'T'HH:mm") : String(x.r[8]) }; })
