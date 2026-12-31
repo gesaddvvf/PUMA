@@ -430,8 +430,9 @@ const GID_MANOVRE   = "605866354";    // Manovre_PREVISTE: A2:F
 const GID_FORMAZIONE = "1631986002";  // Formazione: requisiti per corso
 const GID_ELENCO    = "84413100";     // Elenco_Filtrato: corsi in possesso di ogni persona
 const LOGHI_URL     = "https://gesaddvvf.github.io/PUMA/images/loghi/loghi.json";   // loghi delle tipologie
-// Invio via Gmail: URL /exec dell'app web Apps Script "InvioReportCollettivo.gs" (vuoto = invio non attivo)
-const URL_INVIO_COLLETTIVO = "https://script.google.com/macros/s/AKfycbwXXd1cytxdt_hbsBZZJoTArkdHAwIMTZkWrAdLvS8hQ9s8OToPzccovNMAQiCAebgerg/exec";
+// Invio per e-mail: script principale di P.U.M.A. (beta/apps-script/BetaModuli.gs, azione inviaReportCollettivo); serve l'accesso con password
+const URL_INVIO_COLLETTIVO = "https://script.google.com/macros/s/AKfycbySk6cjy41AHL2c9pCMPUNJbZkGNVVglK4z6_7Vt_3hwY6djt8oR17q8j1_430AFDOGyw/exec";
+function tokenPuma() { try { return (JSON.parse(localStorage.getItem('puma_beta_utente')) || {}).token || ''; } catch (e) { return ''; } }
 const DOMINI_INVIO = ["vigilfuoco.it"];     // indirizzi scritti a mano ammessi (lo script controlla di nuovo)
 // PDF scritto direttamente (non è una "fotografia" della pagina: non dipende da zoom e schermo)
 const JSPDF_URL     = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
@@ -2299,7 +2300,7 @@ pdfBtn.addEventListener('click', async () => {
 });
 
 /* =====================================================================
-   INVIO VIA GMAIL → app web Apps Script "InvioReportCollettivo.gs"
+   INVIO PER E-MAIL → script principale di P.U.M.A. (azione inviaReportCollettivo)
    (gli indirizzi di ROP e ROR li trova lo script: la pagina non li vede)
    ===================================================================== */
 const dlg = document.getElementById('invio-dlg');
@@ -2329,6 +2330,7 @@ function apriInvio() {
   invAltro.value = '';
   invInvia.disabled = !URL_INVIO_COLLETTIVO;
   if (!URL_INVIO_COLLETTIVO) statoInv("Invio non ancora attivo: manca l'indirizzo dello script di invio (URL_INVIO_COLLETTIVO).", 'ko');
+  else if (!tokenPuma()) { invInvia.disabled = true; statoInv('🔒 Per inviare entra in P.U.M.A. con la password, poi riapri il report. «⬇ PDF» funziona comunque.', 'ko'); }
   else if (!R.R.rop.length && !R.R.ror.length) statoInv('ROP e ROR non indicati: puoi inviarlo solo a un altro destinatario.', 'wip');
   else statoInv('');
   dlg.hidden = false;
@@ -2353,11 +2355,11 @@ async function inviaReport() {
     const r = await fetch(URL_INVIO_COLLETTIVO, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // richiesta semplice: niente preflight CORS
-      body: JSON.stringify({ tipo: R.tipo, ente: R.nome, settore: R.c.categoria, tipologia: R.c.tipologia, anno: R.y, rop, ror, altro, nomeFile: nomeFilePdf(R), pdf })
+      body: JSON.stringify({ a: 'inviaReportCollettivo', token: tokenPuma(), tipo: R.tipo, ente: R.nome, settore: R.c.categoria, tipologia: R.c.tipologia, anno: R.y, rop, ror, altro, nomeFile: nomeFilePdf(R), pdf })
     });
     const j = await r.json();
     if (j.ok) statoInv('Inviato a: ' + (j.destinatari || []).join(', '), 'ok');
-    else statoInv(j.errore || 'Invio non riuscito.', 'ko');
+    else statoInv(String(j.errore || 'Invio non riuscito.').replace(/^ACCESSO:\s*/, '🔒 '), 'ko');
   } catch (err) {
     console.error(err);
     statoInv('Invio non riuscito: ' + (err && err.message ? err.message : err), 'ko');

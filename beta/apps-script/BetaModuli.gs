@@ -18,6 +18,8 @@
  * Poi incolla l'URL /exec nella pagina beta (la chiede al primo avvio).
  */
 
+// Nome del mittente mostrato in tutte le mail inviate da P.U.M.A.
+const BETA_MITTENTE = 'NOREPLY - PUMA VVF - Piattaforma Unificata Monitoraggio Addestramenti VVF';
 const BETA_RELEASE = '2026.12.1';   // release comune con app e manuale
 const BETA_DB_ID        = '1WHGKaawomU_jMuO6FnwzYidou-fmpc0ndeE0aiEMYP4';
 const BETA_FOGLIO_BOZZE = 'BETA_Pianificazioni';
@@ -156,6 +158,8 @@ function doPost(e) {
       case 'leggiExtra': { const a = betaRichiedi_(d.token, 0); return betaLeggiExtra_(a.nome, a.comando, true); }
       case 'salvaExtra': { const a = betaRichiedi_(d.token, 0); return betaSalvaExtra_(a.nome, a.comando, d.extra); }
       case 'mieiRuoli': { const a = betaRichiedi_(d.token, 0); let rt = null; try { rt = betaRefTurno_(a.nome, a.comando); } catch (e) {} let istr = []; try { istr = betaIstruttoreUtente_(a); } catch (e) { Logger.log('Istruttore: ' + e); } return { istruttore: istr, ruoli: betaRuoliUtente_(a), settori: betaSettori_(), tipologie: betaTipologiePerSettore_(), refTurno: rt }; }
+      case 'inviaLibretto': return betaInviaLibretto_(d);
+      case 'inviaReportCollettivo': return betaInviaCollettivo_(d);
       case 'assistenza': return betaAssistenza_(d);
       case 'chiudiAssistenza': return betaChiudiAssistenza_(d);
       case 'invita': { const a = betaRichiedi_(d.token, 2); betaVerificaSuperiore_(a, d.nome, d.comando); return betaInvita_(d.nome, d.comando, a.nome); }
@@ -529,7 +533,7 @@ function betaPromemoriaInvia_(id, dati, dest, test, sostituto) {
     '<p style="color:#b71c1c"><b>Se il Piano non viene compilato e inviato, l\'addestramento non verrà registrato.</b></p>' +
     '<p><a href="' + link + '" style="display:inline-block;background:#1e88e5;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">✅ Compila il Piano</a></p>' +
     (test ? '<p style="color:#666">Piano di <b>Test</b>: la mail arriva solo all\'indirizzo di test.</p>' : '') + '<p style="color:#666;font-size:12px">Inviato da P.U.M.A.</p>';
-  MailApp.sendEmail({ to: dest.join(','), subject: oggetto, name: 'Gestionale Addestramenti Vigili del fuoco', htmlBody: html });
+  MailApp.sendEmail({ to: dest.join(','), subject: oggetto, name: BETA_MITTENTE, htmlBody: html });
   betaRegistro_({ nome: 'P.U.M.A.', comando: '' }, 'PROMEMORIA COMPILA', '', 'piano', { codice: id, a: dest });
 }
 // attività programmata (ogni 15 minuti): un'ora prima dell'inizio, per i piani ancora PIANIFICATI
@@ -1014,7 +1018,7 @@ function betaAttestatiAltriEnti_(d, personale, id, test) {
     const a = test && test.length ? test : (BETA_EMAIL_RE.test(email) ? [email] : []);
     if (!a.length) { out.push({ nome: p.nome, email: '', inviato: false }); return; }
     MailApp.sendEmail({ to: a.join(','), subject: (test && test.length ? '[TEST] ' : '') + 'Attestato di partecipazione – ' + [m.tipologia, m.comando, giorno.split('-').reverse().join('/')].filter(Boolean).join(' – '),
-      name: 'Gestionale Addestramenti Vigili del fuoco', attachments: [pdf],
+      name: BETA_MITTENTE, attachments: [pdf],
       htmlBody: (test && test.length ? '<p><b>TEST</b>: destinatario vero ' + es(email || '(senza e-mail)') + '</p>' : '') + '<p>In allegato l\'attestato di partecipazione all\'addestramento del ' + giorno.split('-').reverse().join('/') + ' (' + es(m.tipologia || '') + ', ' + es(m.comando || '') + ').</p>' });
     out.push({ nome: p.nome, email, inviato: true });
     betaRegistro_({ nome: 'P.U.M.A.', comando: m.comando }, 'ATTESTATO', idEv, 'piano', p.nome + ' → ' + a.join(','));
@@ -1038,7 +1042,7 @@ function betaInviaPdfPiano_(d, ts, id) {
       .filter(x => x[1]).map(x => '<li>' + x[0] + ': <b>' + x[1] + '</b></li>').join('') + '</ul>' +
     (() => { const dp = (d.risposte || {}).x_doc_pdf; return dp && dp.url ? '<p>📎 Documento dell\'addestramento (attività e siti): <a href="' + String(dp.url).replace(/"/g, '') + '">' + String(dp.nome || 'PDF').replace(/[<>&]/g, '') + '</a></p>' : ''; })() +
     '<p style="color:#666;font-size:12px">Inviato da P.U.M.A. (beta)</p>';
-  const nomeMitt = 'Gestionale Addestramenti Vigili del fuoco';
+  const nomeMitt = BETA_MITTENTE;
   const itC = betaItemsSchema_('piano').find(i => /^\s*compilazione\s*$/i.test(i.titolo || ''));
   if (BETA_SOLO_TEST || /test/i.test(String(itC ? (d.risposte || {})[itC.id] || '' : ''))) {
     const it = betaItemsSchema_('piano').find(i => /destinatario.*test/i.test(i.titolo || ''));
@@ -2400,7 +2404,7 @@ function betaInviaCodice_(d) {
     const codice = String(Math.floor(100000 + Math.random() * 900000));
     u.sh.getRange(u.riga, 11, 1, 3).setValues([[betaImpronta_('codice', codice), new Date(Date.now() + 15 * 60000), 0]]);
     MailApp.sendEmail(mail, 'P.U.M.A. - codice di accesso ' + codice,
-      'Ciao ' + d.nome + ',\n\nil tuo codice per impostare la password di P.U.M.A. è:\n\n    ' + codice + '\n\nVale 15 minuti. Se non l\'hai richiesto tu, ignora questo messaggio.\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti');
+      'Ciao ' + d.nome + ',\n\nil tuo codice per impostare la password di P.U.M.A. è:\n\n    ' + codice + '\n\nVale 15 minuti. Se non l\'hai richiesto tu, ignora questo messaggio.\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti', { name: BETA_MITTENTE });
     return { email: betaMaschera_(mail) };
   } finally { lock.releaseLock(); }
 }
@@ -2484,7 +2488,7 @@ function betaInvita_(nome, comando, da) {
   let api = ''; try { api = ScriptApp.getService().getUrl(); } catch (e) {}
   const link = BETA_URL_PAGINA + '?invito=' + encodeURIComponent(t) + (api ? '&api=' + encodeURIComponent(api) : '');
   const liv = BETA_LIVELLI[betaLivello_(nome, comando)];
-  MailApp.sendEmail({ to: mail, subject: 'P.U.M.A. - invito: imposta la tua password',
+  MailApp.sendEmail({ name: BETA_MITTENTE, to: mail, subject: 'P.U.M.A. - invito: imposta la tua password',
     htmlBody: '<p>Ciao <b>' + nome + '</b>,</p><p>' + (da ? da + ' ti ha' : 'Ti è stato') + ' abilitato in <b>P.U.M.A.</b> con il livello <b>' + liv + '</b>.</p>' +
       '<p>Per impostare la tua password apri questo link dal telefono:</p><p style="margin:18px 0"><a href="' + link + '" style="background:#c62828;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Imposta la password</a></p>' +
       '<p style="color:#666;font-size:12px">Il link vale ' + BETA_INVITO_ORE + ' ore e si può usare una volta sola. Se non ti aspettavi questo messaggio, ignoralo.</p><p style="color:#666;font-size:12px">P.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti</p>' });
@@ -2570,7 +2574,7 @@ function betaAvvisaAdmin_(nome, comando, oggetto, testo, conLink) {
   const dest = betaDestinatariAdmin_(nome, comando);
   if (!dest.length) return 0;
   let api = ''; try { api = ScriptApp.getService().getUrl(); } catch (e) {}
-  MailApp.sendEmail({ to: dest.join(','), subject: 'P.U.M.A. - ' + oggetto + ': ' + nome,
+  MailApp.sendEmail({ name: BETA_MITTENTE, to: dest.join(','), subject: 'P.U.M.A. - ' + oggetto + ': ' + nome,
     body: testo + (conLink ? '\n\nGestisci la richiesta: ' + BETA_URL_PAGINA + (api ? '?api=' + encodeURIComponent(api) : '') + '\n(Area personale → Gestione accessi)' : '') + '\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti' });
   return dest.length;
 }
@@ -2990,7 +2994,7 @@ function betaRicRReferenti_(ente) {   // [nome, comando] dei Referenti che decid
 }
 function betaRicRMail_(dest, oggetto, testo) {
   const u = dest.filter((x, i, l) => BETA_EMAIL_RE.test(String(x || '')) && l.indexOf(x) === i); if (!u.length) return 0;
-  MailApp.sendEmail({ to: u.join(','), subject: 'P.U.M.A. - ' + oggetto, body: testo + '\n\n' + BETA_URL_PAGINA + '\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti' });
+  MailApp.sendEmail({ name: BETA_MITTENTE, to: u.join(','), subject: 'P.U.M.A. - ' + oggetto, body: testo + '\n\n' + BETA_URL_PAGINA + '\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti' });
   return u.length;
 }
 function betaRicRMie_(a) {   // le proprie: in attesa, o decise negli ultimi 30 giorni
@@ -3438,8 +3442,8 @@ function betaAssociaRichiedi_(d) {
     const testo = (c, dove) => 'Ciao ' + a.nome + ',\n\nè stata chiesta l\'associazione del tuo utente P.U.M.A. (' + a.comando + ') all\'indirizzo ' + vvf +
       ', per portare i tuoi dati nella futura P.U.M.A. DIPVVF.\n\nIl codice da inserire nel campo "' + dove + '" è:\n\n    ' + c +
       '\n\nVale 30 minuti e serve insieme al codice inviato all\'altro indirizzo. Se non l\'hai chiesto tu, ignora questo messaggio: senza entrambi i codici non succede nulla.\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti';
-    MailApp.sendEmail(vecchia, 'P.U.M.A. - associazione: codice 1 di 2', testo(cA, 'Codice dall\'e-mail P.U.M.A.'));
-    MailApp.sendEmail(vvf, 'P.U.M.A. - associazione: codice 2 di 2', testo(cB, 'Codice dall\'e-mail @vigilfuoco.it'));
+    MailApp.sendEmail(vecchia, 'P.U.M.A. - associazione: codice 1 di 2', testo(cA, 'Codice dall\'e-mail P.U.M.A.'), { name: BETA_MITTENTE });
+    MailApp.sendEmail(vvf, 'P.U.M.A. - associazione: codice 2 di 2', testo(cB, 'Codice dall\'e-mail @vigilfuoco.it'), { name: BETA_MITTENTE });
     return { emailPuma: betaMaschera_(vecchia), emailVvf: vvf };
   } finally { lock.releaseLock(); }
 }
@@ -3695,7 +3699,7 @@ function betaTrasfMio_(a) {   // la richiesta che riguarda chi ha fatto l'access
 }
 function betaTrasfMail_(dest, oggetto, testo) {
   const u = dest.filter((x, i, l) => BETA_EMAIL_RE.test(String(x || '')) && l.indexOf(x) === i); if (!u.length) return 0;
-  MailApp.sendEmail({ to: u.join(','), subject: 'P.U.M.A. - ' + oggetto, body: testo + '\n\n' + BETA_URL_PAGINA + '\n(Area Comando → Personale del Comando)\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti' });
+  MailApp.sendEmail({ name: BETA_MITTENTE, to: u.join(','), subject: 'P.U.M.A. - ' + oggetto, body: testo + '\n\n' + BETA_URL_PAGINA + '\n(Area Comando → Personale del Comando)\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti' });
   return u.length;
 }
 function betaTrasfChiedi_(d) {   // { nome, kPersona, da, verso, nota } oppure { persona: 1, verso, nota }: la chiede l'interessato
@@ -3745,7 +3749,7 @@ function betaTrasfDecidi_(d) {   // { id, ok, motivo }
   if (r[13] === 'A') {   // chiesta dalla persona: mail con cosa fare dopo, e avviso al Comando di partenza
     try {
       const mio = betaEmailDaNome_(r[2], d.ok ? r[5] : r[4]) || betaEmailDaNome_(r[2], '');
-      if (BETA_EMAIL_RE.test(String(mio || ''))) MailApp.sendEmail({ to: mio, subject: 'P.U.M.A. - cambio Comando ' + (d.ok ? 'approvato' : 'non approvato'),
+      if (BETA_EMAIL_RE.test(String(mio || ''))) MailApp.sendEmail({ name: BETA_MITTENTE, to: mio, subject: 'P.U.M.A. - cambio Comando ' + (d.ok ? 'approvato' : 'non approvato'),
         body: 'Ciao ' + r[2] + ',\n\n' + (d.ok ? 'il tuo passaggio a ' + r[5] + ' è stato approvato da ' + a.nome + '. Password, turno e storico ti seguono.\n\nAncora un passo: rientra in P.U.M.A. e, in Home, conferma turno e corsi, così si aggiorna anche l\'elenco usato dai report.'
           : 'il passaggio a ' + r[5] + ' non è stato approvato da ' + a.nome + '.\nMotivo: ' + motivo) + '\n\n' + BETA_URL_PAGINA + '\n\nP.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti' });
       if (d.ok) betaTrasfMail_(betaTrasfReferenti_(r[4]), 'trasferimento in uscita: ' + r[2], r[2] + ' è passato da ' + r[4] + ' a ' + r[5] + ': l\'ha chiesto la persona e l\'ha approvato ' + a.nome + '. Se è un errore, avvisa il Referente di ' + r[5] + '.');
@@ -3865,4 +3869,121 @@ function betaChiaveNominativo_(nome, comando, k) {
 function betaVersioneElenco_(o) {
   const d = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify({ a: o.comandi, b: o.nonvvf, t: o.tolti }), Utilities.Charset.UTF_8);
   return d.map(b => ((b & 255) + 256).toString(16).slice(1)).join('').slice(0, 16);
+}
+
+
+// ================= INVIO DEI REPORT PER E-MAIL =================
+// Sostituisce i due progetti separati «InvioLibretto» e «InvioReportCollettivo»: stesse regole sui destinatari e stessi
+// fogli di registro, ma serve l'accesso con password e lo script si aggiorna da solo con il resto. Il PDF lo crea la pagina.
+const BETA_REPORT_DOMINIO = '@vigilfuoco.it';   // indirizzi scritti a mano ammessi
+const BETA_REPORT_CF = /\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]\b/i;
+
+function betaReportPdf_(b64) {
+  const t = String(b64 || '');
+  if (t.slice(0, 5) !== 'JVBER') throw new Error('Allegato non valido: serve un PDF');   // «%PDF» in base64
+  if (t.length > 20 * 1024 * 1024 * 4 / 3) throw new Error('PDF troppo grande');
+  return Utilities.base64Decode(t);
+}
+function betaReportAltro_(altro) {
+  const m = String(altro || '').trim().toLowerCase();
+  if (m && !(/^[a-z0-9._%+'-]+@[a-z0-9.-]+$/.test(m) && m.endsWith(BETA_REPORT_DOMINIO))) throw new Error('Indirizzo non ammesso: solo ' + BETA_REPORT_DOMINIO);
+  return m;
+}
+function betaReportLimite_(chiave, max) {   // invii all'ora; restituisce la funzione che conta l'invio riuscito
+  const c = CacheService.getScriptCache(), k = 'rep_' + b64u(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, chiave, Utilities.Charset.UTF_8)), n = Number(c.get(k)) || 0;
+  if (n >= max) throw new Error('Troppi invii per questo report: riprova tra un\'ora');
+  return () => c.put(k, String(n + 1), 3600);
+}
+// codice fiscale → { nome, email }: una lettura sola, con l'e-mail corretta dall'utente al posto di quella di Profilazione
+function betaReportPersone_() {
+  const corrette = {}, out = {};
+  betaFoglioUtenti_().getDataRange().getValues().slice(1).forEach(r => { const m = String(r[13] || '').trim(); if (r[15] && BETA_EMAIL_RE.test(m)) corrette[String(r[15])] = m; });
+  ['Elenco_Filtrato_NONVVF', 'Elenco_Filtrato'].forEach(f => betaElenco_(f).slice(1).forEach(r => {
+    const x = String(r[1] || '').match(BETA_REPORT_CF); if (!x) return;
+    const m = String(r[4] || '').trim();
+    out[x[0].toUpperCase()] = { nome: String(r[1]).split(' - ')[0].trim(), email: BETA_EMAIL_RE.test(m) ? m : '' };
+  }));
+  return { di: cf => { const p = out[String(cf || '').toUpperCase()]; return p ? { nome: p.nome, email: corrette[betaChiavePersona_(cf)] || p.email } : null; } };
+}
+function betaReportRegistro_(foglio, colonne, riga) {   // il registro non blocca mai la risposta
+  try { betaFoglio_(foglio, colonne).appendRow(riga); } catch (e) { Logger.log(foglio + ': ' + e); }
+}
+
+// Report Individuale: il proprio lo invia chiunque abbia l'accesso; quello di un altro da ROP / Funzionario in su o il Referente di turno
+function betaInviaLibretto_(d) {
+  const a = betaRichiedi_(d.token, 0), cf = String(d.cf || '').trim().toUpperCase(), anno = parseInt(d.anno, 10) || 0;
+  let dest = [];
+  const registro = esito => betaReportRegistro_('Log_Invio_Libretti', ['Data', 'Codice Fiscale', 'Anno', 'Destinatari', 'Esito'], [new Date(), cf, anno, dest.join(', '), esito]);
+  try {
+    if (!(anno >= 2000 && anno <= 2100)) throw new Error('Anno non valido');
+    if (!BETA_REPORT_CF.test(cf)) throw new Error('Manca il codice fiscale del nominativo');
+    const p = betaReportPersone_().di(cf);
+    if (!p) throw new Error('Nominativo non trovato in P.U.M.A.');
+    const mio = a.k ? betaChiavePersona_(cf) === a.k : p.nome === String(a.nome).trim();
+    if (!mio && a.livello < 1 && !betaRefTurno_(a.nome, a.comando)) throw new Error('Puoi inviare solo il tuo Report Individuale');
+    const conta = betaReportLimite_('libretto|' + cf, 5), altro = betaReportAltro_(d.altro);
+    if (d.persona) { if (!p.email) throw new Error('Nessuna e-mail registrata in P.U.M.A. per questo nominativo'); dest.push(p.email); }
+    if (altro && !dest.some(x => x.toLowerCase() === altro)) dest.push(altro);
+    if (!dest.length) throw new Error('Scegli almeno un destinatario');
+    const nomeFile = 'Libretto_Formazione_' + anno + '_' + p.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_') + '.pdf';
+    MailApp.sendEmail({ name: BETA_MITTENTE, to: dest.join(','), subject: 'Libretto di Formazione Individuale ' + anno + ' – ' + p.nome,
+      body: 'In allegato il Libretto di Formazione Individuale ' + anno + ' di ' + p.nome + ', generato da P.U.M.A. (Piattaforma Unificata Monitoraggio Addestramenti).\n\nMessaggio inviato automaticamente: non rispondere a questa e-mail.',
+      attachments: [Utilities.newBlob(betaReportPdf_(d.pdf), MimeType.PDF, nomeFile)] });
+    conta(); registro('INVIATO');
+    return { destinatari: dest.map(betaMaschera_) };
+  } catch (e) { registro('ERRORE: ' + (e && e.message || e)); throw e; }
+}
+
+// ROP e ROR del report, dalla stessa tabella che la pagina mostra a video:
+//   Comando   → ROP del Comando; ROR del Comando, altrimenti quello della sua Direzione
+//   Direzione → ROR della Direzione, altrimenti quelli dei suoi Comandi; ROP = quelli dei suoi Comandi
+function betaReportChiave_(s) {
+  let t = String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/vigili del fuoco|v\.?v\.?f\.?|\bcomando\b|\bprovinciale\b|\bdi\b|\bdel\b|\bdella\b|\bdei\b/g, ' ').replace(/[^a-z0-9]/g, '');
+  return t.indexOf('direzione') >= 0 ? 'direzione' + t.replace(/direzione|interregionale|regionale/g, '') : t;
+}
+function betaReportResponsabili_(tipo, ente, settore) {
+  const v = SpreadsheetApp.openById(BETA_DB_ID).getSheetByName('RESPONSABILI_COMANDO').getRange('A30:DW88').getDisplayValues();
+  const h = v.findIndex(r => /^ruolo$/i.test(String(r[0]).trim()));
+  if (h < 0) throw new Error('Riga "Ruolo" non trovata in RESPONSABILI_COMANDO');
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  const enti = v[h].map(betaReportChiave_), dirs = h >= 2 ? v[h - 2].map(betaReportChiave_) : [], k = betaReportChiave_(ente), st = norm(settore);
+  const righe = v.slice(h + 1).filter(r => norm(r[1]) === st), rop = righe.find(r => /provinciale/i.test(r[0])), ror = righe.find(r => /regionale/i.test(r[0]) && !/funzionario/i.test(r[0]));
+  const nomi = (riga, chiave) => { const j = enti.indexOf(chiave); return riga && j >= 2 ? String(riga[j]).split(/\n|;/).map(x => x.trim()).filter(Boolean) : []; };
+  const tutti = (riga, l) => [...new Set([].concat(...l.map(c => nomi(riga, c))))];
+  if (tipo === 'comando') { const dir = dirs[enti.indexOf(k)], r = nomi(ror, k); return { rop: nomi(rop, k), ror: r.length || !dir ? r : nomi(ror, dir) }; }
+  const comandi = enti.filter((x, j) => j >= 2 && x && x !== k && dirs[j] === k), r = nomi(ror, k);
+  return { rop: tutti(rop, [k].concat(comandi)), ror: r.length ? r : tutti(ror, comandi) };
+}
+
+// Report Collettivo: da ROP / Funzionario di Settore in su
+function betaInviaCollettivo_(d) {
+  betaRichiedi_(d.token, 1);
+  const tipo = d.tipo === 'direzione' ? 'direzione' : 'comando', ente = String(d.ente || '').trim(), settore = String(d.settore || '').trim(),
+        tipologia = String(d.tipologia || '').trim() || settore, anno = parseInt(d.anno, 10) || 0;
+  const registro = (esito, testo) => betaReportRegistro_('Log_Invio_Report_Collettivi', ['Data', 'Tipo', 'Ente', 'Settore', 'Anno', 'ROP', 'ROR', 'Altro', 'Esito', 'Destinatari / errore'],
+    [new Date(), tipo, ente, settore, anno || '', d.rop ? 'SI' : '', d.ror ? 'SI' : '', String(d.altro || ''), esito, testo]);
+  try {
+    if (!ente || !settore || !anno) throw new Error('Dati del report incompleti');
+    const conta = betaReportLimite_('collettivo|' + betaReportChiave_(ente) + '|' + settore, 10), altro = betaReportAltro_(d.altro), dest = [], senza = [];
+    const metti = (email, chi) => { if (!dest.some(x => x.email.toLowerCase() === email.toLowerCase())) dest.push({ email, chi }); };
+    if (d.rop || d.ror) {
+      const R = betaReportResponsabili_(tipo, ente, settore), persone = betaReportPersone_();
+      const aggiungi = (nomi, ruolo) => nomi.forEach(n => { const x = n.match(BETA_REPORT_CF), p = x && persone.di(x[0]), chi = n.split(' - ')[0].trim() + ' (' + ruolo + ')';
+        if (p && p.email) metti(p.email, chi + ' ' + betaMaschera_(p.email)); else senza.push(chi); });
+      if (d.ror) aggiungi(R.ror, 'ROR');
+      if (d.rop) aggiungi(R.rop, tipo === 'direzione' ? 'ROP Comando' : 'ROP');
+    }
+    if (altro) metti(altro, altro);
+    if (!dest.length) throw new Error(senza.length ? 'Nessuna e-mail registrata in P.U.M.A. per: ' + senza.join(', ') : 'Nessun ROP o ROR indicato per questo settore');
+    MailApp.sendEmail({ name: BETA_MITTENTE, to: dest.map(x => x.email).join(','), subject: 'P.U.M.A. - Report collettivo ' + anno + ' - ' + tipologia + ' - ' + ente,
+      body: 'Si trasmette in allegato il report collettivo del personale ' + (tipo === 'direzione' ? 'della ' + ente + ', Comando per Comando' : 'del ' + ente) + ', anno ' + anno + ' - ' + tipologia + '.\n\n' +
+        'Il report riporta, per ogni nominativo, le ore di addestramento collettivo e individuale, gli interventi, le ore richieste dai corsi in possesso, le manovre previste svolte e lo stato dei requisiti.\n\n' +
+        'P.U.M.A. - Piattaforma Unificata Monitoraggio Addestramenti\n\nMessaggio inviato automaticamente: non rispondere a questa e-mail.',
+      attachments: [Utilities.newBlob(betaReportPdf_(d.pdf), MimeType.PDF, /^[\w\-. ]{1,120}\.pdf$/i.test(d.nomeFile || '') ? d.nomeFile : 'Report_Collettivo_' + anno + '.pdf')] });
+    conta();
+    const visti = dest.map(x => x.chi).concat(senza.length ? ['(senza e-mail: ' + senza.join(', ') + ')'] : []);
+    registro('INVIATO', visti.join(', '));
+    return { destinatari: visti };
+  } catch (e) { registro('RIFIUTATO', String(e && e.message || e)); throw e; }
 }
